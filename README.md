@@ -125,4 +125,4 @@ the repo, make the change on a branch and open a pull request.
 
 ## License
 
-This project doesn't have a license yet, so the default copyright rules apply.
+CourseLoad is available under the [MIT License](LICENSE).
