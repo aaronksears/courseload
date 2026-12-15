@@ -27,9 +27,12 @@ def run_light_migrations():
     from sqlalchemy import inspect, text
     insp = inspect(engine)
     if "classes" in insp.get_table_names():
-        if "archived" not in {c["name"] for c in insp.get_columns("classes")}:
-            with engine.begin() as conn:
+        class_cols = {c["name"] for c in insp.get_columns("classes")}
+        with engine.begin() as conn:
+            if "archived" not in class_cols:
                 conn.execute(text("ALTER TABLE classes ADD COLUMN archived BOOLEAN DEFAULT 0"))
+            if "site_url" not in class_cols:
+                conn.execute(text("ALTER TABLE classes ADD COLUMN site_url VARCHAR DEFAULT ''"))
     if "sync_sources" in insp.get_table_names():
         if "settings" not in {c["name"] for c in insp.get_columns("sync_sources")}:
             with engine.begin() as conn:

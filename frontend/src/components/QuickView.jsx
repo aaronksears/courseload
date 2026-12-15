@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { X, Maximize2, Calendar, Clock, ExternalLink } from "lucide-react";
+import { X, Maximize2, Calendar, Clock, ExternalLink, ArrowUpRight } from "lucide-react";
 import { useData } from "../context/DataContext";
 import { typeInfo, STATUS } from "../lib/constants";
 import { formatPretty, formatTime } from "../lib/dates";
@@ -9,6 +9,7 @@ import StatusButton from "./StatusButton";
 import ProgressSlider from "./ProgressSlider";
 import RichDescription from "./RichDescription";
 import AssignmentFiles from "./AssignmentFiles";
+import { siteHref } from "../lib/links";
 
 // Clicking an assignment card opens a small panel beside it with the details,
 // so you can check or update something without leaving the planner or dashboard.
@@ -67,6 +68,10 @@ function Panel({ id, anchor, onClose }) {
 
   if (!a) return null;
   const t = typeInfo(a.type);
+  const courseSite = siteHref(klass?.site_url);
+  const assignmentLink = siteHref(a.external_url);
+  // The title opens the assignment itself when we know its page (Canvas sync), otherwise the course site.
+  const titleLink = assignmentLink || courseSite;
 
   return createPortal(
     <div
@@ -90,7 +95,22 @@ function Panel({ id, anchor, onClose }) {
               {t.label}
             </span>
           </div>
-          <h2 className="font-display text-2xl leading-tight text-ink">{a.title}</h2>
+          <h2 className="font-display text-2xl leading-tight text-ink">
+            {titleLink ? (
+              <a
+                href={titleLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={assignmentLink ? "Open this assignment on the course site" : `Open the ${klass.name} course site`}
+                className="group rounded-md decoration-accent/60 decoration-2 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+              >
+                {a.title}
+                <ArrowUpRight size={18} className="ml-1 inline-block -translate-y-0.5 align-middle text-ink/35 transition group-hover:text-accent" aria-hidden="true" />
+              </a>
+            ) : (
+              a.title
+            )}
+          </h2>
         </div>
         <div className="-mr-2 -mt-1 flex flex-shrink-0">
           <button
@@ -115,9 +135,9 @@ function Panel({ id, anchor, onClose }) {
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/65">
           <span className="flex items-center gap-1.5"><Calendar size={14} /> Due {formatPretty(a.due_date)}</span>
           {a.due_time && <span className="flex items-center gap-1.5"><Clock size={14} /> {formatTime(a.due_time)}</span>}
-          {a.external_url && (
-            <a href={a.external_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-semibold text-accent hover:underline">
-              <ExternalLink size={14} /> Source
+          {assignmentLink && courseSite && (
+            <a href={courseSite} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-semibold text-accent hover:underline">
+              <ExternalLink size={14} /> Course site
             </a>
           )}
         </div>

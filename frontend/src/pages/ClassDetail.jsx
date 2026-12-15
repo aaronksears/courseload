@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -9,6 +9,7 @@ import CalendarMonth from "../components/CalendarMonth";
 import SortBar from "../components/SortBar";
 import { formatTime } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
+import { siteHref } from "../lib/links";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -98,6 +99,11 @@ export default function ClassDetail() {
                 <span className="flex items-center gap-1.5"><Hash size={14} /> {klass.credits} credits</span>
               )}
               {klass.term && <span>{klass.term}</span>}
+              {siteHref(klass.site_url) && (
+                <a href={siteHref(klass.site_url)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-semibold text-accent hover:underline">
+                  <Globe size={14} /> Course site
+                </a>
+              )}
             </div>
             {klass.notes && <p className="mt-3 max-w-2xl text-sm text-ink/60">{klass.notes}</p>}
             {klass.archived && (

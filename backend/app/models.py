@@ -43,6 +43,7 @@ class ClassModel(Base):
     term = Column(String, default="")
     credits = Column(String, default="")
     notes = Column(Text, default="")
+    site_url = Column(String, default="")  # course website, opened from assignment titles
     color = Column(String, default="#6366f1")  # hex color for the class
     archived = Column(Boolean, default=False)  # hidden from the dashboard/planner once a semester is over
     created_at = Column(DateTime, default=datetime.datetime.utcnow)

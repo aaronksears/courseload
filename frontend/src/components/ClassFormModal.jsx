@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Modal from "./Modal";
 import { CLASS_COLOR_PALETTE } from "../lib/constants";
 import { Trash2, Plus } from "lucide-react";
+import { siteHref } from "../lib/links";
 
 const empty = {
   name: "",
@@ -16,6 +17,7 @@ const empty = {
   term: "",
   credits: "",
   notes: "",
+  site_url: "",
   color: CLASS_COLOR_PALETTE[0],
 };
 
@@ -51,10 +53,13 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.name.trim()) return setError("Give the class a name.");
+    const site = (form.site_url || "").trim();
+    if (site && !siteHref(site)) return setError("That course site doesn't look like a web address.");
     setSaving(true);
     setError("");
     try {
       const { id, owner_id, ...payload } = form;
+      payload.site_url = site ? siteHref(site) : "";
       await onSubmit(payload);
       onClose();
     } catch (err) {
@@ -168,6 +173,18 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
               );
             })()}
           </div>
+        </div>
+
+        <div>
+          <label className="label">Course site</label>
+          <input
+            type="text"
+            inputMode="url"
+            className="input"
+            value={form.site_url || ""}
+            onChange={set("site_url")}
+            placeholder="https://canvas.school.edu/courses/1234"
+          />
         </div>
 
         <div>
