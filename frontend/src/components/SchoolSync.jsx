@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { RefreshCw, Link2, Trash2, Plus } from "lucide-react";
+import { RefreshCw, Link2, Trash2, Plus, ChevronDown } from "lucide-react";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
 
@@ -35,7 +35,8 @@ function timeAgo(iso) {
 
 // Settings card for pulling assignments from Canvas and BYU Learning Suite.
 export default function SchoolSync() {
-  const { classes, loadAll } = useData();
+  const { classes, allClasses, loadAll } = useData();
+  const [open, setOpen] = useState(null); // id of the source whose details are showing
   const [sources, setSources] = useState([]);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ kind: "canvas_feed", label: "", url: "", token: "", class_id: "" });
@@ -47,7 +48,8 @@ export default function SchoolSync() {
 
   const report = (r) => {
     if (!r.ok) return setMsg({ ok: false, text: r.error });
-    const extra = r.classes_created?.length ? ` New classes: ${r.classes_created.join(", ")}.` : "";
+    let extra = r.classes_created?.length ? ` New classes: ${r.classes_created.join(", ")}.` : "";
+    if (r.skipped) extra += ` ${r.skipped} skipped.`;
     setMsg({ ok: true, text: `Synced: ${r.added} new, ${r.updated} updated.${extra}` });
   };
 
@@ -86,8 +88,39 @@ export default function SchoolSync() {
     await load();
   };
 
+  const replaceSource = (src) => setSources((prev) => prev.map((x) => (x.id === src.id ? src : x)));
+
+  const toggleIncludeNew = async (s) => {
+    replaceSource((await api.patch(`/sync/sources/${s.id}`, { include_new: !s.include_new })).data);
+  };
+
+  const setCourse = async (s, c, change) => {
+    const body = { course: c.course, ...change };
+    if (change.skip === true && c.count > 0) {
+      body.remove_existing = confirm(
+        `Stop syncing ${c.course}.\n\nAlso remove the ${c.count} assignment${c.count === 1 ? "" : "s"} it already added? ` +
+          "Anything you've started, finished or attached files to is kept.\n\nOK removes them, Cancel keeps them."
+      );
+    }
+    setBusy(`${s.id}|${c.course}`);
+    setMsg(null);
+    try {
+      const res = await api.patch(`/sync/sources/${s.id}/course`, body);
+      replaceSource(res.data.source);
+      if (res.data.result) report(res.data.result);
+      else if (res.data.moved) setMsg({ ok: true, text: `Moved ${res.data.moved} assignment${res.data.moved === 1 ? "" : "s"}.` });
+      else if (res.data.removed || res.data.kept)
+        setMsg({ ok: true, text: `Removed ${res.data.removed}, kept ${res.data.kept} you'd already worked on.` });
+      await loadAll();
+    } catch (err) {
+      setMsg({ ok: false, text: err?.response?.data?.detail || "Couldn't change that course." });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const kind = KINDS[form.kind];
-  const className = (id) => classes.find((c) => c.id === id)?.name;
+  const className = (id) => allClasses.find((c) => c.id === id)?.name;
 
   return (
     <div className="card p-6">
@@ -102,7 +135,8 @@ export default function SchoolSync() {
       {sources.length > 0 && (
         <ul className="mb-4 divide-y divide-line">
           {sources.map((s) => (
-            <li key={s.id} className="flex items-center justify-between gap-3 py-3">
+            <li key={s.id} className="py-3">
+             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink">
                   {s.label || KINDS[s.kind]?.name}
@@ -114,6 +148,14 @@ export default function SchoolSync() {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                <button
+                  onClick={() => setOpen(open === s.id ? null : s.id)}
+                  className="btn-ghost !px-3 !py-1.5 text-xs"
+                  aria-expanded={open === s.id}
+                >
+                  {s.courses.length ? `${s.courses.filter((c) => !c.skip).length} of ${s.courses.length} courses` : "Details"}
+                  <ChevronDown size={14} className={`transition ${open === s.id ? "rotate-180" : ""}`} />
+                </button>
                 <button onClick={() => run(s.id)} disabled={busy === s.id} className="icon-btn" aria-label="Sync now" title="Sync now">
                   <RefreshCw size={15} className={busy === s.id ? "animate-spin" : ""} />
                 </button>
@@ -121,6 +163,8 @@ export default function SchoolSync() {
                   <Trash2 size={15} />
                 </button>
               </div>
+             </div>
+              {open === s.id && <SourceDetails s={s} classes={allClasses} busy={busy} onCourse={setCourse} onIncludeNew={toggleIncludeNew} />}
             </li>
           ))}
         </ul>
@@ -176,6 +220,76 @@ export default function SchoolSync() {
 
       {msg && (
         <p className={`mt-4 ${msg.ok ? "alert-success" : "alert-error"}`}>{msg.text}</p>
+      )}
+    </div>
+  );
+}
+
+// What one link brought in, course by course, with a switch and a class picker for each.
+function SourceDetails({ s, classes, busy, onCourse, onIncludeNew }) {
+  const last = s.last_run;
+  const multi = s.kind !== "learning_suite_feed";
+  return (
+    <div className="mt-3 space-y-3 rounded-xl border border-line bg-wash/40 p-4">
+      {last ? (
+        <p className="text-xs text-ink/60">
+          Last sync: {last.added} new, {last.updated} updated{last.skipped ? `, ${last.skipped} skipped` : ""}.
+          {last.new_courses?.length ? ` First seen: ${last.new_courses.join(", ")}.` : ""}
+        </p>
+      ) : (
+        <p className="text-xs text-ink/60">Click sync to see which courses this link brings in.</p>
+      )}
+
+      {s.courses.length > 0 && (
+        <ul className="divide-y divide-line">
+          {s.courses.map((c) => {
+            const key = `${s.id}|${c.course}`;
+            return (
+              <li key={c.course} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 shrink-0 accent-current"
+                    checked={!c.skip}
+                    disabled={busy === key}
+                    onChange={() => onCourse(s, c, { skip: !c.skip })}
+                  />
+                  <span className="min-w-0">
+                    <span className={`block truncate text-sm font-semibold ${c.skip ? "text-ink/45 line-through" : "text-ink"}`}>
+                      {c.course}
+                    </span>
+                    <span className="block text-xs text-ink/55">
+                      {c.skip
+                        ? `Skipped${c.in_feed ? `, ${c.in_feed} in the feed` : ""}`
+                        : `${c.count} assignment${c.count === 1 ? "" : "s"} imported`}
+                    </span>
+                  </span>
+                </label>
+                {!c.skip && (
+                  <select
+                    aria-label={`Class for ${c.course}`}
+                    className="input !w-auto max-w-[14rem] !py-1.5 text-sm"
+                    value={c.class_id || ""}
+                    disabled={busy === key}
+                    onChange={(e) => onCourse(s, c, { class_id: e.target.value })}
+                  >
+                    {!c.class_id && <option value="">Choose a class</option>}
+                    {classes.map((k) => (
+                      <option key={k.id} value={k.id}>{k.name}{k.archived ? " (archived)" : ""}</option>
+                    ))}
+                  </select>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {multi && (
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink/70">
+          <input type="checkbox" className="h-4 w-4 accent-current" checked={s.include_new} onChange={() => onIncludeNew(s)} />
+          Automatically include courses that show up later
+        </label>
       )}
     </div>
   );
