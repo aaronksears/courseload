@@ -7,6 +7,13 @@
 - [Sync Canvas and Learning Suite](#sync-canvas-and-learning-suite)
 - [Import a spreadsheet](#import-a-spreadsheet)
 - [Plan your week](#plan-your-week)
+- [Plan your day](#plan-your-day)
+- [Recurring assignments](#recurring-assignments)
+- [Templates](#templates)
+- [Start a new semester](#start-a-new-semester)
+- [Workload heatmap](#workload-heatmap)
+- [Keyboard shortcuts](#keyboard-shortcuts)
+- [Install on your phone](#install-on-your-phone)
 - [Change the look](#change-the-look)
 
 ## Classes and semesters
@@ -78,8 +85,61 @@ Drag an assignment onto the day you want to do it. **Bring in from other weeks**
 work from outside the week you're viewing. The planner shows Monday to Saturday, and you
 can add Sunday in **Settings**.
 
+## Plan your day
+
+The **Daily planner** tab shows one day as a timeline. **For this day** lists what you
+dragged onto that day in the weekly planner, and **Due soon** adds work due in the next
+three days. Drag one onto the timeline to set aside time for it. Drag a block to move it,
+drag its bottom edge to change its length, or drag it back to the list to remove it.
+Click an empty spot to add a block that isn't an assignment, like a work shift. Your
+class meeting times show as striped blocks. Click a date in the weekly planner to open
+that day.
+
+## Recurring assignments
+
+In the new-assignment form, set **Repeats** to daily, weekly (pick the days), every two
+weeks or monthly, and choose an end date. Each one is its own assignment. Put `{n}` in
+the title to number them, like `Reading quiz {n}`. When you edit one, tick **Also change
+the later ones** to copy the change forward. Deleting one asks whether to delete just
+that one, it and the later ones, or the whole series.
+
+## Templates
+
+**Settings > Assignment templates** saves setups you reuse, like a lab report with its
+usual steps, type, due time and how many days early you want to finish. Pick a template
+at the top of the new-assignment form to fill it in, or click **Save as template** in the
+form.
+
+## Start a new semester
+
+**Settings > Start a new semester** walks you through archiving last term, adding each
+class with its meeting times, color and course site, connecting Canvas and Learning Suite
+feeds, and picking a palette.
+
+## Workload heatmap
+
+The dashboard's **Semester workload** shades each day by how much is due. Exams and
+projects count three times as much as homework. The bars on top total each week, and the
+heaviest weeks ahead are marked. Click a day or week to open it in the weekly planner.
+
+## Keyboard shortcuts
+
+Press `?` anywhere to see them. The defaults: `G` then `D`, `W`, `T` or `S` to go to the
+dashboard, weekly planner, daily planner or settings; `N` new assignment; `C` new class;
+`[` and `]` previous and next week or day; `T` today. Change any of them, or turn them
+off, in **Settings > Keyboard shortcuts**.
+
+## Install on your phone
+
+Open CourseLoad in Safari on an iPhone, tap **Share**, then **Add to Home Screen**. On
+Android, use Chrome's menu and **Install app**. **Settings > Install on your phone** has
+an Install button where the browser supports it. The installed app keeps the last
+assignments you loaded, so you can read them with no connection. Changes need a
+connection.
+
 ## Change the look
 
 **Settings > Appearance** has color palettes, heading and body fonts, and backgrounds. To
-make your own palette, pick one and click **Customize a copy**. These choices are saved
-in your browser, so set them on each device you use.
+make your own palette, pick one and click **Customize a copy**. **Celebrations** turns
+the small animation for finished exams, projects and cleared weeks on or off. These
+choices are saved in your browser, so set them on each device you use.

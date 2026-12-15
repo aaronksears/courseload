@@ -17,6 +17,13 @@ own computer or server, and each person gets their own account.
 ## Features
 
 - **Weekly planner:** drag assignments onto the day you want to do them.
+- **Daily planner:** block out time for each assignment on a timeline.
+- **Recurring assignments and templates:** set up weekly quizzes or a lab report
+  with its usual steps in one go.
+- **Semester setup:** add a term's classes, links, feeds and colors in one flow.
+- **Workload heatmap:** spot your heaviest weeks early.
+- **Keyboard shortcuts:** press `?` to see them; change them in Settings.
+- **Install on your phone:** add it to your home screen and read it offline.
 - **Dashboard:** see every class in one list and calendar.
 - **Canvas and Learning Suite sync:** new and changed assignments come in
   automatically, and you choose which courses to include.
