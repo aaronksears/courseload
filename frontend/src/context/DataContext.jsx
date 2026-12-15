@@ -107,8 +107,14 @@ export function DataProvider({ children }) {
   };
 
   const updateAssignment = async (id, payload) => {
+    const before = assignments.find((a) => a.id === id);
     const res = await api.put(`/assignments/${id}`, payload);
     setAssignments((prev) => prev.map((a) => (a.id === id ? res.data : a)));
+    // Tell components/Celebrations.jsx when something just got finished.
+    if (before && before.status !== "done" && res.data.status === "done") {
+      const after = assignments.map((a) => (a.id === id ? res.data : a));
+      window.dispatchEvent(new CustomEvent("courseload:finished", { detail: { assignment: res.data, assignments: after } }));
+    }
     return res.data;
   };
 

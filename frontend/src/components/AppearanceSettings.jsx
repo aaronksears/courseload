@@ -256,6 +256,7 @@ export default function AppearanceSettings() {
       <div className="mt-4 divide-y divide-line">
         <Toggle checked={prefs.effects} onChange={(v) => update({ effects: v })} label="Card glow" hint="Cards light up softly where your cursor is." />
         <Toggle checked={prefs.grain} onChange={(v) => update({ grain: v })} label="Paper texture" hint="A faint grain over the page, like printed paper." />
+        <Toggle checked={prefs.celebrations} onChange={(v) => update({ celebrations: v })} label="Celebrations" hint="A small flourish when you finish an exam or project, or clear a whole week." />
         <Toggle checked={prefs.showSunday} onChange={(v) => update({ showSunday: v })} label="Show Sunday in the planner" hint="Off: the week runs Monday to Saturday." />
       </div>
     </div>

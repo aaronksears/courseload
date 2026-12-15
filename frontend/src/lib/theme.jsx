@@ -145,6 +145,7 @@ const DEFAULTS = {
   effects: true, // card glow
   grain: true,
   showSunday: false,
+  celebrations: true,
 };
 
 function load() {
