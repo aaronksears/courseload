@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useQuickView } from "./QuickView";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import {
   startOfMonth,
@@ -15,7 +15,7 @@ import { typeInfo } from "../lib/constants";
 
 export default function CalendarMonth({ assignments, classesById, dateField = "due_date" }) {
   const [cursor, setCursor] = useState(new Date());
-  const navigate = useNavigate();
+  const quickView = useQuickView();
 
   const days = useMemo(() => {
     const start = startOfWeek(startOfMonth(cursor));
@@ -90,7 +90,7 @@ export default function CalendarMonth({ assignments, classesById, dateField = "d
                   return (
                     <button
                       key={a.id}
-                      onClick={() => navigate(`/assignments/${a.id}`)}
+                      onClick={(e) => quickView.open(a.id, e.currentTarget)}
                       title={a.title}
                       className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-semibold text-white ${
                         a.status === "done" ? "opacity-40 line-through" : ""

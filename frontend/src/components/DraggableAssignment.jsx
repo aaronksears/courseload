@@ -1,5 +1,6 @@
 import { useDraggable } from "@dnd-kit/core";
-import { useNavigate } from "react-router-dom";
+import { Paperclip } from "lucide-react";
+import { useQuickView } from "./QuickView";
 import { typeInfo } from "../lib/constants";
 import { formatTime } from "../lib/dates";
 import StatusButton from "./StatusButton";
@@ -9,7 +10,7 @@ import { effectiveProgress } from "../lib/progress";
 // a plain click opens the assignment, and text can't be selected by accident.
 // Every row starts at the same left edge; the status circle sits at the top right.
 export default function DraggableAssignment({ assignment, klass, onStatusChange, overlay = false }) {
-  const navigate = useNavigate();
+  const quickView = useQuickView();
   // The DragOverlay renders the moving copy, so the original stays put (faded) while dragging.
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: assignment.id, disabled: overlay });
   const t = typeInfo(assignment.type);
@@ -21,7 +22,7 @@ export default function DraggableAssignment({ assignment, klass, onStatusChange,
       ref={overlay ? undefined : setNodeRef}
       {...(overlay ? {} : attributes)}
       {...(overlay ? {} : listeners)}
-      onClick={() => navigate(`/assignments/${assignment.id}`)}
+      onClick={(e) => !overlay && quickView.open(assignment.id, e.currentTarget)}
       className={`sheen group flex cursor-grab touch-none select-none flex-col gap-2 rounded-xl border border-line bg-surface p-3 transition active:cursor-grabbing ${
         isDragging ? "opacity-35" : "hover:-translate-y-px hover:shadow-card"
       } ${overlay ? "rotate-2 shadow-lift" : ""}`}
@@ -45,6 +46,11 @@ export default function DraggableAssignment({ assignment, klass, onStatusChange,
         {klass && <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: klass.color }} title={klass.name} />}
         {assignment.due_time && (
           <span className="whitespace-nowrap text-[11px] text-ink/60">{formatTime(assignment.due_time)}</span>
+        )}
+        {assignment.file_count > 0 && (
+          <span className="inline-flex items-center gap-0.5 text-[11px] text-ink/60" title={`${assignment.file_count} attached`}>
+            <Paperclip size={11} /> {assignment.file_count}
+          </span>
         )}
       </div>
 

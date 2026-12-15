@@ -114,6 +114,19 @@ class AssignmentOut(BaseModel):
     progress: int
     external_source: Optional[str] = ""
     external_url: Optional[str] = ""
+    file_count: int = 0
+
+    class Config:
+        from_attributes = True
+
+
+class AssignmentFileOut(BaseModel):
+    id: str
+    assignment_id: str
+    filename: str
+    content_type: str
+    size: int
+    created_at: datetime.datetime
 
     class Config:
         from_attributes = True

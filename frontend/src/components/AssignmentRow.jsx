@@ -1,11 +1,12 @@
-import { useNavigate } from "react-router-dom";
+import { Paperclip } from "lucide-react";
+import { useQuickView } from "./QuickView";
 import { typeInfo } from "../lib/constants";
 import { formatPretty, formatTime } from "../lib/dates";
 import { effectiveProgress } from "../lib/progress";
 import StatusButton from "./StatusButton";
 
 export default function AssignmentRow({ assignment, klass, onStatusChange, showClass = true, dateField = "due_date" }) {
-  const navigate = useNavigate();
+  const quickView = useQuickView();
   const t = typeInfo(assignment.type);
   const Icon = t.icon;
   const isDone = assignment.status === "done";
@@ -14,7 +15,15 @@ export default function AssignmentRow({ assignment, klass, onStatusChange, showC
 
   return (
     <div
-      onClick={() => navigate(`/assignments/${assignment.id}`)}
+      role="button"
+      tabIndex={0}
+      onClick={(e) => quickView.open(assignment.id, e.currentTarget)}
+      onKeyDown={(e) => {
+        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          quickView.open(assignment.id, e.currentTarget);
+        }
+      }}
       className={`sheen group flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:-translate-y-px hover:shadow-card ${
         isDone ? "opacity-60" : ""
       }`}
@@ -40,6 +49,11 @@ export default function AssignmentRow({ assignment, klass, onStatusChange, showC
           <span>{formatPretty(dateValue)}</span>
           {assignment.due_time && <span>{formatTime(assignment.due_time)}</span>}
           {assignment.points && <span>{assignment.points} pts</span>}
+          {assignment.file_count > 0 && (
+            <span className="inline-flex items-center gap-1" title={`${assignment.file_count} attached`}>
+              <Paperclip size={12} /> {assignment.file_count}
+            </span>
+          )}
         </div>
       </div>
 

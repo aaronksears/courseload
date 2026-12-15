@@ -105,6 +105,10 @@ export function DataProvider({ children }) {
     return res.data;
   };
 
+  // Update one assignment in memory only (e.g. its file count after an upload).
+  const patchAssignmentLocal = (id, patch) =>
+    setAssignments((prev) => prev.map((a) => (a.id === id && Object.keys(patch).some((k) => a[k] !== patch[k]) ? { ...a, ...patch } : a)));
+
   const deleteAssignment = async (id) => {
     await api.delete(`/assignments/${id}`);
     setAssignments((prev) => prev.filter((a) => a.id !== id));
@@ -144,6 +148,7 @@ export function DataProvider({ children }) {
         createAssignment,
         updateAssignment,
         deleteAssignment,
+        patchAssignmentLocal,
         importXml,
         importFile: importXml,
       }}

@@ -80,6 +80,27 @@ class Assignment(Base):
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 
     klass = relationship("ClassModel", back_populates="assignments")
+    files = relationship("AssignmentFile", back_populates="assignment", cascade="all, delete-orphan")
+
+    @property
+    def file_count(self) -> int:
+        return len(self.files)
+
+
+class AssignmentFile(Base):
+    """A file attached to an assignment. The bytes live on disk under DATA_DIR/uploads."""
+    __tablename__ = "assignment_files"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    assignment_id = Column(String, ForeignKey("assignments.id"), nullable=False, index=True)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    filename = Column(String, nullable=False)  # original name, shown to the user
+    content_type = Column(String, default="application/octet-stream")
+    size = Column(Integer, default=0)
+    stored_name = Column(String, nullable=False)  # name on disk (random, never user-controlled)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    assignment = relationship("Assignment", back_populates="files")
 
 
 class SyncSource(Base):

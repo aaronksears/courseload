@@ -12,3 +12,14 @@ export function averageProgress(list) {
   const total = list.reduce((sum, a) => sum + effectiveProgress(a), 0);
   return Math.round(total / list.length);
 }
+
+// Patch for a new progress value that keeps status in step:
+// 100% means done, anything above 0% means started, 0% after done resets it.
+export function progressPatch(assignment, value) {
+  const progress = Number(value);
+  const patch = { progress };
+  if (progress === 100) patch.status = "done";
+  else if (progress > 0 && assignment.status !== "in_progress") patch.status = "in_progress";
+  else if (progress === 0 && assignment.status === "done") patch.status = "not_started";
+  return patch;
+}
