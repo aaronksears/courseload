@@ -1,4 +1,5 @@
 import { useDroppable } from "@dnd-kit/core";
+import { Link } from "react-router-dom";
 import { format, isToday } from "date-fns";
 import DraggableAssignment from "./DraggableAssignment";
 import { averageProgress } from "../lib/progress";
@@ -19,7 +20,9 @@ export default function DroppableDay({ day, iso, items, classesById, onStatusCha
         <p className={`text-[11px] font-semibold uppercase leading-none tracking-[0.12em] ${today ? "opacity-80" : "text-ink/60"}`}>
           {today ? "Today" : format(day, "EEEE")}
         </p>
-        <p className="mt-1.5 font-display text-xl leading-none">{format(day, "MMM d")}</p>
+        <Link to={`/day?d=${iso}`} title="Plan this day's hours" className="mt-1.5 font-display text-xl leading-none decoration-2 underline-offset-4 hover:underline">
+          {format(day, "MMM d")}
+        </Link>
         <p className={`mt-1.5 h-3 text-[11px] font-semibold leading-none tabular-nums ${today ? "opacity-80" : "text-ink/60"}`}>
           {items.length > 0 ? `${pct}% done` : ""}
         </p>

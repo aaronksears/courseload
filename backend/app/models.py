@@ -86,6 +86,7 @@ class Assignment(Base):
 
     klass = relationship("ClassModel", back_populates="assignments")
     files = relationship("AssignmentFile", back_populates="assignment", cascade="all, delete-orphan")
+    blocks = relationship("WorkBlock", back_populates="assignment", cascade="all, delete-orphan")
 
     @property
     def file_count(self) -> int:
@@ -106,6 +107,23 @@ class AssignmentFile(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     assignment = relationship("Assignment", back_populates="files")
+
+
+class WorkBlock(Base):
+    """A stretch of time on the daily planner, for an assignment or anything else (title only)."""
+    __tablename__ = "work_blocks"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    assignment_id = Column(String, ForeignKey("assignments.id"), nullable=True, index=True)
+    title = Column(String, default="")  # used when there's no assignment
+    date = Column(Date, nullable=False, index=True)
+    start = Column(String, nullable=False)  # "HH:MM"
+    minutes = Column(Integer, default=60)
+    done = Column(Boolean, default=False)  # for blocks with no assignment
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    assignment = relationship("Assignment", back_populates="blocks")
 
 
 class SyncSource(Base):

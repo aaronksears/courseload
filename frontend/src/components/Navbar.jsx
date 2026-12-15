@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, CalendarDays, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, CalendarDays, CalendarClock, Settings, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { APP_NAME } from "../lib/constants";
 import Logo from "./Logo";
@@ -8,6 +8,7 @@ import SemesterFilter from "./SemesterFilter";
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/week", label: "Weekly planner", icon: CalendarDays },
+  { to: "/day", label: "Daily planner", icon: CalendarClock },
 ];
 
 // Three equal columns so the nav pill is truly centered; the left and right

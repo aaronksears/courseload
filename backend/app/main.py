@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal, run_light_migrations
 from . import sync as sync_service
-from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files
+from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks
 
 Base.metadata.create_all(bind=engine)
 run_light_migrations()
@@ -25,6 +25,7 @@ app.include_router(import_csv.router)
 app.include_router(sync.router)
 app.include_router(update.router)
 app.include_router(files.router)
+app.include_router(blocks.router)
 
 # Background sync of Canvas / Learning Suite sources. Set SYNC_INTERVAL_HOURS=0 to turn it off.
 SYNC_INTERVAL_HOURS = float(os.environ.get("SYNC_INTERVAL_HOURS", "4"))

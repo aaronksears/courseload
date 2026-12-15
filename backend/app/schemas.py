@@ -1,4 +1,5 @@
 import datetime
+import re
 from typing import Optional
 from pydantic import BaseModel, field_validator
 
@@ -150,6 +151,57 @@ class SeriesUpdate(BaseModel):
     description: Optional[str] = None
     due_time: Optional[str] = None
     points: Optional[str] = None
+
+
+# ---------- Daily planner ----------
+
+_HHMM = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+class _BlockChecks(BaseModel):
+    @field_validator("start", check_fields=False)
+    @classmethod
+    def validate_start(cls, v):
+        if v is not None and not _HHMM.match(v):
+            raise ValueError("start must be HH:MM")
+        return v
+
+    @field_validator("minutes", check_fields=False)
+    @classmethod
+    def validate_minutes(cls, v):
+        if v is not None and not (5 <= v <= 24 * 60):
+            raise ValueError("minutes must be between 5 and 1440")
+        return v
+
+
+class WorkBlockIn(_BlockChecks):
+    date: datetime.date
+    start: str
+    minutes: int = 60
+    assignment_id: Optional[str] = None
+    title: str = ""
+    done: bool = False
+
+
+class WorkBlockUpdate(_BlockChecks):
+    date: Optional[datetime.date] = None
+    start: Optional[str] = None
+    minutes: Optional[int] = None
+    title: Optional[str] = None
+    done: Optional[bool] = None
+
+
+class WorkBlockOut(BaseModel):
+    id: str
+    assignment_id: Optional[str]
+    title: str
+    date: datetime.date
+    start: str
+    minutes: int
+    done: bool
+
+    class Config:
+        from_attributes = True
 
 
 class AssignmentFileOut(BaseModel):
