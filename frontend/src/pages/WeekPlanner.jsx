@@ -89,19 +89,24 @@ export default function WeekPlanner() {
     <div className="mx-auto max-w-[88rem] space-y-6 px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Weekly planner</h1>
-        <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1 shadow-card">
-          <button onClick={() => setCursor((c) => addWeeks(c, -1))} aria-label="Previous week" className="icon-btn">
-            <ChevronLeft size={18} />
-          </button>
-          <span className="min-w-[8.5rem] px-1 text-center text-sm font-semibold tabular-nums text-ink">
-            {format(weekStart, "MMM d")} to {format(addDays(weekStart, 6), "MMM d")}
-          </span>
-          <button onClick={() => setCursor((c) => addWeeks(c, 1))} aria-label="Next week" className="icon-btn">
-            <ChevronRight size={18} />
-          </button>
-          <button onClick={() => setCursor(new Date())} className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-wash">
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setCursor(new Date())}
+            className="inline-flex h-11 items-center rounded-full border border-line bg-surface px-5 text-sm font-semibold text-accent shadow-card transition hover:border-ink/25"
+          >
             This week
           </button>
+          <div className="flex h-11 items-center rounded-full border border-line bg-surface px-1 shadow-card">
+            <button onClick={() => setCursor((c) => addWeeks(c, -1))} aria-label="Previous week" className="icon-btn">
+              <ChevronLeft size={18} />
+            </button>
+            <span className="w-[8.5rem] text-center text-sm font-semibold tabular-nums text-ink">
+              {format(weekStart, "MMM d")} to {format(addDays(weekStart, 6), "MMM d")}
+            </span>
+            <button onClick={() => setCursor((c) => addWeeks(c, 1))} aria-label="Next week" className="icon-btn">
+              <ChevronRight size={18} />
+            </button>
+          </div>
         </div>
       </div>
 

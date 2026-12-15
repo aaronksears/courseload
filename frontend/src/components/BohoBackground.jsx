@@ -5,6 +5,40 @@ import { useAppearance } from "../lib/theme";
 // cursor (parallax), a soft glow that trails the pointer, and the card "sheen"
 // (cards with the .sheen class light up where the cursor is). Everything turns
 // off with the "Moving background" switch in Settings or the OS reduced-motion setting.
+// Each band cycles through the theme's accent and bloom colors at low opacity.
+const BAND_COLORS = ["rgb(var(--accent) / 0.10)", "rgb(var(--bloom) / 0.16)", "rgb(var(--accent) / 0.06)", "rgb(var(--bloom) / 0.10)"];
+
+function Rainbow({ size, bands = 3, rotate = 0 }) {
+  const r = size / 2;
+  const band = (r * 0.62) / bands; // thickness of each stripe
+  const gap = band * 0.22;
+  return (
+    <svg width={size} height={r} viewBox={`0 0 ${size} ${r}`} fill="none" style={{ transform: `rotate(${rotate}deg)` }}>
+      {Array.from({ length: bands }, (_, i) => {
+        const radius = r - band / 2 - i * (band + gap);
+        return (
+          <path
+            key={i}
+            d={`M${r - radius} ${r}a${radius} ${radius} 0 0 1 ${radius * 2} 0`}
+            stroke={BAND_COLORS[i % BAND_COLORS.length]}
+            strokeWidth={band}
+          />
+        );
+      })}
+    </svg>
+  );
+}
+
+// Placement of the arches: big ones anchored to edges, a few small ones floating.
+// depth = how far (px) each drifts with the cursor; nearer-looking ones move more.
+const ARCHES = [
+  { pos: { bottom: -6, left: -90 }, size: 520, bands: 3, depth: 26 },
+  { pos: { top: 0, right: -110 }, size: 380, bands: 3, rotate: 180, depth: 34 },
+  { pos: { bottom: "22%", right: "4%" }, size: 150, bands: 2, depth: 58 },
+  { pos: { top: "42%", left: "3%" }, size: 120, bands: 2, depth: 64 },
+  { pos: { bottom: -4, left: "48%" }, size: 200, bands: 3, depth: 40 },
+];
+
 export default function BohoBackground() {
   const { prefs } = useAppearance();
   const glowRef = useRef(null);
@@ -58,10 +92,10 @@ export default function BohoBackground() {
     };
   }, [prefs.effects]);
 
-  const layer = (i, depth) => ({
+  const layer = (i, depth, pos) => ({
     ref: (el) => (layerRefs.current[i] = el),
     "data-depth": depth,
-    style: { willChange: "transform", transition: prefs.effects ? "none" : "transform 0.4s ease" },
+    style: { ...pos, willChange: "transform", transition: prefs.effects ? "none" : "transform 0.4s ease" },
   });
 
   return (
@@ -74,51 +108,11 @@ export default function BohoBackground() {
         />
       )}
 
-      {/* Rainbow arch, bottom left */}
-      <div className="absolute -bottom-24 -left-24" {...layer(0, 28)}>
-        <svg width="460" height="260" viewBox="0 0 460 260" fill="none">
-          <path d="M30 260a200 200 0 0 1 400 0" stroke="rgb(var(--accent) / 0.10)" strokeWidth="38" />
-          <path d="M84 260a146 146 0 0 1 292 0" stroke="rgb(var(--bloom) / 0.16)" strokeWidth="34" />
-          <path d="M134 260a96 96 0 0 1 192 0" stroke="rgb(var(--accent) / 0.07)" strokeWidth="30" />
-        </svg>
-      </div>
-
-      {/* Sun with dashed rays, top right */}
-      <div className="absolute right-[6%] top-24" {...layer(1, 46)}>
-        <svg width="220" height="220" viewBox="0 0 220 220" fill="none">
-          <circle cx="110" cy="110" r="44" fill="rgb(var(--bloom) / 0.16)" />
-          <circle cx="110" cy="110" r="74" stroke="rgb(var(--accent) / 0.10)" strokeWidth="2" strokeDasharray="2 12" strokeLinecap="round" />
-          <circle cx="110" cy="110" r="100" stroke="rgb(var(--bloom) / 0.14)" strokeWidth="2" strokeDasharray="18 14" strokeLinecap="round" />
-        </svg>
-      </div>
-
-      {/* Leaf sprig, right side */}
-      <div className="absolute -right-10 bottom-[12%]" {...layer(2, 18)}>
-        <svg width="200" height="320" viewBox="0 0 200 320" fill="none">
-          <path d="M150 310C130 220 110 140 60 20" stroke="rgb(var(--accent) / 0.14)" strokeWidth="3" strokeLinecap="round" />
-          {[60, 110, 160, 210, 255].map((y, i) => (
-            <g key={y}>
-              <path
-                d={`M${150 - (310 - y) * 0.3} ${y}c-34 -8 -52 -30 -54 -52c26 2 48 20 54 52z`}
-                fill={`rgb(var(--${i % 2 ? "bloom" : "accent"}) / 0.12)`}
-              />
-              <path
-                d={`M${152 - (310 - y) * 0.3} ${y + 6}c30 -14 52 -10 66 6c-24 12 -48 10 -66 -6z`}
-                fill={`rgb(var(--${i % 2 ? "accent" : "bloom"}) / 0.10)`}
-              />
-            </g>
-          ))}
-        </svg>
-      </div>
-
-      {/* Scattered dots, top left */}
-      <div className="absolute bottom-[34%] left-[3%]" {...layer(3, 60)}>
-        <svg width="140" height="90" viewBox="0 0 140 90" fill="rgb(var(--accent) / 0.16)">
-          {[[10, 10], [40, 24], [74, 8], [104, 30], [20, 52], [60, 64], [96, 76], [128, 58]].map(([x, y]) => (
-            <circle key={`${x}-${y}`} cx={x} cy={y} r="3" />
-          ))}
-        </svg>
-      </div>
+      {ARCHES.map((a, i) => (
+        <div key={i} className="absolute" {...layer(i, a.depth, a.pos)}>
+          <Rainbow size={a.size} bands={a.bands} rotate={a.rotate} />
+        </div>
+      ))}
     </div>
   );
 }
