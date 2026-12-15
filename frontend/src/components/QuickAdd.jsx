@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, Clock, Award, Undo2, X, Zap } from "lucide-react";
 import Modal from "./Modal";
-import Kbd from "./Kbd";
 import AssignmentFormModal from "./AssignmentFormModal";
 import { useData } from "../context/DataContext";
 import { useShortcut, useShortcuts } from "../lib/shortcuts";
@@ -216,7 +215,7 @@ export default function QuickAdd() {
   );
 }
 
-// Top-bar button that opens quick add, showing its key.
+// Top-bar button that opens quick add (its key shows in the tooltip).
 export function QuickAddButton() {
   const { keysFor } = useShortcuts() || {};
   const keys = keysFor?.("quick-add");
@@ -229,7 +228,6 @@ export function QuickAddButton() {
       className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-semibold text-ink/70 transition hover:bg-surface hover:text-ink"
     >
       <Zap size={15} />
-      {keys && <Kbd keys={keys} className="hidden lg:inline-flex" />}
     </button>
   );
 }
