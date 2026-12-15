@@ -3,7 +3,7 @@ import { RefreshCw, Link2, Trash2, Plus, ChevronDown } from "lucide-react";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
 
-const KINDS = {
+export const KINDS = {
   canvas_feed: {
     name: "Canvas calendar feed",
     help: "In Canvas, open Calendar and click Calendar Feed (bottom right). Copy the link. One feed covers all your Canvas courses.",

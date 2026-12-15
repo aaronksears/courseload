@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, List, CalendarRange, BookOpen, ChevronRight } from "lucide-react";
+import { Plus, List, CalendarRange, BookOpen, ChevronRight, Sparkles } from "lucide-react";
 import { format } from "date-fns";
 import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
@@ -75,9 +75,14 @@ export default function Dashboard() {
           <p className="max-w-sm text-sm text-ink/60">
             Add your first class to start tracking readings, homework and exams for it.
           </p>
-          <button onClick={() => setClassModalOpen(true)} className="btn-primary mt-2">
-            <Plus size={16} /> Add your first class
-          </button>
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
+            <button onClick={() => navigate("/setup")} className="btn-primary">
+              <Sparkles size={16} /> Set up a semester
+            </button>
+            <button onClick={() => setClassModalOpen(true)} className="btn-ghost">
+              <Plus size={16} /> Add one class
+            </button>
+          </div>
         </div>
       ) : (
         <section>

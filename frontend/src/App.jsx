@@ -13,6 +13,7 @@ import ClassDetail from "./pages/ClassDetail";
 import AssignmentDetail from "./pages/AssignmentDetail";
 import WeekPlanner from "./pages/WeekPlanner";
 import DayPlanner from "./pages/DayPlanner";
+import SemesterSetup from "./pages/SemesterSetup";
 import Settings from "./pages/Settings";
 
 function Shell({ children }) {
@@ -41,6 +42,7 @@ export default function App() {
       <Route path="/assignments/:assignmentId" element={<Shell><AssignmentDetail /></Shell>} />
       <Route path="/week" element={<Shell><WeekPlanner /></Shell>} />
       <Route path="/day" element={<Shell><DayPlanner /></Shell>} />
+      <Route path="/setup" element={<Shell><SemesterSetup /></Shell>} />
       <Route path="/settings" element={<Shell><Settings /></Shell>} />
     </Routes>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { KeyRound } from "lucide-react";
+import { KeyRound, Sparkles, ArrowRight } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import SpreadsheetImport from "../components/SpreadsheetImport";
@@ -57,6 +58,17 @@ export default function Settings() {
           <p className="text-sm text-ink/60">@{user?.username}</p>
         </div>
       </div>
+
+      <Link to="/setup" className="card sheen group flex items-center gap-4 p-6 transition hover:-translate-y-0.5 hover:shadow-lift">
+        <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-bloom/20 text-ink">
+          <Sparkles size={20} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-xl text-ink">Start a new semester</span>
+          <span className="block text-sm text-ink/60">Archive last term and add your classes, course links, feeds and colors in one go.</span>
+        </span>
+        <ArrowRight size={18} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5" />
+      </Link>
 
       <AppearanceSettings />
 
