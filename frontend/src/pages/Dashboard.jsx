@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, List, CalendarRange, BookOpen } from "lucide-react";
+import { Plus, List, CalendarRange, BookOpen, ChevronRight } from "lucide-react";
+import { format } from "date-fns";
 import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import CalendarMonth from "../components/CalendarMonth";
@@ -43,16 +44,21 @@ export default function Dashboard() {
 
   const handleStatus = (id, status) => updateAssignment(id, { status });
 
+  const openCount = (id) => assignments.filter((a) => a.class_id === id && a.status !== "done").length;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-[88rem] space-y-10 px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-ink sm:text-3xl">
-            Hey {user?.name?.split(" ")[0]} 👋
+          <p className="eyebrow">{format(new Date(), "EEEE, MMMM d")}</p>
+          <h1 className="mt-1 font-display text-4xl leading-tight text-ink sm:text-5xl">
+            {greeting}, {user?.name?.split(" ")[0]}
           </h1>
-          <p className="text-sm text-ink/50">Here's everything across all your classes, in one place.</p>
+          <p className="mt-2 text-sm text-ink/60">Everything across your classes, in one place.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button onClick={() => setAssignmentModalOpen(true)} className="btn-ghost" disabled={classes.length === 0}>
             <Plus size={16} /> Assignment
           </button>
@@ -62,58 +68,56 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* Class chips */}
       {classes.length === 0 ? (
-        <div className="card flex flex-col items-center gap-3 p-12 text-center">
-          <BookOpen className="text-violet-400" size={36} />
-          <p className="font-display text-lg font-bold text-ink">No classes yet</p>
-          <p className="max-w-sm text-sm text-ink/50">
-            Add your first class to start tracking readings, homework, and exams for it.
+        <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
+          <BookOpen className="text-accent" size={36} strokeWidth={1.6} />
+          <p className="font-display text-2xl text-ink">No classes yet</p>
+          <p className="max-w-sm text-sm text-ink/60">
+            Add your first class to start tracking readings, homework and exams for it.
           </p>
           <button onClick={() => setClassModalOpen(true)} className="btn-primary mt-2">
             <Plus size={16} /> Add your first class
           </button>
         </div>
       ) : (
-        <div className="flex flex-wrap gap-3">
-          {classes.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => navigate(`/classes/${c.id}`)}
-              className="flex items-center gap-2 rounded-2xl border border-purple-100 bg-white px-4 py-2.5 text-sm font-semibold text-ink shadow-card transition hover:-translate-y-0.5"
-            >
-              <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} />
-              {c.name}
-              <span className="text-xs font-normal text-ink/35">
-                {assignments.filter((a) => a.class_id === c.id && a.status !== "done").length} open
-              </span>
-            </button>
-          ))}
-        </div>
+        <section>
+          <h2 className="mb-3 font-display text-2xl text-ink">Your classes</h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {classes.map((c) => (
+              <button
+                key={c.id}
+                onClick={() => navigate(`/classes/${c.id}`)}
+                className="card sheen group flex items-center gap-3 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lift"
+              >
+                <span className="h-10 w-1.5 flex-shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-ink">{c.name}</span>
+                  <span className="block text-xs text-ink/55">
+                    {openCount(c.id)} open {openCount(c.id) === 1 ? "assignment" : "assignments"}
+                  </span>
+                </span>
+                <ChevronRight size={16} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5 group-hover:text-ink/60" />
+              </button>
+            ))}
+          </div>
+        </section>
       )}
 
-      {/* Due this week */}
       {classes.length > 0 && (
-        <section className="card p-5">
+        <section className="card sheen p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-bold text-ink">Due this upcoming week</h2>
-            <div className="flex items-center gap-1 rounded-xl bg-purple-50 p-1 text-xs font-bold">
-              <button
-                onClick={() => setDateMode("due_date")}
-                className={`rounded-lg px-3 py-1.5 transition ${dateMode === "due_date" ? "bg-white text-violet-700 shadow" : "text-ink/40"}`}
-              >
+            <h2 className="font-display text-2xl text-ink">Due in the next 7 days</h2>
+            <div className="segmented">
+              <button aria-pressed={dateMode === "due_date"} onClick={() => setDateMode("due_date")}>
                 Actual due date
               </button>
-              <button
-                onClick={() => setDateMode("preferred_date")}
-                className={`rounded-lg px-3 py-1.5 transition ${dateMode === "preferred_date" ? "bg-white text-violet-700 shadow" : "text-ink/40"}`}
-              >
+              <button aria-pressed={dateMode === "preferred_date"} onClick={() => setDateMode("preferred_date")}>
                 My preferred date
               </button>
             </div>
           </div>
           {upcoming.length === 0 ? (
-            <p className="py-6 text-center text-sm text-ink/40">Nothing due this week. Enjoy it 🎉</p>
+            <p className="py-8 text-center text-sm text-ink/55">Nothing due this week. Enjoy the breather.</p>
           ) : (
             <div className="space-y-2">
               {upcoming.map((a) => (
@@ -124,30 +128,19 @@ export default function Dashboard() {
         </section>
       )}
 
-      {/* All assignments */}
       {classes.length > 0 && (
         <section>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold text-ink">All assignments</h2>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-2xl text-ink">All assignments</h2>
             <div className="flex flex-wrap items-center gap-2">
               {view === "list" && (
                 <SortBar sortKey={sortKey} setSortKey={setSortKey} sortDir={sortDir} setSortDir={setSortDir} />
               )}
-              <div className="flex items-center gap-1 rounded-xl bg-purple-50 p-1">
-                <button
-                  onClick={() => setView("list")}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                    view === "list" ? "bg-white text-violet-700 shadow" : "text-ink/40"
-                  }`}
-                >
+              <div className="segmented">
+                <button aria-pressed={view === "list"} onClick={() => setView("list")}>
                   <List size={14} /> List
                 </button>
-                <button
-                  onClick={() => setView("calendar")}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                    view === "calendar" ? "bg-white text-violet-700 shadow" : "text-ink/40"
-                  }`}
-                >
+                <button aria-pressed={view === "calendar"} onClick={() => setView("calendar")}>
                   <CalendarRange size={14} /> Calendar
                 </button>
               </div>
@@ -156,7 +149,7 @@ export default function Dashboard() {
 
           {view === "list" ? (
             sortedAll.length === 0 ? (
-              <p className="py-6 text-center text-sm text-ink/40">No assignments yet.</p>
+              <p className="py-8 text-center text-sm text-ink/55">No assignments yet.</p>
             ) : (
               <div className="space-y-2">
                 {sortedAll.map((a) => (

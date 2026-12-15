@@ -3,13 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Coursework — Homework Tracker</title>
+    <title>Coursework</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Instrument+Serif&family=Space+Grotesk:wght@500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      // Apply the saved theme before React loads so the page never flashes the default colors.
+      try {
+        var s = JSON.parse(localStorage.getItem("coursework-appearance") || "{}");
+        var r = document.documentElement;
+        r.dataset.theme = s.theme || "sage";
+        r.dataset.font = s.font || "fraunces";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

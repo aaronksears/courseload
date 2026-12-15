@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { KeyRound, UserCircle } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import SpreadsheetImport from "../components/SpreadsheetImport";
 import SchoolSync from "../components/SchoolSync";
+import AppearanceSettings from "../components/AppearanceSettings";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -33,25 +34,27 @@ export default function Settings() {
   };
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 px-4 py-8 sm:px-6">
-      <h1 className="font-display text-2xl font-extrabold text-ink">Settings</h1>
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-10 sm:px-6">
+      <h1 className="font-display text-4xl leading-tight text-ink">Settings</h1>
 
       <div className="card flex items-center gap-4 p-6">
-        <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white">
-          <UserCircle size={28} />
+        <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-accent font-display text-2xl text-accent-ink">
+          {user?.name?.[0]?.toUpperCase() || "?"}
         </span>
         <div>
-          <p className="font-display text-lg font-bold text-ink">{user?.name}</p>
-          <p className="text-sm text-ink/45">@{user?.username}</p>
+          <p className="font-display text-2xl text-ink">{user?.name}</p>
+          <p className="text-sm text-ink/60">@{user?.username}</p>
         </div>
       </div>
+
+      <AppearanceSettings />
 
       <SchoolSync />
 
       <SpreadsheetImport />
 
       <div className="card p-6">
-        <h2 className="mb-4 flex items-center gap-2 font-display text-base font-bold text-ink">
+        <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-ink">
           <KeyRound size={17} /> Change password
         </h2>
         <form onSubmit={submit} className="space-y-4">
@@ -68,7 +71,7 @@ export default function Settings() {
             <input type="password" className="input" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} />
           </div>
           {msg && (
-            <p className={`rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>{msg.text}</p>
+            <p className={msg.ok ? "alert-success" : "alert-error"}>{msg.text}</p>
           )}
           <button type="submit" disabled={busy} className="btn-primary">
             {busy ? "Saving…" : "Update password"}

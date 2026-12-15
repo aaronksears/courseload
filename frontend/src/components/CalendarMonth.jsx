@@ -40,24 +40,24 @@ export default function CalendarMonth({ assignments, classesById, dateField = "d
   }, [assignments, dateField]);
 
   return (
-    <div className="card p-5">
+    <div className="card p-4 sm:p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h3 className="font-display text-base font-bold text-ink">{format(cursor, "MMMM yyyy")}</h3>
-        <div className="flex gap-1">
-          <button onClick={() => setCursor((c) => addMonths(c, -1))} className="rounded-lg p-1.5 text-ink/50 hover:bg-purple-50">
+        <h3 className="font-display text-xl text-ink">{format(cursor, "MMMM yyyy")}</h3>
+        <div className="flex items-center gap-1">
+          <button onClick={() => setCursor((c) => addMonths(c, -1))} aria-label="Previous month" className="icon-btn">
             <ChevronLeft size={18} />
           </button>
-          <button onClick={() => setCursor(new Date())} className="rounded-lg px-2 text-xs font-semibold text-ink/50 hover:bg-purple-50">
+          <button onClick={() => setCursor(new Date())} className="rounded-full px-3 py-1.5 text-xs font-semibold text-accent transition hover:bg-wash">
             Today
           </button>
-          <button onClick={() => setCursor((c) => addMonths(c, 1))} className="rounded-lg p-1.5 text-ink/50 hover:bg-purple-50">
+          <button onClick={() => setCursor((c) => addMonths(c, 1))} aria-label="Next month" className="icon-btn">
             <ChevronRight size={18} />
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase text-ink/35">
-        {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((d) => (
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-[0.1em] text-ink/60">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <div key={d} className="py-1">
             {d}
           </div>
@@ -73,10 +73,16 @@ export default function CalendarMonth({ assignments, classesById, dateField = "d
             <div
               key={iso}
               className={`min-h-[86px] rounded-xl border p-1.5 text-left transition ${
-                inMonth ? "border-purple-100 bg-white" : "border-transparent bg-purple-50/40"
-              } ${isToday(day) ? "ring-2 ring-violet-400" : ""}`}
+                inMonth ? "border-line bg-surface" : "border-transparent bg-wash/50"
+              }`}
             >
-              <p className={`mb-1 text-[11px] font-bold ${inMonth ? "text-ink/60" : "text-ink/25"}`}>{format(day, "d")}</p>
+              <p
+                className={`mb-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
+                  isToday(day) ? "bg-accent text-accent-ink" : inMonth ? "text-ink/70" : "text-ink/40"
+                }`}
+              >
+                {format(day, "d")}
+              </p>
               <div className="space-y-1">
                 {items.slice(0, 3).map((a) => {
                   const t = typeInfo(a.type);
@@ -96,7 +102,7 @@ export default function CalendarMonth({ assignments, classesById, dateField = "d
                   );
                 })}
                 {items.length > 3 && (
-                  <p className="px-1 text-[10px] font-semibold text-ink/35">+{items.length - 3} more</p>
+                  <p className="px-1 text-[10px] font-semibold text-ink/50">+{items.length - 3} more</p>
                 )}
               </div>
             </div>

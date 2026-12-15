@@ -1,39 +1,44 @@
 /** @type {import('tailwindcss').Config} */
+// Every color reads from a CSS variable so the theme switcher in Settings can
+// swap the whole palette at runtime (see src/lib/theme.jsx and src/index.css).
+const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
+
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
-  darkMode: "class",
   theme: {
     extend: {
       fontFamily: {
-        display: ["'Outfit'", "sans-serif"],
-        sans: ["'Plus Jakarta Sans'", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
+        sans: ["'Work Sans'", "system-ui", "sans-serif"],
       },
       colors: {
-        ink: "#1c1730",
-        cloud: "#faf9fd",
+        paper: v("paper"),
+        surface: v("surface"),
+        ink: v("ink"),
+        line: v("line"),
+        wash: v("wash"),
+        accent: v("accent"),
+        "accent-ink": v("accent-ink"),
+        bloom: v("bloom"),
+        danger: v("danger"),
+        success: v("success"),
+      },
+      borderRadius: {
+        card: "1.25rem",
       },
       boxShadow: {
-        soft: "0 10px 30px -12px rgba(60, 40, 120, 0.25)",
-        card: "0 4px 20px -4px rgba(40, 20, 90, 0.12)",
-        glow: "0 0 0 3px rgba(139, 92, 246, 0.25)",
-      },
-      backgroundImage: {
-        "grid-fade":
-          "radial-gradient(circle at 1px 1px, rgba(120,90,220,0.10) 1px, transparent 0)",
+        card: "0 1px 0 rgb(var(--line) / 0.9), 0 12px 28px -18px rgb(var(--shadow) / 0.45)",
+        lift: "0 2px 0 rgb(var(--line) / 0.9), 0 18px 36px -20px rgb(var(--shadow) / 0.6)",
+        focus: "0 0 0 3px rgb(var(--accent) / 0.25)",
       },
       keyframes: {
         pop: {
-          "0%": { transform: "scale(0.9)", opacity: 0 },
+          "0%": { transform: "scale(0.96)", opacity: 0 },
           "100%": { transform: "scale(1)", opacity: 1 },
-        },
-        float: {
-          "0%,100%": { transform: "translateY(0px)" },
-          "50%": { transform: "translateY(-6px)" },
         },
       },
       animation: {
         pop: "pop 0.18s ease-out",
-        float: "float 5s ease-in-out infinite",
       },
     },
   },

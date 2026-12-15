@@ -2,24 +2,28 @@ import { BookOpen, PenLine, FlaskConical, GraduationCap, HelpCircle, ClipboardLi
 
 // Fixed color-coding per assignment type, used across every view so a
 // "reading" always looks like a reading no matter which class it belongs to.
+// `soft` is the same color at low opacity so it works on light and dark themes.
+const soft = (hex) => `${hex}24`;
+
 export const ASSIGNMENT_TYPES = {
-  homework: { label: "Homework", color: "#22c55e", soft: "#ecfdf3", icon: PenLine },
-  reading: { label: "Reading", color: "#3b82f6", soft: "#eff6ff", icon: BookOpen },
-  exam: { label: "Exam", color: "#ef4444", soft: "#fef2f2", icon: GraduationCap },
-  quiz: { label: "Quiz", color: "#f59e0b", soft: "#fffbeb", icon: ClipboardList },
-  project: { label: "Project", color: "#a855f7", soft: "#faf5ff", icon: FlaskConical },
-  other: { label: "Other", color: "#64748b", soft: "#f8fafc", icon: HelpCircle },
+  homework: { label: "Homework", color: "#6B7F3A", soft: soft("#6B7F3A"), icon: PenLine },
+  reading: { label: "Reading", color: "#4F7088", soft: soft("#4F7088"), icon: BookOpen },
+  exam: { label: "Exam", color: "#B04A3C", soft: soft("#B04A3C"), icon: GraduationCap },
+  quiz: { label: "Quiz", color: "#B47F1C", soft: soft("#B47F1C"), icon: ClipboardList },
+  project: { label: "Project", color: "#85608F", soft: soft("#85608F"), icon: FlaskConical },
+  other: { label: "Other", color: "#7A746A", soft: soft("#7A746A"), icon: HelpCircle },
 };
 
 export const STATUS = {
-  not_started: { label: "Not started", color: "#94a3b8" },
-  in_progress: { label: "In progress", color: "#f59e0b" },
-  done: { label: "Done", color: "#22c55e" },
+  not_started: { label: "Not started", color: "#9A9384" },
+  in_progress: { label: "In progress", color: "#C28A2B" },
+  done: { label: "Done", color: "#5F7A3A" },
 };
 
+// Earthy class colors: clay, olive, rose, teal, mustard, plum, slate, moss, rust, sand.
 export const CLASS_COLOR_PALETTE = [
-  "#6366f1", "#ec4899", "#14b8a6", "#f97316", "#8b5cf6",
-  "#0ea5e9", "#f43f5e", "#84cc16", "#eab308", "#06b6d4",
+  "#B5603E", "#6B7F3A", "#C98E82", "#2D6E6A", "#C4952F",
+  "#85608F", "#4F7088", "#8A9A5B", "#9C4A2F", "#B39B72",
 ];
 
 export function typeInfo(type) {

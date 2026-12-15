@@ -127,7 +127,7 @@ export default function AssignmentFormModal({
         <div>
           <label className="label">My preferred due date (optional)</label>
           <input type="date" className="input" value={form.preferred_date} onChange={set("preferred_date")} />
-          <p className="mt-1 text-xs text-ink/40">Get it done before the real deadline — this drives the "preferred date" toggle.</p>
+          <p className="mt-1 text-xs text-ink/55">Get it done before the real deadline, this drives the "preferred date" toggle.</p>
         </div>
 
         <div>
@@ -140,14 +140,14 @@ export default function AssignmentFormModal({
           />
         </div>
 
-        {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+        {error && <p className="alert-error">{error}</p>}
 
         <div className="flex items-center justify-between pt-2">
           {initial && onDelete ? (
             <button
               type="button"
               onClick={() => onDelete(initial.id)}
-              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-red-500 transition hover:bg-red-50"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-danger transition hover:bg-danger/10"
             >
               <Trash2 size={16} /> Delete
             </button>

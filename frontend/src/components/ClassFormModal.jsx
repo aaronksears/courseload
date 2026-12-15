@@ -120,10 +120,11 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
                 type="button"
                 key={d}
                 onClick={() => toggleDay(d)}
-                className={`h-9 w-9 rounded-xl text-xs font-bold transition ${
+                aria-pressed={selectedDays.includes(d)}
+                className={`h-10 w-10 rounded-full text-xs font-semibold transition ${
                   selectedDays.includes(d)
-                    ? "bg-gradient-to-br from-violet-600 to-fuchsia-500 text-white shadow-soft"
-                    : "bg-purple-50 text-ink/50 hover:bg-purple-100"
+                    ? "bg-accent text-accent-ink"
+                    : "border border-line bg-surface text-ink/65 hover:border-ink/30 hover:text-ink"
                 }`}
               >
                 {d}
@@ -140,8 +141,10 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
                 type="button"
                 key={c}
                 onClick={() => setForm((f) => ({ ...f, color: c }))}
-                className="h-8 w-8 rounded-full ring-offset-2 transition"
-                style={{ backgroundColor: c, boxShadow: form.color === c ? `0 0 0 2px white, 0 0 0 4px ${c}` : "none" }}
+                aria-label={`Class color ${c}`}
+                aria-pressed={form.color === c}
+                className="h-8 w-8 rounded-full transition hover:scale-110"
+                style={{ backgroundColor: c, boxShadow: form.color === c ? `0 0 0 2px rgb(var(--surface)), 0 0 0 4px ${c}` : "none" }}
               />
             ))}
           </div>
@@ -152,14 +155,14 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
           <textarea className="input min-h-[70px]" value={form.notes} onChange={set("notes")} placeholder="Textbook, office hours, syllabus links…" />
         </div>
 
-        {error && <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-600">{error}</p>}
+        {error && <p className="alert-error">{error}</p>}
 
         <div className="flex items-center justify-between pt-2">
           {initial && onDelete ? (
             <button
               type="button"
               onClick={() => onDelete(initial.id)}
-              className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-red-500 transition hover:bg-red-50"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-danger transition hover:bg-danger/10"
             >
               <Trash2 size={16} /> Delete class
             </button>

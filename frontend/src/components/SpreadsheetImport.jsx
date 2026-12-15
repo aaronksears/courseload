@@ -32,7 +32,7 @@ export default function SpreadsheetImport() {
 
   return (
     <div className="card p-6">
-      <h2 className="mb-2 flex items-center gap-2 font-display text-base font-bold text-ink">
+      <h2 className="mb-2 flex items-center gap-2 font-display text-xl text-ink">
         <FileSpreadsheet size={17} /> Import from a spreadsheet
       </h2>
       <p className="mb-4 text-sm text-ink/55">
@@ -50,7 +50,7 @@ export default function SpreadsheetImport() {
         </button>
       </div>
       {msg && (
-        <p className={`mt-4 rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>{msg.text}</p>
+        <p className={`mt-4 ${msg.ok ? "alert-success" : "alert-error"}`}>{msg.text}</p>
       )}
     </div>
   );

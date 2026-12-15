@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, useDroppable } from "@dnd-kit/core";
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
 import { useData } from "../context/DataContext";
 import { startOfWeek, addDays, addWeeks, toISODate } from "../lib/dates";
@@ -13,8 +13,8 @@ function OtherWeeksDrop({ children }) {
   return (
     <div
       ref={setNodeRef}
-      className={`flex gap-2 overflow-x-auto rounded-2xl p-1 transition ${
-        isOver ? "bg-violet-50 ring-2 ring-violet-300" : ""
+      className={`flex gap-2.5 overflow-x-auto rounded-xl p-1 pb-2 transition ${
+        isOver ? "bg-accent/10 ring-2 ring-accent/40" : ""
       }`}
     >
       {children}
@@ -86,64 +86,64 @@ export default function WeekPlanner() {
   const activeAssignment = assignments.find((a) => a.id === activeId);
 
   return (
-    <div className="mx-auto max-w-screen-2xl space-y-6 px-4 py-8 sm:px-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-[88rem] space-y-6 px-4 py-10 sm:px-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-ink">Weekly planner</h1>
-          <p className="text-sm text-ink/50">Drag assignments onto the day you actually want to work on them.</p>
+          <p className="eyebrow">Plan your week</p>
+          <h1 className="mt-1 font-display text-4xl leading-tight text-ink sm:text-5xl">Weekly planner</h1>
+          <p className="mt-2 text-sm text-ink/60">Drag assignments onto the day you actually want to work on them.</p>
         </div>
-        <div className="flex items-center gap-2 rounded-2xl bg-white p-1.5 shadow-card">
-          <button onClick={() => setCursor((c) => addWeeks(c, -1))} className="rounded-xl p-2 text-ink/50 hover:bg-purple-50">
+        <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1 shadow-card">
+          <button onClick={() => setCursor((c) => addWeeks(c, -1))} aria-label="Previous week" className="icon-btn">
             <ChevronLeft size={18} />
           </button>
-          <span className="px-2 text-sm font-bold text-ink">
-            {format(weekStart, "MMM d")} – {format(addDays(weekStart, 6), "MMM d")}
+          <span className="min-w-[8.5rem] px-1 text-center text-sm font-semibold tabular-nums text-ink">
+            {format(weekStart, "MMM d")} to {format(addDays(weekStart, 6), "MMM d")}
           </span>
-          <button onClick={() => setCursor((c) => addWeeks(c, 1))} className="rounded-xl p-2 text-ink/50 hover:bg-purple-50">
+          <button onClick={() => setCursor((c) => addWeeks(c, 1))} aria-label="Next week" className="icon-btn">
             <ChevronRight size={18} />
           </button>
-          <button onClick={() => setCursor(new Date())} className="rounded-xl px-3 py-1.5 text-xs font-bold text-violet-600 hover:bg-purple-50">
+          <button onClick={() => setCursor(new Date())} className="rounded-full px-3.5 py-1.5 text-xs font-semibold text-accent transition hover:bg-wash">
             This week
           </button>
         </div>
       </div>
 
-      <div className="card flex flex-wrap items-center gap-4 p-4">
-        <div className="min-w-[8rem]">
-          <p className="text-xs font-bold uppercase tracking-wide text-ink/40">This week</p>
-          <p className="font-display text-2xl font-extrabold tabular-nums text-ink">{weekPct}%</p>
+      <div className="card sheen flex flex-wrap items-center gap-x-8 gap-y-4 p-5">
+        <div className="flex items-baseline gap-3">
+          <p className="font-display text-5xl leading-none tabular-nums text-ink">{weekPct}%</p>
+          <p className="text-sm font-semibold text-ink/60">of this week's work</p>
         </div>
-        <div className="min-w-[12rem] flex-1">
-          <div className="h-2 w-full overflow-hidden rounded-full bg-ink/5">
-            <div className="h-full rounded-full bg-violet-500 transition-all" style={{ width: `${weekPct}%` }} />
+        <div className="min-w-[14rem] flex-1">
+          <div className="h-2.5 w-full overflow-hidden rounded-full bg-wash">
+            <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${weekPct}%` }} />
           </div>
-          <p className="mt-1.5 text-xs text-ink/50">
-            {weekDone} of {weekItems.length} assignments done
+          <p className="mt-2 text-xs text-ink/60">
+            {weekDone} of {weekItems.length} {weekItems.length === 1 ? "assignment" : "assignments"} done
           </p>
         </div>
       </div>
 
       <DndContext
+        autoScroll={{ threshold: { x: 0.15, y: 0.15 } }}
         sensors={sensors}
         onDragStart={(e) => setActiveId(e.active.id)}
         onDragEnd={handleDragEnd}
         onDragCancel={() => setActiveId(null)}
       >
-        <div className="card p-4">
-          <div className="mb-2 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <div className="flex items-center gap-2 text-sm font-bold text-ink">
-              <Sparkles size={16} className="text-violet-500" /> Bring in from other weeks
-            </div>
-            <span className="text-xs text-ink/40">Drag anything here onto a day below to work on it early.</span>
+        <div className="card p-4 sm:p-5">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+            <h2 className="font-display text-xl text-ink">Bring in from other weeks</h2>
+            <span className="text-xs text-ink/60">Drag one onto a day below to work on it early. Drag it back here to reset it.</span>
           </div>
           {otherWeeks.length === 0 ? (
             <OtherWeeksDrop>
-              <p className="w-full py-4 text-center text-xs text-ink/30">Nothing else pending.</p>
+              <p className="w-full py-4 text-center text-xs text-ink/55">Nothing else pending.</p>
             </OtherWeeksDrop>
           ) : (
             <OtherWeeksDrop>
               {otherWeeks.map((a) => (
-                <div key={a.id} className="w-48 flex-shrink-0">
+                <div key={a.id} className="w-56 flex-shrink-0">
                   <DraggableAssignment assignment={a} klass={classesById[a.class_id]} onStatusChange={handleStatus} />
                 </div>
               ))}
@@ -162,8 +162,8 @@ export default function WeekPlanner() {
 
         <DragOverlay>
           {activeAssignment ? (
-            <div className="w-64 rotate-2">
-              <DraggableAssignment assignment={activeAssignment} klass={classesById[activeAssignment.class_id]} onStatusChange={() => {}} />
+            <div className="w-56">
+              <DraggableAssignment overlay assignment={activeAssignment} klass={classesById[activeAssignment.class_id]} onStatusChange={() => {}} />
             </div>
           ) : null}
         </DragOverlay>

@@ -36,7 +36,7 @@ export default function ClassDetail() {
   if (!klass) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center text-ink/50">
-        Class not found. <button onClick={() => navigate("/")} className="text-violet-600 underline">Back to dashboard</button>
+        Class not found. <button onClick={() => navigate("/")} className="text-accent underline">Back to dashboard</button>
       </div>
     );
   }
@@ -68,19 +68,19 @@ export default function ClassDetail() {
   const days = klass.meeting_days ? klass.meeting_days.split(",").filter(Boolean) : [];
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-[88rem] space-y-6 px-4 py-8 sm:px-6">
       <button onClick={() => navigate("/")} className="flex items-center gap-1.5 text-sm font-semibold text-ink/50 hover:text-ink">
         <ArrowLeft size={16} /> All classes
       </button>
 
       <div className="card overflow-hidden">
-        <div className="h-3" style={{ backgroundColor: klass.color }} />
+        <div className="h-2" style={{ backgroundColor: klass.color }} />
         <div className="flex flex-wrap items-start justify-between gap-4 p-6">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide" style={{ color: klass.color }}>
               {klass.class_number} {klass.section && `· Sec ${klass.section}`}
             </div>
-            <h1 className="font-display text-2xl font-extrabold text-ink">{klass.name}</h1>
+            <h1 className="font-display text-4xl leading-tight text-ink">{klass.name}</h1>
             <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink/55">
               {klass.professor && (
                 <span className="flex items-center gap-1.5"><User size={14} /> {klass.professor}</span>
@@ -110,8 +110,8 @@ export default function ClassDetail() {
       {/* Upload / input section */}
       <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <h2 className="font-display text-base font-bold text-ink">Add assignments</h2>
-          <p className="text-sm text-ink/45">Bulk import from a spreadsheet (CSV) or XML file, or add one at a time. <a href="/api/import/csv-template" className="font-semibold underline">Download the CSV template</a>.</p>
+          <h2 className="font-display text-xl text-ink">Add assignments</h2>
+          <p className="text-sm text-ink/60">Bulk import from a spreadsheet (CSV) or XML file, or add one at a time. <a href="/api/import/csv-template" className="font-semibold underline">Download the CSV template</a>.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <input ref={fileInput} type="file" accept=".csv,text/csv,.xml,text/xml" className="hidden" onChange={handleImport} />
@@ -124,7 +124,7 @@ export default function ClassDetail() {
         </div>
       </div>
       {importMsg && (
-        <p className={`-mt-3 rounded-xl px-4 py-2 text-sm ${importMsg.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
+        <p className={`-mt-3 ${importMsg.ok ? "alert-success" : "alert-error"}`}>
           {importMsg.text}
         </p>
       )}
@@ -132,24 +132,18 @@ export default function ClassDetail() {
       {/* Assignments */}
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-ink">
-            Assignments <span className="text-sm font-normal text-ink/35">({classAssignments.length})</span>
+          <h2 className="font-display text-2xl text-ink">
+            Assignments <span className="text-sm font-normal text-ink/50">({classAssignments.length})</span>
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             {view === "list" && (
               <SortBar sortKey={sortKey} setSortKey={setSortKey} sortDir={sortDir} setSortDir={setSortDir} />
             )}
-            <div className="flex items-center gap-1 rounded-xl bg-purple-50 p-1">
-              <button
-                onClick={() => setView("list")}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${view === "list" ? "bg-white text-violet-700 shadow" : "text-ink/40"}`}
-              >
+            <div className="segmented">
+              <button aria-pressed={view === "list"} onClick={() => setView("list")}>
                 <List size={14} /> List
               </button>
-              <button
-                onClick={() => setView("calendar")}
-                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${view === "calendar" ? "bg-white text-violet-700 shadow" : "text-ink/40"}`}
-              >
+              <button aria-pressed={view === "calendar"} onClick={() => setView("calendar")}>
                 <CalendarRange size={14} /> Calendar
               </button>
             </div>
@@ -158,7 +152,7 @@ export default function ClassDetail() {
 
         {view === "list" ? (
           classAssignments.length === 0 ? (
-            <p className="py-8 text-center text-sm text-ink/40">No assignments yet. Import a spreadsheet or add one above.</p>
+            <p className="py-8 text-center text-sm text-ink/55">No assignments yet. Import a spreadsheet or add one above.</p>
           ) : (
             <div className="space-y-2">
               {classAssignments.map((a) => (

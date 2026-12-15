@@ -4,6 +4,7 @@ import { ArrowLeft, Pencil, Trash2, Calendar, Clock, Star, Award } from "lucide-
 import { useData } from "../context/DataContext";
 import { typeInfo, STATUS } from "../lib/constants";
 import { formatPretty, formatTime } from "../lib/dates";
+import { effectiveProgress } from "../lib/progress";
 import StatusButton from "../components/StatusButton";
 import AssignmentFormModal from "../components/AssignmentFormModal";
 
@@ -26,7 +27,7 @@ export default function AssignmentDetail() {
   if (!assignment || !klass) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center text-ink/50">
-        Assignment not found. <Link to="/" className="text-violet-600 underline">Back to dashboard</Link>
+        Assignment not found. <Link to="/" className="text-accent underline">Back to dashboard</Link>
       </div>
     );
   }
@@ -47,7 +48,16 @@ export default function AssignmentDetail() {
     navigate(`/classes/${klass.id}`);
   };
 
-  const handleProgress = (progress) => updateAssignment(assignment.id, { progress: Number(progress) });
+  // Keep status and progress in step: 100% means done, anything above 0% means started.
+  const handleProgress = (value) => {
+    const progress = Number(value);
+    const patch = { progress };
+    if (progress === 100) patch.status = "done";
+    else if (progress > 0 && assignment.status !== "in_progress") patch.status = "in_progress";
+    else if (progress === 0 && assignment.status === "done") patch.status = "not_started";
+    updateAssignment(assignment.id, patch);
+  };
+  const shownProgress = effectiveProgress(assignment);
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
@@ -56,7 +66,7 @@ export default function AssignmentDetail() {
       </button>
 
       <div className="card overflow-hidden">
-        <div className="h-3" style={{ backgroundColor: klass.color }} />
+        <div className="h-2" style={{ backgroundColor: klass.color }} />
         <div className="p-6">
           <div className="mb-3 flex items-center gap-2">
             <Link to={`/classes/${klass.id}`} className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide" style={{ color: klass.color }}>
@@ -69,10 +79,10 @@ export default function AssignmentDetail() {
           </div>
 
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <h1 className="font-display text-2xl font-extrabold text-ink">{assignment.title}</h1>
+            <h1 className="font-display text-4xl leading-tight text-ink">{assignment.title}</h1>
             <div className="flex gap-2">
               <button onClick={() => setEditOpen(true)} className="btn-ghost"><Pencil size={15} /> Edit</button>
-              <button onClick={handleDelete} className="flex items-center gap-1.5 rounded-2xl border border-red-100 bg-white px-4 py-2.5 text-sm font-semibold text-red-500 transition hover:bg-red-50">
+              <button onClick={handleDelete} className="flex items-center gap-1.5 rounded-2xl border border-danger/20 bg-surface px-4 py-2.5 text-sm font-semibold text-danger transition hover:bg-danger/10">
                 <Trash2 size={15} />
               </button>
             </div>
@@ -90,35 +100,35 @@ export default function AssignmentDetail() {
       </div>
 
       <div className="card p-6">
-        <h2 className="mb-3 font-display text-base font-bold text-ink">Status & progress</h2>
+        <h2 className="mb-3 font-display text-xl text-ink">Status & progress</h2>
         <div className="flex items-center gap-3">
           <StatusButton status={assignment.status} onChange={(s) => updateAssignment(assignment.id, { status: s })} size={30} />
           <div>
             <p className="text-sm font-semibold text-ink">{STATUS[assignment.status]?.label}</p>
-            <p className="text-xs text-ink/40">Click the circle to cycle through statuses.</p>
+            <p className="text-xs text-ink/55">Click the circle to cycle through statuses, or drag the slider.</p>
           </div>
         </div>
         <div className="mt-4">
-          <div className="mb-1 flex items-center justify-between text-xs font-semibold text-ink/50">
+          <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink/65">
             <span>Progress</span>
-            <span>{assignment.progress || 0}%</span>
+            <span className="tabular-nums">{shownProgress}%</span>
           </div>
           <input
             type="range"
             min={0}
             max={100}
             step={5}
-            value={assignment.progress || 0}
+            value={shownProgress}
             onChange={(e) => handleProgress(e.target.value)}
-            className="w-full accent-violet-600"
+            className="w-full cursor-pointer accent-[rgb(var(--accent))]"
           />
         </div>
       </div>
 
       <div className="card p-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-base font-bold text-ink">Description & notes</h2>
-          {savedFlash && <span className="text-xs font-semibold text-emerald-600">Saved ✓</span>}
+          <h2 className="font-display text-xl text-ink">Description & notes</h2>
+          {savedFlash && <span className="text-xs font-semibold text-success">Saved</span>}
         </div>
         <textarea
           className="input min-h-[160px] resize-y"

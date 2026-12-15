@@ -6,7 +6,7 @@ export default function Modal({ open, onClose, title, children, wide }) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -19,13 +19,13 @@ export default function Modal({ open, onClose, title, children, wide }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 10, scale: 0.97 }}
             transition={{ type: "spring", duration: 0.35, bounce: 0.25 }}
-            className={`max-h-[90vh] w-full ${wide ? "max-w-2xl" : "max-w-md"} overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl`}
+            className={`max-h-[90vh] w-full ${wide ? "max-w-2xl" : "max-w-md"} overflow-y-auto rounded-card border border-line bg-surface p-6 shadow-lift`}
           >
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-ink">{title}</h2>
+              <h2 className="font-display text-xl text-ink">{title}</h2>
               <button
                 onClick={onClose}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-ink/40 transition hover:bg-purple-50 hover:text-ink"
+                aria-label="Close" className="icon-btn"
               >
                 <X size={18} />
               </button>

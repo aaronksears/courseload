@@ -91,7 +91,7 @@ export default function SchoolSync() {
 
   return (
     <div className="card p-6">
-      <h2 className="mb-2 flex items-center gap-2 font-display text-base font-bold text-ink">
+      <h2 className="mb-2 flex items-center gap-2 font-display text-xl text-ink">
         <Link2 size={17} /> Canvas and Learning Suite
       </h2>
       <p className="mb-4 text-sm text-ink/55">
@@ -100,24 +100,24 @@ export default function SchoolSync() {
       </p>
 
       {sources.length > 0 && (
-        <ul className="mb-4 divide-y divide-ink/10">
+        <ul className="mb-4 divide-y divide-line">
           {sources.map((s) => (
             <li key={s.id} className="flex items-center justify-between gap-3 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink">
                   {s.label || KINDS[s.kind]?.name}
-                  {s.class_id && className(s.class_id) ? ` · ${className(s.class_id)}` : ""}
+                  {s.class_id && className(s.class_id) ? `, ${className(s.class_id)}` : ""}
                 </p>
-                <p className={`truncate text-xs ${s.last_status?.startsWith("Error") ? "text-red-600" : "text-ink/45"}`}>
+                <p className={`truncate text-xs ${s.last_status?.startsWith("Error") ? "text-danger" : "text-ink/60"}`}>
                   Last sync {timeAgo(s.last_synced_at)}
-                  {s.last_status ? ` · ${s.last_status.replace(/^(OK|Error): /, "")}` : ""}
+                  {s.last_status ? `, ${s.last_status.replace(/^(OK|Error): /, "")}` : ""}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <button onClick={() => run(s.id)} disabled={busy === s.id} className="btn-ghost" title="Sync now">
+                <button onClick={() => run(s.id)} disabled={busy === s.id} className="icon-btn" aria-label="Sync now" title="Sync now">
                   <RefreshCw size={15} className={busy === s.id ? "animate-spin" : ""} />
                 </button>
-                <button onClick={() => remove(s.id)} className="btn-ghost" title="Remove">
+                <button onClick={() => remove(s.id)} className="icon-btn hover:!bg-danger/10 hover:!text-danger" aria-label="Remove" title="Remove">
                   <Trash2 size={15} />
                 </button>
               </div>
@@ -175,7 +175,7 @@ export default function SchoolSync() {
       )}
 
       {msg && (
-        <p className={`mt-4 rounded-xl px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>{msg.text}</p>
+        <p className={`mt-4 ${msg.ok ? "alert-success" : "alert-error"}`}>{msg.text}</p>
       )}
     </div>
   );
