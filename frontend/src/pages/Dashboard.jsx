@@ -50,21 +50,20 @@ export default function Dashboard() {
 
   return (
     <div className="mx-auto max-w-[88rem] space-y-10 px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">{format(new Date(), "EEEE, MMMM d")}</p>
-          <h1 className="mt-1 font-display text-4xl leading-tight text-ink sm:text-5xl">
+      <div>
+        <p className="eyebrow">{format(new Date(), "EEEE, MMMM d")}</p>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">
             {greeting}, {user?.name?.split(" ")[0]}
           </h1>
-          <p className="mt-2 text-sm text-ink/60">Everything across your classes, in one place.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
           <button onClick={() => setAssignmentModalOpen(true)} className="btn-ghost" disabled={classes.length === 0}>
             <Plus size={16} /> Assignment
           </button>
           <button onClick={() => setClassModalOpen(true)} className="btn-primary">
-            <Plus size={16} /> Add class
-          </button>
+              <Plus size={16} /> Add class
+            </button>
+          </div>
         </div>
       </div>
 

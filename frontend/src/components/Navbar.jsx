@@ -1,6 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { LayoutDashboard, CalendarDays, Settings, LogOut } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import { APP_NAME } from "../lib/constants";
 import Logo from "./Logo";
 
 const links = [
@@ -8,6 +9,8 @@ const links = [
   { to: "/week", label: "Weekly planner", icon: CalendarDays },
 ];
 
+// Three equal columns so the nav pill is truly centered; the left and right
+// groups sit flush with the page content edges.
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -19,10 +22,10 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[88rem] items-center justify-between gap-4 px-4 sm:px-6">
-        <NavLink to="/" className="flex items-center gap-2.5 text-ink">
+      <div className="mx-auto grid h-16 max-w-[88rem] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6">
+        <NavLink to="/" className="flex items-center gap-2.5 justify-self-start text-ink">
           <Logo />
-          <span className="hidden font-display text-[1.45rem] leading-none sm:inline">Coursework</span>
+          <span className="hidden font-display text-[1.35rem] leading-none lg:inline">{APP_NAME}</span>
         </NavLink>
 
         <nav className="segmented text-sm">
@@ -43,21 +46,27 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-1.5">
-          <div className="mr-1 hidden text-right sm:block">
-            <p className="text-sm font-semibold leading-tight text-ink">{user?.name}</p>
-            <p className="text-xs leading-tight text-ink/50">@{user?.username}</p>
-          </div>
+        <div className="inline-flex items-center gap-1 justify-self-end rounded-full border border-line bg-wash/70 p-1 text-sm">
+          <span className="hidden px-3 font-semibold text-ink sm:inline">{user?.name}</span>
           <NavLink
             to="/settings"
             aria-label="Settings"
             title="Settings"
-            className={({ isActive }) => `icon-btn ${isActive ? "bg-wash text-ink" : ""}`}
+            className={({ isActive }) =>
+              `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${
+                isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
+              }`
+            }
           >
-            <Settings size={18} />
+            <Settings size={16} />
           </NavLink>
-          <button onClick={handleLogout} aria-label="Log out" title="Log out" className="icon-btn hover:!bg-danger/10 hover:!text-danger">
-            <LogOut size={18} />
+          <button
+            onClick={handleLogout}
+            aria-label="Log out"
+            title="Log out"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink/60 transition hover:bg-danger/10 hover:text-danger"
+          >
+            <LogOut size={16} />
           </button>
         </div>
       </div>

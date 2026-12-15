@@ -112,7 +112,7 @@ export default function BohoBackground() {
       </div>
 
       {/* Scattered dots, top left */}
-      <div className="absolute bottom-[18%] left-[46%]" {...layer(3, 60)}>
+      <div className="absolute bottom-[34%] left-[3%]" {...layer(3, 60)}>
         <svg width="140" height="90" viewBox="0 0 140 90" fill="rgb(var(--accent) / 0.16)">
           {[[10, 10], [40, 24], [74, 8], [104, 30], [20, 52], [60, 64], [96, 76], [128, 58]].map(([x, y]) => (
             <circle key={`${x}-${y}`} cx={x} cy={y} r="3" />

@@ -87,12 +87,8 @@ export default function WeekPlanner() {
 
   return (
     <div className="mx-auto max-w-[88rem] space-y-6 px-4 py-10 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">Plan your week</p>
-          <h1 className="mt-1 font-display text-4xl leading-tight text-ink sm:text-5xl">Weekly planner</h1>
-          <p className="mt-2 text-sm text-ink/60">Drag assignments onto the day you actually want to work on them.</p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Weekly planner</h1>
         <div className="flex items-center gap-1 rounded-full border border-line bg-surface p-1 shadow-card">
           <button onClick={() => setCursor((c) => addWeeks(c, -1))} aria-label="Previous week" className="icon-btn">
             <ChevronLeft size={18} />
@@ -109,19 +105,17 @@ export default function WeekPlanner() {
         </div>
       </div>
 
-      <div className="card sheen flex flex-wrap items-center gap-x-8 gap-y-4 p-5">
-        <div className="flex items-baseline gap-3">
-          <p className="font-display text-5xl leading-none tabular-nums text-ink">{weekPct}%</p>
-          <p className="text-sm font-semibold text-ink/60">of this week's work</p>
+      <div className="card sheen flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
+        <div className="flex items-baseline gap-2.5">
+          <span className="font-display text-5xl leading-none tabular-nums text-ink">{weekPct}%</span>
+          <span className="text-sm font-semibold text-ink/60">done this week</span>
         </div>
-        <div className="min-w-[14rem] flex-1">
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-wash">
-            <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${weekPct}%` }} />
-          </div>
-          <p className="mt-2 text-xs text-ink/60">
-            {weekDone} of {weekItems.length} {weekItems.length === 1 ? "assignment" : "assignments"} done
-          </p>
+        <div className="h-2.5 min-w-[12rem] flex-1 overflow-hidden rounded-full bg-wash">
+          <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${weekPct}%` }} />
         </div>
+        <span className="text-sm font-semibold tabular-nums text-ink/70">
+          {weekDone} of {weekItems.length} {weekItems.length === 1 ? "assignment" : "assignments"}
+        </span>
       </div>
 
       <DndContext
@@ -132,10 +126,7 @@ export default function WeekPlanner() {
         onDragCancel={() => setActiveId(null)}
       >
         <div className="card p-4 sm:p-5">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2 className="font-display text-xl text-ink">Bring in from other weeks</h2>
-            <span className="text-xs text-ink/60">Drag one onto a day below to work on it early. Drag it back here to reset it.</span>
-          </div>
+          <h2 className="mb-3 font-display text-xl text-ink">Bring in from other weeks</h2>
           {otherWeeks.length === 0 ? (
             <OtherWeeksDrop>
               <p className="w-full py-4 text-center text-xs text-ink/55">Nothing else pending.</p>

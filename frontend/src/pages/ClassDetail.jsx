@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Pencil, Upload, Plus, List, CalendarRange, MapPin, User, Clock, Hash } from "lucide-react";
+import { ArrowLeft, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -109,11 +109,11 @@ export default function ClassDetail() {
 
       {/* Upload / input section */}
       <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
-        <div>
-          <h2 className="font-display text-xl text-ink">Add assignments</h2>
-          <p className="text-sm text-ink/60">Bulk import from a spreadsheet (CSV) or XML file, or add one at a time. <a href="/api/import/csv-template" className="font-semibold underline">Download the CSV template</a>.</p>
-        </div>
+        <h2 className="font-display text-xl text-ink">Add assignments</h2>
         <div className="flex flex-wrap items-center gap-2">
+          <a href="/api/import/csv-template" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2.5 text-sm font-semibold text-accent transition hover:bg-wash">
+            <Download size={16} /> CSV template
+          </a>
           <input ref={fileInput} type="file" accept=".csv,text/csv,.xml,text/xml" className="hidden" onChange={handleImport} />
           <button onClick={() => fileInput.current?.click()} disabled={importing} className="btn-ghost">
             <Upload size={16} /> {importing ? "Importing…" : "Import file"}

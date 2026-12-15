@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
+import { APP_NAME } from "../lib/constants";
 import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
@@ -30,8 +31,8 @@ export default function Login() {
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo size={64} />
+          <p className="eyebrow">{APP_NAME}</p>
           <h1 className="font-display text-4xl text-ink">Welcome back</h1>
-          <p className="text-sm text-ink/50">Log in to your Coursework tracker.</p>
         </div>
 
         <form onSubmit={submit} className="card sheen space-y-4 p-6 sm:p-7">

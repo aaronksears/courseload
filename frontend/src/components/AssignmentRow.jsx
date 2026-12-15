@@ -51,7 +51,7 @@ export default function AssignmentRow({ assignment, klass, onStatusChange, showC
       </div>
 
       <span
-        className="type-chip hidden w-24 flex-shrink-0 rounded-full px-2 py-1 text-center text-[11px] font-semibold uppercase tracking-wide md:inline-block"
+        className="type-chip hidden h-6 w-24 flex-shrink-0 items-center justify-center rounded-full px-2 text-[11px] font-semibold uppercase tracking-wide md:inline-flex"
         style={{ backgroundColor: t.soft, color: t.color }}
       >
         {t.label}

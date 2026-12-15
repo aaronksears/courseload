@@ -3,29 +3,28 @@ import { format, isToday } from "date-fns";
 import DraggableAssignment from "./DraggableAssignment";
 import { averageProgress } from "../lib/progress";
 
+// The arch is the top of the tile itself (no box behind it), and the body below
+// shares its width and border so the two read as one shape.
 export default function DroppableDay({ day, iso, items, classesById, onStatusChange }) {
   const { setNodeRef, isOver } = useDroppable({ id: iso });
   const today = isToday(day);
   const pct = averageProgress(items);
 
+  const archColor = today ? "bg-accent text-accent-ink border-accent" : isOver ? "bg-accent/15 text-ink border-accent/60" : "bg-wash text-ink border-line";
+  const bodyColor = isOver ? "border-accent/60 bg-accent/10" : "border-line bg-surface/70";
+
   return (
-    <div
-      ref={setNodeRef}
-      className={`flex min-h-[180px] flex-col rounded-card border transition ${
-        isOver ? "border-accent/60 bg-accent/10" : "border-line bg-surface/70"
-      }`}
-    >
-      {/* Arched day header */}
-      <div className={`rounded-t-[999px] px-3 pb-2.5 pt-5 text-center ${today ? "bg-accent text-accent-ink" : "bg-wash text-ink"}`}>
-        <p className={`text-[11px] font-semibold uppercase tracking-[0.12em] ${today ? "opacity-80" : "text-ink/60"}`}>
+    <div ref={setNodeRef} className="flex min-h-[200px] flex-col">
+      <div className={`flex flex-col items-center rounded-t-[999px] border border-b-0 px-3 pb-3 pt-6 text-center transition ${archColor}`}>
+        <p className={`text-[11px] font-semibold uppercase leading-none tracking-[0.12em] ${today ? "opacity-80" : "text-ink/60"}`}>
           {today ? "Today" : format(day, "EEEE")}
         </p>
-        <p className="font-display text-xl leading-tight">{format(day, "MMM d")}</p>
-        <p className={`mt-0.5 h-4 text-[11px] font-semibold tabular-nums ${today ? "opacity-80" : "text-ink/60"}`}>
+        <p className="mt-1.5 font-display text-xl leading-none">{format(day, "MMM d")}</p>
+        <p className={`mt-1.5 h-3 text-[11px] font-semibold leading-none tabular-nums ${today ? "opacity-80" : "text-ink/60"}`}>
           {items.length > 0 ? `${pct}% done` : ""}
         </p>
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-2">
+      <div className={`flex flex-1 flex-col gap-2 rounded-b-card border p-2 transition ${bodyColor}`}>
         {items.map((a) => (
           <DraggableAssignment key={a.id} assignment={a} klass={classesById[a.class_id]} onStatusChange={onStatusChange} />
         ))}

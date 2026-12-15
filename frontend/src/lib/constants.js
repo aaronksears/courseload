@@ -29,3 +29,6 @@ export const CLASS_COLOR_PALETTE = [
 export function typeInfo(type) {
   return ASSIGNMENT_TYPES[type] || ASSIGNMENT_TYPES.other;
 }
+
+// App name shown in the header, login screens and browser tab.
+export const APP_NAME = "Homework Tracker";
