@@ -51,3 +51,9 @@ def run_light_migrations():
             if col not in have:
                 conn.execute(text(f"ALTER TABLE assignments ADD COLUMN {col} {ddl}"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_assignments_external_uid ON assignments (external_uid)"))
+
+    # Recurring assignments
+    if "series_id" not in have:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE assignments ADD COLUMN series_id VARCHAR"))
+            conn.execute(text("CREATE INDEX IF NOT EXISTS ix_assignments_series_id ON assignments (series_id)"))

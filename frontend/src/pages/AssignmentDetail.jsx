@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import { ArrowLeft, Pencil, Trash2, Calendar, Clock, Star, Award, ExternalLink } from "lucide-react";
+import { ArrowLeft, Pencil, Trash2, Calendar, Clock, Star, Award, ExternalLink, Repeat } from "lucide-react";
 import { useData } from "../context/DataContext";
 import { typeInfo, STATUS } from "../lib/constants";
 import { formatPretty, formatTime } from "../lib/dates";
@@ -9,14 +9,16 @@ import ProgressSlider from "../components/ProgressSlider";
 import RichDescription from "../components/RichDescription";
 import AssignmentFiles from "../components/AssignmentFiles";
 import AssignmentFormModal from "../components/AssignmentFormModal";
+import Modal from "../components/Modal";
 
 const SOURCE_LABEL = { canvas: "Canvas", learning_suite: "Learning Suite" };
 
 export default function AssignmentDetail() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
-  const { allClasses: classes, allAssignments: assignments, updateAssignment, deleteAssignment } = useData();
+  const { allClasses: classes, allAssignments: assignments, updateAssignment, deleteAssignment, deleteSeries } = useData();
   const [editOpen, setEditOpen] = useState(false);
+  const [seriesDeleteOpen, setSeriesDeleteOpen] = useState(false);
 
   const assignment = assignments.find((a) => a.id === assignmentId);
   const klass = classes.find((c) => c.id === assignment?.class_id);
@@ -32,7 +34,20 @@ export default function AssignmentDetail() {
   const t = typeInfo(assignment.type);
   const Icon = t.icon;
 
+  const series = assignment.series_id ? assignments.filter((a) => a.series_id === assignment.series_id) : [];
+  const laterInSeries = series.filter((a) => a.due_date >= assignment.due_date).length;
+
+  const removeSeries = async (fromDate) => {
+    setSeriesDeleteOpen(false);
+    await deleteSeries(assignment.series_id, fromDate);
+    navigate(`/classes/${klass.id}`);
+  };
+
   const handleDelete = async () => {
+    if (series.length > 1) {
+      setEditOpen(false);
+      return setSeriesDeleteOpen(true);
+    }
     if (!confirm(`Delete "${assignment.title}"?`)) return;
     await deleteAssignment(assignment.id);
     navigate(`/classes/${klass.id}`);
@@ -74,6 +89,11 @@ export default function AssignmentDetail() {
               <span className="flex items-center gap-1.5"><Star size={15} /> Preferred {formatPretty(assignment.preferred_date)}</span>
             )}
             {assignment.points && <span className="flex items-center gap-1.5"><Award size={15} /> {assignment.points} pts</span>}
+            {series.length > 1 && (
+              <span className="flex items-center gap-1.5">
+                <Repeat size={15} /> {series.findIndex((a) => a.id === assignment.id) + 1} of {series.length} in a series
+              </span>
+            )}
             {assignment.external_url && (
               <a href={assignment.external_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-semibold text-accent hover:underline">
                 <ExternalLink size={15} /> Open in {SOURCE_LABEL[assignment.external_source] || "source"}
@@ -113,6 +133,30 @@ export default function AssignmentDetail() {
         onSubmit={(_, payload) => updateAssignment(assignment.id, payload)}
         onDelete={handleDelete}
       />
+
+      <Modal open={seriesDeleteOpen} onClose={() => setSeriesDeleteOpen(false)} title="Delete a repeating assignment">
+        <p className="mb-5 text-sm text-ink/70">"{assignment.title}" is part of a series of {series.length}.</p>
+        <div className="flex flex-col gap-2">
+          <button
+            className="btn-ghost justify-start"
+            onClick={async () => {
+              setSeriesDeleteOpen(false);
+              await deleteAssignment(assignment.id);
+              navigate(`/classes/${klass.id}`);
+            }}
+          >
+            Just this one
+          </button>
+          {laterInSeries > 1 && laterInSeries < series.length && (
+            <button className="btn-ghost justify-start" onClick={() => removeSeries(assignment.due_date)}>
+              This one and the {laterInSeries - 1} after it
+            </button>
+          )}
+          <button className="btn-danger justify-start" onClick={() => removeSeries(null)}>
+            <Trash2 size={15} /> All {series.length} in the series
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }

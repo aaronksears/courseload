@@ -78,6 +78,9 @@ class Assignment(Base):
     external_url = Column(String, default="")
     external_course = Column(String, default="")  # "<sync source id>|<course name>", for per-course settings
 
+    # Recurring assignments: every copy made from one "repeats" rule shares a series id.
+    series_id = Column(String, nullable=True, index=True)
+
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 

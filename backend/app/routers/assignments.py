@@ -1,7 +1,11 @@
+import datetime
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from .. import models, schemas, auth
+from ..recurrence import occurrence_dates, numbered_title
 from ..database import get_db
 from .classes import get_owned_class
 
@@ -45,6 +49,88 @@ def create_assignment(
     db.commit()
     db.refresh(a)
     return a
+
+
+@router.post("/class/{class_id}/series", response_model=list[schemas.AssignmentOut])
+def create_series(
+    class_id: str,
+    payload: schemas.AssignmentSeriesIn,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Create one assignment per date of a repeat rule. They share a series_id."""
+    get_owned_class(class_id, db, current_user)
+    rule = payload.repeat
+    data = payload.model_dump(exclude={"repeat", "scheduled_date"})
+    first_due = data["due_date"]
+    # A preferred date keeps the same lead time on every copy.
+    lead = (first_due - data["preferred_date"]) if data.get("preferred_date") else None
+    series_id = str(uuid.uuid4())
+    created = []
+    for n, due in enumerate(occurrence_dates(first_due, rule.freq, rule.until, rule.weekdays), start=1):
+        preferred = due - lead if lead is not None else None
+        row = dict(data, title=numbered_title(data["title"], n), due_date=due, preferred_date=preferred)
+        a = models.Assignment(
+            class_id=class_id, owner_id=current_user.id, series_id=series_id,
+            scheduled_date=preferred or due, **{k: v for k, v in row.items() if k != "scheduled_date"},
+        )
+        db.add(a)
+        created.append(a)
+    db.commit()
+    for a in created:
+        db.refresh(a)
+    return created
+
+
+def _series_rows(series_id: str, from_date: datetime.date | None, db: Session, user: models.User):
+    q = db.query(models.Assignment).filter(
+        models.Assignment.owner_id == user.id, models.Assignment.series_id == series_id
+    )
+    if from_date:
+        q = q.filter(models.Assignment.due_date >= from_date)
+    return q.order_by(models.Assignment.due_date).all()
+
+
+@router.put("/series/{series_id}", response_model=list[schemas.AssignmentOut])
+def update_series(
+    series_id: str,
+    payload: schemas.SeriesUpdate,
+    from_date: datetime.date | None = None,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Copy title/type/time/points/description to every assignment in the series due on or after from_date."""
+    rows = _series_rows(series_id, from_date, db, current_user)
+    if not rows:
+        raise HTTPException(status_code=404, detail="Series not found")
+    changes = payload.model_dump(exclude_unset=True)
+    if "type" in changes:
+        changes["type"] = schemas.AssignmentIn.validate_type(changes["type"])
+    # Numbered titles ("Quiz {n}") renumber from the first one being changed.
+    all_rows = _series_rows(series_id, None, db, current_user)
+    position = {a.id: i for i, a in enumerate(all_rows, start=1)}
+    for a in rows:
+        for key, value in changes.items():
+            setattr(a, key, numbered_title(value, position[a.id]) if key == "title" else value)
+    db.commit()
+    for a in rows:
+        db.refresh(a)
+    return rows
+
+
+@router.delete("/series/{series_id}")
+def delete_series(
+    series_id: str,
+    from_date: datetime.date | None = None,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete the whole series, or only the ones due on or after from_date."""
+    rows = _series_rows(series_id, from_date, db, current_user)
+    for a in rows:
+        db.delete(a)
+    db.commit()
+    return {"deleted": [a.id for a in rows]}
 
 
 @router.get("/{assignment_id}", response_model=schemas.AssignmentOut)

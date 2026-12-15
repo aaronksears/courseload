@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 import Modal from "./Modal";
 import { ASSIGNMENT_TYPES } from "../lib/constants";
-import { Trash2 } from "lucide-react";
+import { Trash2, Repeat } from "lucide-react";
+import { parseISO } from "date-fns";
+import RepeatPicker from "./RepeatPicker";
+import { useData } from "../context/DataContext";
+import { pyWeekday } from "../lib/recurrence";
 
 const empty = {
   title: "",
@@ -13,6 +17,10 @@ const empty = {
   description: "",
   class_id: "",
 };
+
+const noRepeat = { freq: "none", weekdays: [], until: "" };
+// Fields that "apply to the later ones in this series" copies; dates stay per assignment.
+const SERIES_FIELDS = ["title", "type", "description", "due_time", "points"];
 
 export default function AssignmentFormModal({
   open,
@@ -27,9 +35,14 @@ export default function AssignmentFormModal({
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [repeat, setRepeat] = useState(noRepeat);
+  const [applyToSeries, setApplyToSeries] = useState(false);
+  const { createSeries, updateSeries } = useData();
 
   useEffect(() => {
     if (open) {
+      setRepeat(noRepeat);
+      setApplyToSeries(false);
       if (initial) {
         setForm({
           title: initial.title || "",
@@ -58,18 +71,31 @@ export default function AssignmentFormModal({
     if (!form.title.trim()) return setError("Give the assignment a name.");
     if (!form.due_date) return setError("A due date is required.");
     if (!form.class_id) return setError("Pick which class this belongs to.");
+    const repeating = !initial && repeat.freq !== "none";
+    if (repeating && !repeat.until) return setError("Pick the date the repeats end.");
     setSaving(true);
     setError("");
+    const payload = {
+      title: form.title.trim(),
+      type: form.type,
+      due_date: form.due_date,
+      due_time: form.due_time,
+      preferred_date: form.preferred_date || null,
+      points: form.points,
+      description: form.description,
+    };
     try {
-      await onSubmit(form.class_id, {
-        title: form.title.trim(),
-        type: form.type,
-        due_date: form.due_date,
-        due_time: form.due_time,
-        preferred_date: form.preferred_date || null,
-        points: form.points,
-        description: form.description,
-      });
+      if (repeating) {
+        const weekdays = repeat.weekdays.length ? repeat.weekdays : [pyWeekday(parseISO(form.due_date))];
+        await createSeries(form.class_id, payload, { freq: repeat.freq, weekdays, until: repeat.until });
+      } else if (initial?.series_id && applyToSeries) {
+        const shared = Object.fromEntries(SERIES_FIELDS.map((k) => [k, payload[k]]));
+        const own = Object.fromEntries(Object.entries(payload).filter(([k]) => !SERIES_FIELDS.includes(k)));
+        await onSubmit(form.class_id, own);
+        await updateSeries(initial.series_id, initial.due_date, shared);
+      } else {
+        await onSubmit(form.class_id, payload);
+      }
       onClose();
     } catch (err) {
       setError(err?.response?.data?.detail || "Something went wrong saving this assignment.");
@@ -140,6 +166,27 @@ export default function AssignmentFormModal({
           />
         </div>
 
+        {!initial && <RepeatPicker value={repeat} onChange={setRepeat} dueDate={form.due_date} />}
+
+        {initial?.series_id && (
+          <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-wash/40 p-4">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-4 w-4 accent-[rgb(var(--accent))]"
+              checked={applyToSeries}
+              onChange={(e) => setApplyToSeries(e.target.checked)}
+            />
+            <span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
+                <Repeat size={14} /> Also change the later ones in this series
+              </span>
+              <span className="block text-xs text-ink/60">
+                Copies the title, type, time, points and notes. Dates stay as they are. Use {"{n}"} in the title to keep them numbered.
+              </span>
+            </span>
+          </label>
+        )}
+
         {error && <p className="alert-error">{error}</p>}
 
         <div className="flex items-center justify-between pt-2">
@@ -159,7 +206,7 @@ export default function AssignmentFormModal({
               Cancel
             </button>
             <button type="submit" disabled={saving} className="btn-primary">
-              {saving ? "Saving…" : initial ? "Save changes" : "Add assignment"}
+              {saving ? "Saving…" : initial ? "Save changes" : repeat.freq !== "none" ? "Add series" : "Add assignment"}
             </button>
           </div>
         </div>

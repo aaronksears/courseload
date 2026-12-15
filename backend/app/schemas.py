@@ -115,10 +115,41 @@ class AssignmentOut(BaseModel):
     progress: int
     external_source: Optional[str] = ""
     external_url: Optional[str] = ""
+    series_id: Optional[str] = None
     file_count: int = 0
 
     class Config:
         from_attributes = True
+
+
+class RepeatRule(BaseModel):
+    """How a recurring assignment repeats. Weekdays are 0 = Monday ... 6 = Sunday."""
+    freq: str = "weekly"  # daily, weekly, biweekly, monthly
+    weekdays: list[int] = []  # weekly / biweekly only; empty = the first due date's weekday
+    until: datetime.date
+
+    @field_validator("freq")
+    @classmethod
+    def validate_freq(cls, v):
+        return v if v in {"daily", "weekly", "biweekly", "monthly"} else "weekly"
+
+    @field_validator("weekdays")
+    @classmethod
+    def validate_weekdays(cls, v):
+        return sorted({d for d in v if 0 <= d <= 6})
+
+
+class AssignmentSeriesIn(AssignmentIn):
+    repeat: RepeatRule
+
+
+class SeriesUpdate(BaseModel):
+    """Fields copied to every later assignment in a series (dates stay as they are)."""
+    title: Optional[str] = None
+    type: Optional[str] = None
+    description: Optional[str] = None
+    due_time: Optional[str] = None
+    points: Optional[str] = None
 
 
 class AssignmentFileOut(BaseModel):

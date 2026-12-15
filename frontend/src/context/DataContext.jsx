@@ -105,6 +105,27 @@ export function DataProvider({ children }) {
     return res.data;
   };
 
+  // ---- Recurring assignments (a "series" shares one series_id) ----
+  const createSeries = async (classId, payload, repeat) => {
+    const res = await api.post(`/assignments/class/${classId}/series`, { ...payload, repeat });
+    setAssignments((prev) => [...prev, ...res.data]);
+    return res.data;
+  };
+
+  // Copy title/type/time/points/description to the series from `fromDate` on.
+  const updateSeries = async (seriesId, fromDate, payload) => {
+    const res = await api.put(`/assignments/series/${seriesId}`, payload, { params: { from_date: fromDate } });
+    const byId = Object.fromEntries(res.data.map((a) => [a.id, a]));
+    setAssignments((prev) => prev.map((a) => byId[a.id] || a));
+    return res.data;
+  };
+
+  const deleteSeries = async (seriesId, fromDate) => {
+    const res = await api.delete(`/assignments/series/${seriesId}`, { params: fromDate ? { from_date: fromDate } : {} });
+    const gone = new Set(res.data.deleted);
+    setAssignments((prev) => prev.filter((a) => !gone.has(a.id)));
+  };
+
   // Update one assignment in memory only (e.g. its file count after an upload).
   const patchAssignmentLocal = (id, patch) =>
     setAssignments((prev) => prev.map((a) => (a.id === id && Object.keys(patch).some((k) => a[k] !== patch[k]) ? { ...a, ...patch } : a)));
@@ -148,6 +169,9 @@ export function DataProvider({ children }) {
         createAssignment,
         updateAssignment,
         deleteAssignment,
+        createSeries,
+        updateSeries,
+        deleteSeries,
         patchAssignmentLocal,
         importXml,
         importFile: importXml,
