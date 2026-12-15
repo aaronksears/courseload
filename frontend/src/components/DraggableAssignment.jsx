@@ -3,37 +3,28 @@ import { useNavigate } from "react-router-dom";
 import { typeInfo } from "../lib/constants";
 import { formatTime } from "../lib/dates";
 import StatusButton from "./StatusButton";
+import { effectiveProgress } from "../lib/progress";
 
 export default function DraggableAssignment({ assignment, klass, onStatusChange }) {
   const navigate = useNavigate();
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
+  // The DragOverlay renders the moving copy, so the original stays put (faded) while dragging.
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: assignment.id,
   });
   const t = typeInfo(assignment.type);
-
-  const style = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 }
-    : undefined;
+  const pct = effectiveProgress(assignment);
 
   return (
     <div
       ref={setNodeRef}
-      style={style}
+      {...attributes}
+      {...listeners}
       onClick={() => navigate(`/assignments/${assignment.id}`)}
-      className={`group cursor-pointer overflow-hidden rounded-xl border bg-white p-2 shadow-sm transition ${
+      className={`group cursor-grab touch-none select-none overflow-hidden rounded-xl border bg-white p-2 shadow-sm transition active:cursor-grabbing ${
         isDragging ? "opacity-40" : "hover:shadow-card"
       }`}
     >
       <div className="flex items-center gap-1.5">
-        <span
-          {...attributes}
-          {...listeners}
-          onClick={(e) => e.stopPropagation()}
-          className="flex-shrink-0 cursor-grab touch-none text-[11px] leading-none text-ink/20 active:cursor-grabbing"
-          title="Drag to move"
-        >
-          ⠿
-        </span>
         <p
           className={`min-w-0 flex-1 truncate text-xs font-semibold leading-tight text-ink ${
             assignment.status === "done" ? "line-through opacity-50" : ""
@@ -60,6 +51,10 @@ export default function DraggableAssignment({ assignment, klass, onStatusChange 
         {assignment.due_time && (
           <span className="flex-shrink-0 text-[10px] leading-none text-ink/35">{formatTime(assignment.due_time)}</span>
         )}
+        <span className="ml-auto flex-shrink-0 text-[10px] font-bold leading-none tabular-nums text-ink/50">{pct}%</span>
+      </div>
+      <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-ink/5">
+        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: t.color }} />
       </div>
     </div>
   );

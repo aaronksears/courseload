@@ -1,6 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { format, isToday } from "date-fns";
 import DraggableAssignment from "./DraggableAssignment";
+import { averageProgress } from "../lib/progress";
 
 export default function DroppableDay({ day, iso, items, classesById, onStatusChange }) {
   const { setNodeRef, isOver } = useDroppable({ id: iso });
@@ -12,9 +13,16 @@ export default function DroppableDay({ day, iso, items, classesById, onStatusCha
         isOver ? "border-violet-400 bg-violet-50" : "border-purple-100 bg-white/70"
       } ${isToday(day) ? "ring-2 ring-violet-300" : ""}`}
     >
-      <div className="px-1">
-        <p className="text-[11px] font-bold uppercase text-ink/40">{format(day, "EEE")}</p>
-        <p className="font-display text-sm font-bold text-ink">{format(day, "MMM d")}</p>
+      <div className="flex items-end justify-between gap-2 px-1">
+        <div>
+          <p className="text-[11px] font-bold uppercase text-ink/40">{format(day, "EEE")}</p>
+          <p className="font-display text-sm font-bold text-ink">{format(day, "MMM d")}</p>
+        </div>
+        {items.length > 0 && (
+          <span className="text-[11px] font-bold tabular-nums text-ink/50" title="Average progress for this day">
+            {averageProgress(items)}%
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-1.5">
         {items.map((a) => (

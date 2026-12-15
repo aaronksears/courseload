@@ -6,6 +6,7 @@ import { useData } from "../context/DataContext";
 import { startOfWeek, addDays, addWeeks, toISODate } from "../lib/dates";
 import DroppableDay from "../components/DroppableDay";
 import DraggableAssignment from "../components/DraggableAssignment";
+import { averageProgress } from "../lib/progress";
 
 function OtherWeeksDrop({ children }) {
   const { setNodeRef, isOver } = useDroppable({ id: "sidebar" });
@@ -58,6 +59,10 @@ export default function WeekPlanner() {
     [assignments, cursor]
   );
 
+  const weekItems = Object.values(byDay).flat();
+  const weekPct = averageProgress(weekItems);
+  const weekDone = weekItems.filter((a) => a.status === "done").length;
+
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
   const handleStatus = (id, status) => updateAssignment(id, { status });
@@ -100,6 +105,21 @@ export default function WeekPlanner() {
           <button onClick={() => setCursor(new Date())} className="rounded-xl px-3 py-1.5 text-xs font-bold text-violet-600 hover:bg-purple-50">
             This week
           </button>
+        </div>
+      </div>
+
+      <div className="card flex flex-wrap items-center gap-4 p-4">
+        <div className="min-w-[8rem]">
+          <p className="text-xs font-bold uppercase tracking-wide text-ink/40">This week</p>
+          <p className="font-display text-2xl font-extrabold tabular-nums text-ink">{weekPct}%</p>
+        </div>
+        <div className="min-w-[12rem] flex-1">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-ink/5">
+            <div className="h-full rounded-full bg-violet-500 transition-all" style={{ width: `${weekPct}%` }} />
+          </div>
+          <p className="mt-1.5 text-xs text-ink/50">
+            {weekDone} of {weekItems.length} assignments done
+          </p>
         </div>
       </div>
 
