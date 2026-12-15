@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { APP_NAME } from "../lib/constants";
 import Logo from "./Logo";
 import SemesterFilter from "./SemesterFilter";
+import { QuickAddButton } from "./QuickAdd";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -49,6 +50,7 @@ export default function Navbar() {
         </nav>
 
         <div className="inline-flex items-center gap-1 justify-self-end rounded-full border border-line bg-wash/70 p-1 text-sm">
+          <QuickAddButton />
           <SemesterFilter />
           <span className="hidden px-3 font-semibold text-ink sm:inline">{user?.name}</span>
           <NavLink

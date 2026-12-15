@@ -48,6 +48,7 @@ class ClassIn(BaseModel):
     credits: str = ""
     notes: str = ""
     site_url: str = ""
+    nicknames: str = ""
     color: str = "#6366f1"
     archived: Optional[bool] = None  # left out = unchanged
 

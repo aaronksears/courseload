@@ -18,6 +18,7 @@ const empty = {
   credits: "",
   notes: "",
   site_url: "",
+  nicknames: "",
   color: CLASS_COLOR_PALETTE[0],
 };
 
@@ -173,6 +174,11 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
               );
             })()}
           </div>
+        </div>
+
+        <div>
+          <label className="label">Nicknames <span className="font-normal text-ink/45">(for quick add, comma-separated)</span></label>
+          <input className="input" value={form.nicknames || ""} onChange={set("nicknames")} placeholder="orgo, ochem" />
         </div>
 
         <div>

@@ -4,6 +4,7 @@ import OfflineBanner from "./components/OfflineBanner";
 import ShortcutGuide from "./components/ShortcutGuide";
 import GlobalCreate from "./components/GlobalCreate";
 import Celebrations from "./components/Celebrations";
+import QuickAdd from "./components/QuickAdd";
 import { ShortcutsProvider } from "./lib/shortcuts";
 import { QuickViewProvider } from "./components/QuickView";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -26,6 +27,7 @@ function Shell({ children }) {
       <OfflineBanner />
       {children}
       <GlobalCreate />
+      <QuickAdd />
       <ShortcutGuide />
       <Celebrations />
       </QuickViewProvider>

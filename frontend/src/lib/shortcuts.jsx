@@ -18,7 +18,7 @@ export const ACTIONS = [
   { id: "go-settings", group: "Go to", label: "Settings", keys: "g s" },
   { id: "new-assignment", group: "Create", label: "New assignment", keys: "n" },
   { id: "new-class", group: "Create", label: "New class", keys: "c" },
-  // "q" is reserved for quick add.
+  { id: "quick-add", group: "Create", label: "Quick add", keys: "q" },
   { id: "prev", group: "Planners", label: "Previous week or day", keys: "[" },
   { id: "next", group: "Planners", label: "Next week or day", keys: "]" },
   { id: "today", group: "Planners", label: "Jump to today", keys: "t" },

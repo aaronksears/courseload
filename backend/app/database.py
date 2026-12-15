@@ -33,6 +33,8 @@ def run_light_migrations():
                 conn.execute(text("ALTER TABLE classes ADD COLUMN archived BOOLEAN DEFAULT 0"))
             if "site_url" not in class_cols:
                 conn.execute(text("ALTER TABLE classes ADD COLUMN site_url VARCHAR DEFAULT ''"))
+            if "nicknames" not in class_cols:
+                conn.execute(text("ALTER TABLE classes ADD COLUMN nicknames VARCHAR DEFAULT ''"))
     if "sync_sources" in insp.get_table_names():
         if "settings" not in {c["name"] for c in insp.get_columns("sync_sources")}:
             with engine.begin() as conn:
