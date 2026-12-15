@@ -32,37 +32,35 @@ Use this to run the app on a Mac, Windows or Linux computer.
 
 ### 1. Install the tools
 
-You need [Git](https://git-scm.com/downloads), the
-[GitHub command line tool](https://cli.github.com) and
+You need [Git](https://git-scm.com/downloads) and
 [Docker](https://docs.docker.com/get-started/get-docker/). Docker builds and runs
 the app, so you don't need to install Python or Node.
 
-- **Mac:** install [Homebrew](https://brew.sh), run `brew install git gh`, then
+- **Mac:** install [Homebrew](https://brew.sh), run `brew install git`, then
   install Docker Desktop from the link above.
-- **Windows:** install all three from the links above. Run every command in this
+- **Windows:** install both from the links above. Run every command in this
   README in **Git Bash**, which comes with Git.
-- **Linux:** install all three from the links above. Docker's instructions must
+- **Linux:** install both from the links above. Docker's instructions must
   include the Compose plugin.
 
 Open Docker Desktop and wait until it says it's running.
 
 ### 2. Download the project
 
-This repo is private, so sign in with a GitHub account that has access to it. The
-owner can add people under **Settings > Collaborators** on GitHub.
+This repo is public, so you don't need a GitHub account.
 
 ```bash
-gh auth login
-gh repo clone aaronksears/homework-tracker
+git clone https://github.com/aaronksears/homework-tracker.git
 cd homework-tracker
 ```
 
-Choose **GitHub.com** and **HTTPS**, and say yes to authenticating Git. Run the
-rest of the commands from inside this `homework-tracker` folder.
+Run the rest of the commands from inside this `homework-tracker` folder.
 
 ### 3. Create your settings file
 
-Run this once. It creates `.env` with a random key that protects logins.
+Run this once. It creates `.env` with a random key that protects logins. Don't skip
+it: without your own key, the app uses a default that anyone can read in this repo,
+and they could use it to forge a login.
 
 ```bash
 echo "SECRET_KEY=$(openssl rand -hex 32)" > .env
@@ -125,7 +123,7 @@ pct set 105 -features nesting=1,keyctl=1
 pct start 105
 ```
 
-### 2. Install Docker, Git and the GitHub tool
+### 2. Install Docker and Git
 
 Open the container's console, sign in as root, and run:
 
@@ -138,12 +136,8 @@ curl -fsSL https://download.docker.com/linux/debian/gpg -o /etc/apt/keyrings/doc
 chmod a+r /etc/apt/keyrings/docker.asc
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian $(. /etc/os-release && echo "$VERSION_CODENAME") stable" > /etc/apt/sources.list.d/docker.list
 
-curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg -o /etc/apt/keyrings/githubcli-archive-keyring.gpg
-chmod a+r /etc/apt/keyrings/githubcli-archive-keyring.gpg
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" > /etc/apt/sources.list.d/github-cli.list
-
 apt update
-apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin gh
+apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 docker run --rm hello-world
 ```
 
@@ -152,16 +146,11 @@ The last command should print a welcome message from Docker.
 ### 3. Download, configure and start the app
 
 ```bash
-gh auth login
-gh repo clone aaronksears/homework-tracker /opt/homework-tracker
+git clone https://github.com/aaronksears/homework-tracker.git /opt/homework-tracker
 cd /opt/homework-tracker
 echo "SECRET_KEY=$(openssl rand -hex 32)" > .env
 docker compose up -d --build homework-tracker
 ```
-
-For `gh auth login`, choose **GitHub.com**, **HTTPS** and **Login with a web
-browser**. The container has no browser, so open <https://github.com/login/device>
-on your own computer and enter the code it shows.
 
 Check that the app is running:
 
@@ -222,7 +211,7 @@ Everything is in one file, `data/homework.db`.
    ```
 
 2. Copy `data/homework.db` to the new machine with a USB drive, `scp` or similar.
-   Don't add it to GitHub.
+   Never add it to GitHub, where anyone could read it.
 3. On the **new** machine, run this in the project folder, using the path to your
    copy. It replaces any data already there.
 
@@ -307,7 +296,6 @@ docker compose stop
 | The `homework-tracker-tunnel` container keeps restarting | Check `TUNNEL_TOKEN` in `.env`. If you don't use the tunnel, run `docker compose stop cloudflared`. |
 | The web address doesn't load | Check that the tunnel is **Healthy** in Cloudflare and its service is `http://homework-tracker:8000`. |
 | Docker fails inside the Proxmox container | Run the `pct set` command again on the host, then `pct stop` and `pct start`. |
-| "Repository not found" when downloading | Run `gh auth status` and check that the account has access to this repo. |
 
 **Forgot a password?** There's no reset email. Change the username and password in
 this command and run it from the project folder, then pick a new password under
