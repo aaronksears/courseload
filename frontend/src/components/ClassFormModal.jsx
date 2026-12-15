@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import Modal from "./Modal";
 import { CLASS_COLOR_PALETTE } from "../lib/constants";
-import { Trash2 } from "lucide-react";
+import { Trash2, Plus } from "lucide-react";
 
 const empty = {
   name: "",
@@ -147,6 +147,26 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
                 style={{ backgroundColor: c, boxShadow: form.color === c ? `0 0 0 2px rgb(var(--surface)), 0 0 0 4px ${c}` : "none" }}
               />
             ))}
+            {/* Any color: the native picker sits invisibly over a dashed swatch. */}
+            {(() => {
+              const custom = !CLASS_COLOR_PALETTE.includes(form.color);
+              return (
+                <label
+                  title="Pick any color"
+                  className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-ink/30 text-ink/60 transition hover:scale-110"
+                  style={custom ? { backgroundColor: form.color, borderStyle: "solid", borderColor: "transparent", boxShadow: `0 0 0 2px rgb(var(--surface)), 0 0 0 4px ${form.color}` } : undefined}
+                >
+                  {!custom && <Plus size={14} />}
+                  <input
+                    type="color"
+                    aria-label="Custom class color"
+                    value={/^#[0-9a-f]{6}$/i.test(form.color) ? form.color : "#888888"}
+                    onChange={(e) => setForm((f) => ({ ...f, color: e.target.value.toUpperCase() }))}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  />
+                </label>
+              );
+            })()}
           </div>
         </div>
 

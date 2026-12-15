@@ -141,6 +141,7 @@ const DEFAULTS = {
   font: "fraunces",
   bodyFont: "worksans",
   background: "field",
+  dotColors: null, // null = follow the palette; else { base, glow } hex colors
   effects: true, // card glow
   grain: true,
   showSunday: false,
@@ -156,6 +157,8 @@ function load() {
     return DEFAULTS;
   }
 }
+
+export const hexTriple = (hex) => hexToRgb(hex);
 
 export function allPalettes(prefs) {
   return [...PRESET_PALETTES, ...(prefs.customPalettes || [])];

@@ -1,4 +1,4 @@
-import { Archive } from "lucide-react";
+import { Archive, ChevronDown } from "lucide-react";
 import { useData } from "../context/DataContext";
 
 // Picks which semester the dashboard, planner and calendar show.
@@ -13,12 +13,13 @@ export default function SemesterFilter() {
 
   return (
     <div className="flex items-center gap-1">
-      <select
+<span className="relative inline-flex items-center">
+        <select
         aria-label="Semester"
         title="Which semester to show"
         value={semesterFilter}
         onChange={(e) => setSemesterFilter(e.target.value)}
-        className="h-8 cursor-pointer rounded-full border-0 bg-transparent pl-3 pr-7 text-sm font-semibold text-ink/70 focus:ring-2 focus:ring-ink/20"
+        className="h-8 cursor-pointer appearance-none rounded-full border-0 bg-transparent pl-3.5 pr-8 text-sm font-semibold leading-8 text-ink/70 outline-none transition hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/20"
       >
         <option value="current">Current classes</option>
         {terms.map((t) => (
@@ -27,6 +28,8 @@ export default function SemesterFilter() {
         {hasArchived && <option value="archived">Archived</option>}
         <option value="all">All classes</option>
       </select>
+        <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-3 text-ink/50" />
+      </span>
       {canArchiveTerm && (
         <button
           onClick={async () => {

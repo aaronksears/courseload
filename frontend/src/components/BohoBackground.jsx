@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useAppearance } from "../lib/theme";
+import { useAppearance, hexTriple } from "../lib/theme";
 
 // Calm, interactive backdrop. Two styles (picked in Settings > Appearance):
 //   field: a grid of small dots that swell, tint and part around the cursor,
@@ -27,7 +27,7 @@ function useSheen(enabled) {
   }, [enabled]);
 }
 
-function DotField({ themeKey, reduced }) {
+function DotField({ themeKey, reduced, dotColors }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -58,9 +58,9 @@ function DotField({ themeKey, reduced }) {
 
     const draw = (t) => {
       if (!ink) {
-        ink = readVar("--ink");
-        accent = readVar("--accent");
-        bloom = readVar("--bloom");
+        ink = dotColors ? hexTriple(dotColors.base) : readVar("--ink");
+        accent = dotColors ? hexTriple(dotColors.glow) : readVar("--accent");
+        bloom = dotColors ? hexTriple(dotColors.glow) : readVar("--bloom");
         dark = document.documentElement.dataset.dark === "true";
       }
       ctx.clearRect(0, 0, w, h);
@@ -111,7 +111,7 @@ function DotField({ themeKey, reduced }) {
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
     };
-  }, [themeKey, reduced]);
+  }, [themeKey, reduced, dotColors?.base, dotColors?.glow]);
 
   return <canvas ref={canvasRef} className="absolute inset-0" />;
 }
@@ -191,7 +191,7 @@ export default function BohoBackground() {
   if (prefs.background === "none") return null;
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      {prefs.background === "drift" ? <Drift reduced={reduced} /> : <DotField themeKey={themeKey} reduced={reduced} />}
+      {prefs.background === "drift" ? <Drift reduced={reduced} /> : <DotField themeKey={themeKey} reduced={reduced} dotColors={prefs.dotColors} />}
     </div>
   );
 }

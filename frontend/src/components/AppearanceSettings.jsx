@@ -217,6 +217,42 @@ export default function AppearanceSettings() {
         ))}
       </div>
 
+      {prefs.background === "field" && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-wash/50 p-3">
+          <span className="mr-1 text-sm font-semibold text-ink">Dot colors</span>
+          {[
+            ["base", "Dots", current.colors.ink],
+            ["glow", "Near cursor", current.colors.accent],
+          ].map(([key, label, fallback]) => {
+            const value = prefs.dotColors?.[key] || fallback;
+            return (
+              <label key={key} className="flex items-center gap-2 rounded-xl border border-line bg-surface py-1.5 pl-1.5 pr-3">
+                <input
+                  type="color"
+                  value={value}
+                  onChange={(e) =>
+                    update((p) => ({
+                      dotColors: {
+                        base: p.dotColors?.base || current.colors.ink,
+                        glow: p.dotColors?.glow || current.colors.accent,
+                        [key]: e.target.value.toUpperCase(),
+                      },
+                    }))
+                  }
+                  className="h-7 w-7 cursor-pointer rounded-lg border-0 bg-transparent p-0"
+                />
+                <span className="text-xs font-semibold text-ink">{label}</span>
+              </label>
+            );
+          })}
+          {prefs.dotColors && (
+            <button type="button" onClick={() => update({ dotColors: null })} className="ml-auto rounded-full px-3 py-1.5 text-xs font-semibold text-accent transition hover:bg-wash">
+              Match palette
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="mt-4 divide-y divide-line">
         <Toggle checked={prefs.effects} onChange={(v) => update({ effects: v })} label="Card glow" hint="Cards light up softly where your cursor is." />
         <Toggle checked={prefs.grain} onChange={(v) => update({ grain: v })} label="Paper texture" hint="A faint grain over the page, like printed paper." />
