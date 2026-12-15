@@ -308,6 +308,26 @@ class CourseGate:
 
 # ---------------------------------------------------------------- source runners
 
+CANVAS_COURSE_ID = re.compile(r"(?:include_contexts=course_|/courses/)(\d+)")
+
+
+def canvas_links(event_url: str, assignment_id: str):
+    """Canvas feeds link each assignment to a calendar page (…/calendar?include_contexts=course_12#assignment_34).
+    Turn that into the assignment's own page and the course home page."""
+    p = urllib.parse.urlparse(event_url or "")
+    m = CANVAS_COURSE_ID.search(event_url or "")
+    if not p.netloc or not m:
+        return event_url or "", ""
+    course_url = f"{p.scheme or 'https'}://{p.netloc}/courses/{m.group(1)}"
+    return f"{course_url}/assignments/{assignment_id}", course_url
+
+
+def _fill_site_url(klass, course_url):
+    # Give a synced class its course link if you haven't set one yourself.
+    if course_url and hasattr(klass, "site_url") and not (klass.site_url or "").strip():
+        klass.site_url = course_url
+
+
 CANVAS_BRACKET = re.compile(r"^(.*?)\s*\[([^\[\]]+)\]\s*$")
 
 
@@ -331,10 +351,12 @@ def _sync_canvas_feed(src, db, up, gate):
         if klass is None:
             continue
         due_date, due_time = _ics_datetime(*ev["DTSTART"])
+        assignment_url, course_url = canvas_links(ev.get("URL", ({}, ""))[1].strip(), m.group(1))
+        _fill_site_url(klass, course_url)
         up.upsert(uid=f"canvas:assignment:{m.group(1)}", klass=klass, title=title.strip(),
                   due_date=due_date, due_time=due_time,
                   description=strip_html(_ics_text(ev.get("DESCRIPTION", ({}, ""))[1])),
-                  url=ev.get("URL", ({}, ""))[1].strip(), course=gate.course_key(course))
+                  url=assignment_url, course=gate.course_key(course))
 
 
 def _sync_learning_suite_feed(src, db, up, gate):
@@ -403,6 +425,7 @@ def _sync_canvas_api(src, db, up, gate):
             klass = gate.klass_for(name, course.get("course_code", ""), course.get("name", ""))
             if klass is None:
                 continue
+            _fill_site_url(klass, f"{base}/courses/{course['id']}")
             due = datetime.datetime.fromisoformat(a["due_at"].replace("Z", "+00:00")).astimezone(APP_TZ)
             sub = a.get("submission") or {}
             submitted = bool(sub.get("submitted_at")) or sub.get("workflow_state") in ("submitted", "graded", "pending_review")
