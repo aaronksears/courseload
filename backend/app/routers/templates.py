@@ -35,12 +35,12 @@ def template_subtasks(template: models.AssignmentTemplate) -> list[dict]:
 
 
 def apply_template_extras(db: Session, assignment: models.Assignment, template: models.AssignmentTemplate) -> None:
-    """Copy what a template brings beyond the assignment's own fields.
-
-    SUBTASKS HOOK: once assignments have subtasks, create one per entry of
-    template_subtasks(template) here, with position = its index.
-    """
-    return None
+    """Copy what a template brings beyond the assignment's own fields: its checklist."""
+    for i, item in enumerate(template_subtasks(template)):
+        db.add(models.Subtask(
+            assignment_id=assignment.id, owner_id=assignment.owner_id,
+            title=str(item["title"]).strip()[:300], position=i,
+        ))
 
 
 @router.get("", response_model=list[schemas.TemplateOut])
