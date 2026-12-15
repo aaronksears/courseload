@@ -7,6 +7,9 @@ import { DataProvider } from "./context/DataContext.jsx";
 import { AppearanceProvider } from "./lib/theme.jsx";
 import BohoBackground from "./components/BohoBackground.jsx";
 import "./index.css";
+import { registerServiceWorker } from "./lib/pwa";
+
+registerServiceWorker();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>

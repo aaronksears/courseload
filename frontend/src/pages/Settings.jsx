@@ -6,6 +6,7 @@ import SpreadsheetImport from "../components/SpreadsheetImport";
 import SchoolSync from "../components/SchoolSync";
 import AppearanceSettings from "../components/AppearanceSettings";
 import UpdateCard from "../components/UpdateCard";
+import InstallCard from "../components/InstallCard";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -49,6 +50,8 @@ export default function Settings() {
       </div>
 
       <AppearanceSettings />
+
+      <InstallCard />
 
       <SchoolSync />
 

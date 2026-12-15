@@ -2,9 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>CourseLoad</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#F1EEE6" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="CourseLoad" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <script>
@@ -19,6 +26,7 @@
           if (c) {
             for (var k in c.vars) r.style.setProperty(k, c.vars[k]);
             r.dataset.dark = c.dark;
+            if (c.vars["--paper"]) document.querySelector('meta[name="theme-color"]').content = "rgb(" + c.vars["--paper"].split(" ").join(",") + ")";
             if (c.fonts) queries = c.fonts;
           }
           r.dataset.effects = s.effects === false ? "off" : "on";

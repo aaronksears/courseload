@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import mimetypes
 import os
 
 from fastapi import FastAPI
@@ -60,9 +61,16 @@ STATIC_DIR = os.environ.get("STATIC_DIR", "/app/static")
 if os.path.isdir(STATIC_DIR):
     app.mount("/assets", StaticFiles(directory=os.path.join(STATIC_DIR, "assets")), name="assets")
 
+    mimetypes.add_type("application/manifest+json", ".webmanifest")
+    # The page and service worker must be re-checked on every load so updates show up;
+    # everything under /assets has a content hash and can be cached forever.
+    NO_CACHE = {"Cache-Control": "no-cache"}
+
     @app.get("/{full_path:path}")
     async def spa_catch_all(full_path: str):
-        candidate = os.path.join(STATIC_DIR, full_path)
-        if full_path and os.path.isfile(candidate):
-            return FileResponse(candidate)
-        return FileResponse(os.path.join(STATIC_DIR, "index.html"))
+        candidate = os.path.realpath(os.path.join(STATIC_DIR, full_path))
+        inside = candidate.startswith(os.path.realpath(STATIC_DIR) + os.sep)
+        if full_path and inside and os.path.isfile(candidate):
+            headers = NO_CACHE if full_path in ("sw.js", "manifest.webmanifest") else None
+            return FileResponse(candidate, headers=headers)
+        return FileResponse(os.path.join(STATIC_DIR, "index.html"), headers=NO_CACHE)

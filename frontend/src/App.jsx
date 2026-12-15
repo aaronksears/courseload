@@ -1,5 +1,6 @@
 import { Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
+import OfflineBanner from "./components/OfflineBanner";
 import { QuickViewProvider } from "./components/QuickView";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
@@ -15,6 +16,7 @@ function Shell({ children }) {
     <ProtectedRoute>
       <QuickViewProvider>
       <Navbar />
+      <OfflineBanner />
       {children}
       </QuickViewProvider>
     </ProtectedRoute>

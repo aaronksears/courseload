@@ -22,7 +22,7 @@ export default function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
         <NavLink to="/" className="flex items-center gap-2.5 justify-self-start text-ink">
           <Logo />

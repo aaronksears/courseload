@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import api from "../lib/api";
+import { clearOfflineData } from "../lib/pwa";
 
 const AuthContext = createContext(null);
 
@@ -34,6 +35,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     await api.post("/auth/logout");
+    clearOfflineData();
     setUser(null);
   };
 

@@ -176,6 +176,8 @@ export function AppearanceProvider({ children }) {
     const vars = { ...paletteVars(palette.colors), ...fonts.vars };
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
     root.dataset.dark = isDark(palette.colors) ? "true" : "false";
+    // Phone status bar and installed-app title bar follow the background color.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette.colors.paper);
     root.dataset.effects = prefs.effects ? "on" : "off";
     root.dataset.grain = prefs.grain ? "on" : "off";
     loadFonts(fonts.queries, "app-fonts");
