@@ -13,7 +13,7 @@ import DraggableAssignment from "../components/DraggableAssignment";
 import StatusButton from "../components/StatusButton";
 import { DAY_CODES, formatClock, formatDuration, formatRange, layoutLanes, snap, toHHMM, toMinutes } from "../lib/blocks";
 
-const PX_PER_MIN = 64 / 60; // one hour = 64px
+const PX_PER_MIN = 56 / 60; // one hour = 56px
 const STEP = 15;
 const effectiveDate = (a) => a.scheduled_date || a.preferred_date || a.due_date;
 const defaultLength = (a) => Math.max(STEP, snap(a?.estimated_minutes || 60));
@@ -22,7 +22,8 @@ const defaultLength = (a) => Math.max(STEP, snap(a?.estimated_minutes || 60));
 
 function Block({ block, assignment, klass, top, height, left, width, onResize, onRemove, onStatus, preview }) {
   const quickView = useQuickView();
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: `block:${block.id}`, disabled: preview });
+  // The block itself stays put while dragging; a preview shows where it will land.
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `block:${block.id}`, disabled: preview });
   const t = typeInfo(assignment?.type);
   const color = klass?.color || "rgb(var(--accent))";
   const done = assignment ? assignment.status === "done" : block.done;
@@ -55,15 +56,14 @@ function Block({ block, assignment, klass, top, height, left, width, onResize, o
       {...attributes}
       {...listeners}
       onClick={(e) => assignment && quickView.open(assignment.id, e.currentTarget)}
-      className={`group absolute cursor-grab touch-none select-none overflow-hidden rounded-xl border text-left transition-shadow active:cursor-grabbing ${
-        isDragging ? "z-30 shadow-lift" : "z-10 hover:z-20 hover:shadow-card"
-      } ${preview ? "pointer-events-none border-dashed opacity-70" : ""}`}
+      className={`group absolute touch-none select-none overflow-hidden rounded-xl border text-left transition-[box-shadow,opacity] ${
+        preview ? "pointer-events-none z-30 shadow-lift" : isDragging ? "z-10 opacity-35" : "z-10 cursor-grab hover:z-20 hover:shadow-card active:cursor-grabbing"
+      }`}
       style={{
         top,
         height,
         left: `calc(${left}% + 2px)`,
         width: `calc(${width}% - 4px)`,
-        transform: transform ? `translateY(${transform.y}px)` : undefined,
         backgroundColor: `color-mix(in srgb, ${color} 16%, rgb(var(--surface)))`,
         borderColor: `color-mix(in srgb, ${color} 45%, transparent)`,
         borderLeft: `4px solid ${color}`,
@@ -119,7 +119,7 @@ function Block({ block, assignment, klass, top, height, left, width, onResize, o
 function ClassMeeting({ klass, top, height, left, width }) {
   return (
     <div
-      className="absolute z-0 overflow-hidden rounded-xl border border-dashed px-2.5 py-1"
+      className="pointer-events-none absolute z-0 select-none overflow-hidden rounded-xl border border-dashed px-2.5 py-1"
       style={{
         top,
         height,
@@ -140,13 +140,19 @@ function ClassMeeting({ klass, top, height, left, width }) {
   );
 }
 
-function Timeline({ children, dayStart, dayEnd, timelineRef, onEmptyClick, nowMin }) {
-  const { setNodeRef, isOver } = useDroppable({ id: "timeline" });
+function Timeline({ children, dayStart, dayEnd, timelineRef, onSlotClick, nowMin, dragging }) {
+  const { setNodeRef } = useDroppable({ id: "timeline" });
+  const [hoverSlot, setHoverSlot] = useState(null);
   const hours = [];
   for (let h = dayStart / 60; h < dayEnd / 60; h++) hours.push(h);
   const setRefs = (el) => {
     setNodeRef(el);
     timelineRef.current = el;
+  };
+  // Empty space is marked in half-hour slots; hovering one shows "+ 2:30 PM".
+  const slotAt = (e) => {
+    const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
+    return Math.max(dayStart, Math.min(dayEnd - 30, Math.floor((dayStart + y / PX_PER_MIN) / 30) * 30));
   };
   return (
     <div className="flex">
@@ -159,18 +165,28 @@ function Timeline({ children, dayStart, dayEnd, timelineRef, onEmptyClick, nowMi
       </div>
       <div
         ref={setRefs}
+        onMouseMove={(e) => setHoverSlot(e.target === e.currentTarget && !dragging ? slotAt(e) : null)}
+        onMouseLeave={() => setHoverSlot(null)}
         onClick={(e) => {
           if (e.target !== e.currentTarget) return;
-          const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-          onEmptyClick(Math.floor((dayStart + y / PX_PER_MIN) / STEP) * STEP);
+          setHoverSlot(null);
+          onSlotClick(slotAt(e));
         }}
-        className={`relative flex-1 cursor-copy rounded-xl border transition ${isOver ? "border-accent/50 bg-accent/5" : "border-line bg-surface/60"}`}
+        className="relative flex-1 select-none rounded-xl border border-line bg-surface/60"
         style={{
           height: (dayEnd - dayStart) * PX_PER_MIN,
           backgroundImage: `linear-gradient(rgb(var(--line) / 0.8) 1px, transparent 1px), linear-gradient(rgb(var(--line) / 0.35) 1px, transparent 1px)`,
           backgroundSize: `100% ${60 * PX_PER_MIN}px, 100% ${30 * PX_PER_MIN}px`,
         }}
       >
+        {hoverSlot != null && (
+          <div
+            className="pointer-events-none absolute inset-x-1 flex items-center rounded-lg bg-accent/10 px-3 text-xs font-semibold text-accent"
+            style={{ top: (hoverSlot - dayStart) * PX_PER_MIN + 1, height: 30 * PX_PER_MIN - 2 }}
+          >
+            <Plus size={13} className="mr-1" /> {formatClock(hoverSlot)}
+          </div>
+        )}
         {children}
         {nowMin != null && nowMin >= dayStart && nowMin <= dayEnd && (
           <div className="pointer-events-none absolute inset-x-0 z-20 flex items-center" style={{ top: (nowMin - dayStart) * PX_PER_MIN }}>
@@ -194,20 +210,27 @@ function Tray({ children }) {
 
 /* ---------- Add a block (anything that isn't an assignment) ---------- */
 
-function AddBlockForm({ start, onAdd, onCancel }) {
+function AddBlockForm({ start, top, onAdd, onCancel }) {
   const [title, setTitle] = useState("");
   const [time, setTime] = useState(toHHMM(start));
   const [length, setLength] = useState(60);
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, []);
   return (
     <form
+      ref={ref}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.key === "Escape" && onCancel()}
       onSubmit={(e) => {
         e.preventDefault();
         if (title.trim()) onAdd({ title: title.trim(), start: time, minutes: Number(length) });
       }}
-      className="card space-y-3 p-4"
+      className="absolute left-2 right-2 z-40 space-y-3 rounded-2xl border border-line bg-surface p-4 shadow-lift sm:right-auto sm:w-[22rem]"
+      style={{ top }}
     >
-      <p className="font-display text-lg text-ink">Add a block</p>
-      <input className="input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Study group, gym, work shift…" />
+      <input className="input" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What's this time for? Study group, gym…" />
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label">Starts</label>
@@ -229,7 +252,7 @@ function AddBlockForm({ start, onAdd, onCancel }) {
           Cancel
         </button>
         <button className="btn-primary !py-2" disabled={!title.trim()}>
-          Add
+          Add block
         </button>
       </div>
     </form>
@@ -245,11 +268,11 @@ export default function DayPlanner() {
   const [blocks, setBlocks] = useState([]);
   const [loadError, setLoadError] = useState("");
   const [activeId, setActiveId] = useState(null);
-  const [ghost, setGhost] = useState(null); // { start, minutes } while dragging from the list
+  const [ghost, setGhost] = useState(null); // { start, minutes } where the dragged item will land
+  const grab = useRef(null); // { y, offset }: pointer y when the drag began, minutes from the block's top
   const [adding, setAdding] = useState(null); // start minute for the add form
   const [now, setNow] = useState(new Date());
   const timelineRef = useRef(null);
-  const scrollRef = useRef(null);
   const iso = toISODate(day);
 
   useEffect(() => {
@@ -319,23 +342,13 @@ export default function DayPlanner() {
   const today = isToday(day);
   const nowMin = today ? now.getHours() * 60 + now.getMinutes() : null;
 
-  // Open the timeline near the start of the day's plan, or near now.
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const first = Math.min(...visibleBlocks.map((b) => toMinutes(b.start)), ...meetings.map((m) => m.start), today ? nowMin : 9 * 60);
-    el.scrollTop = Math.max(0, (first - 60 - dayStart) * PX_PER_MIN);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [iso, blocks.length === 0]);
-
   const layout = useMemo(() => {
     const items = [
       ...meetings.map((m) => ({ kind: "class", m, start: m.start, end: m.end })),
       ...visibleBlocks.map((b) => ({ kind: "block", b, start: toMinutes(b.start), end: toMinutes(b.start) + b.minutes })),
     ];
-    if (ghost) items.push({ kind: "ghost", start: ghost.start, end: ghost.start + ghost.minutes });
     return { items, lanes: layoutLanes(items) };
-  }, [meetings, visibleBlocks, ghost]);
+  }, [meetings, visibleBlocks]);
 
   /* ----- Changes ----- */
 
@@ -376,38 +389,56 @@ export default function DayPlanner() {
   /* ----- Drag and drop ----- */
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
-  const dropStart = (rect, minutes) => {
+  // Everything follows the pointer: a block lands with the spot you grabbed it by
+  // under the cursor; a card from the list starts where the cursor is.
+  const landing = (pointerY, minutes, offset) => {
     const tl = timelineRef.current?.getBoundingClientRect();
-    if (!tl || !rect) return null;
-    const raw = dayStart + (rect.top - tl.top) / PX_PER_MIN;
+    if (!tl || pointerY < tl.top - 20 || pointerY > tl.bottom + 20) return null;
+    const raw = dayStart + (pointerY - tl.top) / PX_PER_MIN - offset;
     return Math.max(dayStart, Math.min(dayEnd - minutes, snap(raw)));
   };
+  const overTimeline = (pointerX) => {
+    const tl = timelineRef.current?.getBoundingClientRect();
+    return tl && pointerX >= tl.left - 40 && pointerX <= tl.right + 20;
+  };
 
-  const onDragMove = ({ active, over }) => {
-    if (String(active.id).startsWith("block:")) return;
-    if (over?.id !== "timeline") return setGhost(null);
-    const minutes = defaultLength(assignmentsById[active.id]);
-    const start = dropStart(active.rect.current.translated, minutes);
-    setGhost(start == null ? null : { start, minutes });
+  const onDragStart = ({ active, activatorEvent }) => {
+    setActiveId(active.id);
+    setAdding(null);
+    const id = String(active.id);
+    let offset = 0;
+    if (id.startsWith("block:")) {
+      const block = blocks.find((b) => `block:${b.id}` === id);
+      const tl = timelineRef.current.getBoundingClientRect();
+      offset = dayStart + (activatorEvent.clientY - tl.top) / PX_PER_MIN - toMinutes(block.start);
+    }
+    grab.current = { x: activatorEvent.clientX, y: activatorEvent.clientY, offset };
+  };
+
+  const target = (active, delta) => {
+    const id = String(active.id);
+    const block = id.startsWith("block:") ? blocks.find((b) => `block:${b.id}` === id) : null;
+    const minutes = block ? block.minutes : defaultLength(assignmentsById[id]);
+    const x = grab.current.x + delta.x;
+    if (!overTimeline(x)) return { block, minutes, start: null };
+    return { block, minutes, start: landing(grab.current.y + delta.y, minutes, grab.current.offset) };
+  };
+
+  const onDragMove = ({ active, delta }) => {
+    const { minutes, start } = target(active, delta);
+    setGhost((g) => (start == null ? null : g && g.start === start && g.minutes === minutes ? g : { start, minutes }));
   };
 
   const onDragEnd = ({ active, over, delta }) => {
+    const { block, minutes, start } = target(active, delta);
     setActiveId(null);
     setGhost(null);
-    const id = String(active.id);
-    if (id.startsWith("block:")) {
-      const block = blocks.find((b) => `block:${b.id}` === id);
-      if (!block) return;
+    if (block) {
       if (over?.id === "tray") return removeBlock(block.id);
-      const start = Math.max(dayStart, Math.min(dayEnd - block.minutes, snap(toMinutes(block.start) + delta.y / PX_PER_MIN)));
-      if (toHHMM(start) !== block.start) saveBlock(block.id, { start: toHHMM(start) });
+      if (start != null && toHHMM(start) !== block.start) saveBlock(block.id, { start: toHHMM(start) });
       return;
     }
-    if (over?.id !== "timeline") return;
-    const a = assignmentsById[id];
-    const minutes = defaultLength(a);
-    const start = dropStart(active.rect.current.translated, minutes);
-    if (start != null) addBlock({ assignment_id: a.id, start: toHHMM(start), minutes });
+    if (start != null) addBlock({ assignment_id: String(active.id), start: toHHMM(start), minutes });
   };
 
   const activeAssignment = activeId && !String(activeId).startsWith("block:") ? assignmentsById[activeId] : null;
@@ -470,8 +501,8 @@ export default function DayPlanner() {
 
       <DndContext
         sensors={sensors}
-        autoScroll={{ threshold: { x: 0, y: 0.12 } }}
-        onDragStart={(e) => setActiveId(e.active.id)}
+        autoScroll={{ threshold: { x: 0, y: 0.15 }, acceleration: 6 }}
+        onDragStart={onDragStart}
         onDragMove={onDragMove}
         onDragEnd={onDragEnd}
         onDragCancel={() => {
@@ -480,7 +511,7 @@ export default function DayPlanner() {
         }}
       >
         <div className="grid gap-5 lg:grid-cols-[20rem_1fr]">
-          <aside className="space-y-5">
+          <aside className="space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pb-2">
             <div className="card p-4">
               <h2 className="font-display text-xl text-ink">For this day</h2>
               <p className="mb-3 text-xs text-ink/60">From your weekly planner. Drag onto the timeline to set the time.</p>
@@ -495,25 +526,14 @@ export default function DayPlanner() {
                 <div className="space-y-2">{dueSoon.slice(0, 8).map(trayCard)}</div>
               </div>
             )}
-            {adding != null ? (
-              <AddBlockForm
-                start={adding}
-                onCancel={() => setAdding(null)}
-                onAdd={(p) => {
-                  addBlock(p);
-                  setAdding(null);
-                }}
-              />
-            ) : (
-              <button className="btn-ghost w-full" onClick={() => setAdding(today ? snap(nowMin + 15) : 9 * 60)}>
-                <Plus size={16} /> Add a block
-              </button>
-            )}
+            <button className="btn-ghost w-full" onClick={() => setAdding(today ? Math.min(dayEnd - 60, snap(nowMin + 15)) : 9 * 60)}>
+              <Plus size={16} /> Add a block
+            </button>
           </aside>
 
           <section className="card p-3 sm:p-4">
-            <div ref={scrollRef} className="max-h-[72vh] overflow-y-auto pr-1 pt-2">
-              <Timeline dayStart={dayStart} dayEnd={dayEnd} timelineRef={timelineRef} onEmptyClick={setAdding} nowMin={nowMin}>
+            <div className="pr-1 pt-2">
+              <Timeline dayStart={dayStart} dayEnd={dayEnd} timelineRef={timelineRef} onSlotClick={setAdding} nowMin={nowMin} dragging={!!activeId}>
                 {layout.items.map((it, i) => {
                   const { lane, lanes } = layout.lanes.get(it);
                   const geo = {
@@ -523,19 +543,6 @@ export default function DayPlanner() {
                     width: 100 / lanes,
                   };
                   if (it.kind === "class") return <ClassMeeting key={`c${it.m.klass.id}`} klass={it.m.klass} {...geo} />;
-                  if (it.kind === "ghost") {
-                    const a = assignmentsById[activeId];
-                    return (
-                      <Block
-                        key="ghost"
-                        preview
-                        block={{ id: "ghost", start: toHHMM(it.start), minutes: it.end - it.start }}
-                        assignment={a}
-                        klass={classesById[a?.class_id]}
-                        {...geo}
-                      />
-                    );
-                  }
                   const a = assignmentsById[it.b.assignment_id];
                   return (
                     <Block
@@ -550,17 +557,46 @@ export default function DayPlanner() {
                     />
                   );
                 })}
+                {ghost && (() => {
+                  const id = String(activeId);
+                  const moving = id.startsWith("block:") ? blocks.find((b) => `block:${b.id}` === id) : null;
+                  const a = assignmentsById[moving ? moving.assignment_id : id];
+                  return (
+                    <Block
+                      preview
+                      block={{ id: "ghost", title: moving?.title, start: toHHMM(ghost.start), minutes: ghost.minutes }}
+                      assignment={a}
+                      klass={classesById[a?.class_id]}
+                      top={(ghost.start - dayStart) * PX_PER_MIN}
+                      height={Math.max(18, ghost.minutes * PX_PER_MIN - 2)}
+                      left={0}
+                      width={100}
+                    />
+                  );
+                })()}
+                {adding != null && (
+                  <AddBlockForm
+                    key={adding}
+                    start={adding}
+                    top={(Math.min(adding, dayEnd - 150) - dayStart) * PX_PER_MIN}
+                    onCancel={() => setAdding(null)}
+                    onAdd={(p) => {
+                      addBlock(p);
+                      setAdding(null);
+                    }}
+                  />
+                )}
               </Timeline>
             </div>
             <p className="mt-3 text-center text-xs text-ink/50">
-              Click an empty spot to add a block. Drag a block to move it, its bottom edge to resize, or back to the list to remove it.
+              Click an open time to add a block. Drag a block to move it, its bottom edge to change its length, or onto the list to take it off.
             </p>
           </section>
         </div>
 
-        <DragOverlay>
-          {activeAssignment ? (
-            <div className="w-64">
+        <DragOverlay dropAnimation={null}>
+          {activeAssignment && !ghost ? (
+            <div className="w-56 opacity-90">
               <DraggableAssignment overlay assignment={activeAssignment} klass={classesById[activeAssignment.class_id]} onStatusChange={() => {}} />
             </div>
           ) : null}
