@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { KeyRound } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
@@ -7,6 +8,7 @@ import SchoolSync from "../components/SchoolSync";
 import AppearanceSettings from "../components/AppearanceSettings";
 import UpdateCard from "../components/UpdateCard";
 import InstallCard from "../components/InstallCard";
+import ShortcutSettings from "../components/ShortcutSettings";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -15,6 +17,12 @@ export default function Settings() {
   const [confirmPw, setConfirmPw] = useState("");
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
+  const { hash } = useLocation();
+
+  // Links like /settings#shortcuts scroll to that card.
+  useEffect(() => {
+    if (hash) setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" }), 50);
+  }, [hash]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -52,6 +60,8 @@ export default function Settings() {
       <AppearanceSettings />
 
       <InstallCard />
+
+      <ShortcutSettings />
 
       <SchoolSync />
 

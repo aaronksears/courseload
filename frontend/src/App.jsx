@@ -1,6 +1,9 @@
 import { Routes, Route } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import OfflineBanner from "./components/OfflineBanner";
+import ShortcutGuide from "./components/ShortcutGuide";
+import GlobalCreate from "./components/GlobalCreate";
+import { ShortcutsProvider } from "./lib/shortcuts";
 import { QuickViewProvider } from "./components/QuickView";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Login from "./pages/Login";
@@ -14,11 +17,15 @@ import Settings from "./pages/Settings";
 function Shell({ children }) {
   return (
     <ProtectedRoute>
+      <ShortcutsProvider>
       <QuickViewProvider>
       <Navbar />
       <OfflineBanner />
       {children}
+      <GlobalCreate />
+      <ShortcutGuide />
       </QuickViewProvider>
+      </ShortcutsProvider>
     </ProtectedRoute>
   );
 }

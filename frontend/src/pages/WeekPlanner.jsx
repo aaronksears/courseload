@@ -10,6 +10,7 @@ import DroppableDay from "../components/DroppableDay";
 import DraggableAssignment from "../components/DraggableAssignment";
 import { averageProgress } from "../lib/progress";
 import { useAppearance } from "../lib/theme";
+import { useShortcut } from "../lib/shortcuts";
 
 function OtherWeeksDrop({ children }) {
   const { setNodeRef, isOver } = useDroppable({ id: "sidebar" });
@@ -38,6 +39,10 @@ export default function WeekPlanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
   const [activeId, setActiveId] = useState(null);
+
+  useShortcut("prev", () => setCursor((c) => addWeeks(c, -1)));
+  useShortcut("next", () => setCursor((c) => addWeeks(c, 1)));
+  useShortcut("today", () => setCursor(new Date()));
 
   const classesById = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, c])), [classes]);
 
