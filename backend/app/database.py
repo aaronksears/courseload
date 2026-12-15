@@ -57,3 +57,15 @@ def run_light_migrations():
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE assignments ADD COLUMN series_id VARCHAR"))
             conn.execute(text("CREATE INDEX IF NOT EXISTS ix_assignments_series_id ON assignments (series_id)"))
+
+    # Study plans and testing windows
+    study_cols = {
+        "study_for_id": "VARCHAR",
+        "estimated_minutes": "INTEGER",
+        "window_start": "DATE",
+    }
+    with engine.begin() as conn:
+        for col, ddl in study_cols.items():
+            if col not in have:
+                conn.execute(text(f"ALTER TABLE assignments ADD COLUMN {col} {ddl}"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_assignments_study_for_id ON assignments (study_for_id)"))

@@ -74,11 +74,13 @@ class AssignmentIn(BaseModel):
     points: str = ""
     status: str = "not_started"
     progress: int = 0
+    estimated_minutes: Optional[int] = None
+    window_start: Optional[datetime.date] = None
 
     @field_validator("type")
     @classmethod
     def validate_type(cls, v):
-        allowed = {"homework", "reading", "exam", "project", "quiz", "other"}
+        allowed = {"homework", "reading", "exam", "project", "quiz", "study", "other"}
         return v if v in allowed else "other"
 
     @field_validator("status")
@@ -99,6 +101,8 @@ class AssignmentUpdate(BaseModel):
     points: Optional[str] = None
     status: Optional[str] = None
     progress: Optional[int] = None
+    estimated_minutes: Optional[int] = None
+    window_start: Optional[datetime.date] = None
 
 
 class SubtaskOut(BaseModel):
@@ -143,6 +147,9 @@ class AssignmentOut(BaseModel):
     series_id: Optional[str] = None
     file_count: int = 0
     subtasks: list[SubtaskOut] = []
+    study_for_id: Optional[str] = None
+    estimated_minutes: Optional[int] = None
+    window_start: Optional[datetime.date] = None
 
     class Config:
         from_attributes = True
@@ -296,3 +303,44 @@ class AssignmentFileOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class StudyPlanIn(BaseModel):
+    take_date: datetime.date  # the day you'll take the test (no later than its due date)
+    start_date: datetime.date  # first day you could study
+    sessions: int = 5
+    minutes: int = 45
+    topics: list[str] = []
+    window_start: Optional[datetime.date] = None
+    skip_weekdays: list[int] = []  # 0 = Monday ... 6 = Sunday
+    today: Optional[datetime.date] = None  # the browser's date, so plans never land in the past
+
+    @field_validator("sessions")
+    @classmethod
+    def clamp_sessions(cls, v):
+        return max(1, min(v, 30))
+
+    @field_validator("minutes")
+    @classmethod
+    def clamp_minutes(cls, v):
+        return max(5, min(v, 600))
+
+
+class StudySessionPreview(BaseModel):
+    date: datetime.date
+    title: str
+
+
+class StudyPlanPreview(BaseModel):
+    take_date: datetime.date
+    sessions: list[StudySessionPreview]
+
+
+class RespreadIn(BaseModel):
+    skip_weekdays: list[int] = []
+    today: Optional[datetime.date] = None
+
+
+class AssignmentsChanged(BaseModel):
+    assignments: list[AssignmentOut] = []
+    deleted: list[str] = []

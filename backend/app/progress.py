@@ -1,6 +1,6 @@
 """Progress that fills in by itself from an assignment's checklist.
 
-An assignment with at least one checklist item gets its progress from the share of items
+An assignment with at least one checklist item (or study session) gets its progress from the share of items
 ticked, and its status follows the same rules as the progress slider: above 0% is in
 progress, 100% is done, and dropping below 100% from done goes back to in progress.
 """
@@ -8,8 +8,9 @@ from . import models
 
 
 def progress_items(a: models.Assignment) -> list[bool]:
-    """Done flags of everything that counts toward this assignment's progress."""
-    return [s.done for s in a.subtasks]
+    """Done flags of everything that counts toward this assignment's progress:
+    its checklist items plus, for an exam with a study plan, its review sessions."""
+    return [s.done for s in a.subtasks] + [s.status == "done" for s in a.study_sessions]
 
 
 def recompute_progress(a: models.Assignment) -> None:

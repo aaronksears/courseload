@@ -1,4 +1,4 @@
-import { BookOpen, PenLine, FlaskConical, GraduationCap, HelpCircle, ClipboardList } from "lucide-react";
+import { BookOpen, PenLine, FlaskConical, GraduationCap, HelpCircle, ClipboardList, Brain } from "lucide-react";
 
 // Fixed color-coding per assignment type, used across every view so a
 // "reading" always looks like a reading no matter which class it belongs to.
@@ -11,6 +11,7 @@ export const ASSIGNMENT_TYPES = {
   exam: { label: "Exam", color: "#B04A3C", soft: soft("#B04A3C"), icon: GraduationCap },
   quiz: { label: "Quiz", color: "#B47F1C", soft: soft("#B47F1C"), icon: ClipboardList },
   project: { label: "Project", color: "#85608F", soft: soft("#85608F"), icon: FlaskConical },
+  study: { label: "Study", color: "#2D6E6A", soft: soft("#2D6E6A"), icon: Brain },
   other: { label: "Other", color: "#7A746A", soft: soft("#7A746A"), icon: HelpCircle },
 };
 

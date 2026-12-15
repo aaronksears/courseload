@@ -4,6 +4,7 @@ import { typeInfo } from "../lib/constants";
 import { formatPretty, formatTime } from "../lib/dates";
 import { effectiveProgress } from "../lib/progress";
 import StatusButton from "./StatusButton";
+import CountdownBadge from "./CountdownBadge";
 
 export default function AssignmentRow({ assignment, klass, onStatusChange, showClass = true, dateField = "due_date" }) {
   const quickView = useQuickView();
@@ -49,6 +50,7 @@ export default function AssignmentRow({ assignment, klass, onStatusChange, showC
           <span>{formatPretty(dateValue)}</span>
           {assignment.due_time && <span>{formatTime(assignment.due_time)}</span>}
           {assignment.points && <span>{assignment.points} pts</span>}
+          <CountdownBadge assignment={assignment} compact />
           {assignment.subtasks?.length > 0 && (
             <span className="inline-flex items-center gap-1 tabular-nums" title="Checklist items done">
               <ListChecks size={12} /> {assignment.subtasks.filter((s) => s.done).length}/{assignment.subtasks.length}

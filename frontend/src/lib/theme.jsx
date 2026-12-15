@@ -146,6 +146,7 @@ const DEFAULTS = {
   grain: true,
   showSunday: false,
   celebrations: true,
+  showUpcomingTests: true, // countdown strip on the dashboard
 };
 
 function load() {

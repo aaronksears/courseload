@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, auth
 from ..recurrence import occurrence_dates, numbered_title
 from ..database import get_db
-from ..progress import apply_status_to_items
+from ..progress import apply_status_to_items, progress_items, recompute_progress
 from .classes import get_owned_class
 from .templates import get_owned_template, apply_template_extras
 
@@ -156,20 +156,45 @@ def update_assignment(
 ):
     a = get_owned_assignment(assignment_id, db, current_user)
     changes = payload.model_dump(exclude_unset=True)
-    if a.subtasks:
-        changes.pop("progress", None)  # set by the checklist
+    if "type" in changes:
+        changes["type"] = schemas.AssignmentIn.validate_type(changes["type"])
+    if progress_items(a):
+        changes.pop("progress", None)  # set by the checklist / study sessions
     for key, value in changes.items():
         setattr(a, key, value)
-    if a.subtasks and "status" in changes:
+    if "status" in changes:
         apply_status_to_items(a, changes["status"])
+        # A finished or reopened study session moves its exam's progress.
+        if a.study_for is not None:
+            db.flush()
+            recompute_progress(a.study_for)
     db.commit()
     db.refresh(a)
     return a
 
 
 @router.delete("/{assignment_id}")
-def delete_assignment(assignment_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+def delete_assignment(
+    assignment_id: str,
+    with_sessions: bool = False,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Delete an assignment. An exam's study sessions go too with with_sessions=true,
+    otherwise they stay as ordinary items."""
     a = get_owned_assignment(assignment_id, db, current_user)
+    parent = a.study_for
+    deleted = [a.id]
+    for s in list(a.study_sessions):
+        if with_sessions:
+            deleted.append(s.id)
+            db.delete(s)
+        else:
+            s.study_for_id = None
     db.delete(a)
+    if parent is not None:
+        db.flush()
+        db.expire(parent, ["study_sessions"])
+        recompute_progress(parent)
     db.commit()
-    return {"ok": True}
+    return {"ok": True, "deleted": deleted, "parent": schemas.AssignmentOut.model_validate(parent) if parent else None}

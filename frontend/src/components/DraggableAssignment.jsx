@@ -4,6 +4,7 @@ import { useQuickView } from "./QuickView";
 import { typeInfo } from "../lib/constants";
 import { formatTime } from "../lib/dates";
 import StatusButton from "./StatusButton";
+import CountdownBadge from "./CountdownBadge";
 import { effectiveProgress } from "../lib/progress";
 
 // The whole card is the drag handle. A short press-and-move (4px) starts a drag,
@@ -43,6 +44,7 @@ export default function DraggableAssignment({ assignment, klass, onStatusChange,
         >
           {t.label}
         </span>
+        <CountdownBadge assignment={assignment} compact />
         {klass && <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: klass.color }} title={klass.name} />}
         {assignment.due_time && (
           <span className="whitespace-nowrap text-[11px] text-ink/60">{formatTime(assignment.due_time)}</span>

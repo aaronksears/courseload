@@ -9,6 +9,9 @@ import ProgressSlider from "../components/ProgressSlider";
 import RichDescription from "../components/RichDescription";
 import AssignmentFiles from "../components/AssignmentFiles";
 import Checklist from "../components/Checklist";
+import StudyPlanCard from "../components/StudyPlanCard";
+import CountdownBadge from "../components/CountdownBadge";
+import { isTest } from "../lib/studyplan";
 import AssignmentFormModal from "../components/AssignmentFormModal";
 import Modal from "../components/Modal";
 
@@ -20,6 +23,7 @@ export default function AssignmentDetail() {
   const { allClasses: classes, allAssignments: assignments, updateAssignment, deleteAssignment, deleteSeries } = useData();
   const [editOpen, setEditOpen] = useState(false);
   const [seriesDeleteOpen, setSeriesDeleteOpen] = useState(false);
+  const [planDeleteOpen, setPlanDeleteOpen] = useState(false);
 
   const assignment = assignments.find((a) => a.id === assignmentId);
   const klass = classes.find((c) => c.id === assignment?.class_id);
@@ -35,6 +39,9 @@ export default function AssignmentDetail() {
   const t = typeInfo(assignment.type);
   const Icon = t.icon;
 
+  const studyFor = assignment.study_for_id ? assignments.find((a) => a.id === assignment.study_for_id) : null;
+  const sessionCount = assignments.filter((a) => a.study_for_id === assignment.id).length;
+
   const series = assignment.series_id ? assignments.filter((a) => a.series_id === assignment.series_id) : [];
   const laterInSeries = series.filter((a) => a.due_date >= assignment.due_date).length;
 
@@ -48,6 +55,10 @@ export default function AssignmentDetail() {
     if (series.length > 1) {
       setEditOpen(false);
       return setSeriesDeleteOpen(true);
+    }
+    if (sessionCount > 0) {
+      setEditOpen(false);
+      return setPlanDeleteOpen(true);
     }
     if (!confirm(`Delete "${assignment.title}"?`)) return;
     await deleteAssignment(assignment.id);
@@ -71,6 +82,7 @@ export default function AssignmentDetail() {
             <span className="type-chip inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.color }}>
               <Icon size={12} /> {t.label}
             </span>
+            <CountdownBadge assignment={assignment} />
           </div>
 
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -90,6 +102,12 @@ export default function AssignmentDetail() {
               <span className="flex items-center gap-1.5"><Star size={15} /> Preferred {formatPretty(assignment.preferred_date)}</span>
             )}
             {assignment.points && <span className="flex items-center gap-1.5"><Award size={15} /> {assignment.points} pts</span>}
+            {studyFor && (
+              <Link to={`/assignments/${studyFor.id}`} className="flex items-center gap-1.5 font-semibold text-accent hover:underline">
+                Part of the study plan for {studyFor.title}
+              </Link>
+            )}
+            {assignment.estimated_minutes && <span className="flex items-center gap-1.5"><Clock size={15} /> {assignment.estimated_minutes} min</span>}
             {series.length > 1 && (
               <span className="flex items-center gap-1.5">
                 <Repeat size={15} /> {series.findIndex((a) => a.id === assignment.id) + 1} of {series.length} in a series
@@ -118,6 +136,8 @@ export default function AssignmentDetail() {
         <ProgressSlider assignment={assignment} onSave={(patch) => updateAssignment(assignment.id, patch)} />
       </div>
 
+      {isTest(assignment) && <StudyPlanCard exam={assignment} />}
+
       <div className="card p-6">
         <h2 className="mb-4 font-display text-xl text-ink">Checklist</h2>
         <Checklist assignment={assignment} />
@@ -141,6 +161,32 @@ export default function AssignmentDetail() {
         onSubmit={(_, payload) => updateAssignment(assignment.id, payload)}
         onDelete={handleDelete}
       />
+
+      <Modal open={planDeleteOpen} onClose={() => setPlanDeleteOpen(false)} title="Delete a test with a study plan">
+        <p className="mb-5 text-sm text-ink/70">"{assignment.title}" has {sessionCount} study {sessionCount === 1 ? "session" : "sessions"} on your planner.</p>
+        <div className="flex flex-col gap-2">
+          <button
+            className="btn-danger justify-start"
+            onClick={async () => {
+              setPlanDeleteOpen(false);
+              await deleteAssignment(assignment.id, { withSessions: true });
+              navigate(`/classes/${klass.id}`);
+            }}
+          >
+            <Trash2 size={15} /> Delete the test and its sessions
+          </button>
+          <button
+            className="btn-ghost justify-start"
+            onClick={async () => {
+              setPlanDeleteOpen(false);
+              await deleteAssignment(assignment.id);
+              navigate(`/classes/${klass.id}`);
+            }}
+          >
+            Delete the test, keep the sessions
+          </button>
+        </div>
+      </Modal>
 
       <Modal open={seriesDeleteOpen} onClose={() => setSeriesDeleteOpen(false)} title="Delete a repeating assignment">
         <p className="mb-5 text-sm text-ink/70">"{assignment.title}" is part of a series of {series.length}.</p>

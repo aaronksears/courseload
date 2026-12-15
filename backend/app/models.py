@@ -4,7 +4,7 @@ import uuid
 from sqlalchemy import (
     Column, String, Boolean, ForeignKey, Date, Time, DateTime, Text, Integer
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, backref
 
 from .database import Base
 
@@ -81,6 +81,13 @@ class Assignment(Base):
     # Recurring assignments: every copy made from one "repeats" rule shares a series id.
     series_id = Column(String, nullable=True, index=True)
 
+    # Study plans: a review session points at the exam or quiz it prepares for.
+    study_for_id = Column(String, ForeignKey("assignments.id"), nullable=True, index=True)
+    estimated_minutes = Column(Integer, nullable=True)  # also sizes blocks on the daily planner
+    # Flexible tests: the first day you're allowed to take it (due_date is the last).
+    # The day you plan to take it is scheduled_date.
+    window_start = Column(Date, nullable=True)
+
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 
@@ -90,6 +97,10 @@ class Assignment(Base):
     subtasks = relationship(
         "Subtask", back_populates="assignment", cascade="all, delete-orphan",
         order_by="(Subtask.position, Subtask.created_at)",
+    )
+    study_sessions = relationship(
+        "Assignment", foreign_keys=[study_for_id], order_by="Assignment.due_date",
+        backref=backref("study_for", remote_side=[id]),
     )
 
     @property

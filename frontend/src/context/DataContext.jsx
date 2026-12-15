@@ -115,6 +115,35 @@ export function DataProvider({ children }) {
       const after = assignments.map((a) => (a.id === id ? res.data : a));
       window.dispatchEvent(new CustomEvent("courseload:finished", { detail: { assignment: res.data, assignments: after } }));
     }
+    // Finishing a study session moves its exam's progress, so fetch the exam again.
+    if (res.data.study_for_id && "status" in payload) {
+      const parent = await api.get(`/assignments/${res.data.study_for_id}`);
+      setAssignments((prev) => prev.map((a) => (a.id === parent.data.id ? parent.data : a)));
+    }
+    return res.data;
+  };
+
+  // Merge a { assignments, deleted } answer: replace known rows, add new ones, drop deleted ones.
+  const mergeChanged = ({ assignments: changed = [], deleted = [] }) => {
+    const gone = new Set(deleted);
+    const byId = Object.fromEntries(changed.map((a) => [a.id, a]));
+    setAssignments((prev) => {
+      const kept = prev.filter((a) => !gone.has(a.id)).map((a) => byId[a.id] || a);
+      const known = new Set(kept.map((a) => a.id));
+      return [...kept, ...changed.filter((a) => !known.has(a.id))];
+    });
+  };
+
+  // ---- Study plans ----
+  const previewStudyPlan = async (examId, plan) => (await api.post(`/assignments/${examId}/study-plan/preview`, plan)).data;
+  const saveStudyPlan = async (examId, plan) => {
+    const res = await api.post(`/assignments/${examId}/study-plan`, plan);
+    mergeChanged(res.data);
+    return res.data;
+  };
+  const respreadStudyPlan = async (examId, opts) => {
+    const res = await api.post(`/assignments/${examId}/study-plan/respread`, opts);
+    mergeChanged(res.data);
     return res.data;
   };
 
@@ -197,9 +226,15 @@ export function DataProvider({ children }) {
   const patchAssignmentLocal = (id, patch) =>
     setAssignments((prev) => prev.map((a) => (a.id === id && Object.keys(patch).some((k) => a[k] !== patch[k]) ? { ...a, ...patch } : a)));
 
-  const deleteAssignment = async (id) => {
-    await api.delete(`/assignments/${id}`);
-    setAssignments((prev) => prev.filter((a) => a.id !== id));
+  // withSessions: an exam's study sessions go too (otherwise they stay as ordinary items).
+  const deleteAssignment = async (id, { withSessions = false } = {}) => {
+    const res = await api.delete(`/assignments/${id}`, { params: withSessions ? { with_sessions: true } : {} });
+    const gone = new Set(res.data.deleted || [id]);
+    setAssignments((prev) =>
+      prev
+        .filter((a) => !gone.has(a.id))
+        .map((a) => (res.data.parent && a.id === res.data.parent.id ? res.data.parent : a.study_for_id === id ? { ...a, study_for_id: null } : a))
+    );
   };
 
   // Imports an .xml or .csv file. With a classId every row goes into that class;
@@ -245,6 +280,9 @@ export function DataProvider({ children }) {
         updateSeries,
         deleteSeries,
         patchAssignmentLocal,
+        previewStudyPlan,
+        saveStudyPlan,
+        respreadStudyPlan,
         addSubtask,
         updateSubtask,
         deleteSubtask,

@@ -10,11 +10,14 @@ import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
 import SortBar from "../components/SortBar";
 import WorkloadHeatmap from "../components/WorkloadHeatmap";
+import UpcomingTests from "../components/UpcomingTests";
+import { useAppearance } from "../lib/theme";
 import { addDays, toISODate, isWithinInterval, startOfDay } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 
 export default function Dashboard() {
-  const { classes, assignments, createClass, createAssignment, updateAssignment } = useData();
+  const { classes, assignments, allAssignments, createClass, createAssignment, updateAssignment } = useData();
+  const { prefs } = useAppearance();
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -106,6 +109,10 @@ export default function Dashboard() {
             ))}
           </div>
         </section>
+      )}
+
+      {classes.length > 0 && prefs.showUpcomingTests && (
+        <UpcomingTests assignments={assignments} allAssignments={allAssignments} classesById={classesById} />
       )}
 
       {classes.length > 0 && (
