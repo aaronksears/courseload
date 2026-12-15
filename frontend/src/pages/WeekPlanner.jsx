@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { parseISO } from "date-fns";
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, useDroppable } from "@dnd-kit/core";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { format } from "date-fns";
@@ -25,7 +27,16 @@ function OtherWeeksDrop({ children }) {
 
 export default function WeekPlanner() {
   const { classes, assignments, updateAssignment } = useData();
-  const [cursor, setCursor] = useState(new Date());
+  // ?d=2027-01-12 opens the week holding that date (the workload heatmap links here).
+  const [params, setParams] = useSearchParams();
+  const [cursor, setCursor] = useState(() => (params.get("d") ? parseISO(params.get("d")) : new Date()));
+  useEffect(() => {
+    if (params.get("d")) {
+      setCursor(parseISO(params.get("d")));
+      setParams({}, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params]);
   const [activeId, setActiveId] = useState(null);
 
   const classesById = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, c])), [classes]);

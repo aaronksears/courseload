@@ -9,6 +9,7 @@ import AssignmentRow from "../components/AssignmentRow";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
 import SortBar from "../components/SortBar";
+import WorkloadHeatmap from "../components/WorkloadHeatmap";
 import { addDays, toISODate, isWithinInterval, startOfDay } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 
@@ -125,6 +126,10 @@ export default function Dashboard() {
             </div>
           )}
         </section>
+      )}
+
+      {classes.length > 0 && assignments.length > 0 && (
+        <WorkloadHeatmap assignments={assignments} classesById={classesById} />
       )}
 
       {classes.length > 0 && (
