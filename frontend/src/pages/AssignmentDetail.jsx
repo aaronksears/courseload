@@ -129,7 +129,9 @@ export default function AssignmentDetail() {
           <div>
             <p className="text-sm font-semibold text-ink">{STATUS[assignment.status]?.label}</p>
             <p className="text-xs text-ink/60">
-              {assignment.subtasks?.length ? "Click the circle to change it, or tick items in the checklist." : "Click the circle to change it, or drag the slider."}
+              {assignment.subtasks?.length || sessionCount
+                ? `Click the circle to change it, or tick off ${assignment.subtasks?.length ? "checklist items" : "study sessions"}.`
+                : "Click the circle to change it, or drag the slider."}
             </p>
           </div>
         </div>
