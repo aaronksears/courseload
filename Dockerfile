@@ -29,6 +29,11 @@ VOLUME ["/data"]
 
 EXPOSE 8000
 
+# The git commit this image was built from. scripts/update.sh sets it, and
+# Settings > App updates uses it to tell whether a newer version exists.
+ARG APP_VERSION=""
+ENV APP_VERSION=$APP_VERSION
+
 # A single worker is plenty for a household homework tracker and keeps the
 # memory footprint small (~80-120MB total). Bump --workers if you have more
 # than a handful of concurrent users.

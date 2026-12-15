@@ -1,6 +1,9 @@
 services:
   homework-tracker:
-    build: .
+    build:
+      context: .
+      args:
+        - APP_VERSION=${APP_VERSION:-}
     image: homework-tracker:latest
     container_name: homework-tracker
     restart: unless-stopped
@@ -10,6 +13,9 @@ services:
       - APP_TIMEZONE=${APP_TIMEZONE:-America/Denver}
       # How often to pull from Canvas / Learning Suite (0 turns it off)
       - SYNC_INTERVAL_HOURS=${SYNC_INTERVAL_HOURS:-4}
+      # Usernames allowed to update the app from Settings (comma-separated).
+      # Leave empty to allow only the first account created.
+      - UPDATE_ADMINS=${UPDATE_ADMINS:-}
     volumes:
       - ./data:/data
     ports:

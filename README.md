@@ -75,6 +75,7 @@ These optional settings can go in `.env` too, one per line:
 | --- | --- | --- |
 | `APP_TIMEZONE` | `America/Denver` | Time zone used for Canvas due times |
 | `SYNC_INTERVAL_HOURS` | `4` | Hours between automatic syncs; `0` turns them off |
+| `UPDATE_ADMINS` | first account | Usernames that can update the app from Settings |
 | `TUNNEL_TOKEN` | none | Needed only for [your own web address](#put-it-on-your-own-web-address) |
 
 ### 4. Build and start the app
@@ -259,7 +260,28 @@ of that file as private too.
 
 Run these from the project folder.
 
-**Get the latest version.** Your data isn't affected.
+**Get the latest version from Settings.** Go to **Settings > App updates** and
+click **Update now**. The server backs up your database to `data/backups/` (it keeps
+the newest 10), downloads the latest code from GitHub, rebuilds and restarts the
+app. If the new version doesn't start, it goes back to the old one by itself. Only
+the first account created can see this card; to choose who can, add
+`UPDATE_ADMINS=yourusername` (comma-separated) to `.env`.
+
+The button needs a small helper on the server, which you set up once. It runs
+outside Docker, so the app itself never gets control of Docker. From the project
+folder, run:
+
+```bash
+git pull
+sudo bash scripts/install-updater.sh
+```
+
+It needs systemd, which Debian and the Proxmox container above have. It finishes by
+updating and restarting the app once, which takes a few minutes. You can also run
+an update by hand at any time with `sudo bash scripts/update.sh`, and read the last
+run's output in `data/update/update.log`.
+
+**Get the latest version by hand.** Your data isn't affected.
 
 ```bash
 git pull
@@ -327,5 +349,6 @@ PY
 | `Dockerfile` | Builds the website and packages it with the API |
 | `docker-compose.yml` | Runs the app and the optional Cloudflare tunnel |
 | `.env.example` | Lists the main settings, without real values |
+| `scripts/` | The updater behind **Settings > App updates** |
 | `sample_assignments.xml` | Example of the XML import format |
 | `data/` | Your database, created when the app first starts and never uploaded |
