@@ -204,7 +204,8 @@ class Upserter:
         self.by_key = {(a.class_id, a.title.strip().lower(), a.due_date): a for a in rows if not a.external_uid}
         self.added = self.updated = 0
 
-    def upsert(self, *, uid, klass, title, due_date, due_time="", description="", points="", url="", submitted=False):
+    def upsert(self, *, uid, klass, title, due_date, due_time="", description="", points="", url="", submitted=False,
+               course=""):
         a = self.by_uid.get(uid)
         if a is None:
             # Adopt a matching assignment that was typed in or imported by CSV, instead of duplicating it.
@@ -218,12 +219,15 @@ class Upserter:
                 description=description, due_date=due_date, due_time=due_time, scheduled_date=due_date,
                 points=points, external_source=self.source_name, external_uid=uid, external_url=url,
                 status="done" if submitted else "not_started", progress=100 if submitted else 0,
+                external_course=course,
             )
             self.db.add(a)
             self.by_uid[uid] = a
             self.added += 1
             return
         changed = False
+        if course and a.external_course != course:
+            a.external_course = course
         if a.due_date != due_date:
             if a.scheduled_date in (None, a.due_date) and not a.preferred_date:
                 a.scheduled_date = due_date
@@ -244,12 +248,70 @@ class Upserter:
             self.updated += 1
 
 
+# ---------------------------------------------------------------- per-course settings
+
+def load_settings(src) -> dict:
+    try:
+        data = json.loads(src.settings or "{}")
+    except ValueError:
+        data = {}
+    data.setdefault("include_new", True)
+    data.setdefault("courses", {})
+    return data
+
+
+class CourseGate:
+    """Applies the per-course choices saved on a sync source: skip a course, or send it to a chosen class.
+    Courses seen for the first time are recorded so they show up in Settings."""
+
+    def __init__(self, db, src, finder):
+        self.db, self.src, self.finder = db, src, finder
+        self.settings = load_settings(src)
+        self.courses = self.settings["courses"]
+        self.stats = {}
+        self.new_courses = []
+
+    def course_key(self, name):
+        return f"{self.src.id}|{name}"
+
+    def klass_for(self, name, *match_names, default_class=None):
+        """Return the class for this course, or None when the course is skipped."""
+        name = (name or "").strip() or "Other"
+        entry = self.courses.get(name)
+        if entry is None:
+            entry = {"skip": not self.settings["include_new"], "class_id": None}
+            self.courses[name] = entry
+            self.new_courses.append(name)
+        st = self.stats.setdefault(name, {"seen": 0, "skipped": 0})
+        st["seen"] += 1
+        if entry.get("skip"):
+            st["skipped"] += 1
+            return None
+        klass = None
+        if entry.get("class_id"):
+            klass = self.db.query(models.ClassModel).filter(
+                models.ClassModel.id == entry["class_id"], models.ClassModel.owner_id == self.src.owner_id).first()
+        if klass is None:
+            klass = default_class or self.finder.find(*(match_names or (name,)))
+            entry["class_id"] = klass.id
+        return klass
+
+    def save(self, up):
+        self.settings["last_run"] = {
+            "added": up.added, "updated": up.updated,
+            "skipped": sum(v["skipped"] for v in self.stats.values()),
+            "per_course": self.stats, "new_courses": self.new_courses,
+            "classes_created": self.finder.created,
+        }
+        self.src.settings = json.dumps(self.settings)
+
+
 # ---------------------------------------------------------------- source runners
 
 CANVAS_BRACKET = re.compile(r"^(.*?)\s*\[([^\[\]]+)\]\s*$")
 
 
-def _sync_canvas_feed(src, db, up, finder):
+def _sync_canvas_feed(src, db, up, gate):
     body, _ = _http_get(normalize_url(src.url))
     text = body.decode("utf-8", "replace")
     if "BEGIN:VCALENDAR" not in text:
@@ -264,35 +326,41 @@ def _sync_canvas_feed(src, db, up, finder):
         title, course = (bm.group(1), bm.group(2)) if bm else (summary, "")
         if "DTSTART" not in ev or not title:
             continue
+        course = course.strip() or src.label or "Canvas"
+        klass = gate.klass_for(course)
+        if klass is None:
+            continue
         due_date, due_time = _ics_datetime(*ev["DTSTART"])
-        klass = finder.find(course) or finder.find(src.label or "Canvas")
         up.upsert(uid=f"canvas:assignment:{m.group(1)}", klass=klass, title=title.strip(),
                   due_date=due_date, due_time=due_time,
                   description=strip_html(_ics_text(ev.get("DESCRIPTION", ({}, ""))[1])),
-                  url=ev.get("URL", ({}, ""))[1].strip())
+                  url=ev.get("URL", ({}, ""))[1].strip(), course=gate.course_key(course))
 
 
-def _sync_learning_suite_feed(src, db, up, finder):
+def _sync_learning_suite_feed(src, db, up, gate):
     body, _ = _http_get(normalize_url(src.url))
     text = body.decode("utf-8", "replace")
     if "BEGIN:VCALENDAR" not in text:
         raise SyncError("That link didn't return a calendar. Use the Get iCalendar Feed link from the course Schedule tab.")
-    klass = None
+    cal_name = re.search(r"^X-WR-CALNAME:(.*)$", text, re.M)
+    cal_name = _ics_text(cal_name.group(1)) if cal_name else ""
+    default_class = None
     if src.class_id:
-        klass = db.query(models.ClassModel).filter(models.ClassModel.id == src.class_id,
-                                                   models.ClassModel.owner_id == src.owner_id).first()
-    if klass is None:
-        cal_name = re.search(r"^X-WR-CALNAME:(.*)$", text, re.M)
-        klass = finder.find(src.label, _ics_text(cal_name.group(1)) if cal_name else "", "Learning Suite course")
+        default_class = db.query(models.ClassModel).filter(models.ClassModel.id == src.class_id,
+                                                           models.ClassModel.owner_id == src.owner_id).first()
+    course = src.label or cal_name or (default_class.name if default_class else "Learning Suite course")
     for ev in parse_ics(text):
         summary = _ics_text(ev.get("SUMMARY", ({}, ""))[1])
         if not summary or "DTSTART" not in ev:
+            continue
+        klass = gate.klass_for(course, src.label, cal_name, "Learning Suite course", default_class=default_class)
+        if klass is None:
             continue
         uid = ev.get("UID", ({}, ""))[1].strip() or f"{summary}|{ev['DTSTART'][1]}"
         due_date, due_time = _ics_datetime(*ev["DTSTART"])
         up.upsert(uid=f"ls:{src.id}:{uid}", klass=klass, title=summary, due_date=due_date, due_time=due_time,
                   description=strip_html(_ics_text(ev.get("DESCRIPTION", ({}, ""))[1])),
-                  url=ev.get("URL", ({}, ""))[1].strip())
+                  url=ev.get("URL", ({}, ""))[1].strip(), course=gate.course_key(course))
 
 
 def _canvas_paged(base, path, token):
@@ -311,23 +379,29 @@ def _canvas_paged(base, path, token):
     return out
 
 
-def _sync_canvas_api(src, db, up, finder):
+def _sync_canvas_api(src, db, up, gate):
     if not src.token:
         raise SyncError("Add your Canvas access token.")
     p = urllib.parse.urlparse(normalize_url(src.url))
     base = f"{p.scheme}://{p.netloc}"
     courses = _canvas_paged(base, "/api/v1/courses?enrollment_state=active&include[]=term&per_page=100", src.token)
+    finder = gate.finder
     for course in courses:
         if not isinstance(course, dict) or not course.get("id") or course.get("access_restricted_by_date"):
             continue
+        name = course.get("course_code") or course.get("name") or f"Course {course['id']}"
+        if gate.courses.get(name, {}).get("skip"):
+            gate.klass_for(name)  # records the skip; no need to download its assignments
+            continue
         term_name = (course.get("term") or {}).get("name", "")
         finder.term = guess_term(term_name) or ("" if term_name.lower().startswith("default") else term_name)
-        klass = finder.find(course.get("course_code", ""), course.get("name", ""))
-        finder.term = ""
         assignments = _canvas_paged(
             base, f"/api/v1/courses/{course['id']}/assignments?include[]=submission&per_page=100", src.token)
         for a in assignments:
             if not a.get("due_at") or not a.get("published", True):
+                continue
+            klass = gate.klass_for(name, course.get("course_code", ""), course.get("name", ""))
+            if klass is None:
                 continue
             due = datetime.datetime.fromisoformat(a["due_at"].replace("Z", "+00:00")).astimezone(APP_TZ)
             sub = a.get("submission") or {}
@@ -337,7 +411,8 @@ def _sync_canvas_api(src, db, up, finder):
                       due_date=due.date(), due_time=due.strftime("%H:%M"),
                       description=strip_html(a.get("description") or ""),
                       points=("" if pts in (None, 0) else f"{pts:g}"),
-                      url=a.get("html_url", ""), submitted=submitted)
+                      url=a.get("html_url", ""), submitted=submitted, course=gate.course_key(name))
+        finder.term = ""
 
 
 RUNNERS = {
@@ -351,8 +426,9 @@ def run_source(db: Session, src: models.SyncSource) -> dict:
     source_name, runner = RUNNERS[src.kind]
     up = Upserter(db, src.owner_id, source_name)
     finder = ClassFinder(db, src.owner_id)
+    gate = CourseGate(db, src, finder)
     try:
-        runner(src, db, up, finder)
+        runner(src, db, up, gate)
     except SyncError as e:
         db.rollback()
         src.last_status = f"Error: {e}"
@@ -365,13 +441,18 @@ def run_source(db: Session, src: models.SyncSource) -> dict:
         src.last_synced_at = datetime.datetime.utcnow()
         db.commit()
         return {"ok": False, "error": src.last_status[7:]}
+    gate.save(up)
+    skipped = gate.settings["last_run"]["skipped"]
     parts = [f"{up.added} new", f"{up.updated} updated"]
+    if skipped:
+        parts.append(f"{skipped} skipped")
     if finder.created:
         parts.append("new classes: " + ", ".join(finder.created))
     src.last_status = "OK: " + ", ".join(parts)
     src.last_synced_at = datetime.datetime.utcnow()
     db.commit()
-    return {"ok": True, "added": up.added, "updated": up.updated, "classes_created": finder.created}
+    return {"ok": True, "added": up.added, "updated": up.updated, "skipped": skipped,
+            "classes_created": finder.created, "new_courses": gate.new_courses}
 
 
 def run_all(db: Session, owner_id: str | None = None) -> list:

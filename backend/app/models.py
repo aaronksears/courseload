@@ -75,6 +75,7 @@ class Assignment(Base):
     external_source = Column(String, default="")  # "canvas" or "learning_suite"
     external_uid = Column(String, nullable=True, index=True)
     external_url = Column(String, default="")
+    external_course = Column(String, default="")  # "<sync source id>|<course name>", for per-course settings
 
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
@@ -119,4 +120,6 @@ class SyncSource(Base):
 
     last_synced_at = Column(DateTime, nullable=True)
     last_status = Column(String, default="")
+    # JSON: {"include_new": bool, "courses": {name: {"class_id", "skip"}}, "last_run": {...}}
+    settings = Column(Text, default="")
     created_at = Column(DateTime, default=datetime.datetime.utcnow)

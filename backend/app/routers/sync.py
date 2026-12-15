@@ -1,8 +1,10 @@
 import datetime
+import json
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .. import models, auth, sync
@@ -26,16 +28,47 @@ class SourceUpdate(BaseModel):
     token: Optional[str] = None
     class_id: Optional[str] = None
     enabled: Optional[bool] = None
+    include_new: Optional[bool] = None
 
 
-def _out(s: models.SyncSource) -> dict:
+class CourseUpdate(BaseModel):
+    course: str
+    skip: Optional[bool] = None
+    class_id: Optional[str] = None
+    remove_existing: bool = False  # with skip=True: delete its not-started assignments
+
+
+def _courses(s: models.SyncSource, db: Session) -> list:
+    settings = sync.load_settings(s)
+    prefix = f"{s.id}|"
+    counts = dict(db.query(models.Assignment.external_course, func.count(models.Assignment.id)).filter(
+        models.Assignment.owner_id == s.owner_id, models.Assignment.external_course.like(prefix + "%")
+    ).group_by(models.Assignment.external_course).all())
+    last = (settings.get("last_run") or {}).get("per_course", {})
+    out = []
+    for name, entry in settings["courses"].items():
+        out.append({
+            "course": name,
+            "class_id": entry.get("class_id"),
+            "skip": bool(entry.get("skip")),
+            "count": counts.get(prefix + name, 0),
+            "in_feed": last.get(name, {}).get("seen", 0),
+        })
+    return sorted(out, key=lambda c: (c["skip"], c["course"].lower()))
+
+
+def _out(s: models.SyncSource, db: Session = None) -> dict:
     # Never send the token or the full feed link back to the browser; both work like passwords.
+    settings = sync.load_settings(s)
     return {
         "id": s.id, "kind": s.kind, "label": s.label, "class_id": s.class_id, "enabled": s.enabled,
         "url_hint": (s.url[:40] + "…") if len(s.url) > 40 else s.url,
         "has_token": bool(s.token),
         "last_synced_at": s.last_synced_at.isoformat() + "Z" if s.last_synced_at else None,
         "last_status": s.last_status,
+        "include_new": settings["include_new"],
+        "last_run": settings.get("last_run"),
+        "courses": _courses(s, db) if db is not None else [],
     }
 
 
@@ -65,7 +98,7 @@ def _check(kind, url, token, class_id, db, user):
 def list_sources(user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     rows = db.query(models.SyncSource).filter(models.SyncSource.owner_id == user.id).order_by(
         models.SyncSource.created_at).all()
-    return [_out(s) for s in rows]
+    return [_out(s, db) for s in rows]
 
 
 @router.post("/sources")
@@ -78,7 +111,7 @@ def add_source(payload: SourceIn, user: models.User = Depends(auth.get_current_u
     db.refresh(s)
     result = sync.run_source(db, s)  # sync right away so you see whether the link works
     db.refresh(s)
-    return {"source": _out(s), "result": result}
+    return {"source": _out(s, db), "result": result}
 
 
 @router.patch("/sources/{source_id}")
@@ -89,6 +122,10 @@ def update_source(source_id: str, payload: SourceUpdate, user: models.User = Dep
     if "url" in data or "token" in data or "class_id" in data:
         s.url = _check(s.kind, data.get("url", s.url), data.get("token", s.token) or s.token,
                        data.get("class_id", s.class_id), db, user)
+    if "include_new" in data:
+        settings = sync.load_settings(s)
+        settings["include_new"] = bool(data.pop("include_new"))
+        s.settings = json.dumps(settings)
     for k, v in data.items():
         if k == "url":
             continue
@@ -96,7 +133,40 @@ def update_source(source_id: str, payload: SourceUpdate, user: models.User = Dep
             continue  # blank means keep the existing token
         setattr(s, k, v.strip() if isinstance(v, str) else v)
     db.commit()
-    return _out(s)
+    return _out(s, db)
+
+
+@router.patch("/sources/{source_id}/course")
+def update_course(source_id: str, payload: CourseUpdate, user: models.User = Depends(auth.get_current_user),
+                  db: Session = Depends(get_db)):
+    """Skip/include one course from a feed, or send it to a different class."""
+    s = _owned(source_id, db, user)
+    settings = sync.load_settings(s)
+    entry = settings["courses"].get(payload.course)
+    if entry is None:
+        raise HTTPException(status_code=404, detail="That course hasn't shown up in this feed yet.")
+    mine = db.query(models.Assignment).filter(
+        models.Assignment.owner_id == user.id, models.Assignment.external_course == f"{s.id}|{payload.course}")
+    moved = removed = kept = 0
+    if payload.class_id is not None and payload.class_id != entry.get("class_id"):
+        klass = get_owned_class(payload.class_id, db, user)
+        entry["class_id"] = klass.id
+        moved = mine.update({models.Assignment.class_id: klass.id}, synchronize_session=False)
+    if payload.skip is not None:
+        entry["skip"] = payload.skip
+        if payload.skip and payload.remove_existing:
+            for a in mine.all():
+                if a.status == "not_started" and not a.progress and not a.files:
+                    db.delete(a)
+                    removed += 1
+                else:
+                    kept += 1
+    s.settings = json.dumps(settings)
+    db.commit()
+    result = None
+    if payload.skip is False:
+        result = sync.run_source(db, s)  # bring the course's assignments back right away
+    return {"source": _out(s, db), "moved": moved, "removed": removed, "kept": kept, "result": result}
 
 
 @router.delete("/sources/{source_id}")
@@ -111,7 +181,7 @@ def delete_source(source_id: str, user: models.User = Depends(auth.get_current_u
 def run_one(source_id: str, user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     s = _owned(source_id, db, user)
     result = sync.run_source(db, s)
-    return {"source": _out(s), "result": result}
+    return {"source": _out(s, db), "result": result}
 
 
 @router.post("/run")
