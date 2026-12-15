@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine
-from .routers import auth_router, classes, assignments, import_xml
+from .routers import auth_router, classes, assignments, import_xml, import_csv
 
 Base.metadata.create_all(bind=engine)
 
@@ -15,6 +15,7 @@ app.include_router(auth_router.router)
 app.include_router(classes.router)
 app.include_router(assignments.router)
 app.include_router(import_xml.router)
+app.include_router(import_csv.router)
 
 STATIC_DIR = os.environ.get("STATIC_DIR", "/app/static")
 

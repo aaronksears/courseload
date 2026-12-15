@@ -68,10 +68,14 @@ export function DataProvider({ children }) {
     setAssignments((prev) => prev.filter((a) => a.id !== id));
   };
 
+  // Imports an .xml or .csv file. With a classId every row goes into that class;
+  // without one (CSV only) each row names its class and missing classes are created.
   const importXml = async (classId, file) => {
     const form = new FormData();
     form.append("file", file);
-    const res = await api.post(`/import/class/${classId}/xml`, form, {
+    const isCsv = /\.(csv|tsv|txt)$/i.test(file.name) || file.type === "text/csv";
+    const url = classId ? `/import/class/${classId}/${isCsv ? "csv" : "xml"}` : "/import/csv";
+    const res = await api.post(url, form, {
       headers: { "Content-Type": "multipart/form-data" },
     });
     await loadAll();
@@ -92,6 +96,7 @@ export function DataProvider({ children }) {
         updateAssignment,
         deleteAssignment,
         importXml,
+        importFile: importXml,
       }}
     >
       {children}

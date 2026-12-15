@@ -2,6 +2,7 @@ import { useState } from "react";
 import { KeyRound, UserCircle } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
+import SpreadsheetImport from "../components/SpreadsheetImport";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -43,6 +44,8 @@ export default function Settings() {
           <p className="text-sm text-ink/45">@{user?.username}</p>
         </div>
       </div>
+
+      <SpreadsheetImport />
 
       <div className="card p-6">
         <h2 className="mb-4 flex items-center gap-2 font-display text-base font-bold text-ink">

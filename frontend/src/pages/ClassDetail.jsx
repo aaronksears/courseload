@@ -56,7 +56,7 @@ export default function ClassDetail() {
     setImportMsg(null);
     try {
       const res = await importXml(classId, file);
-      setImportMsg({ ok: true, text: `Imported ${res.created} assignment${res.created === 1 ? "" : "s"}.${res.errors.length ? " " + res.errors.length + " row(s) skipped." : ""}` });
+      setImportMsg({ ok: true, text: `Imported ${res.created} assignment${res.created === 1 ? "" : "s"}.${res.duplicates_skipped ? " " + res.duplicates_skipped + " already existed." : ""}${res.errors.length ? " " + res.errors.length + " row(s) skipped: " + res.errors.join(" ") : ""}` });
     } catch (err) {
       setImportMsg({ ok: false, text: err?.response?.data?.detail || "Import failed. Check the file format." });
     } finally {
@@ -111,12 +111,12 @@ export default function ClassDetail() {
       <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
           <h2 className="font-display text-base font-bold text-ink">Add assignments</h2>
-          <p className="text-sm text-ink/45">Bulk import from an XML file, or add one at a time.</p>
+          <p className="text-sm text-ink/45">Bulk import from a spreadsheet (CSV) or XML file, or add one at a time. <a href="/api/import/csv-template" className="font-semibold underline">Download the CSV template</a>.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <input ref={fileInput} type="file" accept=".xml,text/xml" className="hidden" onChange={handleImport} />
+          <input ref={fileInput} type="file" accept=".csv,text/csv,.xml,text/xml" className="hidden" onChange={handleImport} />
           <button onClick={() => fileInput.current?.click()} disabled={importing} className="btn-ghost">
-            <Upload size={16} /> {importing ? "Importing…" : "Import XML"}
+            <Upload size={16} /> {importing ? "Importing…" : "Import file"}
           </button>
           <button onClick={() => setAddOpen(true)} className="btn-primary">
             <Plus size={16} /> Add assignment
@@ -158,7 +158,7 @@ export default function ClassDetail() {
 
         {view === "list" ? (
           classAssignments.length === 0 ? (
-            <p className="py-8 text-center text-sm text-ink/40">No assignments yet — import an XML file or add one above.</p>
+            <p className="py-8 text-center text-sm text-ink/40">No assignments yet. Import a spreadsheet or add one above.</p>
           ) : (
             <div className="space-y-2">
               {classAssignments.map((a) => (
