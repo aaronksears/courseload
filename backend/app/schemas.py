@@ -110,6 +110,8 @@ class AssignmentOut(BaseModel):
     points: str
     status: str
     progress: int
+    external_source: Optional[str] = ""
+    external_url: Optional[str] = ""
 
     class Config:
         from_attributes = True

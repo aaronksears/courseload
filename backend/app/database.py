@@ -20,3 +20,22 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def run_light_migrations():
+    """Add columns that create_all() can't add to an existing SQLite table."""
+    from sqlalchemy import inspect, text
+    insp = inspect(engine)
+    if "assignments" not in insp.get_table_names():
+        return
+    have = {c["name"] for c in insp.get_columns("assignments")}
+    wanted = {
+        "external_source": "VARCHAR DEFAULT ''",
+        "external_uid": "VARCHAR",
+        "external_url": "VARCHAR DEFAULT ''",
+    }
+    with engine.begin() as conn:
+        for col, ddl in wanted.items():
+            if col not in have:
+                conn.execute(text(f"ALTER TABLE assignments ADD COLUMN {col} {ddl}"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_assignments_external_uid ON assignments (external_uid)"))

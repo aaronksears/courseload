@@ -70,7 +70,31 @@ class Assignment(Base):
     status = Column(String, default="not_started")  # not_started, in_progress, done
     progress = Column(Integer, default=0)  # 0-100
 
+    # Set for assignments that came from Canvas / Learning Suite sync, so re-syncs update instead of duplicating.
+    external_source = Column(String, default="")  # "canvas" or "learning_suite"
+    external_uid = Column(String, nullable=True, index=True)
+    external_url = Column(String, default="")
+
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
 
     klass = relationship("ClassModel", back_populates="assignments")
+
+
+class SyncSource(Base):
+    """A Canvas / Learning Suite calendar feed or a Canvas API token to pull assignments from."""
+    __tablename__ = "sync_sources"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+
+    kind = Column(String, nullable=False)  # canvas_feed, learning_suite_feed, canvas_api
+    label = Column(String, default="")
+    url = Column(String, default="")  # feed URL, or Canvas base URL for canvas_api
+    token = Column(String, default="")  # Canvas access token (canvas_api only)
+    class_id = Column(String, ForeignKey("classes.id"), nullable=True)  # Learning Suite feeds are per course
+    enabled = Column(Boolean, default=True)
+
+    last_synced_at = Column(DateTime, nullable=True)
+    last_status = Column(String, default="")
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
