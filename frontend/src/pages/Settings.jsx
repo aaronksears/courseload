@@ -9,6 +9,7 @@ import AppearanceSettings from "../components/AppearanceSettings";
 import UpdateCard from "../components/UpdateCard";
 import InstallCard from "../components/InstallCard";
 import ShortcutSettings from "../components/ShortcutSettings";
+import TemplatesCard from "../components/TemplatesCard";
 
 export default function Settings() {
   const { user } = useAuth();
@@ -58,6 +59,8 @@ export default function Settings() {
       </div>
 
       <AppearanceSettings />
+
+      <TemplatesCard />
 
       <InstallCard />
 

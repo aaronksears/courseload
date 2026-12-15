@@ -1,4 +1,5 @@
 import datetime
+import json
 import re
 from typing import Optional
 from pydantic import BaseModel, field_validator
@@ -142,6 +143,7 @@ class RepeatRule(BaseModel):
 
 class AssignmentSeriesIn(AssignmentIn):
     repeat: RepeatRule
+    template_id: Optional[str] = None  # copies the template's subtasks onto each one
 
 
 class SeriesUpdate(BaseModel):
@@ -151,6 +153,62 @@ class SeriesUpdate(BaseModel):
     description: Optional[str] = None
     due_time: Optional[str] = None
     points: Optional[str] = None
+
+
+# ---------- Templates ----------
+
+class TemplateSubtask(BaseModel):
+    title: str
+
+
+class TemplateIn(BaseModel):
+    name: str
+    title: str = ""
+    type: str = "homework"
+    description: str = ""
+    points: str = ""
+    due_time: str = ""
+    lead_days: Optional[int] = None
+    subtasks: list[TemplateSubtask] = []
+
+    @field_validator("type")
+    @classmethod
+    def validate_type(cls, v):
+        return AssignmentIn.validate_type(v)
+
+    @field_validator("name")
+    @classmethod
+    def validate_name(cls, v):
+        if not v.strip():
+            raise ValueError("Give the template a name")
+        return v.strip()
+
+    @field_validator("lead_days")
+    @classmethod
+    def validate_lead(cls, v):
+        return None if v is None else max(0, min(60, v))
+
+
+class TemplateOut(TemplateIn):
+    id: str
+
+    @field_validator("subtasks", mode="before")
+    @classmethod
+    def parse_subtasks(cls, v):
+        if isinstance(v, str):
+            try:
+                v = json.loads(v or "[]")
+            except ValueError:
+                v = []
+        return v
+
+    class Config:
+        from_attributes = True
+
+
+class TemplateApplyIn(AssignmentIn):
+    """The assignment to create; fields left at their defaults are filled from the template."""
+    class_id: str
 
 
 # ---------- Daily planner ----------

@@ -1,13 +1,17 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 
 export default function Modal({ open, onClose, title, children, wide }) {
-  // Esc closes the dialog (keyboard shortcuts pause while one is open).
+  const ref = useRef(null);
+  // Esc closes the dialog on top (keyboard shortcuts pause while one is open).
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => {
-      if (e.key === "Escape" && !e.defaultPrevented) {
+      const all = document.querySelectorAll("[data-modal-open]");
+      const onTop = !ref.current || all[all.length - 1] === ref.current;
+      if (e.key === "Escape" && !e.defaultPrevented && onTop) {
         e.preventDefault();
         onClose();
       }
@@ -16,10 +20,12 @@ export default function Modal({ open, onClose, title, children, wide }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  return (
+  // Rendered into <body> so a dialog opened from inside another one still covers the screen.
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
+          ref={ref}
           data-modal-open
           role="dialog"
           aria-modal="true"
@@ -52,6 +58,7 @@ export default function Modal({ open, onClose, title, children, wide }) {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

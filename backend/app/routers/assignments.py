@@ -8,6 +8,7 @@ from .. import models, schemas, auth
 from ..recurrence import occurrence_dates, numbered_title
 from ..database import get_db
 from .classes import get_owned_class
+from .templates import get_owned_template, apply_template_extras
 
 router = APIRouter(prefix="/api/assignments", tags=["assignments"])
 
@@ -61,7 +62,10 @@ def create_series(
     """Create one assignment per date of a repeat rule. They share a series_id."""
     get_owned_class(class_id, db, current_user)
     rule = payload.repeat
-    data = payload.model_dump(exclude={"repeat", "scheduled_date"})
+    data = payload.model_dump(exclude={"repeat", "scheduled_date", "template_id"})
+    template = None
+    if payload.template_id:
+        template = get_owned_template(payload.template_id, db, current_user)
     first_due = data["due_date"]
     # A preferred date keeps the same lead time on every copy.
     lead = (first_due - data["preferred_date"]) if data.get("preferred_date") else None
@@ -76,6 +80,10 @@ def create_series(
         )
         db.add(a)
         created.append(a)
+    if template:
+        db.flush()
+        for a in created:
+            apply_template_extras(db, a, template)
     db.commit()
     for a in created:
         db.refresh(a)

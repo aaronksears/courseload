@@ -18,6 +18,7 @@ export function DataProvider({ children }) {
   // filtered by the semester picker, so every page follows it automatically.
   const [classes, setClasses] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(true);
   const [semesterFilter, setSemesterFilterState] = useState(() => localStorage.getItem(FILTER_KEY) || "current");
   const setSemesterFilter = (v) => {
@@ -28,9 +29,14 @@ export function DataProvider({ children }) {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [c, a] = await Promise.all([api.get("/classes"), api.get("/assignments")]);
+      const [c, a, t] = await Promise.all([
+        api.get("/classes"),
+        api.get("/assignments"),
+        api.get("/templates").catch(() => ({ data: [] })),
+      ]);
       setClasses(c.data);
       setAssignments(a.data);
+      setTemplates(t.data);
     } finally {
       setLoading(false);
     }
@@ -42,6 +48,7 @@ export function DataProvider({ children }) {
     } else {
       setClasses([]);
       setAssignments([]);
+      setTemplates([]);
       setLoading(false);
     }
   }, [user, loadAll]);
@@ -106,8 +113,8 @@ export function DataProvider({ children }) {
   };
 
   // ---- Recurring assignments (a "series" shares one series_id) ----
-  const createSeries = async (classId, payload, repeat) => {
-    const res = await api.post(`/assignments/class/${classId}/series`, { ...payload, repeat });
+  const createSeries = async (classId, payload, repeat, templateId = null) => {
+    const res = await api.post(`/assignments/class/${classId}/series`, { ...payload, repeat, template_id: templateId });
     setAssignments((prev) => [...prev, ...res.data]);
     return res.data;
   };
@@ -124,6 +131,29 @@ export function DataProvider({ children }) {
     const res = await api.delete(`/assignments/series/${seriesId}`, { params: fromDate ? { from_date: fromDate } : {} });
     const gone = new Set(res.data.deleted);
     setAssignments((prev) => prev.filter((a) => !gone.has(a.id)));
+  };
+
+  // ---- Assignment templates ----
+  const sortByName = (list) => [...list].sort((a, b) => a.name.localeCompare(b.name));
+  const createTemplate = async (payload) => {
+    const res = await api.post("/templates", payload);
+    setTemplates((prev) => sortByName([...prev, res.data]));
+    return res.data;
+  };
+  const updateTemplate = async (id, payload) => {
+    const res = await api.put(`/templates/${id}`, payload);
+    setTemplates((prev) => sortByName(prev.map((t) => (t.id === id ? res.data : t))));
+    return res.data;
+  };
+  const deleteTemplate = async (id) => {
+    await api.delete(`/templates/${id}`);
+    setTemplates((prev) => prev.filter((t) => t.id !== id));
+  };
+  // Creates the assignment the template way (the server adds the template's subtasks).
+  const applyTemplate = async (templateId, classId, payload) => {
+    const res = await api.post(`/templates/${templateId}/apply`, { ...payload, class_id: classId });
+    setAssignments((prev) => [...prev, res.data]);
+    return res.data;
   };
 
   // Update one assignment in memory only (e.g. its file count after an upload).
@@ -170,6 +200,11 @@ export function DataProvider({ children }) {
         updateAssignment,
         deleteAssignment,
         createSeries,
+        templates,
+        createTemplate,
+        updateTemplate,
+        deleteTemplate,
+        applyTemplate,
         updateSeries,
         deleteSeries,
         patchAssignmentLocal,

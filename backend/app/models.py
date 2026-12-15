@@ -126,6 +126,23 @@ class WorkBlock(Base):
     assignment = relationship("Assignment", back_populates="blocks")
 
 
+class AssignmentTemplate(Base):
+    """A reusable assignment setup, like "Lab report" with its usual steps."""
+    __tablename__ = "assignment_templates"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String, nullable=False)
+    title = Column(String, default="")  # default assignment title; empty = the template name
+    type = Column(String, default="homework")
+    description = Column(Text, default="")
+    points = Column(String, default="")
+    due_time = Column(String, default="")
+    lead_days = Column(Integer, nullable=True)  # preferred date this many days before the due date
+    subtasks = Column(Text, default="[]")  # JSON list of {"title": str}
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
 class SyncSource(Base):
     """A Canvas / Learning Suite calendar feed or a Canvas API token to pull assignments from."""
     __tablename__ = "sync_sources"
