@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  @apply bg-cloud text-ink font-sans antialiased;
+  background-image: radial-gradient(circle at 1px 1px, rgba(120,90,220,0.10) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c7bdf0 transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7bdf0;
+  border-radius: 999px;
+}
+
+.font-display {
+  font-family: 'Outfit', sans-serif;
+}
+
+.glass {
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(14px);
+}
+
+.card {
+  @apply bg-white/90 rounded-3xl shadow-card border border-purple-100/60;
+}
+
+.btn-primary {
+  @apply inline-flex items-center gap-2 rounded-2xl bg-gradient-to-br from-violet-600 to-fuchsia-500 px-4 py-2.5 text-sm font-semibold text-white shadow-soft transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+}
+
+.btn-ghost {
+  @apply inline-flex items-center gap-2 rounded-2xl border border-purple-200 bg-white/70 px-4 py-2.5 text-sm font-semibold text-ink/80 transition hover:bg-purple-50;
+}
+
+.input {
+  @apply w-full rounded-xl border border-purple-100 bg-white px-3 py-2 text-sm outline-none transition focus:border-violet-400 focus:ring-2 focus:ring-violet-100;
+}
+
+.label {
+  @apply mb-1 block text-xs font-semibold uppercase tracking-wide text-ink/50;
+}

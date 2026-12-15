@@ -1,0 +1,24 @@
+services:
+  homework-tracker:
+    build: .
+    image: homework-tracker:latest
+    container_name: homework-tracker
+    restart: unless-stopped
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-please-change-me-to-something-random}
+    volumes:
+      - ./data:/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    mem_limit: 256m
+    cpus: 0.5
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: homework-tracker-tunnel
+    restart: unless-stopped
+    command: tunnel run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - homework-tracker

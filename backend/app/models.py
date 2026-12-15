@@ -1,0 +1,76 @@
+import datetime
+import uuid
+
+from sqlalchemy import (
+    Column, String, Boolean, ForeignKey, Date, Time, DateTime, Text, Integer
+)
+from sqlalchemy.orm import relationship
+
+from .database import Base
+
+
+def gen_id():
+    return str(uuid.uuid4())
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    username = Column(String, unique=True, index=True, nullable=False)
+    name = Column(String, nullable=False)
+    password_hash = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    classes = relationship("ClassModel", back_populates="owner", cascade="all, delete-orphan")
+
+
+class ClassModel(Base):
+    __tablename__ = "classes"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False)
+
+    name = Column(String, nullable=False)
+    class_number = Column(String, default="")
+    section = Column(String, default="")
+    professor = Column(String, default="")
+    location = Column(String, default="")
+    room = Column(String, default="")
+    meeting_days = Column(String, default="")  # e.g. "MWF"
+    start_time = Column(String, default="")  # store as "HH:MM" text for flexibility
+    end_time = Column(String, default="")
+    term = Column(String, default="")
+    credits = Column(String, default="")
+    notes = Column(Text, default="")
+    color = Column(String, default="#6366f1")  # hex color for the class
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    owner = relationship("User", back_populates="classes")
+    assignments = relationship("Assignment", back_populates="klass", cascade="all, delete-orphan")
+
+
+class Assignment(Base):
+    __tablename__ = "assignments"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    class_id = Column(String, ForeignKey("classes.id"), nullable=False)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False)
+
+    title = Column(String, nullable=False)
+    type = Column(String, default="homework")  # homework, reading, exam, project, quiz, other
+    description = Column(Text, default="")
+
+    due_date = Column(Date, nullable=False)
+    due_time = Column(String, default="")  # "HH:MM" or ""
+    preferred_date = Column(Date, nullable=True)
+    scheduled_date = Column(Date, nullable=True)  # used by weekly planner, defaults to preferred/due
+
+    points = Column(String, default="")
+    status = Column(String, default="not_started")  # not_started, in_progress, done
+    progress = Column(Integer, default=0)  # 0-100
+
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+    klass = relationship("ClassModel", back_populates="assignments")

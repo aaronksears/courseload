@@ -1,0 +1,185 @@
+import { useMemo, useRef, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Pencil, Upload, Plus, List, CalendarRange, MapPin, User, Clock, Hash } from "lucide-react";
+import { useData } from "../context/DataContext";
+import ClassFormModal from "../components/ClassFormModal";
+import AssignmentFormModal from "../components/AssignmentFormModal";
+import AssignmentRow from "../components/AssignmentRow";
+import CalendarMonth from "../components/CalendarMonth";
+import SortBar from "../components/SortBar";
+import { formatTime } from "../lib/dates";
+import { sortAssignments } from "../lib/sort";
+
+const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
+
+export default function ClassDetail() {
+  const { classId } = useParams();
+  const navigate = useNavigate();
+  const { classes, assignments, updateClass, deleteClass, createAssignment, updateAssignment, importXml } = useData();
+  const fileInput = useRef(null);
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+  const [view, setView] = useState("list");
+  const [importMsg, setImportMsg] = useState(null);
+  const [importing, setImporting] = useState(false);
+  const [sortKey, setSortKey] = useState("due_date");
+  const [sortDir, setSortDir] = useState("asc");
+
+  const klass = classes.find((c) => c.id === classId);
+  const classAssignments = useMemo(
+    () => sortAssignments(assignments.filter((a) => a.class_id === classId), sortKey, sortDir),
+    [assignments, classId, sortKey, sortDir]
+  );
+  const classesById = useMemo(() => ({ [classId]: klass }), [classId, klass]);
+
+  if (!klass) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-ink/50">
+        Class not found. <button onClick={() => navigate("/")} className="text-violet-600 underline">Back to dashboard</button>
+      </div>
+    );
+  }
+
+  const handleStatus = (id, status) => updateAssignment(id, { status });
+
+  const handleDeleteClass = async (id) => {
+    if (!confirm(`Delete "${klass.name}" and all of its assignments? This can't be undone.`)) return;
+    await deleteClass(id);
+    navigate("/");
+  };
+
+  const handleImport = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImporting(true);
+    setImportMsg(null);
+    try {
+      const res = await importXml(classId, file);
+      setImportMsg({ ok: true, text: `Imported ${res.created} assignment${res.created === 1 ? "" : "s"}.${res.errors.length ? " " + res.errors.length + " row(s) skipped." : ""}` });
+    } catch (err) {
+      setImportMsg({ ok: false, text: err?.response?.data?.detail || "Import failed. Check the file format." });
+    } finally {
+      setImporting(false);
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
+  const days = klass.meeting_days ? klass.meeting_days.split(",").filter(Boolean) : [];
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6">
+      <button onClick={() => navigate("/")} className="flex items-center gap-1.5 text-sm font-semibold text-ink/50 hover:text-ink">
+        <ArrowLeft size={16} /> All classes
+      </button>
+
+      <div className="card overflow-hidden">
+        <div className="h-3" style={{ backgroundColor: klass.color }} />
+        <div className="flex flex-wrap items-start justify-between gap-4 p-6">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide" style={{ color: klass.color }}>
+              {klass.class_number} {klass.section && `· Sec ${klass.section}`}
+            </div>
+            <h1 className="font-display text-2xl font-extrabold text-ink">{klass.name}</h1>
+            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink/55">
+              {klass.professor && (
+                <span className="flex items-center gap-1.5"><User size={14} /> {klass.professor}</span>
+              )}
+              {(klass.location || klass.room) && (
+                <span className="flex items-center gap-1.5"><MapPin size={14} /> {klass.location} {klass.room && `Rm ${klass.room}`}</span>
+              )}
+              {(days.length > 0 || klass.start_time) && (
+                <span className="flex items-center gap-1.5">
+                  <Clock size={14} /> {days.map((d) => DAY_LABELS[d] || d).join("/")}
+                  {klass.start_time && ` · ${formatTime(klass.start_time)}${klass.end_time ? "–" + formatTime(klass.end_time) : ""}`}
+                </span>
+              )}
+              {klass.credits && (
+                <span className="flex items-center gap-1.5"><Hash size={14} /> {klass.credits} credits</span>
+              )}
+              {klass.term && <span>{klass.term}</span>}
+            </div>
+            {klass.notes && <p className="mt-3 max-w-2xl text-sm text-ink/60">{klass.notes}</p>}
+          </div>
+          <button onClick={() => setEditOpen(true)} className="btn-ghost">
+            <Pencil size={15} /> Edit
+          </button>
+        </div>
+      </div>
+
+      {/* Upload / input section */}
+      <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div>
+          <h2 className="font-display text-base font-bold text-ink">Add assignments</h2>
+          <p className="text-sm text-ink/45">Bulk import from an XML file, or add one at a time.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <input ref={fileInput} type="file" accept=".xml,text/xml" className="hidden" onChange={handleImport} />
+          <button onClick={() => fileInput.current?.click()} disabled={importing} className="btn-ghost">
+            <Upload size={16} /> {importing ? "Importing…" : "Import XML"}
+          </button>
+          <button onClick={() => setAddOpen(true)} className="btn-primary">
+            <Plus size={16} /> Add assignment
+          </button>
+        </div>
+      </div>
+      {importMsg && (
+        <p className={`-mt-3 rounded-xl px-4 py-2 text-sm ${importMsg.ok ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-600"}`}>
+          {importMsg.text}
+        </p>
+      )}
+
+      {/* Assignments */}
+      <section>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold text-ink">
+            Assignments <span className="text-sm font-normal text-ink/35">({classAssignments.length})</span>
+          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            {view === "list" && (
+              <SortBar sortKey={sortKey} setSortKey={setSortKey} sortDir={sortDir} setSortDir={setSortDir} />
+            )}
+            <div className="flex items-center gap-1 rounded-xl bg-purple-50 p-1">
+              <button
+                onClick={() => setView("list")}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${view === "list" ? "bg-white text-violet-700 shadow" : "text-ink/40"}`}
+              >
+                <List size={14} /> List
+              </button>
+              <button
+                onClick={() => setView("calendar")}
+                className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${view === "calendar" ? "bg-white text-violet-700 shadow" : "text-ink/40"}`}
+              >
+                <CalendarRange size={14} /> Calendar
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {view === "list" ? (
+          classAssignments.length === 0 ? (
+            <p className="py-8 text-center text-sm text-ink/40">No assignments yet — import an XML file or add one above.</p>
+          ) : (
+            <div className="space-y-2">
+              {classAssignments.map((a) => (
+                <AssignmentRow key={a.id} assignment={a} klass={klass} onStatusChange={handleStatus} showClass={false} />
+              ))}
+            </div>
+          )
+        ) : (
+          <CalendarMonth assignments={classAssignments} classesById={classesById} />
+        )}
+      </section>
+
+      <ClassFormModal open={editOpen} onClose={() => setEditOpen(false)} initial={klass} onSubmit={(payload) => updateClass(klass.id, payload)} onDelete={handleDeleteClass} />
+      <AssignmentFormModal
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        classes={[klass]}
+        defaultClassId={klass.id}
+        lockClass
+        onSubmit={createAssignment}
+      />
+    </div>
+  );
+}

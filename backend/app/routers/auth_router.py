@@ -1,0 +1,79 @@
+from fastapi import APIRouter, Depends, HTTPException, Response
+from sqlalchemy.orm import Session
+
+from .. import models, schemas, auth
+from ..database import get_db
+
+router = APIRouter(prefix="/api/auth", tags=["auth"])
+
+COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 days
+
+
+def set_session_cookie(response: Response, user_id: str):
+    token = auth.create_access_token(user_id)
+    response.set_cookie(
+        key=auth.COOKIE_NAME,
+        value=token,
+        httponly=True,
+        samesite="lax",
+        max_age=COOKIE_MAX_AGE,
+        path="/",
+    )
+
+
+@router.post("/register", response_model=schemas.UserOut)
+def register(payload: schemas.RegisterIn, response: Response, db: Session = Depends(get_db)):
+    username = payload.username.strip().lower()
+    if not username or not payload.password or not payload.name.strip():
+        raise HTTPException(status_code=400, detail="Username, name, and password are required")
+    if len(payload.password) < 6:
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
+    existing = db.query(models.User).filter(models.User.username == username).first()
+    if existing:
+        raise HTTPException(status_code=400, detail="That username is already taken")
+    user = models.User(
+        username=username,
+        name=payload.name.strip(),
+        password_hash=auth.hash_password(payload.password),
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    set_session_cookie(response, user.id)
+    return user
+
+
+@router.post("/login", response_model=schemas.UserOut)
+def login(payload: schemas.LoginIn, response: Response, db: Session = Depends(get_db)):
+    username = payload.username.strip().lower()
+    user = db.query(models.User).filter(models.User.username == username).first()
+    if not user or not auth.verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    set_session_cookie(response, user.id)
+    return user
+
+
+@router.post("/logout")
+def logout(response: Response):
+    response.delete_cookie(auth.COOKIE_NAME, path="/")
+    return {"ok": True}
+
+
+@router.get("/me", response_model=schemas.UserOut)
+def me(current_user: models.User = Depends(auth.get_current_user)):
+    return current_user
+
+
+@router.post("/change-password")
+def change_password(
+    payload: schemas.ChangePasswordIn,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    if not auth.verify_password(payload.current_password, current_user.password_hash):
+        raise HTTPException(status_code=400, detail="Current password is incorrect")
+    if len(payload.new_password) < 6:
+        raise HTTPException(status_code=400, detail="New password must be at least 6 characters")
+    current_user.password_hash = auth.hash_password(payload.new_password)
+    db.commit()
+    return {"ok": True}

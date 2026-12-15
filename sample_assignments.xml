@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Homework Tracker bulk import format.
+
+  - Root element: <assignments>
+  - One <assignment> per item, containing:
+      <name>            required  — assignment title
+      <due_date>        required  — YYYY-MM-DD
+      <type>            optional  — homework | reading | exam | quiz | project | other
+                                     (defaults to "homework"; unrecognized values become "other")
+      <due_time>        optional  — 24-hour HH:MM, e.g. 23:59
+      <preferred_due_date>  optional — YYYY-MM-DD, your own personal target date
+      <description>     optional  — free text notes/details
+      <points>          optional  — free text, e.g. "10" or "5%"
+
+  Import this from a class's page (Add assignments -> Import XML).
+  Rows missing <name> or <due_date> are skipped and reported back to you;
+  everything else imports even if some optional fields are blank.
+-->
+<assignments>
+  <assignment>
+    <name>Read Chapter 1 — Intro to Organic Chemistry</name>
+    <type>reading</type>
+    <due_date>2026-09-08</due_date>
+    <due_time>08:00</due_time>
+    <preferred_due_date>2026-09-06</preferred_due_date>
+    <description>Pages 1-32. Skim the practice problems at the end.</description>
+  </assignment>
+  <assignment>
+    <name>Problem Set 1</name>
+    <type>homework</type>
+    <due_date>2026-09-12</due_date>
+    <due_time>23:59</due_time>
+    <preferred_due_date>2026-09-10</preferred_due_date>
+    <points>20</points>
+    <description>Submit via the course portal. Questions 1-15.</description>
+  </assignment>
+  <assignment>
+    <name>Quiz 1: Nomenclature</name>
+    <type>quiz</type>
+    <due_date>2026-09-15</due_date>
+    <due_time>09:00</due_time>
+    <points>10</points>
+  </assignment>
+  <assignment>
+    <name>Midterm Exam</name>
+    <type>exam</type>
+    <due_date>2026-10-06</due_date>
+    <due_time>09:00</due_time>
+    <points>100</points>
+    <description>Covers chapters 1-5. Bring a scientific calculator.</description>
+  </assignment>
+  <assignment>
+    <name>Lab Report: Synthesis of Aspirin</name>
+    <type>project</type>
+    <due_date>2026-09-25</due_date>
+    <preferred_due_date>2026-09-22</preferred_due_date>
+    <points>30</points>
+  </assignment>
+</assignments>

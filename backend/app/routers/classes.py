@@ -1,0 +1,64 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from .. import models, schemas, auth
+from ..database import get_db
+
+router = APIRouter(prefix="/api/classes", tags=["classes"])
+
+
+def get_owned_class(class_id: str, db: Session, user: models.User) -> models.ClassModel:
+    klass = db.query(models.ClassModel).filter(
+        models.ClassModel.id == class_id, models.ClassModel.owner_id == user.id
+    ).first()
+    if not klass:
+        raise HTTPException(status_code=404, detail="Class not found")
+    return klass
+
+
+@router.get("", response_model=list[schemas.ClassOut])
+def list_classes(current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    return db.query(models.ClassModel).filter(models.ClassModel.owner_id == current_user.id).order_by(
+        models.ClassModel.name
+    ).all()
+
+
+@router.post("", response_model=schemas.ClassOut)
+def create_class(
+    payload: schemas.ClassIn,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    klass = models.ClassModel(owner_id=current_user.id, **payload.model_dump())
+    db.add(klass)
+    db.commit()
+    db.refresh(klass)
+    return klass
+
+
+@router.get("/{class_id}", response_model=schemas.ClassOut)
+def get_class(class_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    return get_owned_class(class_id, db, current_user)
+
+
+@router.put("/{class_id}", response_model=schemas.ClassOut)
+def update_class(
+    class_id: str,
+    payload: schemas.ClassIn,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    klass = get_owned_class(class_id, db, current_user)
+    for key, value in payload.model_dump().items():
+        setattr(klass, key, value)
+    db.commit()
+    db.refresh(klass)
+    return klass
+
+
+@router.delete("/{class_id}")
+def delete_class(class_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    klass = get_owned_class(class_id, db, current_user)
+    db.delete(klass)
+    db.commit()
+    return {"ok": True}
