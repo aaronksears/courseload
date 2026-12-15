@@ -5,6 +5,9 @@
 *.pem
 *.key
 
+# Settings for this machine only
+docker-compose.override.yml
+
 # Personal data (accounts, classes, assignments)
 data/
 *.db

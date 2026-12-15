@@ -1,0 +1,104 @@
+# Maintenance guide
+
+[Back to the README](../README.md)
+
+- [Update](#update)
+- [Back up](#back-up)
+- [Move to a new machine](#move-to-a-new-machine)
+- [Stop and start](#stop-and-start)
+- [Reset a password](#reset-a-password)
+- [Troubleshooting](#troubleshooting)
+
+Run the commands from the project folder. On a Linux server, run them as root or with
+`sudo`.
+
+## Update
+
+**On a Linux server with the updater:** go to **Settings > App updates** and click
+**Update now**. It backs up the database first, and goes back to the old version if the
+new one doesn't start. To set it up, see
+[Turn on updates from the app](deployment.md#4-turn-on-updates-from-the-app).
+
+**Everywhere else:** [back up](#back-up) first, then run:
+
+```bash
+git pull
+docker compose up -d --build homework-tracker
+```
+
+## Back up
+
+Everything you've added is in the `data` folder: the database, uploaded files and the
+updater's own database backups. This stops the app briefly and saves a dated copy in your
+home folder:
+
+```bash
+docker compose stop homework-tracker
+tar --exclude=data/update -czf ~/courseload-data-$(date +%F).tar.gz data
+docker compose start homework-tracker
+```
+
+Keep a copy on another device, and treat it as private. GitHub doesn't back up your data,
+and the updater's backups don't include uploaded files. On Proxmox, a scheduled backup of
+the whole container covers everything.
+
+## Move to a new machine
+
+1. On the **old** machine, make a [backup](#back-up), then run `docker compose stop`.
+2. Copy the backup file to the new machine with a USB drive, `scp` or similar. Never add
+   it to GitHub.
+3. On the **new** machine, follow the [README](../README.md#getting-started) or the
+   [deployment guide](deployment.md) until the app is running.
+4. In the new project folder, load the backup. This replaces any data already there.
+
+   ```bash
+   docker compose stop homework-tracker
+   tar -xzf /path/to/courseload-data.tar.gz
+   docker compose start homework-tracker
+   ```
+
+Accounts and passwords come with the data. Everyone has to sign in again unless you also
+copy `SECRET_KEY` from the old `.env`.
+
+## Stop and start
+
+```bash
+docker compose stop
+docker compose start
+```
+
+## Reset a password
+
+There's no reset email. Change the username and password in this command and run it, then
+pick a new password in **Settings** once you're in:
+
+```bash
+docker compose exec -T homework-tracker python - <<'PY'
+from app import models
+from app.auth import hash_password
+from app.database import SessionLocal
+
+db = SessionLocal()
+user = db.query(models.User).filter(models.User.username == "theirusername").first()
+if user is None:
+    print("No user with that username")
+else:
+    user.password_hash = hash_password("a-temporary-password")
+    db.commit()
+    print("Password changed")
+PY
+```
+
+## Troubleshooting
+
+| Problem | What to try |
+| --- | --- |
+| "Cannot connect to the Docker daemon" | Open Docker Desktop and wait for it to finish starting. On a server, run `systemctl start docker`. |
+| The page doesn't load | Run `docker compose ps`, then `docker compose logs homework-tracker` to read the error. |
+| "port is already allocated" | Something else is using port 8000. Create the [override file](deployment.md#reach-it-from-other-devices-at-home) with `"127.0.0.1:8001:8000"` as the port, start the app again and open port 8001. |
+| It works on that machine but not on others | See [Reach it from other devices at home](deployment.md#reach-it-from-other-devices-at-home). |
+| The update says files were edited on the server | Run `git status` to see which ones. Move port changes to the [override file](deployment.md#reach-it-from-other-devices-at-home), then undo the edit. |
+| The update never starts | Run `sudo bash scripts/install-updater.sh` again, then check `data/update/update.log`. |
+| The `homework-tracker-tunnel` container keeps restarting | Check `TUNNEL_TOKEN` in `.env`. If you don't use the tunnel, run `docker compose stop cloudflared`. |
+| The web address doesn't load | Check that the tunnel is **Healthy** in Cloudflare and its service is `http://homework-tracker:8000`. |
+| Docker fails inside the Proxmox container | Run the `pct set` command from the [deployment guide](deployment.md#1-create-the-container) again on the host, then `pct stop` and `pct start`. |

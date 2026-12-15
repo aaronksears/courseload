@@ -21,7 +21,7 @@ from ..database import get_db, DATA_DIR
 router = APIRouter(prefix="/api", tags=["update"])
 
 APP_VERSION = os.environ.get("APP_VERSION", "").strip()
-UPDATE_REPO = os.environ.get("UPDATE_REPO", "aaronksears/homework-tracker").strip()
+UPDATE_REPO = os.environ.get("UPDATE_REPO", "aaronksears/courseload").strip()
 UPDATE_BRANCH = os.environ.get("UPDATE_BRANCH", "main").strip()
 UPDATE_DIR = os.path.join(DATA_DIR, "update")
 STATUS_FILE = os.path.join(UPDATE_DIR, "status.json")
