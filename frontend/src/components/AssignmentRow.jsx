@@ -1,4 +1,4 @@
-import { Paperclip } from "lucide-react";
+import { ListChecks, Paperclip } from "lucide-react";
 import { useQuickView } from "./QuickView";
 import { typeInfo } from "../lib/constants";
 import { formatPretty, formatTime } from "../lib/dates";
@@ -49,6 +49,11 @@ export default function AssignmentRow({ assignment, klass, onStatusChange, showC
           <span>{formatPretty(dateValue)}</span>
           {assignment.due_time && <span>{formatTime(assignment.due_time)}</span>}
           {assignment.points && <span>{assignment.points} pts</span>}
+          {assignment.subtasks?.length > 0 && (
+            <span className="inline-flex items-center gap-1 tabular-nums" title="Checklist items done">
+              <ListChecks size={12} /> {assignment.subtasks.filter((s) => s.done).length}/{assignment.subtasks.length}
+            </span>
+          )}
           {assignment.file_count > 0 && (
             <span className="inline-flex items-center gap-1" title={`${assignment.file_count} attached`}>
               <Paperclip size={12} /> {assignment.file_count}

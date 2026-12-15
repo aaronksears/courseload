@@ -118,6 +118,37 @@ export function DataProvider({ children }) {
     return res.data;
   };
 
+  // ---- Checklist items (each call returns the whole assignment with its new progress) ----
+  const replaceAssignment = (a) => setAssignments((prev) => prev.map((x) => (x.id === a.id ? a : x)));
+
+  const addSubtask = async (assignmentId, title) => {
+    const res = await api.post(`/assignments/${assignmentId}/subtasks`, { title });
+    replaceAssignment(res.data);
+    return res.data;
+  };
+
+  const updateSubtask = async (assignmentId, subtaskId, patch) => {
+    // Tick right away; the server's answer brings the new progress.
+    setAssignments((prev) =>
+      prev.map((a) =>
+        a.id === assignmentId ? { ...a, subtasks: a.subtasks.map((s) => (s.id === subtaskId ? { ...s, ...patch } : s)) } : a
+      )
+    );
+    const res = await api.put(`/subtasks/${subtaskId}`, patch);
+    replaceAssignment(res.data);
+    return res.data;
+  };
+
+  const deleteSubtask = async (assignmentId, subtaskId) => {
+    const res = await api.delete(`/subtasks/${subtaskId}`);
+    replaceAssignment(res.data);
+  };
+
+  const reorderSubtasks = async (assignmentId, ids) => {
+    const res = await api.put(`/assignments/${assignmentId}/subtasks/order`, { ids });
+    replaceAssignment(res.data);
+  };
+
   // ---- Recurring assignments (a "series" shares one series_id) ----
   const createSeries = async (classId, payload, repeat, templateId = null) => {
     const res = await api.post(`/assignments/class/${classId}/series`, { ...payload, repeat, template_id: templateId });
@@ -214,6 +245,10 @@ export function DataProvider({ children }) {
         updateSeries,
         deleteSeries,
         patchAssignmentLocal,
+        addSubtask,
+        updateSubtask,
+        deleteSubtask,
+        reorderSubtasks,
         importXml,
         importFile: importXml,
       }}

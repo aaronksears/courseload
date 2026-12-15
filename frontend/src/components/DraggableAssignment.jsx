@@ -1,5 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
-import { Paperclip } from "lucide-react";
+import { ListChecks, Paperclip } from "lucide-react";
 import { useQuickView } from "./QuickView";
 import { typeInfo } from "../lib/constants";
 import { formatTime } from "../lib/dates";
@@ -46,6 +46,11 @@ export default function DraggableAssignment({ assignment, klass, onStatusChange,
         {klass && <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: klass.color }} title={klass.name} />}
         {assignment.due_time && (
           <span className="whitespace-nowrap text-[11px] text-ink/60">{formatTime(assignment.due_time)}</span>
+        )}
+        {assignment.subtasks?.length > 0 && (
+          <span className="inline-flex items-center gap-0.5 text-[11px] tabular-nums text-ink/60" title="Checklist items done">
+            <ListChecks size={11} /> {assignment.subtasks.filter((s) => s.done).length}/{assignment.subtasks.length}
+          </span>
         )}
         {assignment.file_count > 0 && (
           <span className="inline-flex items-center gap-0.5 text-[11px] text-ink/60" title={`${assignment.file_count} attached`}>

@@ -87,6 +87,10 @@ class Assignment(Base):
     klass = relationship("ClassModel", back_populates="assignments")
     files = relationship("AssignmentFile", back_populates="assignment", cascade="all, delete-orphan")
     blocks = relationship("WorkBlock", back_populates="assignment", cascade="all, delete-orphan")
+    subtasks = relationship(
+        "Subtask", back_populates="assignment", cascade="all, delete-orphan",
+        order_by="(Subtask.position, Subtask.created_at)",
+    )
 
     @property
     def file_count(self) -> int:
@@ -141,6 +145,19 @@ class AssignmentTemplate(Base):
     lead_days = Column(Integer, nullable=True)  # preferred date this many days before the due date
     subtasks = Column(Text, default="[]")  # JSON list of {"title": str}
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+class Subtask(Base):
+    """One checklist item inside an assignment. Ticking items drives the assignment's progress."""
+    __tablename__ = "subtasks"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    assignment_id = Column(String, ForeignKey("assignments.id"), nullable=False, index=True)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    title = Column(String, nullable=False)
+    done = Column(Boolean, default=False)
+    position = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    assignment = relationship("Assignment", back_populates="subtasks")
 
 
 class SyncSource(Base):

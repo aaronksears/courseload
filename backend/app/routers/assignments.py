@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, auth
 from ..recurrence import occurrence_dates, numbered_title
 from ..database import get_db
+from ..progress import apply_status_to_items
 from .classes import get_owned_class
 from .templates import get_owned_template, apply_template_extras
 
@@ -154,8 +155,13 @@ def update_assignment(
     db: Session = Depends(get_db),
 ):
     a = get_owned_assignment(assignment_id, db, current_user)
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    changes = payload.model_dump(exclude_unset=True)
+    if a.subtasks:
+        changes.pop("progress", None)  # set by the checklist
+    for key, value in changes.items():
         setattr(a, key, value)
+    if a.subtasks and "status" in changes:
+        apply_status_to_items(a, changes["status"])
     db.commit()
     db.refresh(a)
     return a

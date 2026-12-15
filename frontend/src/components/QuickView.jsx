@@ -9,6 +9,7 @@ import StatusButton from "./StatusButton";
 import ProgressSlider from "./ProgressSlider";
 import RichDescription from "./RichDescription";
 import AssignmentFiles from "./AssignmentFiles";
+import Checklist from "./Checklist";
 import { siteHref } from "../lib/links";
 
 // Clicking an assignment card opens a small panel beside it with the details,
@@ -149,6 +150,11 @@ function Panel({ id, anchor, onClose }) {
           </div>
           <ProgressSlider assignment={a} onSave={(patch) => updateAssignment(a.id, patch)} />
         </div>
+
+        <section>
+          <h3 className="label">Checklist</h3>
+          <Checklist compact assignment={a} />
+        </section>
 
         <section>
           <h3 className="label">Description</h3>

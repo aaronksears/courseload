@@ -243,6 +243,8 @@ class Upserter:
                 changed = True
         if submitted and a.status != "done":
             a.status, a.progress = "done", 100
+            for item in a.subtasks:
+                item.done = True
             changed = True
         if changed:
             self.updated += 1

@@ -101,6 +101,29 @@ class AssignmentUpdate(BaseModel):
     progress: Optional[int] = None
 
 
+class SubtaskOut(BaseModel):
+    id: str
+    title: str
+    done: bool = False
+    position: int = 0
+
+    class Config:
+        from_attributes = True
+
+
+class SubtaskIn(BaseModel):
+    title: str
+
+
+class SubtaskUpdate(BaseModel):
+    title: Optional[str] = None
+    done: Optional[bool] = None
+
+
+class SubtaskOrder(BaseModel):
+    ids: list[str]
+
+
 class AssignmentOut(BaseModel):
     id: str
     class_id: str
@@ -119,6 +142,7 @@ class AssignmentOut(BaseModel):
     external_url: Optional[str] = ""
     series_id: Optional[str] = None
     file_count: int = 0
+    subtasks: list[SubtaskOut] = []
 
     class Config:
         from_attributes = True

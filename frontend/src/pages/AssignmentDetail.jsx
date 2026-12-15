@@ -8,6 +8,7 @@ import StatusButton from "../components/StatusButton";
 import ProgressSlider from "../components/ProgressSlider";
 import RichDescription from "../components/RichDescription";
 import AssignmentFiles from "../components/AssignmentFiles";
+import Checklist from "../components/Checklist";
 import AssignmentFormModal from "../components/AssignmentFormModal";
 import Modal from "../components/Modal";
 
@@ -109,10 +110,17 @@ export default function AssignmentDetail() {
           <StatusButton status={assignment.status} onChange={(s) => updateAssignment(assignment.id, { status: s })} size={30} />
           <div>
             <p className="text-sm font-semibold text-ink">{STATUS[assignment.status]?.label}</p>
-            <p className="text-xs text-ink/60">Click the circle to change it, or drag the slider.</p>
+            <p className="text-xs text-ink/60">
+              {assignment.subtasks?.length ? "Click the circle to change it, or tick items in the checklist." : "Click the circle to change it, or drag the slider."}
+            </p>
           </div>
         </div>
         <ProgressSlider assignment={assignment} onSave={(patch) => updateAssignment(assignment.id, patch)} />
+      </div>
+
+      <div className="card p-6">
+        <h2 className="mb-4 font-display text-xl text-ink">Checklist</h2>
+        <Checklist assignment={assignment} />
       </div>
 
       <div className="card p-6">
