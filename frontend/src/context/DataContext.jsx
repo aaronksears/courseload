@@ -1,14 +1,29 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import api from "../lib/api";
 import { useAuth } from "./AuthContext";
 
 const DataContext = createContext(null);
 
+const SEASON_ORDER = { winter: 0, spring: 1, summer: 2, fall: 3 };
+// Newest semester first: "Fall 2027", "Summer 2027", ... ; anything unparseable goes last.
+function termSortKey(term) {
+  const m = /(winter|spring|summer|fall)\D*(\d{4})/i.exec(term || "");
+  return m ? Number(m[2]) * 10 + SEASON_ORDER[m[1].toLowerCase()] : -1;
+}
+const FILTER_KEY = "hwt.semesterFilter";
+
 export function DataProvider({ children }) {
   const { user } = useAuth();
+  // allClasses / allAssignments hold everything; `classes` and `assignments` below are
+  // filtered by the semester picker, so every page follows it automatically.
   const [classes, setClasses] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [semesterFilter, setSemesterFilterState] = useState(() => localStorage.getItem(FILTER_KEY) || "current");
+  const setSemesterFilter = (v) => {
+    localStorage.setItem(FILTER_KEY, v);
+    setSemesterFilterState(v);
+  };
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -50,6 +65,33 @@ export function DataProvider({ children }) {
     setAssignments((prev) => prev.filter((a) => a.class_id !== id));
   };
 
+  const setClassArchived = (id, archived) => {
+    const c = classes.find((x) => x.id === id);
+    return updateClass(id, { ...c, archived });
+  };
+
+  const archiveSemester = async (term, archived = true) => {
+    await api.post("/classes/archive-term", { term, archived });
+    setClasses((prev) => prev.map((c) => (c.term === term ? { ...c, archived } : c)));
+  };
+
+  // ---- Semester filter ----
+  // "current" = not archived, "all", "archived", or "term:<name>"
+  const terms = useMemo(
+    () => [...new Set(classes.map((c) => c.term).filter(Boolean))].sort((a, b) => termSortKey(b) - termSortKey(a)),
+    [classes]
+  );
+  const visibleClasses = useMemo(() => {
+    if (semesterFilter === "all") return classes;
+    if (semesterFilter === "archived") return classes.filter((c) => c.archived);
+    if (semesterFilter.startsWith("term:")) return classes.filter((c) => c.term === semesterFilter.slice(5));
+    return classes.filter((c) => !c.archived);
+  }, [classes, semesterFilter]);
+  const visibleAssignments = useMemo(() => {
+    const ids = new Set(visibleClasses.map((c) => c.id));
+    return assignments.filter((a) => ids.has(a.class_id));
+  }, [assignments, visibleClasses]);
+
   // ---- Assignments ----
   const createAssignment = async (classId, payload) => {
     const res = await api.post(`/assignments/class/${classId}`, payload);
@@ -85,8 +127,15 @@ export function DataProvider({ children }) {
   return (
     <DataContext.Provider
       value={{
-        classes,
-        assignments,
+        classes: visibleClasses,
+        assignments: visibleAssignments,
+        allClasses: classes,
+        allAssignments: assignments,
+        terms,
+        semesterFilter,
+        setSemesterFilter,
+        setClassArchived,
+        archiveSemester,
         loading,
         loadAll,
         createClass,

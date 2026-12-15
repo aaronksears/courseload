@@ -1,0 +1,45 @@
+import { Archive } from "lucide-react";
+import { useData } from "../context/DataContext";
+
+// Picks which semester the dashboard, planner and calendar show.
+// "Current" hides archived classes; past semesters stay one click away.
+export default function SemesterFilter() {
+  const { allClasses, terms, semesterFilter, setSemesterFilter, archiveSemester } = useData();
+  const hasArchived = allClasses.some((c) => c.archived);
+  const selectedTerm = semesterFilter.startsWith("term:") ? semesterFilter.slice(5) : null;
+  const canArchiveTerm = selectedTerm && allClasses.some((c) => c.term === selectedTerm && !c.archived);
+
+  if (allClasses.length === 0) return null;
+
+  return (
+    <div className="flex items-center gap-1">
+      <select
+        aria-label="Semester"
+        title="Which semester to show"
+        value={semesterFilter}
+        onChange={(e) => setSemesterFilter(e.target.value)}
+        className="h-8 cursor-pointer rounded-full border-0 bg-transparent pl-3 pr-7 text-sm font-semibold text-ink/70 focus:ring-2 focus:ring-ink/20"
+      >
+        <option value="current">Current classes</option>
+        {terms.map((t) => (
+          <option key={t} value={`term:${t}`}>{t}</option>
+        ))}
+        {hasArchived && <option value="archived">Archived</option>}
+        <option value="all">All classes</option>
+      </select>
+      {canArchiveTerm && (
+        <button
+          onClick={async () => {
+            if (!confirm(`Archive every ${selectedTerm} class? They'll be hidden from Current classes but nothing is deleted.`)) return;
+            await archiveSemester(selectedTerm, true);
+          }}
+          title={`Archive ${selectedTerm}`}
+          aria-label={`Archive ${selectedTerm}`}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink/60 transition hover:text-ink"
+        >
+          <Archive size={15} />
+        </button>
+      )}
+    </div>
+  );
+}

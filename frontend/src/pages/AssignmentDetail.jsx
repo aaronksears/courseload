@@ -11,7 +11,7 @@ import AssignmentFormModal from "../components/AssignmentFormModal";
 export default function AssignmentDetail() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
-  const { classes, assignments, updateAssignment, deleteAssignment } = useData();
+  const { allClasses: classes, allAssignments: assignments, updateAssignment, deleteAssignment } = useData();
 
   const assignment = assignments.find((a) => a.id === assignmentId);
   const klass = classes.find((c) => c.id === assignment?.class_id);

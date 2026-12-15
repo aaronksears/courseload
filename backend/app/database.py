@@ -26,6 +26,10 @@ def run_light_migrations():
     """Add columns that create_all() can't add to an existing SQLite table."""
     from sqlalchemy import inspect, text
     insp = inspect(engine)
+    if "classes" in insp.get_table_names():
+        if "archived" not in {c["name"] for c in insp.get_columns("classes")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE classes ADD COLUMN archived BOOLEAN DEFAULT 0"))
     if "assignments" not in insp.get_table_names():
         return
     have = {c["name"] for c in insp.get_columns("assignments")}

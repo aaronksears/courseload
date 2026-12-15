@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from .. import models, schemas, auth
@@ -29,11 +30,33 @@ def create_class(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db),
 ):
-    klass = models.ClassModel(owner_id=current_user.id, **payload.model_dump())
+    klass = models.ClassModel(owner_id=current_user.id, **payload.model_dump(exclude={"archived"}),
+                              archived=bool(payload.archived))
     db.add(klass)
     db.commit()
     db.refresh(klass)
     return klass
+
+
+class ArchiveTermIn(BaseModel):
+    term: str
+    archived: bool = True
+
+
+@router.post("/archive-term")
+def archive_term(
+    payload: ArchiveTermIn,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Archive (or unarchive) every class in one semester at once."""
+    rows = db.query(models.ClassModel).filter(
+        models.ClassModel.owner_id == current_user.id, models.ClassModel.term == payload.term
+    ).all()
+    for c in rows:
+        c.archived = payload.archived
+    db.commit()
+    return {"updated": len(rows)}
 
 
 @router.get("/{class_id}", response_model=schemas.ClassOut)
@@ -50,6 +73,8 @@ def update_class(
 ):
     klass = get_owned_class(class_id, db, current_user)
     for key, value in payload.model_dump().items():
+        if key == "archived" and value is None:
+            continue
         setattr(klass, key, value)
     db.commit()
     db.refresh(klass)

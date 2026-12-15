@@ -44,6 +44,7 @@ class ClassModel(Base):
     credits = Column(String, default="")
     notes = Column(Text, default="")
     color = Column(String, default="#6366f1")  # hex color for the class
+    archived = Column(Boolean, default=False)  # hidden from the dashboard/planner once a semester is over
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     owner = relationship("User", back_populates="classes")

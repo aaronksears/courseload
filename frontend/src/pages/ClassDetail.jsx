@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -15,7 +15,7 @@ const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fr
 export default function ClassDetail() {
   const { classId } = useParams();
   const navigate = useNavigate();
-  const { classes, assignments, updateClass, deleteClass, createAssignment, updateAssignment, importXml } = useData();
+  const { allClasses: classes, allAssignments: assignments, setClassArchived, updateClass, deleteClass, createAssignment, updateAssignment, importXml } = useData();
   const fileInput = useRef(null);
 
   const [editOpen, setEditOpen] = useState(false);
@@ -100,10 +100,22 @@ export default function ClassDetail() {
               {klass.term && <span>{klass.term}</span>}
             </div>
             {klass.notes && <p className="mt-3 max-w-2xl text-sm text-ink/60">{klass.notes}</p>}
+            {klass.archived && (
+              <p className="mt-3 text-sm text-ink/50">Archived. This class is hidden from the dashboard and planner.</p>
+            )}
           </div>
-          <button onClick={() => setEditOpen(true)} className="btn-ghost">
-            <Pencil size={15} /> Edit
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              onClick={() => setClassArchived(klass.id, !klass.archived)}
+              className="btn-ghost"
+              title={klass.archived ? "Show this class on the dashboard and planner again" : "Hide this class once the semester is over"}
+            >
+              {klass.archived ? <ArchiveRestore size={15} /> : <Archive size={15} />} {klass.archived ? "Unarchive" : "Archive"}
+            </button>
+            <button onClick={() => setEditOpen(true)} className="btn-ghost">
+              <Pencil size={15} /> Edit
+            </button>
+          </div>
         </div>
       </div>
 

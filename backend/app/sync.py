@@ -133,6 +133,19 @@ def guess_type(title: str) -> str:
     return "homework"
 
 
+TERM_RE = re.compile(r"\b(winter|spring|summer|fall)\s*(?:semester|term)?\s*'?(20\d\d|\d\d)\b", re.I)
+
+
+def guess_term(*texts) -> str:
+    """'CS 142-001 Winter 2027' -> 'Winter 2027'."""
+    for t in texts:
+        m = TERM_RE.search(t or "")
+        if m:
+            year = m.group(2)
+            return f"{m.group(1).title()} {'20' + year if len(year) == 2 else year}"
+    return ""
+
+
 def strip_html(s: str, limit: int = 2000) -> str:
     s = re.sub(r"<(br|/p|/div|/li)\s*/?>", "\n", s or "", flags=re.I)
     s = html.unescape(re.sub(r"<[^>]+>", "", s))
@@ -145,8 +158,13 @@ class ClassFinder:
 
     def __init__(self, db: Session, user_id: str):
         self.db, self.user_id = db, user_id
-        self.classes = db.query(models.ClassModel).filter(models.ClassModel.owner_id == user_id).all()
+        # Archived classes (past semesters) are never matched, so next semester's
+        # course gets its own class even if the course number is the same.
+        self.classes = db.query(models.ClassModel).filter(
+            models.ClassModel.owner_id == user_id, models.ClassModel.archived.isnot(True)
+        ).all()
         self.created = []
+        self.term = ""  # set per course when Canvas tells us the term
 
     @staticmethod
     def _norm(s):
@@ -169,7 +187,7 @@ class ClassFinder:
                     return c
         if not names:
             return None
-        c = models.ClassModel(owner_id=self.user_id, name=names[0].strip(),
+        c = models.ClassModel(owner_id=self.user_id, name=names[0].strip(), term=self.term or guess_term(*names),
                               color=CLASS_COLORS[len(self.classes) % len(CLASS_COLORS)])
         self.db.add(c)
         self.db.flush()
@@ -298,11 +316,14 @@ def _sync_canvas_api(src, db, up, finder):
         raise SyncError("Add your Canvas access token.")
     p = urllib.parse.urlparse(normalize_url(src.url))
     base = f"{p.scheme}://{p.netloc}"
-    courses = _canvas_paged(base, "/api/v1/courses?enrollment_state=active&per_page=100", src.token)
+    courses = _canvas_paged(base, "/api/v1/courses?enrollment_state=active&include[]=term&per_page=100", src.token)
     for course in courses:
         if not isinstance(course, dict) or not course.get("id") or course.get("access_restricted_by_date"):
             continue
+        term_name = (course.get("term") or {}).get("name", "")
+        finder.term = guess_term(term_name) or ("" if term_name.lower().startswith("default") else term_name)
         klass = finder.find(course.get("course_code", ""), course.get("name", ""))
+        finder.term = ""
         assignments = _canvas_paged(
             base, f"/api/v1/courses/{course['id']}/assignments?include[]=submission&per_page=100", src.token)
         for a in assignments:

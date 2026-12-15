@@ -46,11 +46,13 @@ class ClassIn(BaseModel):
     credits: str = ""
     notes: str = ""
     color: str = "#6366f1"
+    archived: Optional[bool] = None  # left out = unchanged
 
 
 class ClassOut(ClassIn):
     id: str
     owner_id: str
+    archived: bool = False
 
     class Config:
         from_attributes = True
