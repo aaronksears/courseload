@@ -23,7 +23,7 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 backdrop-blur-md">
-      <div className="mx-auto grid h-16 max-w-[88rem] grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 sm:px-6">
+      <div className="page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
         <NavLink to="/" className="flex items-center gap-2.5 justify-self-start text-ink">
           <Logo />
           <span className="hidden font-display text-[1.35rem] leading-none lg:inline">{APP_NAME}</span>

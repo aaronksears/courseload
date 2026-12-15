@@ -68,7 +68,7 @@ export default function ClassDetail() {
   const days = klass.meeting_days ? klass.meeting_days.split(",").filter(Boolean) : [];
 
   return (
-    <div className="mx-auto max-w-[88rem] space-y-6 px-4 py-8 sm:px-6">
+    <div className="page space-y-6 py-8">
       <button onClick={() => navigate("/")} className="flex items-center gap-1.5 text-sm font-semibold text-ink/50 hover:text-ink">
         <ArrowLeft size={16} /> All classes
       </button>

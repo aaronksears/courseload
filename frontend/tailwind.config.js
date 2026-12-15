@@ -9,7 +9,7 @@ export default {
     extend: {
       fontFamily: {
         display: ["var(--font-display)", "Georgia", "serif"],
-        sans: ["'Work Sans'", "system-ui", "sans-serif"],
+        sans: ["var(--font-body)", "system-ui", "sans-serif"],
       },
       colors: {
         paper: v("paper"),

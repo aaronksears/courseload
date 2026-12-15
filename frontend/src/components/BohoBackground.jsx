@@ -1,118 +1,197 @@
 import { useEffect, useRef } from "react";
 import { useAppearance } from "../lib/theme";
 
-// Decorative backdrop: a few hand-placed boho shapes that drift slightly with the
-// cursor (parallax), a soft glow that trails the pointer, and the card "sheen"
-// (cards with the .sheen class light up where the cursor is). Everything turns
-// off with the "Moving background" switch in Settings or the OS reduced-motion setting.
-// Each band cycles through the theme's accent and bloom colors at low opacity.
-const BAND_COLORS = ["rgb(var(--accent) / 0.10)", "rgb(var(--bloom) / 0.16)", "rgb(var(--accent) / 0.06)", "rgb(var(--bloom) / 0.10)"];
+// Calm, interactive backdrop. Two styles (picked in Settings > Appearance):
+//   field: a grid of small dots that swell, tint and part around the cursor,
+//          with a slow breathing wave when idle.
+//   drift: three large, very soft color clouds that wander slowly and lean
+//          toward the cursor.
+// It also drives the card "sheen" (cards with .sheen glow where the cursor is).
+// Everything stays still when the OS asks for reduced motion.
 
-function Rainbow({ size, bands = 3, rotate = 0 }) {
-  const r = size / 2;
-  const band = (r * 0.62) / bands; // thickness of each stripe
-  const gap = band * 0.22;
-  return (
-    <svg width={size} height={r} viewBox={`0 0 ${size} ${r}`} fill="none" style={{ transform: `rotate(${rotate}deg)` }}>
-      {Array.from({ length: bands }, (_, i) => {
-        const radius = r - band / 2 - i * (band + gap);
-        return (
-          <path
-            key={i}
-            d={`M${r - radius} ${r}a${radius} ${radius} 0 0 1 ${radius * 2} 0`}
-            stroke={BAND_COLORS[i % BAND_COLORS.length]}
-            strokeWidth={band}
-          />
-        );
-      })}
-    </svg>
-  );
+const readVar = (name) =>
+  getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/).map(Number);
+
+function useSheen(enabled) {
+  useEffect(() => {
+    if (!enabled) return;
+    const onMove = (e) => {
+      const el = e.target instanceof Element ? e.target.closest(".sheen") : null;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
+    return () => window.removeEventListener("pointermove", onMove);
+  }, [enabled]);
 }
 
-// Placement of the arches: big ones anchored to edges, a few small ones floating.
-// depth = how far (px) each drifts with the cursor; nearer-looking ones move more.
-const ARCHES = [
-  { pos: { bottom: -6, left: -90 }, size: 520, bands: 3, depth: 26 },
-  { pos: { top: 0, right: -110 }, size: 380, bands: 3, rotate: 180, depth: 34 },
-  { pos: { bottom: "22%", right: "4%" }, size: 150, bands: 2, depth: 58 },
-  { pos: { top: "42%", left: "3%" }, size: 120, bands: 2, depth: 64 },
-  { pos: { bottom: -4, left: "48%" }, size: 200, bands: 3, depth: 40 },
-];
-
-export default function BohoBackground() {
-  const { prefs } = useAppearance();
-  const glowRef = useRef(null);
-  const layerRefs = useRef([]);
+function DotField({ themeKey, reduced }) {
+  const canvasRef = useRef(null);
 
   useEffect(() => {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!prefs.effects || reduced) {
-      layerRefs.current.forEach((el) => el && (el.style.transform = ""));
-      return;
-    }
-
-    let target = { x: window.innerWidth / 2, y: window.innerHeight / 3 };
-    let pos = { ...target };
-    let sheenEl = null;
-    let sheenPoint = null;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    // Colors are read on the first frame, after the theme variables are applied.
+    let ink, accent, bloom, dark;
+    const GAP = 30;
+    const RADIUS = 170;
+    let w, h, dpr, cols, rows;
+    let pointer = { x: -9999, y: -9999 };
+    let eased = { ...pointer };
     let frame;
+    let start = performance.now();
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cols = Math.ceil(w / GAP) + 1;
+      rows = Math.ceil(h / GAP) + 1;
+    };
+
+    const draw = (t) => {
+      if (!ink) {
+        ink = readVar("--ink");
+        accent = readVar("--accent");
+        bloom = readVar("--bloom");
+        dark = document.documentElement.dataset.dark === "true";
+      }
+      ctx.clearRect(0, 0, w, h);
+      eased.x += (pointer.x - eased.x) * 0.12;
+      eased.y += (pointer.y - eased.y) * 0.12;
+      const time = (t - start) / 1000;
+      for (let i = 0; i < cols; i++) {
+        for (let j = 0; j < rows; j++) {
+          let x = i * GAP + (j % 2 ? GAP / 2 : 0);
+          let y = j * GAP;
+          const dx = x - eased.x;
+          const dy = y - eased.y;
+          const dist = Math.hypot(dx, dy);
+          const near = Math.max(0, 1 - dist / RADIUS); // 0..1
+          const ease = near * near * (3 - 2 * near); // smoothstep
+          // idle breathing wave, very subtle
+          const wave = reduced ? 0 : Math.sin(time * 0.6 + i * 0.35 + j * 0.22) * 0.5 + 0.5;
+          if (dist > 0) {
+            x += (dx / dist) * ease * 10;
+            y += (dy / dist) * ease * 10;
+          }
+          const r = 1.1 + wave * 0.35 + ease * 2.4;
+          const c = ease > 0 ? mixRgb(ink, (i + j) % 3 === 0 ? bloom : accent, ease) : ink;
+          const a = (dark ? 0.16 : 0.13) + wave * 0.04 + ease * 0.45;
+          ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      if (!reduced) frame = requestAnimationFrame(draw);
+    };
 
     const onMove = (e) => {
-      target = { x: e.clientX, y: e.clientY };
-      sheenEl = e.target instanceof Element ? e.target.closest(".sheen") : null;
-      sheenPoint = { x: e.clientX, y: e.clientY };
+      pointer = { x: e.clientX, y: e.clientY };
+      if (reduced) draw(performance.now());
     };
+    const onLeave = () => (pointer = { x: -9999, y: -9999 });
 
-    const tick = () => {
-      pos.x += (target.x - pos.x) * 0.08;
-      pos.y += (target.y - pos.y) * 0.08;
-      if (glowRef.current) {
-        glowRef.current.style.transform = `translate3d(${pos.x - 320}px, ${pos.y - 320}px, 0)`;
-      }
-      const nx = pos.x / window.innerWidth - 0.5;
-      const ny = pos.y / window.innerHeight - 0.5;
-      layerRefs.current.forEach((el) => {
+    resize();
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("pointerleave", onLeave);
+    frame = requestAnimationFrame(draw);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerleave", onLeave);
+    };
+  }, [themeKey, reduced]);
+
+  return <canvas ref={canvasRef} className="absolute inset-0" />;
+}
+
+function mixRgb(a, b, t) {
+  return [0, 1, 2].map((k) => Math.round(a[k] + (b[k] - a[k]) * t));
+}
+
+const CLOUDS = [
+  { color: "--accent", size: 620, x: 0.18, y: 0.25, speed: 0.05, alpha: 0.16 },
+  { color: "--bloom", size: 560, x: 0.78, y: 0.3, speed: 0.04, alpha: 0.2 },
+  { color: "--bloom", size: 480, x: 0.45, y: 0.85, speed: 0.06, alpha: 0.14 },
+];
+
+function Drift({ reduced }) {
+  const refs = useRef([]);
+
+  useEffect(() => {
+    let pointer = { x: 0.5, y: 0.5 };
+    let eased = { ...pointer };
+    let frame;
+    const start = performance.now();
+    const onMove = (e) => (pointer = { x: e.clientX / window.innerWidth, y: e.clientY / window.innerHeight });
+
+    const tick = (t) => {
+      const time = (t - start) / 1000;
+      eased.x += (pointer.x - eased.x) * 0.03;
+      eased.y += (pointer.y - eased.y) * 0.03;
+      refs.current.forEach((el, i) => {
         if (!el) return;
-        const depth = Number(el.dataset.depth || 10);
-        el.style.transform = `translate3d(${-nx * depth}px, ${-ny * depth}px, 0)`;
+        const c = CLOUDS[i];
+        const wanderX = reduced ? 0 : Math.sin(time * c.speed * 2 + i * 2) * 90;
+        const wanderY = reduced ? 0 : Math.cos(time * c.speed * 1.6 + i) * 70;
+        const leanX = (eased.x - c.x) * 160;
+        const leanY = (eased.y - c.y) * 120;
+        const x = c.x * window.innerWidth - c.size / 2 + wanderX + leanX;
+        const y = c.y * window.innerHeight - c.size / 2 + wanderY + leanY;
+        el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
       });
-      if (sheenEl && sheenPoint) {
-        const r = sheenEl.getBoundingClientRect();
-        sheenEl.style.setProperty("--mx", `${sheenPoint.x - r.left}px`);
-        sheenEl.style.setProperty("--my", `${sheenPoint.y - r.top}px`);
-      }
       frame = requestAnimationFrame(tick);
     };
-
     window.addEventListener("pointermove", onMove, { passive: true });
     frame = requestAnimationFrame(tick);
     return () => {
-      window.removeEventListener("pointermove", onMove);
       cancelAnimationFrame(frame);
+      window.removeEventListener("pointermove", onMove);
     };
-  }, [prefs.effects]);
-
-  const layer = (i, depth, pos) => ({
-    ref: (el) => (layerRefs.current[i] = el),
-    "data-depth": depth,
-    style: { ...pos, willChange: "transform", transition: prefs.effects ? "none" : "transform 0.4s ease" },
-  });
+  }, [reduced]);
 
   return (
-    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      {prefs.effects && (
+    <>
+      {CLOUDS.map((c, i) => (
         <div
-          ref={glowRef}
-          className="absolute left-0 top-0 h-[640px] w-[640px] rounded-full"
-          style={{ background: "radial-gradient(circle, rgb(var(--bloom) / 0.22), transparent 65%)", willChange: "transform" }}
+          key={i}
+          ref={(el) => (refs.current[i] = el)}
+          className="absolute left-0 top-0 rounded-full"
+          style={{
+            width: c.size,
+            height: c.size,
+            background: `radial-gradient(circle, rgb(var(${c.color}) / ${c.alpha}), transparent 68%)`,
+            filter: "blur(20px)",
+            willChange: "transform",
+          }}
         />
-      )}
-
-      {ARCHES.map((a, i) => (
-        <div key={i} className="absolute" {...layer(i, a.depth, a.pos)}>
-          <Rainbow size={a.size} bands={a.bands} rotate={a.rotate} />
-        </div>
       ))}
+    </>
+  );
+}
+
+export default function BohoBackground() {
+  const { prefs } = useAppearance();
+  const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  useSheen(prefs.effects);
+  // Redraw the dot field when colors change.
+  const themeKey = `${prefs.theme}:${JSON.stringify(prefs.customPalettes)}`;
+
+  if (prefs.background === "none") return null;
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      {prefs.background === "drift" ? <Drift reduced={reduced} /> : <DotField themeKey={themeKey} reduced={reduced} />}
     </div>
   );
 }

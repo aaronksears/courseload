@@ -49,7 +49,7 @@ export default function Dashboard() {
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
-    <div className="mx-auto max-w-[88rem] space-y-10 px-4 py-10 sm:px-6">
+    <div className="page space-y-10 py-10">
       <div>
         <p className="eyebrow">{format(new Date(), "EEEE, MMMM d")}</p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-4">

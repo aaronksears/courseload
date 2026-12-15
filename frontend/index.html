@@ -3,21 +3,33 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Homework Tracker</title>
+    <title>CourseLoad</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Instrument+Serif&family=Space+Grotesk:wght@500;600;700&family=Work+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
     <script>
-      // Apply the saved theme before React loads so the page never flashes the default colors.
-      try {
-        var s = JSON.parse(localStorage.getItem("coursework-appearance") || "{}");
-        var r = document.documentElement;
-        r.dataset.theme = s.theme || "sage";
-        r.dataset.font = s.font || "fraunces";
-      } catch (e) {}
+      // Apply the saved colors and fonts before React loads so the page never
+      // flashes the default look. src/lib/theme.jsx writes this cache.
+      (function () {
+        var queries = ["Fraunces:opsz,wght@9..144,500;9..144,650", "Work+Sans:wght@400;500;600;700"];
+        try {
+          var c = JSON.parse(localStorage.getItem("coursework-appearance-vars") || "null");
+          var s = JSON.parse(localStorage.getItem("coursework-appearance") || "{}");
+          var r = document.documentElement;
+          if (c) {
+            for (var k in c.vars) r.style.setProperty(k, c.vars[k]);
+            r.dataset.dark = c.dark;
+            if (c.fonts) queries = c.fonts;
+          }
+          r.dataset.effects = s.effects === false ? "off" : "on";
+          r.dataset.grain = s.grain === false ? "off" : "on";
+        } catch (e) {}
+        var l = document.createElement("link");
+        l.rel = "stylesheet";
+        l.id = "app-fonts";
+        l.href = "https://fonts.googleapis.com/css2?family=" + queries.join("&family=") + "&display=swap";
+        document.head.appendChild(l);
+      })();
     </script>
   </head>
   <body>

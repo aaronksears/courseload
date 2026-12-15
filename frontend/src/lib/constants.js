@@ -31,4 +31,4 @@ export function typeInfo(type) {
 }
 
 // App name shown in the header, login screens and browser tab.
-export const APP_NAME = "Homework Tracker";
+export const APP_NAME = "CourseLoad";

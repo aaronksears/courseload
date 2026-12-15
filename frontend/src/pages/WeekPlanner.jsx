@@ -7,6 +7,7 @@ import { startOfWeek, addDays, addWeeks, toISODate } from "../lib/dates";
 import DroppableDay from "../components/DroppableDay";
 import DraggableAssignment from "../components/DraggableAssignment";
 import { averageProgress } from "../lib/progress";
+import { useAppearance } from "../lib/theme";
 
 function OtherWeeksDrop({ children }) {
   const { setNodeRef, isOver } = useDroppable({ id: "sidebar" });
@@ -29,8 +30,11 @@ export default function WeekPlanner() {
 
   const classesById = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, c])), [classes]);
 
+  const { prefs } = useAppearance();
   const weekStart = startOfWeek(cursor);
-  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  // Sunday is hidden unless turned on in Settings; Sunday-dated work then shows
+  // in "Bring in from other weeks" so nothing disappears.
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).slice(prefs.showSunday ? 0 : 1);
   const weekIsoSet = new Set(weekDays.map(toISODate));
 
   const effectiveDate = (a) => a.scheduled_date || a.preferred_date || a.due_date;
@@ -47,7 +51,7 @@ export default function WeekPlanner() {
     }
     return map;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [assignments, cursor]);
+  }, [assignments, cursor, prefs.showSunday]);
 
   const otherWeeks = useMemo(
     () =>
@@ -56,7 +60,7 @@ export default function WeekPlanner() {
         .sort((a, b) => effectiveDate(a).localeCompare(effectiveDate(b)))
         .slice(0, 40),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [assignments, cursor]
+    [assignments, cursor, prefs.showSunday]
   );
 
   const weekItems = Object.values(byDay).flat();
@@ -86,7 +90,7 @@ export default function WeekPlanner() {
   const activeAssignment = assignments.find((a) => a.id === activeId);
 
   return (
-    <div className="mx-auto max-w-[88rem] space-y-6 px-4 py-10 sm:px-6">
+    <div className="page space-y-6 py-10">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Weekly planner</h1>
         <div className="flex items-center gap-2">
@@ -101,7 +105,7 @@ export default function WeekPlanner() {
               <ChevronLeft size={18} />
             </button>
             <span className="w-[8.5rem] text-center text-sm font-semibold tabular-nums text-ink">
-              {format(weekStart, "MMM d")} to {format(addDays(weekStart, 6), "MMM d")}
+              {format(weekDays[0], "MMM d")} to {format(weekDays[weekDays.length - 1], "MMM d")}
             </span>
             <button onClick={() => setCursor((c) => addWeeks(c, 1))} aria-label="Next week" className="icon-btn">
               <ChevronRight size={18} />
@@ -147,7 +151,7 @@ export default function WeekPlanner() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+        <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${prefs.showSunday ? "xl:grid-cols-7" : "xl:grid-cols-6"}`}>
           {weekDays.map((day) => {
             const iso = toISODate(day);
             return (
