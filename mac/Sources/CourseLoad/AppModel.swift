@@ -24,7 +24,7 @@ final class AppModel: ObservableObject {
 
     let version: String = Bundle.main.object(forInfoDictionaryKey: "CourseLoadMacVersion") as? String ?? "dev"
 
-    static var supportDir: URL {
+    nonisolated static var supportDir: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         let dir = base.appendingPathComponent("CourseLoad", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

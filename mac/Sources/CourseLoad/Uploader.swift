@@ -24,7 +24,7 @@ struct UploadJournal: Codable {
 /// each part when it's complete. Keeps the local copy until the server has all of it.
 @MainActor
 final class Uploader: ObservableObject {
-    static var dir: URL {
+    nonisolated static var dir: URL {
         let d = AppModel.supportDir.appendingPathComponent("recordings", isDirectory: true)
         try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
         return d
