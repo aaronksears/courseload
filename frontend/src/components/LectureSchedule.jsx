@@ -71,7 +71,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, acti
       ) : null}
 
       {rows.length > 0 && (
-        <ul ref={listRef} className="relative max-h-[28rem] divide-y divide-line/70 overflow-y-auto">
+        <ul ref={listRef} className="relative -mx-2 max-h-[28rem] divide-y divide-line/70 overflow-y-auto px-2">
           {rows.flatMap((row, i) => {
             // A day can have more than one recording (a review session, a test): each gets its own line.
             const dayRecs = [...row.recordings].sort((a, b) => (b.duration_sec || 0) - (a.duration_sec || 0));
@@ -81,7 +81,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, acti
                 key={row.date + (rec?.id || "")}
                 {...(isNow && j === 0 ? { "data-now": "" } : {})}
                 onClick={() => navigate(rec ? `/recordings/${rec.id}` : lectureUrl(klass.id, row.date))}
-                className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2.5 transition hover:bg-wash/60 ${row.state === "upcoming" ? "opacity-60" : ""} ${row.state === "today" ? "-mx-2 rounded-lg bg-accent/10 px-2" : ""} ${j > 0 ? "!border-t-0 !pt-0" : ""}`}
+                className={`-mx-3 flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 rounded-lg px-3 py-2.5 transition hover:bg-wash/70 ${row.state === "upcoming" ? "opacity-60" : ""} ${row.state === "today" ? "bg-accent/10" : ""} ${j > 0 ? "!border-t-0 !pt-0" : ""}`}
               >
                 <span className="w-24 flex-shrink-0 text-sm font-semibold tabular-nums text-ink">{j === 0 ? formatShortDate(row.date) : ""}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">
