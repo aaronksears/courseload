@@ -104,7 +104,10 @@ function PaletteEditor({ palette, onChange, onDelete, onDone }) {
           </label>
         ))}
       </div>
-      <p className="mt-3 text-xs text-ink/60">Changes apply as you pick. Borders and hover colors are worked out from these five.</p>
+      <p className="mt-3 text-xs text-ink/60">
+        Changes apply as you pick. Borders and hover colors are worked out from these five. Your palettes are saved to your
+        account, so they show up on every device you sign in on.
+      </p>
     </div>
   );
 }

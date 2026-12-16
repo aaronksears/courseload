@@ -26,6 +26,10 @@ def run_light_migrations():
     """Add columns that create_all() can't add to an existing SQLite table."""
     from sqlalchemy import inspect, text
     insp = inspect(engine)
+    # Custom color palettes saved per account
+    if "users" in insp.get_table_names() and "custom_palettes" not in {c["name"] for c in insp.get_columns("users")}:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE users ADD COLUMN custom_palettes TEXT DEFAULT '[]'"))
     if "classes" in insp.get_table_names():
         class_cols = {c["name"] for c in insp.get_columns("classes")}
         with engine.begin() as conn:

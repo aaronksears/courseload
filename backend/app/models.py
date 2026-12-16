@@ -20,6 +20,7 @@ class User(Base):
     username = Column(String, unique=True, index=True, nullable=False)
     name = Column(String, nullable=False)
     password_hash = Column(String, nullable=False)
+    custom_palettes = Column(Text, default="[]")  # JSON list of {id, name, colors}, shared by all your devices
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     classes = relationship("ClassModel", back_populates="owner", cascade="all, delete-orphan")

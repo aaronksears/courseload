@@ -187,6 +187,41 @@ class SeriesUpdate(BaseModel):
     points: Optional[str] = None
 
 
+# ---------- Appearance ----------
+
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+PALETTE_KEYS = ("paper", "surface", "ink", "accent", "bloom")
+
+
+class CustomPalette(BaseModel):
+    id: str
+    name: str
+    colors: dict[str, str]
+
+    @field_validator("colors")
+    @classmethod
+    def validate_colors(cls, v):
+        if set(v) != set(PALETTE_KEYS) or not all(_HEX.match(c) for c in v.values()):
+            raise ValueError("A palette needs paper, surface, ink, accent and bloom as #RRGGBB colors")
+        return v
+
+    @field_validator("name", "id")
+    @classmethod
+    def validate_short(cls, v):
+        return v.strip()[:80]
+
+
+class CustomPalettesIn(BaseModel):
+    palettes: list[CustomPalette]
+
+    @field_validator("palettes")
+    @classmethod
+    def validate_count(cls, v):
+        if len(v) > 50:
+            raise ValueError("At most 50 custom palettes")
+        return v
+
+
 # ---------- Templates ----------
 
 class TemplateSubtask(BaseModel):
