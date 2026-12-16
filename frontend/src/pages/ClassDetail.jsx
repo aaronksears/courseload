@@ -13,6 +13,7 @@ import { siteHref } from "../lib/links";
 import Tabs from "../components/Tabs";
 import RecordingList from "../components/RecordingList";
 import UploadRecording from "../components/UploadRecording";
+import LectureSchedule from "../components/LectureSchedule";
 import { inMacApp } from "../lib/macApp";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
@@ -223,6 +224,8 @@ export default function ClassDetail() {
               </button>
             </div>
           </div>
+          <LectureSchedule klass={klass} reloadKey={reloadKey} onUploaded={(id) => { setReloadKey((k) => k + 1); navigate(`/recordings/${id}`); }} />
+          <h3 className="pt-2 font-display text-lg text-ink">All recordings</h3>
           <RecordingList classId={klass.id} showClass={false} reloadKey={reloadKey} emptyText="No recordings for this class yet." />
           <UploadRecording
             open={uploadOpen}

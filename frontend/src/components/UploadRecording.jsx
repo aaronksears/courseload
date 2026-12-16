@@ -11,7 +11,8 @@ const ACCEPT = "audio/*,video/*,.m4a,.mp3,.wav,.aac,.mov,.mp4,.caf,.ogg,.opus,.w
 // Upload a Voice Memo or any audio/video file. Used from the Recordings page
 // (makes a new recording, or adds to one from that day) and from a lecture
 // page (`recordingId`: adds another part to that recording).
-export default function UploadRecording({ open, onClose, recordingId, defaultClassId, onDone }) {
+// `defaultDate` (with defaultClassId) is for uploading one scheduled lecture: no guessing.
+export default function UploadRecording({ open, onClose, recordingId, defaultClassId, defaultDate, defaultTitle, onDone }) {
   const { allClasses } = useData();
   const activeClasses = useMemo(() => allClasses.filter((c) => !c.archived || c.id === defaultClassId), [allClasses, defaultClassId]);
   const input = useRef(null);
@@ -32,14 +33,14 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
     setFile(null);
     setDuration(0);
     setClassId(defaultClassId || "");
-    setDate(localISODate(new Date()));
-    setTitle("");
+    setDate(defaultDate || localISODate(new Date()));
+    setTitle(defaultTitle || "");
     setKind("lecture");
     setTarget("new");
     setProgress(null);
     setError(null);
     resume.current = null;
-  }, [open, defaultClassId]);
+  }, [open, defaultClassId, defaultDate, defaultTitle]);
 
   const titleFor = (cid, k) => {
     const c = allClasses.find((x) => x.id === cid);
@@ -55,6 +56,10 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
     const d = await readDuration(f);
     setDuration(d);
     if (recordingId) return;
+    if (defaultDate) {
+      if (!title) setTitle(defaultTitle || titleFor(defaultClassId, kind));
+      return;
+    }
     // Voice Memos are saved when recording stops, so match the class at the start.
     const started = new Date(when.getTime() - d * 1000);
     const guess = guessClassForTime(activeClasses, started) || defaultClassId || "";

@@ -12,6 +12,7 @@ import TemplatesCard from "../components/TemplatesCard";
 import LayoutCard from "../components/LayoutCard";
 import RecordingStorageCard from "../components/RecordingStorageCard";
 import ClaudeSettings from "../components/ClaudeSettings";
+import TermDatesCard from "../components/TermDatesCard";
 
 // Settings for touch screens: the same cards as the desktop page (minus
 // keyboard shortcuts), plus the layout picker and sign out, which on the
@@ -75,6 +76,7 @@ export default function TouchSettings() {
       <InstallCard />
       <SchoolSync />
       <SpreadsheetImport />
+      <TermDatesCard />
       <RecordingStorageCard />
       <ClaudeSettings />
 

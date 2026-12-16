@@ -304,3 +304,15 @@ class CreditTopUp(Base):
     date = Column(Date, nullable=False)
     note = Column(String, default="")
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+class Term(Base):
+    """Dates for a term name used on classes ("Winter 2027"), for the lecture schedule."""
+    __tablename__ = "terms"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String, nullable=False)
+    start_date = Column(Date, nullable=True)  # first day of class
+    end_date = Column(Date, nullable=True)  # last day of class (finals not included)
+    days_off = Column(Text, default="[]")  # JSON [{"start": "2027-02-15", "end": "2027-02-15", "label": "Presidents Day"}]

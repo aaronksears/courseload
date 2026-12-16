@@ -1,0 +1,132 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { CalendarRange, Check, Mic, Upload } from "lucide-react";
+import api from "../lib/api";
+import { inMacApp } from "../lib/macApp";
+import { lectureSchedule } from "../lib/lectures";
+import { formatShortDate } from "../lib/recordingDates";
+import { formatTime } from "../lib/dates";
+import { formatDuration, localISODate } from "../lib/recordings";
+import { StatusPill } from "./RecordingList";
+import UploadRecording from "./UploadRecording";
+
+// Every meeting of a class this term, with its recording or a way to add one.
+export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
+  const navigate = useNavigate();
+  const [term, setTerm] = useState(undefined);
+  const [recs, setRecs] = useState(null);
+  const [upload, setUpload] = useState(null); // { date, title }
+  const listRef = useRef(null);
+  const today = localISODate(new Date());
+  const mac = inMacApp();
+
+  useEffect(() => {
+    api.get("/terms").then((r) => setTerm(r.data.find((t) => t.name === klass.term) || null)).catch(() => setTerm(null));
+  }, [klass.term]);
+  useEffect(() => {
+    api.get("/recordings", { params: { class_id: klass.id } }).then((r) => setRecs(r.data)).catch(() => setRecs([]));
+  }, [klass.id, reloadKey]);
+
+  const rows = useMemo(() => (term !== undefined && recs ? lectureSchedule(klass, term, recs, today) : null), [klass, term, recs, today]);
+  const scheduled = (rows || []).filter((r) => r.number);
+  const past = scheduled.filter((r) => r.date <= today);
+  const recorded = past.filter((r) => r.state === "recorded").length;
+  const titleFor = (row) => `${klass.name} lecture ${row.number}`;
+
+  // Start scrolled to today or the next lecture.
+  useEffect(() => {
+    const el = listRef.current?.querySelector("[data-now]");
+    if (el && listRef.current) listRef.current.scrollTop = Math.max(0, el.offsetTop - 50);
+  }, [rows]);
+
+  if (rows === null) return <p className="text-sm text-ink/50">Loading…</p>;
+
+  const noDates = !term?.start_date || !term?.end_date;
+  const nowIndex = rows.findIndex((r) => r.date >= today);
+
+  return (
+    <div className="card p-5">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="flex items-center gap-2 font-display text-xl text-ink"><CalendarRange size={17} /> Lectures</h2>
+        {scheduled.length > 0 && (
+          <span className="text-sm text-ink/55">
+            {recorded} of {past.length} so far recorded · {scheduled.length} this term
+          </span>
+        )}
+      </div>
+
+      {noDates ? (
+        <p className="text-sm text-ink/65">
+          {klass.term ? (
+            <>Add the first and last day of class for <b>{klass.term}</b> in{" "}
+              <Link to="/settings#terms" className="font-semibold text-accent underline">Settings → Recordings</Link> to list every lecture here.</>
+          ) : (
+            <>Give this class a term (Edit) and set that term's dates in{" "}
+              <Link to="/settings#terms" className="font-semibold text-accent underline">Settings → Recordings</Link> to list every lecture here.</>
+          )}
+        </p>
+      ) : !klass.meeting_days ? (
+        <p className="text-sm text-ink/65">Add this class's meeting days (Edit) to list its lectures.</p>
+      ) : null}
+
+      {rows.length > 0 && (
+        <ul ref={listRef} className="relative max-h-[28rem] divide-y divide-line/70 overflow-y-auto">
+          {rows.map((row, i) => {
+            // The one with the most audio, if there are several (a review on the same day, a test).
+            const rec = [...row.recordings].sort((a, b) => (b.duration_sec || 0) - (a.duration_sec || 0))[0];
+            const isNow = i === nowIndex;
+            return (
+              <li
+                key={row.date + (rec?.id || "")}
+                {...(isNow ? { "data-now": "" } : {})}
+                className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 ${row.state === "upcoming" ? "opacity-60" : ""} ${row.state === "today" ? "-mx-2 rounded-lg bg-accent/10 px-2" : ""}`}
+              >
+                <span className="w-24 flex-shrink-0 text-sm font-semibold tabular-nums text-ink">{formatShortDate(row.date)}</span>
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  {rec ? (
+                    <Link to={`/recordings/${rec.id}`} className="font-semibold text-ink hover:text-accent">
+                      {rec.title}
+                    </Link>
+                  ) : (
+                    <span className="text-ink/70">
+                      Lecture {row.number}
+                      {klass.start_time && <span className="text-ink/45"> · {formatTime(klass.start_time)}</span>}
+                    </span>
+                  )}
+                  {rec?.duration_sec > 0 && <span className="text-ink/45"> · {formatDuration(rec.duration_sec)}</span>}
+                  {row.recordings.length > 1 && <span className="text-ink/45"> · {row.recordings.length} recordings</span>}
+                </span>
+                <span className="flex flex-shrink-0 items-center gap-2">
+                  {rec && <StatusPill status={rec.status} />}
+                  {rec && row.state === "recorded" && rec.status === "transcribed" && <Check size={15} className="text-success" />}
+                  {row.state === "missed" && <span className="text-xs font-semibold text-ink/45">Not recorded</span>}
+                  {row.date === today && mac && (
+                    <button className="btn-primary !py-1.5 text-sm" onClick={() => navigate(`/record?class=${klass.id}&title=${encodeURIComponent(titleFor(row))}`)}>
+                      <Mic size={14} /> Record
+                    </button>
+                  )}
+                  {(row.state === "missed" || (row.state === "today" && !mac)) && row.number && (
+                    <button className="btn-ghost !py-1.5 text-sm" onClick={() => setUpload({ date: row.date, title: titleFor(row) })}>
+                      <Upload size={14} /> Upload
+                    </button>
+                  )}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {rows.length === 0 && !noDates && klass.meeting_days && <p className="text-sm text-ink/55">No lectures in this term's dates.</p>}
+
+      <UploadRecording
+        open={!!upload}
+        onClose={() => setUpload(null)}
+        defaultClassId={klass.id}
+        defaultDate={upload?.date}
+        defaultTitle={upload?.title}
+        onDone={(id) => { setUpload(null); onUploaded?.(id); }}
+      />
+    </div>
+  );
+}

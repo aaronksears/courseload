@@ -58,8 +58,8 @@ function StartForm({ saved, onStarted }) {
   const today = localISODate(new Date());
   const [classId, setClassId] = useState(() => params.get("class") || "");
   const [kind, setKind] = useState("lecture");
-  const [title, setTitle] = useState("");
-  const [titleTouched, setTitleTouched] = useState(false);
+  const [title, setTitle] = useState(() => params.get("title") || "");
+  const [titleTouched, setTitleTouched] = useState(() => !!params.get("title"));
   const [devices, setDevices] = useState([]);
   const [deviceId, setDeviceId] = useState("");
   const [sameDay, setSameDay] = useState([]);

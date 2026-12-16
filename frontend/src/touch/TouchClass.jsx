@@ -11,6 +11,7 @@ import { sortAssignments } from "../lib/sort";
 import { siteHref } from "../lib/links";
 import { TouchRow, Segmented } from "./ui";
 import RecordingList from "../components/RecordingList";
+import LectureSchedule from "../components/LectureSchedule";
 import UploadRecording from "../components/UploadRecording";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
@@ -153,6 +154,7 @@ export default function TouchClass() {
             <AudioLines size={16} /> Upload
           </button>
         </div>
+        <div className="mb-4"><LectureSchedule klass={klass} reloadKey={reloadKey} onUploaded={() => setReloadKey((k) => k + 1)} /></div>
         <RecordingList classId={klass.id} showClass={false} reloadKey={reloadKey} emptyText="No recordings for this class yet." />
         <UploadRecording
           open={uploadOpen}
