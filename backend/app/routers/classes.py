@@ -84,6 +84,8 @@ def update_class(
 @router.delete("/{class_id}")
 def delete_class(class_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     klass = get_owned_class(class_id, db, current_user)
+    # Recordings outlive their class: they move to "no class" instead of being deleted.
+    db.query(models.Recording).filter(models.Recording.class_id == klass.id).update({"class_id": None})
     db.delete(klass)
     db.commit()
     return {"ok": True}

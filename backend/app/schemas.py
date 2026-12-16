@@ -380,3 +380,70 @@ class RespreadIn(BaseModel):
 class AssignmentsChanged(BaseModel):
     assignments: list[AssignmentOut] = []
     deleted: list[str] = []
+
+
+# ---------- Lecture recordings ----------
+
+RECORDING_KINDS = {"lecture", "review", "other"}
+
+
+class RecordingIn(BaseModel):
+    class_id: Optional[str] = None
+    title: str = ""
+    kind: str = "lecture"
+    date: datetime.date
+
+    @field_validator("kind")
+    @classmethod
+    def _kind(cls, v):
+        if v not in RECORDING_KINDS:
+            raise ValueError("kind must be lecture, review or other")
+        return v
+
+
+class RecordingUpdate(BaseModel):
+    class_id: Optional[str] = None  # sending null moves it to "no class"
+    title: Optional[str] = None
+    kind: Optional[str] = None
+    date: Optional[datetime.date] = None
+    speaker_names: Optional[dict[str, str]] = None
+    marks: Optional[list[float]] = None
+
+    @field_validator("kind")
+    @classmethod
+    def _kind(cls, v):
+        if v is not None and v not in RECORDING_KINDS:
+            raise ValueError("kind must be lecture, review or other")
+        return v
+
+
+class PartIn(BaseModel):
+    source: str = "upload"  # upload, mac
+    original_name: str = ""
+    content_type: str = ""
+    started_at: Optional[datetime.datetime] = None
+
+
+class PartFinishIn(BaseModel):
+    duration_sec: Optional[float] = None
+
+
+class TranscriptLineIn(BaseModel):
+    start: float
+    end: float
+    speaker: str = ""
+    text: str
+
+
+class TranscriptIn(BaseModel):
+    lines: list[TranscriptLineIn]
+    processing_sec: float = 0
+    duration_sec: Optional[float] = None
+
+
+class ProgressIn(BaseModel):
+    progress: int
+
+
+class FailIn(BaseModel):
+    error: str = ""
