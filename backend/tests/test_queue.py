@@ -68,3 +68,13 @@ def test_recording_status_rolls_up(client):
     upload_part(client, rec["id"])
     transcribe(client, p1["id"], [{"start": 0, "end": 1, "text": "hi"}])
     assert client.get(f"/api/recordings/{rec['id']}").json()["status"] == "waiting"
+
+
+def test_release_puts_part_back_in_line(client):
+    part = upload_part(client, make_recording(client)["id"])
+    client.post(f"/api/parts/{part['id']}/claim")
+    client.post(f"/api/parts/{part['id']}/progress", json={"progress": 40})
+    out = client.post(f"/api/parts/{part['id']}/release").json()
+    assert out["status"] == "waiting" and out["progress"] == 0
+    assert client.post(f"/api/parts/{part['id']}/release").status_code == 409
+    assert client.post(f"/api/parts/{part['id']}/claim").status_code == 200

@@ -357,7 +357,7 @@ async def upload_chunk(part_id: str, index: int, request: Request,
     if index != received:
         return Response(
             status_code=409, media_type="application/json",
-            content=json.dumps({"detail": f"Expected piece {received}", "expected": received}),
+            content=json.dumps({"detail": f"Expected piece {received}", "expected": received, "size": part.size or 0}),
         )
 
     path = audio_path(part)
@@ -531,6 +531,15 @@ def fail_part(part_id: str, payload: schemas.FailIn, current_user: models.User =
               db: Session = Depends(get_db)):
     part = _queue_part(part_id, db, current_user, ("transcribing", "waiting"))
     part.status, part.error = "failed", (payload.error or "Transcription failed")[:2000]
+    db.commit()
+    return _part_out(part)
+
+
+@router.post("/parts/{part_id}/release")
+def release_part(part_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    """The Mac stopped transcribing before finishing (unplugged, quitting): put the part back in line."""
+    part = _queue_part(part_id, db, current_user, ("transcribing",))
+    part.status, part.progress, part.claimed_at = "waiting", 0, None
     db.commit()
     return _part_out(part)
 

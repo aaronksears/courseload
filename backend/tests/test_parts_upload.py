@@ -21,7 +21,7 @@ def test_skipped_piece_reports_expected(client):
     rec = make_recording(client)
     part = upload_part(client, rec["id"], pieces=(b"aaa",), finish=False)
     r = client.put(f"/api/parts/{part['id']}/chunks/3", content=b"zzz")
-    assert r.status_code == 409 and r.json()["expected"] == 1
+    assert r.status_code == 409 and r.json()["expected"] == 1 and r.json()["size"] == 3
 
 
 def test_range_request(client):

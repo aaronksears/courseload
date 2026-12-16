@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Builds the CourseLoad Mac app and installs it to ~/Applications/CourseLoad.app.
+# Needs only Apple's free Command Line Tools (xcode-select --install), not Xcode.
+#
+#   bash mac/build.sh            build and install
+#   bash mac/build.sh --no-install   build only (into mac/build/)
+set -euo pipefail
+
+MAC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$MAC_DIR/.." && pwd)"
+OUT="$MAC_DIR/build/CourseLoad.app"
+DEST="$HOME/Applications/CourseLoad.app"
+
+# The app's version is the last commit that changed mac/, so changes to the
+# web app never ask for a Mac app update.
+VERSION="$(git -C "$REPO" log -1 --format=%h -- mac 2>/dev/null || echo dev)"
+[[ -n "$(git -C "$REPO" status --porcelain -- mac 2>/dev/null)" ]] && VERSION="$VERSION+local"
+
+echo "Building CourseLoad $VERSION…"
+cd "$MAC_DIR"
+swift build -c release --arch arm64
+BIN="$(swift build -c release --arch arm64 --show-bin-path)/CourseLoad"
+[[ -x "$BIN" ]] || { echo "Build failed."; exit 1; }
+
+rm -rf "$OUT"
+mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
+cp "$BIN" "$OUT/Contents/MacOS/CourseLoad"
+sed -e "s|__VERSION__|$VERSION|g" -e "s|__REPO__|$REPO|g" "$MAC_DIR/Resources/Info.plist" > "$OUT/Contents/Info.plist"
+cp -R "$MAC_DIR/engine" "$OUT/Contents/Resources/engine"
+rm -rf "$OUT/Contents/Resources/engine/tests" "$OUT/Contents/Resources/engine/__pycache__"
+[[ -f "$MAC_DIR/Resources/AppIcon.icns" ]] && cp "$MAC_DIR/Resources/AppIcon.icns" "$OUT/Contents/Resources/"
+# Ad-hoc signature: no Apple developer account needed. The first time, open it
+# with right-click > Open.
+codesign --force --deep --sign - "$OUT"
+
+if [[ "${1:-}" == "--no-install" ]]; then
+  echo "Built $OUT"
+  exit 0
+fi
+mkdir -p "$HOME/Applications"
+rm -rf "$DEST"
+cp -R "$OUT" "$DEST"
+echo "Installed $DEST"

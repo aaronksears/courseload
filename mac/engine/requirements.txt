@@ -1,0 +1,4 @@
+# The local transcription engine. Installed into its own Python by setup.sh.
+mlx-whisper==0.4.3
+pyannote.audio==4.2.0
+imageio-ffmpeg==0.8.2
