@@ -167,7 +167,7 @@ def _finish(job: models.SummaryJob, db: Session, *, text: str | None = None, err
     if text:
         job.status = "done"
         if rec:
-            rec.summary_md, rec.summary_status = text.strip(), "done"
+            rec.summary_md, rec.summary_status, rec.summary_edited = text.strip(), "done", False
     else:
         job.status, job.error = "failed", error or "Claude didn't return a summary"
         if rec:

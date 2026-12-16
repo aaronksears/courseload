@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { AlertTriangle, Loader2, RefreshCw, Sparkles } from "lucide-react";
+import { AlertTriangle, Loader2, Pencil, RefreshCw, Sparkles } from "lucide-react";
 import api from "../lib/api";
 import { Markdown } from "../lib/markdown";
 import { formatCost } from "../lib/usage";
+import SummaryEditor from "./SummaryEditor";
 
 // The lecture's Claude summary. Nothing is sent to Claude until you press Summarize.
 export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
@@ -12,6 +13,8 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
   const [estimate, setEstimate] = useState(null);
   const [lastJob, setLastJob] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [editingText, setEditingText] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -52,6 +55,20 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
     }
   };
 
+  const saveText = async (md) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const r = await api.patch(`/recordings/${recording.id}`, { summary_md: md });
+      setEditingText(false);
+      onChange(r.data);
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Couldn't save your changes.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const openEditor = () => {
     setInstructions(estimate?.instructions || settings?.default_instructions || "");
     setEditing(true);
@@ -66,10 +83,15 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
         <h2 className="flex items-center gap-2 font-display text-xl text-ink">
           <Sparkles size={17} /> Summary
         </h2>
-        {status === "done" && !editing && (
-          <button className="btn-ghost !py-1.5 text-sm" onClick={openEditor} disabled={busy || noKey}>
-            <RefreshCw size={14} /> Re-summarize
-          </button>
+        {status === "done" && !editing && !editingText && (
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-ghost !py-1.5 text-sm" onClick={() => setEditingText(true)} disabled={busy}>
+              <Pencil size={14} /> Edit
+            </button>
+            <button className="btn-ghost !py-1.5 text-sm" onClick={openEditor} disabled={busy || noKey}>
+              <RefreshCw size={14} /> Re-summarize
+            </button>
+          </div>
         )}
       </div>
 
@@ -87,8 +109,15 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
         </p>
       ) : null}
 
-      {recording.summary_md && status !== "queued" && (
-        <Markdown source={recording.summary_md} onTime={onSeek} />
+      {editingText ? (
+        <SummaryEditor source={recording.summary_md} saving={saving} onSave={saveText} onCancel={() => setEditingText(false)} />
+      ) : (
+        recording.summary_md && status !== "queued" && (
+          <>
+            <Markdown source={recording.summary_md} onTime={onSeek} />
+            {recording.summary_edited && <p className="mt-3 text-xs text-ink/45">Edited by you</p>}
+          </>
+        )
       )}
 
       {status === "failed" && lastJob?.error && (
@@ -124,6 +153,11 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
         <div className="mt-2 space-y-3">
           <label className="label">Instructions for this summary</label>
           <textarea className="input min-h-[10rem] font-mono text-xs leading-relaxed" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+          {recording.summary_edited && (
+            <p className="flex items-center gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+              <AlertTriangle size={15} /> You've edited this summary. Re-summarizing replaces your edits with Claude's new version.
+            </p>
+          )}
           <p className="text-xs text-ink/50">
             Only for this recording. Change the default in <Link to="/settings#claude" className="underline">Settings → Claude</Link>,
             or a class's in its Edit form.

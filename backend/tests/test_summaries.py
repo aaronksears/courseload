@@ -177,3 +177,27 @@ def test_usage_is_private(client, other_client, fake):
     assert other_client.get("/api/claude/usage").json()["topups"] == []
     rec = transcribed_recording(client)
     assert other_client.post(f"/api/recordings/{rec['id']}/summarize", json={}).status_code == 404
+
+
+def test_hand_edits_are_kept_until_resummarized(client, fake):
+    set_key(client)
+    rec = transcribed_recording(client)
+    client.post(f"/api/recordings/{rec['id']}/summarize", json={})
+    # Can't edit while Claude is still writing.
+    assert client.patch(f"/api/recordings/{rec['id']}", json={"summary_md": "mine"}).status_code == 409
+    db = SessionLocal()
+    fake.status = "ended"
+    fake.result = succeeded("## Key points\n- Four phases")
+    summaries.check_all(db)
+    out = client.patch(f"/api/recordings/{rec['id']}", json={"summary_md": "## Key points\n- **Four** phases\n"}).json()
+    assert out["summary_md"] == "## Key points\n- **Four** phases" and out["summary_edited"] is True
+    # A new Claude summary replaces the edit and clears the flag.
+    client.post(f"/api/recordings/{rec['id']}/summarize", json={})
+    fake.result = succeeded("## New")
+    summaries.check_all(db)
+    db.close()
+    full = client.get(f"/api/recordings/{rec['id']}").json()
+    assert full["summary_md"] == "## New" and full["summary_edited"] is False
+    # Clearing it by hand leaves no summary.
+    out = client.patch(f"/api/recordings/{rec['id']}", json={"summary_md": "  "}).json()
+    assert out["summary_status"] == "none" and out["summary_edited"] is False

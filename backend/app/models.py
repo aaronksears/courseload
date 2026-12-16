@@ -215,6 +215,7 @@ class Recording(Base):
     marks = Column(Text, default="[]")  # JSON sorted list of seconds on the combined timeline
     summary_status = Column(String, default="none")  # none, queued, done, failed
     summary_md = Column(Text, default="")
+    summary_edited = Column(Boolean, default=False)  # you changed Claude's text by hand
     summary_instructions = Column(Text, default="")  # the instructions used for the current summary
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 

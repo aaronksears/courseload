@@ -122,6 +122,7 @@ def _recording_out(r: models.Recording) -> dict:
         "speaker_names": json.loads(r.speaker_names or "{}"),
         "marks": json.loads(r.marks or "[]"),
         "summary_md": r.summary_md or "",
+        "summary_edited": bool(r.summary_edited),
         "summary_instructions": r.summary_instructions or "",
         "parts": [_part_out(p, lines=True) for p in r.parts],
     })
@@ -271,6 +272,12 @@ def update_recording(recording_id: str, payload: schemas.RecordingUpdate,
         rec.speaker_names = json.dumps(names)
     if payload.marks is not None:
         rec.marks = json.dumps(sorted({round(max(0.0, m), 1) for m in payload.marks}))
+    if payload.summary_md is not None:
+        if rec.summary_status == "queued":
+            raise HTTPException(status_code=409, detail="Claude is still writing this summary. Edit it once it's done.")
+        rec.summary_md = payload.summary_md.strip()
+        rec.summary_edited = bool(rec.summary_md)
+        rec.summary_status = "done" if rec.summary_md else "none"
     db.commit()
     db.refresh(rec)
     return _recording_out(rec)

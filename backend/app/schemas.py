@@ -410,6 +410,7 @@ class RecordingUpdate(BaseModel):
     date: Optional[datetime.date] = None
     speaker_names: Optional[dict[str, str]] = None
     marks: Optional[list[float]] = None
+    summary_md: Optional[str] = None  # your own edit of the summary
 
     @field_validator("kind")
     @classmethod
