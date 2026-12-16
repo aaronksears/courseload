@@ -38,6 +38,15 @@ if [[ "${1:-}" == "--no-install" ]]; then
   exit 0
 fi
 mkdir -p "$HOME/Applications"
+# Only ever replace our own app, never something else with the same name
+# (like a web app added from Safari).
+if [[ -e "$DEST" ]]; then
+  EXISTING="$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$DEST/Contents/Info.plist" 2>/dev/null || true)"
+  if [[ "$EXISTING" != "app.courseload.mac" ]]; then
+    echo "ERROR $DEST is a different app ($EXISTING). Move it out of the way, then run this again."
+    exit 1
+  fi
+fi
 rm -rf "$DEST"
 cp -R "$OUT" "$DEST"
 echo "Installed $DEST"

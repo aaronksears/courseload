@@ -100,7 +100,9 @@ final class Engine: ObservableObject {
             return
         }
         guard let part = waiting.first, let pid = part["id"] as? String else { return }
-        await transcribe(part: part, partId: pid)
+        // Only go straight to the next one if this one actually ran; otherwise
+        // (server unreachable, claim refused) wait for the next one-minute check.
+        guard await transcribe(part: part, partId: pid) else { return }
         busy = false
         await tick() // next in line
     }
@@ -116,7 +118,9 @@ final class Engine: ObservableObject {
         return nil
     }
 
-    private func transcribe(part: [String: Any], partId pid: String) async {
+    /// Returns false if it couldn't start (so the caller doesn't retry right away).
+    @discardableResult
+    private func transcribe(part: [String: Any], partId pid: String) async -> Bool {
         let ext = (part["ext"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "m4a"
         let audio = Engine.workDir.appendingPathComponent("\(pid).\(ext)")
         let outJSON = Engine.workDir.appendingPathComponent("\(pid).json")
@@ -128,7 +132,7 @@ final class Engine: ObservableObject {
             try await api.ok("POST", "/parts/\(pid)/claim")
         } catch {
             lastError = error.localizedDescription
-            return
+            return false
         }
         status = .transcribing
         reason = ""
@@ -150,7 +154,7 @@ final class Engine: ObservableObject {
                 reason = blockReason() ?? "Paused"
                 current = nil
                 publish()
-                return
+                return false
             }
             let data = try Data(contentsOf: outJSON)
             guard var body = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
@@ -172,6 +176,7 @@ final class Engine: ObservableObject {
         current = nil
         progress = 0
         publish()
+        return true
     }
 
     // MARK: running Python
