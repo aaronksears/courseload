@@ -1,26 +1,134 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { AlertTriangle, ExternalLink, KeyRound, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { AlertTriangle, BookOpen, Cpu, ExternalLink, KeyRound, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
+import { useData } from "../context/DataContext";
+import ModelPicker from "./ModelPicker";
 import api from "../lib/api";
 import { formatCost, formatTokens, monthLabel, summariesLeft } from "../lib/usage";
 import { localISODate } from "../lib/recordings";
 
-// Settings > Claude: API key, default summary instructions, and usage and credit.
+// Settings > Claude: API key, model, summary instructions (default and per class),
+// and usage and credit.
 export default function ClaudeSettings() {
   const [settings, setSettings] = useState(null);
   const [usage, setUsage] = useState(null);
+  const { hash } = useLocation();
   const loadUsage = () => api.get("/claude/usage").then((r) => setUsage(r.data)).catch(() => {});
   useEffect(() => {
     api.get("/claude/settings").then((r) => setSettings(r.data)).catch(() => {});
     loadUsage();
   }, []);
+  // Links like /settings#claude-instructions land on the card once it has loaded.
+  useEffect(() => {
+    const id = (hash || "").slice(1);
+    if (settings && id.startsWith("claude-")) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 50);
+  }, [settings, hash]);
   if (!settings) return <p className="text-sm text-ink/50">Loading…</p>;
   return (
     <>
       <KeyCard settings={settings} onSaved={setSettings} />
-      <UsageCard usage={usage} settings={settings} onChange={loadUsage} onSettings={setSettings} />
+      <ModelCard settings={settings} usage={usage} onSaved={setSettings} />
       <InstructionsCard settings={settings} onSaved={setSettings} />
+      <ClassInstructionsCard settings={settings} />
+      <UsageCard usage={usage} settings={settings} onChange={loadUsage} onSettings={setSettings} />
     </>
+  );
+}
+
+function ModelCard({ settings, usage, onSaved }) {
+  const [saved, setSaved] = useState(false);
+  // Size the estimates from your own lectures once there are some; until then a typical 50-minute one.
+  const done = (usage?.jobs || []).filter((j) => j.status === "done" && j.input_tokens);
+  const tokensIn = done.length ? Math.round(done.reduce((a, j) => a + j.input_tokens, 0) / done.length) : 28000;
+  const tokensOut = done.length ? Math.round(done.reduce((a, j) => a + j.output_tokens, 0) / done.length) : 5000;
+  const choose = async (model, mode) => {
+    const r = await api.put("/claude/settings", { summary_model: model, summary_mode: mode });
+    onSaved(r.data);
+    setSaved(true);
+    setTimeout(() => setSaved(false), 2000);
+  };
+  return (
+    <div id="claude-model" className="card scroll-mt-24 space-y-3 p-6">
+      <h2 className="flex items-center gap-2 font-display text-xl text-ink">
+        <Cpu size={17} /> Model and speed {saved && <span className="font-sans text-sm font-normal text-success">Saved.</span>}
+      </h2>
+      <p className="text-sm text-ink/60">
+        The default for the Summarize button. You can still pick another for any one lecture. <strong className="font-semibold text-ink/80">Batch</strong> is
+        half price and usually takes a few minutes; <strong className="font-semibold text-ink/80">Standard</strong> is full price and done in about a minute.
+      </p>
+      <ModelPicker
+        settings={settings}
+        model={settings.model}
+        mode={settings.mode}
+        onChange={choose}
+        tokensIn={tokensIn}
+        tokensOut={tokensOut}
+        note={done.length
+          ? `Prices per lecture, from your average so far (about ${Math.round(tokensIn / 1000)}k tokens in, ${Math.round(tokensOut / 1000)}k out).`
+          : "Prices per lecture, for a typical 50-minute lecture (about 28k tokens in, 5k out). Longer lectures cost more."}
+      />
+    </div>
+  );
+}
+
+function ClassInstructionsCard({ settings }) {
+  const { allClasses, updateClass } = useData();
+  const classes = (allClasses || []).filter((c) => !c.archived);
+  const [open, setOpen] = useState(null);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const start = (c) => {
+    setOpen(c.id);
+    setText(c.summary_instructions || settings.summary_instructions || settings.default_instructions);
+  };
+  const save = async (c, value) => {
+    setBusy(true);
+    try {
+      const own = value.trim() === (settings.summary_instructions || settings.default_instructions).trim() ? "" : value.trim();
+      await updateClass(c.id, { ...c, summary_instructions: own });
+      setOpen(null);
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!classes.length) return null;
+  return (
+    <div id="claude-instructions" className="card scroll-mt-24 space-y-3 p-6">
+      <h2 className="flex items-center gap-2 font-display text-xl text-ink"><BookOpen size={17} /> Instructions for each class</h2>
+      <p className="text-sm text-ink/60">
+        Give a class its own instructions, like "list every reaction mechanism" for Chemistry. Classes without their own use your default above.
+      </p>
+      <ul className="divide-y divide-line/70">
+        {classes.map((c) => (
+          <li key={c.id} className="py-2.5">
+            <div className="flex items-center gap-3">
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: c.color }} />
+              <span className="min-w-0 flex-1 truncate font-semibold text-ink">{c.name}</span>
+              <span className={`text-xs ${c.summary_instructions ? "font-semibold text-accent" : "text-ink/45"}`}>
+                {c.summary_instructions ? "Own instructions" : "Uses default"}
+              </span>
+              {open !== c.id && (
+                <button className="btn-ghost !px-3 !py-1 text-sm" onClick={() => start(c)}>
+                  {c.summary_instructions ? "Edit" : "Customize"}
+                </button>
+              )}
+            </div>
+            {open === c.id && (
+              <div className="mt-3 space-y-2">
+                <textarea className="input min-h-[10rem] font-mono text-xs leading-relaxed" value={text} onChange={(e) => setText(e.target.value)} />
+                <div className="flex flex-wrap items-center gap-2">
+                  <button className="btn-primary" disabled={busy} onClick={() => save(c, text)}>Save</button>
+                  <button className="btn-ghost" disabled={busy} onClick={() => setOpen(null)}>Cancel</button>
+                  {c.summary_instructions && (
+                    <button className="btn-ghost" disabled={busy} onClick={() => save(c, "")}>Use default</button>
+                  )}
+                </div>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -42,7 +150,7 @@ function KeyCard({ settings, onSaved }) {
     <div id="claude" className="card scroll-mt-24 space-y-3 p-6">
       <h2 className="flex items-center gap-2 font-display text-xl text-ink"><KeyRound size={17} /> Anthropic API key</h2>
       <p className="text-sm text-ink/60">
-        Summaries use Claude Sonnet 5.5 at the half-price batch rate, billed to your own Anthropic account. Make a key at{" "}
+        Summaries are billed to your own Anthropic account, using the model you pick below. Make a key at{" "}
         <a className="font-semibold text-accent hover:underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
           console.anthropic.com <ExternalLink size={11} className="inline" />
         </a>
@@ -72,9 +180,9 @@ function InstructionsCard({ settings, onSaved }) {
   const isDefault = text.trim() === settings.default_instructions.trim();
   return (
     <div className="card space-y-3 p-6">
-      <h2 className="flex items-center gap-2 font-display text-xl text-ink"><Sparkles size={17} /> Summary instructions</h2>
+      <h2 className="flex items-center gap-2 font-display text-xl text-ink"><Sparkles size={17} /> Default summary instructions</h2>
       <p className="text-sm text-ink/60">
-        What Claude is asked to write for every lecture. A class can have its own (in the class's Edit form), and you can change them for one
+        What Claude is asked to write for every lecture, unless the class has its own (below). You can also change them for one
         recording when you press Summarize. Times like [12:34] in a summary play the lecture from there.
       </p>
       <textarea className="input min-h-[12rem] font-mono text-xs leading-relaxed" value={text} onChange={(e) => setText(e.target.value)} />
@@ -184,6 +292,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
                     <td className="max-w-[14rem] truncate py-1.5 pr-3 text-ink">
                       {j.recording_id ? <Link to={`/recordings/${j.recording_id}`} className="hover:text-accent">{j.recording_title || "Recording"}</Link> : <span className="text-ink/50">{j.recording_title || "Deleted"}</span>}
                       {j.status !== "done" && <span className={`ml-2 text-xs ${j.status === "failed" ? "text-danger" : "text-ink/50"}`}>{j.status === "queued" ? "in progress" : "failed"}</span>}
+                      <div className="text-xs text-ink/45">{settings.models?.find((m) => m.id === j.model)?.name || j.model}, {j.mode === "standard" ? "standard" : "batch"}</div>
                     </td>
                     <td className="whitespace-nowrap py-1.5 pr-3 text-ink/60">{new Date(j.created_at + "Z").toLocaleDateString()}</td>
                     <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums text-ink/60">{formatTokens(j.input_tokens)} / {formatTokens(j.output_tokens)}</td>

@@ -27,7 +27,7 @@ export const SETTINGS_TABS = [
   { id: "account", label: "Account and app", icon: UserRound },
 ];
 // Older links point at a card (/settings#shortcuts); open the tab that holds it.
-const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "recordings", updates: "account" };
+const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "recordings", updates: "account", "claude-model": "claude", "claude-instructions": "claude" };
 const tabFromHash = (hash) => {
   const id = (hash || "").slice(1);
   return SETTINGS_TABS.some((t) => t.id === id) ? id : CARD_TAB[id] || "appearance";

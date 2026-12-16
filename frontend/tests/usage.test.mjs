@@ -24,3 +24,15 @@ test("summaries left from credit", () => {
   assert.equal(summariesLeft(null, 0.03), null);
   assert.equal(summariesLeft(-1, 0.03), 0);
 });
+
+import { summaryCost, formatEstimate } from "../src/lib/usage.js";
+
+test("summary cost matches the server's pricing", () => {
+  const sonnet = { input: 2, output: 10 };
+  const haiku = { input: 0.1, output: 0.5, long_input: 0.5, long_output: 2.5 };
+  assert.equal(summaryCost(sonnet, "batch", 28000, 5000), (0.056 + 0.05) / 2);
+  assert.equal(summaryCost(sonnet, "standard", 28000, 5000), 0.056 + 0.05);
+  assert.ok(Math.abs(summaryCost(haiku, "standard", 200000, 0) - 0.1) < 1e-9);
+  assert.equal(formatEstimate(0.0027), "0.27¢");
+  assert.equal(formatEstimate(0.053), "5.3¢");
+});

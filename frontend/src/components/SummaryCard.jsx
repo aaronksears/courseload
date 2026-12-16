@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import { AlertTriangle, Loader2, Pencil, RefreshCw, Sparkles } from "lucide-react";
 import api from "../lib/api";
 import { Markdown } from "../lib/markdown";
-import { formatCost } from "../lib/usage";
+import { formatCost, formatEstimate, summaryCost } from "../lib/usage";
+import ModelPicker from "./ModelPicker";
 import SummaryEditor from "./SummaryEditor";
 
 // The lecture's Claude summary. Nothing is sent to Claude until you press Summarize.
@@ -15,6 +16,8 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
   const [editing, setEditing] = useState(false);
   const [editingText, setEditingText] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [choice, setChoice] = useState(null); // { model, mode }
+  const [showPicker, setShowPicker] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -27,7 +30,10 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
 
   useEffect(() => {
     if (!hasLines) return;
-    api.get(`/recordings/${recording.id}/summary/estimate`).then((r) => setEstimate(r.data)).catch(() => {});
+    api.get(`/recordings/${recording.id}/summary/estimate`).then((r) => {
+      setEstimate(r.data);
+      setChoice((c) => c || { model: r.data.model, mode: r.data.mode });
+    }).catch(() => {});
     api.get(`/recordings/${recording.id}/summary/jobs`).then((r) => setLastJob(r.data[0] || null)).catch(() => {});
   }, [recording.id, hasLines, status]);
 
@@ -45,8 +51,11 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post(`/recordings/${recording.id}/summarize`, { instructions: custom ?? null });
+      const r = await api.post(`/recordings/${recording.id}/summarize`, {
+        instructions: custom ?? null, model: choice?.model, mode: choice?.mode,
+      });
       setEditing(false);
+      setShowPicker(false);
       onChange(r.data);
     } catch (err) {
       setError(err?.response?.data?.detail || "Couldn't start the summary.");
@@ -75,7 +84,27 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
   };
 
   const noKey = settings && !settings.has_key;
-  const cost = estimate ? `about ${formatCost(estimate.cost_usd)}` : "";
+  const chosenModel = settings?.models?.find((m) => m.id === choice?.model);
+  const chosenMode = settings?.modes?.find((m) => m.id === choice?.mode);
+  const cost = estimate && chosenModel
+    ? `${chosenModel.name}, ${chosenMode?.name.toLowerCase() || ""} · about ${formatEstimate(summaryCost(chosenModel, choice.mode, estimate.input_tokens, estimate.output_tokens))}`
+    : "";
+  const picker = estimate && choice && (
+    <ModelPicker
+      settings={settings}
+      model={choice.model}
+      mode={choice.mode}
+      onChange={(model, mode) => setChoice({ model, mode })}
+      tokensIn={estimate.input_tokens}
+      tokensOut={estimate.output_tokens}
+      note={`Estimates for this ${estimate.words?.toLocaleString() || ""}-word transcript (about ${Math.round(estimate.input_tokens / 1000)}k tokens in, ${Math.round(estimate.output_tokens / 1000)}k out). The real cost shows under Settings → Claude afterwards.`}
+    />
+  );
+  const pickerToggle = (
+    <button type="button" className="text-sm font-semibold text-accent hover:underline" onClick={() => setShowPicker((v) => !v)}>
+      {showPicker ? "Hide models" : "Change model"}
+    </button>
+  );
 
   return (
     <section className="card p-6">
@@ -105,7 +134,9 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
       {status === "queued" ? (
         <p className="flex items-center gap-2 text-sm text-ink/65">
           <Loader2 size={15} className="animate-spin text-accent" />
-          Claude is writing the summary. It usually takes a few minutes; you can leave this page.
+          {lastJob?.mode === "standard"
+            ? "Claude is writing the summary. It should be ready in about a minute; you can leave this page."
+            : "Claude is writing the summary. Batch summaries usually take a few minutes; you can leave this page."}
         </p>
       ) : null}
 
@@ -137,15 +168,21 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
       )}
 
       {hasLines && !noKey && settings && (status === "none" || status === "failed" || status === "empty" || !status) && !editing && (
-        <div className="flex flex-wrap items-center gap-3">
-          <button className="btn-primary" onClick={() => summarize()} disabled={busy}>
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-            {status === "failed" ? "Try again" : "Summarize with Claude"}
-          </button>
-          <span className="text-sm text-ink/55">{cost}</span>
-          <button className="text-sm font-semibold text-accent hover:underline" onClick={openEditor}>
-            Change instructions for this one
-          </button>
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <button className="btn-primary" onClick={() => summarize()} disabled={busy}>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+              {status === "failed" ? "Try again" : "Summarize with Claude"}
+            </button>
+            <span className="text-sm text-ink/55">{cost}</span>
+          </div>
+          <div className="flex flex-wrap gap-4">
+            {pickerToggle}
+            <button className="text-sm font-semibold text-accent hover:underline" onClick={openEditor}>
+              Change instructions for this one
+            </button>
+          </div>
+          {showPicker && picker}
         </div>
       )}
 
@@ -159,9 +196,15 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
             </p>
           )}
           <p className="text-xs text-ink/50">
-            Only for this recording. Change the default in <Link to="/settings#claude" className="underline">Settings → Claude</Link>,
-            or a class's in its Edit form.
+            {estimate?.instructions_source?.from === "class"
+              ? <>These start from {estimate.instructions_source.class_name}'s own instructions. </>
+              : estimate?.instructions_source?.from === "recording"
+                ? <>These are the instructions last used for this recording. </>
+                : <>These start from your default instructions. </>}
+            Changes here are only for this recording. Set defaults for every class in{" "}
+            <Link to="/settings#claude-instructions" className="underline">Settings → Claude</Link>.
           </p>
+          {picker}
           <div className="flex flex-wrap items-center gap-2">
             <button className="btn-primary" onClick={() => summarize(instructions)} disabled={busy || !instructions.trim()}>
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}

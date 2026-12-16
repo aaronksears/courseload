@@ -37,6 +37,8 @@ def run_light_migrations():
                 "anthropic_api_key": "VARCHAR DEFAULT ''",
                 "summary_instructions": "TEXT DEFAULT ''",
                 "credit_warn_below": "FLOAT DEFAULT 2.0",
+                "summary_model": "VARCHAR DEFAULT ''",
+                "summary_mode": "VARCHAR DEFAULT ''",
             }.items():
                 if col not in user_cols:
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {ddl}"))
@@ -52,6 +54,10 @@ def run_light_migrations():
                 conn.execute(text("ALTER TABLE classes ADD COLUMN site_url VARCHAR DEFAULT ''"))
             if "nicknames" not in class_cols:
                 conn.execute(text("ALTER TABLE classes ADD COLUMN nicknames VARCHAR DEFAULT ''"))
+    if "summary_jobs" in insp.get_table_names():
+        if "mode" not in {c["name"] for c in insp.get_columns("summary_jobs")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN mode VARCHAR DEFAULT 'batch'"))
     if "recordings" in insp.get_table_names():
         if "summary_edited" not in {c["name"] for c in insp.get_columns("recordings")}:
             with engine.begin() as conn:

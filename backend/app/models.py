@@ -25,6 +25,8 @@ class User(Base):
     anthropic_api_key = Column(String, default="")
     summary_instructions = Column(Text, default="")  # empty = the built-in default
     credit_warn_below = Column(Float, default=2.0)  # dollars
+    summary_model = Column(String, default="")  # empty = summaries.MODEL
+    summary_mode = Column(String, default="")  # batch or standard; empty = batch
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     classes = relationship("ClassModel", back_populates="owner", cascade="all, delete-orphan")
@@ -285,6 +287,7 @@ class SummaryJob(Base):
     recording_title = Column(String, default="")  # kept for the usage log after a recording is deleted
     batch_id = Column(String, default="")
     model = Column(String, default="")
+    mode = Column(String, default="batch")  # batch (half price) or standard
     status = Column(String, default="queued")  # queued, done, failed
     error = Column(Text, default="")
     instructions = Column(Text, default="")

@@ -201,3 +201,58 @@ def test_hand_edits_are_kept_until_resummarized(client, fake):
     # Clearing it by hand leaves no summary.
     out = client.patch(f"/api/recordings/{rec['id']}", json={"summary_md": "  "}).json()
     assert out["summary_status"] == "none" and out["summary_edited"] is False
+
+
+class FakeStream:
+    def __init__(self, owner):
+        self.owner = owner
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def get_final_message(self):
+        return self.owner.message
+
+
+def test_pick_model_and_standard_mode(client, fake, monkeypatch):
+    set_key(client)
+    rec = transcribed_recording(client)
+    est = client.get(f"/api/recordings/{rec['id']}/summary/estimate").json()
+    assert est["model"] == "claude-sonnet-5-5" and est["mode"] == "batch"
+    prices = {(o["model"], o["mode"]): o["cost_usd"] for o in est["options"]}
+    assert prices[("claude-sonnet-5-5", "standard")] == pytest.approx(2 * prices[("claude-sonnet-5-5", "batch")])
+    assert prices[("claude-haiku-5-5", "batch")] < prices[("claude-sonnet-5-5", "batch")] < prices[("claude-opus-5-5", "batch")]
+
+    sent = {}
+
+    def stream(**params):
+        sent.update(params)
+        return FakeStream(stream)
+    stream.message = succeeded("## Quick", tokens_in=10000, tokens_out=2000).message
+    fake_client = NS(messages=NS(batches=fake, stream=stream))
+    monkeypatch.setattr(summaries, "_client", lambda key: fake_client)
+    monkeypatch.setattr(summaries, "_spawn", summaries.run_standard)  # run inline
+
+    out = client.post(f"/api/recordings/{rec['id']}/summarize",
+                      json={"model": "claude-opus-5-5", "mode": "standard"}).json()
+    assert sent["model"] == "claude-opus-5-5" and not fake.created
+    full = client.get(f"/api/recordings/{rec['id']}").json()
+    assert full["summary_status"] == "done" and full["summary_md"] == "## Quick"
+    job = client.get("/api/claude/usage").json()["jobs"][0]
+    assert job["model"] == "claude-opus-5-5" and job["mode"] == "standard"
+    assert job["cost_usd"] == pytest.approx(10000 / 1e6 * 4 + 2000 / 1e6 * 20)
+    assert out["summary_status"] in ("queued", "done")
+
+    # Unknown choices are refused; the account default can be changed.
+    assert client.post(f"/api/recordings/{rec['id']}/summarize", json={"model": "gpt"}).status_code == 400
+    s = client.put("/api/claude/settings", json={"summary_model": "claude-haiku-5-5", "summary_mode": "standard"}).json()
+    assert s["model"] == "claude-haiku-5-5" and s["mode"] == "standard"
+
+
+def test_haiku_long_prompt_costs_more():
+    short = summaries.cost_usd("claude-haiku-5-5", 100_000, 0, "standard")
+    long = summaries.cost_usd("claude-haiku-5-5", 100_001, 0, "standard")
+    assert short == pytest.approx(0.01) and long == pytest.approx(100_001 / 1e6 * 0.5, abs=1e-6)

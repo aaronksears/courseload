@@ -18,6 +18,8 @@ class ClaudeSettingsIn(BaseModel):
     api_key: Optional[str] = None  # "" removes it; left out = unchanged
     summary_instructions: Optional[str] = None  # "" = back to the default
     credit_warn_below: Optional[float] = Field(default=None, ge=0)
+    summary_model: Optional[str] = None
+    summary_mode: Optional[str] = None
 
 
 def _key_hint(key: str) -> str:
@@ -32,8 +34,10 @@ def _settings_out(user: models.User) -> dict:
         "summary_instructions": user.summary_instructions or "",
         "default_instructions": summaries.DEFAULT_INSTRUCTIONS,
         "credit_warn_below": user.credit_warn_below if user.credit_warn_below is not None else 2.0,
-        "model": summaries.MODEL,
-        "prices": summaries.BATCH_PRICES[summaries.MODEL],
+        "model": user.summary_model or summaries.MODEL,
+        "mode": user.summary_mode or summaries.DEFAULT_MODE,
+        "models": [{"id": k, **v} for k, v in summaries.MODELS.items()],
+        "modes": [{"id": k, "name": v["name"], "blurb": v["blurb"]} for k, v in summaries.MODES.items()],
     }
 
 
@@ -55,6 +59,14 @@ def save_settings(payload: ClaudeSettingsIn, current_user: models.User = Depends
         current_user.summary_instructions = "" if text == summaries.DEFAULT_INSTRUCTIONS.strip() else text
     if payload.credit_warn_below is not None:
         current_user.credit_warn_below = payload.credit_warn_below
+    if payload.summary_model is not None:
+        if payload.summary_model not in summaries.MODELS:
+            raise HTTPException(status_code=400, detail="Pick one of the listed models.")
+        current_user.summary_model = payload.summary_model
+    if payload.summary_mode is not None:
+        if payload.summary_mode not in summaries.MODES:
+            raise HTTPException(status_code=400, detail="Pick batch or standard.")
+        current_user.summary_mode = payload.summary_mode
     db.commit()
     return _settings_out(current_user)
 
@@ -63,13 +75,17 @@ def save_settings(payload: ClaudeSettingsIn, current_user: models.User = Depends
 
 class SummarizeIn(BaseModel):
     instructions: Optional[str] = None  # one-off instructions for this recording
+    model: Optional[str] = None  # left out = the account default
+    mode: Optional[str] = None  # batch or standard; left out = the account default
 
 
 @router.get("/recordings/{recording_id}/summary/estimate")
 def summary_estimate(recording_id: str, current_user: models.User = Depends(auth.get_current_user),
                      db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
-    return {**summaries.estimate(rec), "instructions": summaries.instructions_for(rec, current_user, db,
+    model, mode = summaries.choice_for(current_user, None, None)
+    return {**summaries.estimate(rec, model, mode), "model": model, "mode": mode,
+            "instructions_source": summaries.instructions_source(rec, current_user, db), "instructions": summaries.instructions_for(rec, current_user, db,
                                                                                  rec.summary_instructions)}
 
 
@@ -78,7 +94,7 @@ def summarize(recording_id: str, payload: SummarizeIn, current_user: models.User
               db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
     try:
-        summaries.start(rec, current_user, db, payload.instructions)
+        summaries.start(rec, current_user, db, payload.instructions, payload.model, payload.mode)
     except summaries.SummaryError as e:
         raise HTTPException(status_code=400, detail=str(e))
     db.refresh(rec)
@@ -115,7 +131,7 @@ def summary_jobs(recording_id: str, current_user: models.User = Depends(auth.get
 def _job_out(j: models.SummaryJob) -> dict:
     return {
         "id": j.id, "recording_id": j.recording_id, "recording_title": j.recording_title, "model": j.model,
-        "status": j.status, "error": j.error or "", "input_tokens": j.input_tokens or 0,
+        "mode": j.mode or "batch", "status": j.status, "error": j.error or "", "input_tokens": j.input_tokens or 0,
         "output_tokens": j.output_tokens or 0, "cost_usd": j.cost_usd or 0.0, "created_at": j.created_at,
         "ended_at": j.ended_at,
     }

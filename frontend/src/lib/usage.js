@@ -30,3 +30,21 @@ export function monthLabel(ym) {
   const [y, m] = ym.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString(undefined, { month: "short", year: "numeric" });
 }
+
+// Estimated cost of one summary, matching the server's cost_usd(). Batch is half price;
+// Haiku 5.5 is billed at its higher rates when the prompt is over 100K tokens.
+export function summaryCost(model, mode, tokensIn, tokensOut) {
+  if (!model) return null;
+  const long = tokensIn > 100_000 && model.long_input;
+  const rateIn = long ? model.long_input : model.input;
+  const rateOut = long ? model.long_output : model.output;
+  const factor = mode === "standard" ? 1 : 0.5;
+  return ((tokensIn / 1e6) * rateIn + (tokensOut / 1e6) * rateOut) * factor;
+}
+
+// Like formatCost, but shows fractions of a cent so cheap options can be compared.
+export function formatEstimate(usd) {
+  if (usd === null || usd === undefined) return "";
+  if (usd > 0 && usd < 0.01) return `${(usd * 100).toFixed(2).replace(/0$/, "")}¢`;
+  return formatCost(usd);
+}
