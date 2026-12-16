@@ -3,6 +3,25 @@ import { Link } from "react-router-dom";
 import { AudioLines, BatteryCharging, CloudUpload, ExternalLink, Loader2, Play } from "lucide-react";
 import { macRequest } from "../lib/macApp";
 import { formatBytes } from "../lib/recordings";
+import { formatShortDate } from "../lib/recordingDates";
+import { useData } from "../context/DataContext";
+
+// Class (small, in its color) over the recording title, with the date.
+function QueueItem({ item, strong = false }) {
+  const { allClasses } = useData();
+  const klass = allClasses.find((c) => c.id === item.class_id);
+  return (
+    <Link to={`/recordings/${item.recording_id}`} className="group block min-w-0">
+      <span className="block truncate text-[11px] font-bold uppercase tracking-wide" style={{ color: klass?.color || "rgb(var(--ink) / 0.5)" }}>
+        {item.class_name || "No class"}
+      </span>
+      <span className={`block truncate text-ink group-hover:text-accent ${strong ? "font-display text-lg" : "text-sm font-semibold"}`}>
+        {item.recording_title || "Recording"}
+        {item.recording_date && <span className="font-sans text-xs font-normal text-ink/50"> · {formatShortDate(item.recording_date)}</span>}
+      </span>
+    </Link>
+  );
+}
 
 // What the Mac is doing with recordings: uploads still to send, and the
 // transcription line. Shown on the Record page and in Settings, in the Mac app only.
@@ -13,7 +32,7 @@ export default function TranscriptionPanel({ state, compact = false }) {
   if (!engine.installed || engine.status === "setupNeeded" || engine.status === "installing") {
     return <TranscriptionSetup engine={engine} />;
   }
-  const waiting = (engine.queue || []).filter((q) => q.status === "waiting");
+  const waiting = (engine.queue || []).filter((q) => q.status === "waiting" && q.id !== engine.current?.id);
   const current = engine.current;
 
   return (
@@ -31,12 +50,8 @@ export default function TranscriptionPanel({ state, compact = false }) {
 
       {engine.status === "transcribing" && current ? (
         <div>
-          <p className="text-sm text-ink">
-            Transcribing{" "}
-            <Link to={`/recordings/${current.recording_id}`} className="font-semibold hover:text-accent">
-              {[current.class_name, current.recording_title].filter(Boolean).join(" · ") || "a recording"}
-            </Link>
-          </p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink/50">Transcribing now</p>
+          <QueueItem item={engine.current} strong />
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-wash">
             <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${engine.progress || 0}%` }} />
           </div>
@@ -58,13 +73,13 @@ export default function TranscriptionPanel({ state, compact = false }) {
       )}
 
       {!compact && waiting.length > 0 && (
+        <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-ink/50">Up next</p>
+      )}
+      {!compact && waiting.length > 0 && (
         <ul className="divide-y divide-line/70 text-sm">
           {waiting.map((q) => (
-            <li key={q.id} className="flex items-center justify-between gap-3 py-1.5">
-              <Link to={`/recordings/${q.recording_id}`} className="truncate text-ink/80 hover:text-accent">
-                {[q.class_name, q.recording_title].filter(Boolean).join(" · ") || "Recording"}
-              </Link>
-              <span className="flex-shrink-0 text-xs text-ink/50">{q.recording_date}</span>
+            <li key={q.id} className="py-2">
+              <QueueItem item={q} />
             </li>
           ))}
         </ul>

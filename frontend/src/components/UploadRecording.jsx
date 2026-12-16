@@ -5,6 +5,8 @@ import api from "../lib/api";
 import { useData } from "../context/DataContext";
 import { KINDS, formatDuration, guessClassForTime, localISODate } from "../lib/recordings";
 import { readDuration, uploadAudioFile } from "../lib/recordingApi";
+import { recordingTitle } from "../lib/lectures";
+import { useTerms } from "../lib/terms";
 
 const ACCEPT = "audio/*,video/*,.m4a,.mp3,.wav,.aac,.mov,.mp4,.caf,.ogg,.opus,.webm,.flac";
 
@@ -14,6 +16,7 @@ const ACCEPT = "audio/*,video/*,.m4a,.mp3,.wav,.aac,.mov,.mp4,.caf,.ogg,.opus,.w
 // `defaultDate` (with defaultClassId) is for uploading one scheduled lecture: no guessing.
 export default function UploadRecording({ open, onClose, recordingId, defaultClassId, defaultDate, defaultTitle, onDone }) {
   const { allClasses } = useData();
+  const terms = useTerms();
   const activeClasses = useMemo(() => allClasses.filter((c) => !c.archived || c.id === defaultClassId), [allClasses, defaultClassId]);
   const input = useRef(null);
   const [file, setFile] = useState(null);
@@ -42,10 +45,9 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
     resume.current = null;
   }, [open, defaultClassId, defaultDate, defaultTitle]);
 
-  const titleFor = (cid, k) => {
+  const titleFor = (cid, k, d = date) => {
     const c = allClasses.find((x) => x.id === cid);
-    const kindLabel = KINDS.find((x) => x.value === k)?.label || "Lecture";
-    return c ? `${c.name} ${kindLabel.toLowerCase()}` : k === "review" ? "Review session" : "Recording";
+    return recordingTitle(c, (terms || []).find((t) => t.name === c?.term), d, k);
   };
 
   const pick = async (f) => {
@@ -65,7 +67,7 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
     const guess = guessClassForTime(activeClasses, started) || defaultClassId || "";
     setClassId(guess);
     setDate(localISODate(started));
-    setTitle(titleFor(guess, kind));
+    setTitle(titleFor(guess, kind, localISODate(started)));
   };
 
   // Existing recordings for that class and day, so a second file can join them.
@@ -112,7 +114,7 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
   const busy = progress !== null;
 
   return (
-    <Modal open={open} onClose={busy ? () => {} : onClose} title={recordingId ? "Add audio to this recording" : "Upload a recording"}>
+    <Modal open={open} onClose={busy ? () => {} : onClose} title={recordingId ? "Add audio to this recording" : defaultDate && defaultTitle ? `Upload ${defaultTitle}` : "Upload a recording"}>
       <form onSubmit={submit} className="space-y-4">
         <input ref={input} type="file" accept={ACCEPT} className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
         <button

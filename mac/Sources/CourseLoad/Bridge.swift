@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import WebKit
 
@@ -105,6 +106,9 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             if let mins = p["reminderMinutes"] as? Int { ClassReminders.minutesBefore = mins }
             return ["repoPath": m.repoPath, "reminders": ClassReminders.enabled,
                     "reminderMinutes": ClassReminders.minutesBefore]
+        case "window.color":
+            if let rgb = p["rgb"] as? String { (NSApp.delegate as? AppDelegate)?.main?.setBackground(rgb: rgb) }
+            return true
         case "lastDevice":
             return UserDefaults.standard.string(forKey: "lastDevice")
         default:

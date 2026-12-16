@@ -5,6 +5,8 @@ import api from "../lib/api";
 import { useData } from "../context/DataContext";
 import { macRequest, useMacState } from "../lib/macApp";
 import { KINDS, formatTimestamp, guessClassForTime, localISODate } from "../lib/recordings";
+import { recordingTitle } from "../lib/lectures";
+import { useTerms } from "../lib/terms";
 import TranscriptionPanel from "../components/TranscriptionPanel";
 import UploadRecording from "../components/UploadRecording";
 
@@ -53,6 +55,7 @@ export default function Record() {
 
 function StartForm({ saved, onStarted }) {
   const { allClasses } = useData();
+  const terms = useTerms();
   const classes = useMemo(() => allClasses.filter((c) => !c.archived), [allClasses]);
   const [params] = useSearchParams();
   const today = localISODate(new Date());
@@ -77,10 +80,9 @@ function StartForm({ saved, onStarted }) {
 
   const titleFor = (cid, k) => {
     const c = allClasses.find((x) => x.id === cid);
-    const label = KINDS.find((x) => x.value === k)?.label || "Lecture";
-    return c ? `${c.name} ${label.toLowerCase()}` : k === "review" ? "Review session" : "Recording";
+    return recordingTitle(c, (terms || []).find((t) => t.name === c?.term), today, k);
   };
-  useEffect(() => { if (!titleTouched) setTitle(titleFor(classId, kind)); }, [classId, kind, titleTouched, allClasses]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!titleTouched) setTitle(titleFor(classId, kind)); }, [classId, kind, titleTouched, allClasses, terms]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     macRequest("devices").then(setDevices).catch(() => setDevices([]));

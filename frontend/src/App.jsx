@@ -20,8 +20,10 @@ import Settings from "./pages/Settings";
 import Recordings from "./pages/Recordings";
 import RecordingDetail from "./pages/RecordingDetail";
 import Record from "./pages/Record";
+import Lecture from "./pages/Lecture";
 import TouchApp from "./touch/TouchApp";
 import { useLayout } from "./lib/layout";
+import { useMacWindowColor } from "./lib/macApp";
 
 function Shell({ children }) {
   return (
@@ -44,6 +46,7 @@ function Shell({ children }) {
 export default function App() {
   // Phones and tablets get their own screens (src/touch/); desktop is unchanged.
   const { touch } = useLayout();
+  useMacWindowColor();
   if (touch) return <TouchApp />;
   return (
     <Routes>
@@ -59,6 +62,7 @@ export default function App() {
       <Route path="/recordings" element={<Shell><Recordings /></Shell>} />
       <Route path="/recordings/:recordingId" element={<Shell><RecordingDetail /></Shell>} />
       <Route path="/record" element={<Shell><Record /></Shell>} />
+      <Route path="/lectures/:classId/:date" element={<Shell><Lecture /></Shell>} />
     </Routes>
   );
 }

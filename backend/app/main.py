@@ -93,6 +93,28 @@ async def _start_summary_loop():
         app.state.summary_task = asyncio.create_task(_summary_loop())
 
 
+def _tidy_recording_titles():
+    """Early recordings were titled "<class> lecture 15"; the class shows next to
+    titles anyway, so make those "Lecture 15" (and "Review session", "Recording")."""
+    import re
+    from . import models
+    db = SessionLocal()
+    try:
+        names = {c.id: c.name for c in db.query(models.ClassModel)}
+        for r in db.query(models.Recording).filter(models.Recording.class_id.isnot(None)):
+            name = names.get(r.class_id)
+            m = name and re.fullmatch(re.escape(name) + r" (lecture|review|recording)( \d+)?", r.title or "")
+            if m:
+                word = {"lecture": "Lecture", "review": "Review session", "recording": "Recording"}[m.group(1)]
+                r.title = word + (m.group(2) or "")
+        db.commit()
+    finally:
+        db.close()
+
+
+_tidy_recording_titles()
+
+
 STATIC_DIR = os.environ.get("STATIC_DIR", "/app/static")
 
 if os.path.isdir(STATIC_DIR):

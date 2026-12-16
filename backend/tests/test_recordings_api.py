@@ -65,3 +65,14 @@ def test_deleting_class_keeps_recordings(client, new_class):
     rec = make_recording(client, c["id"])
     assert client.delete(f"/api/classes/{c['id']}").status_code == 200
     assert client.get(f"/api/recordings/{rec['id']}").json()["class_id"] is None
+
+
+def test_old_style_titles_are_tidied(client, new_class):
+    from app.main import _tidy_recording_titles
+    klass = new_class(client, name="Intro to GSCM International")
+    a = client.post("/api/recordings", json={"class_id": klass["id"], "title": "Intro to GSCM International lecture 15", "date": "2026-12-11"}).json()
+    b = client.post("/api/recordings", json={"class_id": klass["id"], "title": "Intro to GSCM International review", "date": "2026-12-12"}).json()
+    c = client.post("/api/recordings", json={"class_id": klass["id"], "title": "Supply chain risks", "date": "2026-12-13"}).json()
+    _tidy_recording_titles()
+    titles = [client.get(f"/api/recordings/{x['id']}").json()["title"] for x in (a, b, c)]
+    assert titles == ["Lecture 15", "Review session", "Supply chain risks"]

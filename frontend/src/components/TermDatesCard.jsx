@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CalendarRange, Plus, X } from "lucide-react";
 import api from "../lib/api";
+import { loadTerms } from "../lib/terms";
 
 // Settings > Recordings: first and last day of class for each term, and days
 // with no class, so each class page can list its lectures.
@@ -43,6 +44,7 @@ function TermRow({ term }) {
         days_off: off.filter((d) => d.start).map((d) => ({ ...d, end: d.end || null })),
       });
       setOff(r.data.days_off);
+      loadTerms(true);
       setDirty(false);
       setMsg({ ok: true, text: "Saved." });
     } catch (err) {

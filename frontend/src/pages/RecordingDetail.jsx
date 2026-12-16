@@ -260,8 +260,9 @@ export default function RecordingDetail() {
         <ArrowLeft size={16} /> {klass ? klass.name : "All recordings"}
       </button>
 
-      <div className="card overflow-hidden">
-        <div className="h-2" style={{ backgroundColor: color }} />
+      {/* Not overflow-hidden: the Download menu has to be able to hang below the card. */}
+      <div className="card relative z-40">
+        <div className="h-2 rounded-t-card" style={{ backgroundColor: color }} />
         <div className="flex flex-wrap items-start justify-between gap-4 p-6">
           <div className="min-w-0">
             <div className="text-xs font-bold uppercase tracking-wide" style={{ color }}>

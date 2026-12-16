@@ -40,3 +40,11 @@ test("schedule marks recorded, missed, today, upcoming and extra sessions", () =
   assert.equal(by["2027-01-13"], "upcoming");
   assert.deepEqual(rows.map((r) => r.date), [...rows.map((r) => r.date)].sort());
 });
+
+test("default titles are capitalized and numbered", async () => {
+  const { recordingTitle } = await import("../src/lib/lectures.js");
+  assert.equal(recordingTitle(bio, term, "2027-01-08", "lecture"), "Lecture 2");
+  assert.equal(recordingTitle(bio, term, "2027-01-09", "lecture"), "Lecture");
+  assert.equal(recordingTitle(bio, term, "2027-01-08", "review"), "Review session");
+  assert.equal(recordingTitle(null, null, null, "other"), "Recording");
+});

@@ -28,7 +28,15 @@ cp "$BIN" "$OUT/Contents/MacOS/CourseLoad"
 sed -e "s|__VERSION__|$VERSION|g" -e "s|__REPO__|$REPO|g" "$MAC_DIR/Resources/Info.plist" > "$OUT/Contents/Info.plist"
 cp -R "$MAC_DIR/engine" "$OUT/Contents/Resources/engine"
 rm -rf "$OUT/Contents/Resources/engine/tests" "$OUT/Contents/Resources/engine/__pycache__"
-[[ -f "$MAC_DIR/Resources/AppIcon.icns" ]] && cp "$MAC_DIR/Resources/AppIcon.icns" "$OUT/Contents/Resources/"
+# App icon: made from Resources/AppIcon.png (1024x1024) with Apple's own tools.
+ICONSET="$MAC_DIR/build/AppIcon.iconset"
+rm -rf "$ICONSET" && mkdir -p "$ICONSET"
+for n in 16 32 128 256 512; do
+  sips -z $n $n "$MAC_DIR/Resources/AppIcon.png" --out "$ICONSET/icon_${n}x${n}.png" >/dev/null
+  sips -z $((n*2)) $((n*2)) "$MAC_DIR/Resources/AppIcon.png" --out "$ICONSET/icon_${n}x${n}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$OUT/Contents/Resources/AppIcon.icns"
+rm -rf "$ICONSET"
 # Ad-hoc signature: no Apple developer account needed. The first time, open it
 # with right-click > Open.
 codesign --force --deep --sign - "$OUT"

@@ -12,6 +12,8 @@ import { useQuickView } from "../components/QuickView";
 import DraggableAssignment from "../components/DraggableAssignment";
 import StatusButton from "../components/StatusButton";
 import MeetingRecordingLink, { useDayRecordings } from "../components/MeetingRecordingLink";
+import { inTermOn, lectureUrl, useTerms } from "../lib/terms";
+import { Link as RouterLink } from "react-router-dom";
 import { DAY_CODES, formatClock, formatDuration, formatRange, layoutLanes, snap, toHHMM, toMinutes } from "../lib/blocks";
 
 const PX_PER_MIN = 56 / 60; // one hour = 56px
@@ -117,7 +119,7 @@ function Block({ block, assignment, klass, top, height, left, width, onResize, o
   );
 }
 
-function ClassMeeting({ klass, top, height, left, width, recordingId }) {
+function ClassMeeting({ klass, date, top, height, left, width, recordingId }) {
   return (
     <div
       className="pointer-events-none absolute z-0 select-none overflow-hidden rounded-xl border border-dashed px-2.5 py-1"
@@ -132,6 +134,14 @@ function ClassMeeting({ klass, top, height, left, width, recordingId }) {
       title={`${klass.name} meets`}
     >
       <MeetingRecordingLink recordingId={recordingId} size={12} />
+      {/* The whole block opens this lecture. */}
+      <RouterLink
+        to={recordingId ? `/recordings/${recordingId}` : lectureUrl(klass.id, date)}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="pointer-events-auto absolute inset-0 rounded-xl transition hover:bg-ink/5"
+        aria-label={`Open ${klass.name} lecture`}
+        title="Open this lecture"
+      />
       <p className="truncate pr-6 text-[12px] font-semibold text-ink/75">{klass.name}</p>
       {height > 36 && (
         <p className="flex items-center gap-1 truncate text-[11px] text-ink/55">
@@ -329,13 +339,16 @@ export default function DayPlanner() {
   }, [assignments, iso]);
   const plannedMinutes = (id) => visibleBlocks.filter((b) => b.assignment_id === id).reduce((s, b) => s + b.minutes, 0);
 
+  const terms = useTerms();
   const meetings = useMemo(
     () =>
       classes
         .filter((c) => c.start_time && c.end_time && (c.meeting_days || "").split(",").includes(DAY_CODES[day.getDay()]))
+        // Not before the term starts, after it ends, or on a day off (when its dates are set).
+        .filter((c) => inTermOn(c, terms, toISODate(day)))
         .map((c) => ({ klass: c, start: toMinutes(c.start_time), end: toMinutes(c.end_time) }))
         .filter((m) => m.end > m.start),
-    [classes, day]
+    [classes, day, terms]
   );
 
   // The visible hours: 7 AM to 11 PM, widened to fit anything outside that.
@@ -545,7 +558,7 @@ export default function DayPlanner() {
                     left: (lane / lanes) * 100,
                     width: 100 / lanes,
                   };
-                  if (it.kind === "class") return <ClassMeeting key={`c${it.m.klass.id}`} klass={it.m.klass} recordingId={recordingsByClass[it.m.klass.id]} {...geo} />;
+                  if (it.kind === "class") return <ClassMeeting key={`c${it.m.klass.id}`} klass={it.m.klass} date={iso} recordingId={recordingsByClass[it.m.klass.id]} {...geo} />;
                   const a = assignmentsById[it.b.assignment_id];
                   return (
                     <Block

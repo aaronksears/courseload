@@ -6,6 +6,8 @@ import { addDays, format, isToday, parseISO } from "date-fns";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
 import MeetingRecordingLink, { useDayRecordings } from "../components/MeetingRecordingLink";
+import { inTermOn, lectureUrl, useTerms } from "../lib/terms";
+import { Link as RouterLink } from "react-router-dom";
 import { toISODate } from "../lib/dates";
 import { typeInfo } from "../lib/constants";
 import { useShortcut } from "../lib/shortcuts";
@@ -62,7 +64,7 @@ function TimelineBlock({ block, assignment, klass, geo, onTap }) {
   );
 }
 
-function Meeting({ klass, geo, recordingId }) {
+function Meeting({ klass, date, geo, recordingId }) {
   return (
     <div
       className="pointer-events-none absolute z-0 overflow-hidden rounded-xl border border-dashed px-3 py-1.5"
@@ -76,6 +78,14 @@ function Meeting({ klass, geo, recordingId }) {
       }}
     >
       <MeetingRecordingLink recordingId={recordingId} />
+      {/* The whole block opens this lecture. */}
+      <RouterLink
+        to={recordingId ? `/recordings/${recordingId}` : lectureUrl(klass.id, date)}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="pointer-events-auto absolute inset-0 rounded-xl transition hover:bg-ink/5"
+        aria-label={`Open ${klass.name} lecture`}
+        title="Open this lecture"
+      />
       <p className="truncate pr-7 text-[13px] font-semibold text-ink/75">{klass.name}</p>
       {geo.height > 44 && (
         <p className="flex items-center gap-1 truncate text-xs text-ink/55">
@@ -152,13 +162,16 @@ export default function TouchDay() {
   }, [assignments, iso]);
   const plannedMinutes = (id) => visibleBlocks.filter((b) => b.assignment_id === id).reduce((s, b) => s + b.minutes, 0);
 
+  const terms = useTerms();
   const meetings = useMemo(
     () =>
       classes
         .filter((c) => c.start_time && c.end_time && (c.meeting_days || "").split(",").includes(DAY_CODES[day.getDay()]))
+        // Not before the term starts, after it ends, or on a day off (when its dates are set).
+        .filter((c) => inTermOn(c, terms, toISODate(day)))
         .map((c) => ({ klass: c, start: toMinutes(c.start_time), end: toMinutes(c.end_time) }))
         .filter((m) => m.end > m.start),
-    [classes, day]
+    [classes, day, terms]
   );
 
   const times = [...visibleBlocks.map((b) => [toMinutes(b.start), toMinutes(b.start) + b.minutes]), ...meetings.map((m) => [m.start, m.end])];
@@ -336,7 +349,7 @@ export default function TouchDay() {
                 left: (lane / lanes) * 100,
                 width: 100 / lanes,
               };
-              if (it.kind === "class") return <Meeting key={`c${it.m.klass.id}`} klass={it.m.klass} geo={geo} recordingId={recordingsByClass[it.m.klass.id]} />;
+              if (it.kind === "class") return <Meeting key={`c${it.m.klass.id}`} klass={it.m.klass} date={iso} geo={geo} recordingId={recordingsByClass[it.m.klass.id]} />;
               const a = assignmentsById[it.b.assignment_id];
               return (
                 <TimelineBlock

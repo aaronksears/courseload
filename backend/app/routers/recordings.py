@@ -478,7 +478,7 @@ def engine_queue(current_user: models.User = Depends(auth.get_current_user), db:
         rec = p.recording
         klass = db.get(models.ClassModel, rec.class_id) if rec.class_id else None
         out.append({**_part_out(p), "recording_title": rec.title, "recording_date": rec.date,
-                    "class_name": klass.name if klass else ""})
+                    "class_name": klass.name if klass else "", "class_id": rec.class_id})
     return out
 
 

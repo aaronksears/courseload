@@ -20,6 +20,7 @@ import TouchSettings from "./TouchSettings";
 import Recordings from "../pages/Recordings";
 import RecordingDetail from "../pages/RecordingDetail";
 import Record from "../pages/Record";
+import Lecture from "../pages/Lecture";
 
 // The phone and tablet app. Same data, API and routes as the desktop app in
 // src/App.jsx, but its own screens, so changes here never touch the desktop.
@@ -59,6 +60,7 @@ export default function TouchApp() {
       <Route path="/recordings" element={<Shell><Recordings /></Shell>} />
       <Route path="/recordings/:recordingId" element={<Shell><RecordingDetail /></Shell>} />
       <Route path="/record" element={<Shell><Record /></Shell>} />
+      <Route path="/lectures/:classId/:date" element={<Shell><Lecture /></Shell>} />
     </Routes>
   );
 }

@@ -54,3 +54,12 @@ export function lectureSchedule(klass, term, recordings, todayIso) {
   for (const [date, recs] of byDate) rows.push({ date, number: null, recordings: recs, state: "extra" });
   return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
+
+// Default title for a new recording. The class is shown next to titles
+// everywhere, so it isn't repeated: "Lecture 15", "Review session", "Recording".
+export function recordingTitle(klass, term, date, kind = "lecture") {
+  if (kind === "review") return "Review session";
+  if (kind !== "lecture") return "Recording";
+  const n = klass && date ? lectureDates(klass, term).find((l) => l.date === date)?.number : null;
+  return n ? `Lecture ${n}` : "Lecture";
+}

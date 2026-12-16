@@ -29,6 +29,11 @@ final class WebWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDel
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
         window.title = "CourseLoad"
+        // No separate title bar: the traffic lights sit on a strip the same
+        // color as the page (the page reports its color through the bridge).
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.backgroundColor = NSColor(srgbRed: 241 / 255, green: 238 / 255, blue: 230 / 255, alpha: 1)
         window.minSize = NSSize(width: 380, height: 500)
         window.contentView = webView
         window.isReleasedWhenClosed = false
@@ -41,6 +46,16 @@ final class WebWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDel
         webView.uiDelegate = self
         window.delegate = self
         AppModel.shared.webView = webView
+    }
+
+    /// "241 238 230" (the page's --paper color) -> window background.
+    func setBackground(rgb: String) {
+        let n = rgb.split(whereSeparator: { $0 == " " || $0 == "," }).compactMap { Double($0) }
+        guard n.count >= 3 else { return }
+        window.backgroundColor = NSColor(srgbRed: n[0] / 255, green: n[1] / 255, blue: n[2] / 255, alpha: 1)
+        // Dark themes get light traffic-light outlines and a dark window frame.
+        let lum = 0.2126 * n[0] + 0.7152 * n[1] + 0.0722 * n[2]
+        window.appearance = NSAppearance(named: lum < 128 ? .darkAqua : .aqua)
     }
 
     func show() {

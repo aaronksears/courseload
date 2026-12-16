@@ -4,6 +4,7 @@ import { CalendarRange, Check, Mic, Upload } from "lucide-react";
 import api from "../lib/api";
 import { inMacApp } from "../lib/macApp";
 import { lectureSchedule } from "../lib/lectures";
+import { lectureUrl, useTerms } from "../lib/terms";
 import { formatShortDate } from "../lib/recordingDates";
 import { formatTime } from "../lib/dates";
 import { formatDuration, localISODate } from "../lib/recordings";
@@ -13,16 +14,14 @@ import UploadRecording from "./UploadRecording";
 // Every meeting of a class this term, with its recording or a way to add one.
 export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
   const navigate = useNavigate();
-  const [term, setTerm] = useState(undefined);
+  const terms = useTerms();
+  const term = terms === null ? undefined : terms.find((t) => t.name === klass.term) || null;
   const [recs, setRecs] = useState(null);
   const [upload, setUpload] = useState(null); // { date, title }
   const listRef = useRef(null);
   const today = localISODate(new Date());
   const mac = inMacApp();
 
-  useEffect(() => {
-    api.get("/terms").then((r) => setTerm(r.data.find((t) => t.name === klass.term) || null)).catch(() => setTerm(null));
-  }, [klass.term]);
   useEffect(() => {
     api.get("/recordings", { params: { class_id: klass.id } }).then((r) => setRecs(r.data)).catch(() => setRecs([]));
   }, [klass.id, reloadKey]);
@@ -31,7 +30,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
   const scheduled = (rows || []).filter((r) => r.number);
   const past = scheduled.filter((r) => r.date <= today);
   const recorded = past.filter((r) => r.state === "recorded").length;
-  const titleFor = (row) => `${klass.name} lecture ${row.number}`;
+  const titleFor = (row) => `Lecture ${row.number}`;
 
   // Start scrolled to today or the next lecture.
   useEffect(() => {
@@ -79,7 +78,8 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
               <li
                 key={row.date + (rec?.id || "")}
                 {...(isNow ? { "data-now": "" } : {})}
-                className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 ${row.state === "upcoming" ? "opacity-60" : ""} ${row.state === "today" ? "-mx-2 rounded-lg bg-accent/10 px-2" : ""}`}
+                onClick={() => navigate(rec ? `/recordings/${rec.id}` : lectureUrl(klass.id, row.date))}
+                className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2.5 transition hover:bg-wash/60 ${row.state === "upcoming" ? "opacity-60" : ""} ${row.state === "today" ? "-mx-2 rounded-lg bg-accent/10 px-2" : ""}`}
               >
                 <span className="w-24 flex-shrink-0 text-sm font-semibold tabular-nums text-ink">{formatShortDate(row.date)}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">
@@ -88,7 +88,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
                       {rec.title}
                     </Link>
                   ) : (
-                    <span className="text-ink/70">
+                    <span className="font-semibold text-ink/70">
                       Lecture {row.number}
                       {klass.start_time && <span className="text-ink/45"> · {formatTime(klass.start_time)}</span>}
                     </span>
@@ -96,7 +96,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
                   {rec?.duration_sec > 0 && <span className="text-ink/45"> · {formatDuration(rec.duration_sec)}</span>}
                   {row.recordings.length > 1 && <span className="text-ink/45"> · {row.recordings.length} recordings</span>}
                 </span>
-                <span className="flex flex-shrink-0 items-center gap-2">
+                <span className="flex flex-shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   {rec && <StatusPill status={rec.status} />}
                   {rec && row.state === "recorded" && rec.status === "transcribed" && <Check size={15} className="text-success" />}
                   {row.state === "missed" && <span className="text-xs font-semibold text-ink/45">Not recorded</span>}

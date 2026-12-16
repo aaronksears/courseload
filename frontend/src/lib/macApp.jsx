@@ -42,3 +42,24 @@ export function useMacState(onEvent) {
 
   return { available: inMacApp(), state, refresh };
 }
+
+// Keep the Mac window's title strip the same color as the page, following the theme.
+export function useMacWindowColor() {
+  useEffect(() => {
+    if (!inMacApp()) return undefined;
+    let last = "";
+    const send = () => {
+      const rgb = getComputedStyle(document.documentElement).getPropertyValue("--paper").trim();
+      if (rgb && rgb !== last) {
+        last = rgb;
+        macRequest("window.color", { rgb }).catch(() => {});
+      }
+    };
+    send();
+    const obs = new MutationObserver(send);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-theme"] });
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    mq.addEventListener?.("change", send);
+    return () => { obs.disconnect(); mq.removeEventListener?.("change", send); };
+  }, []);
+}

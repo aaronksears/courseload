@@ -24,7 +24,7 @@ export default function MeetingRecordingLink({ recordingId, size = 13 }) {
     <Link
       to={`/recordings/${recordingId}`}
       onPointerDown={(e) => e.stopPropagation()}
-      className="pointer-events-auto absolute right-1.5 top-1.5 inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 text-ink/70 shadow-card transition hover:text-accent"
+      className="pointer-events-auto absolute right-1.5 top-1.5 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full bg-surface/90 text-ink/70 shadow-card transition hover:text-accent"
       title="Open this lecture's recording"
       aria-label="Open this lecture's recording"
     >
