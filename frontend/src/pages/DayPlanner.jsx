@@ -15,6 +15,7 @@ import MeetingRecordingLink, { useDayRecordings } from "../components/MeetingRec
 import { inTermOn, lectureUrl, useTerms } from "../lib/terms";
 import { Link as RouterLink } from "react-router-dom";
 import { DAY_CODES, formatClock, formatDuration, formatRange, layoutLanes, snap, toHHMM, toMinutes } from "../lib/blocks";
+import PageHeader from "../components/PageHeader";
 
 const PX_PER_MIN = 56 / 60; // one hour = 56px
 const STEP = 15;
@@ -476,12 +477,8 @@ export default function DayPlanner() {
   };
 
   return (
-    <div className="page space-y-6 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <p className="eyebrow">{today ? "Today" : format(day, "EEEE")}</p>
-          <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Daily planner</h1>
-        </div>
+    <div className="page space-y-6 py-8">
+      <PageHeader eyebrow={today ? "Today" : format(day, "EEEE")} title="Daily planner">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setDay(new Date())}
@@ -499,7 +496,7 @@ export default function DayPlanner() {
             </button>
           </div>
         </div>
-      </div>
+      </PageHeader>
 
       <div className="card sheen flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
         <div className="flex items-baseline gap-2.5">

@@ -14,6 +14,7 @@ import UpcomingTests from "../components/UpcomingTests";
 import { useAppearance } from "../lib/theme";
 import { toISODate, isWithinInterval, startOfDay, startOfWeek, endOfWeek } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
+import PageHeader from "../components/PageHeader";
 
 export default function Dashboard() {
   const { classes, assignments, allAssignments, createClass, createAssignment, updateAssignment } = useData();
@@ -55,23 +56,15 @@ export default function Dashboard() {
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
-    <div className="page space-y-10 py-10">
-      <div>
-        <p className="eyebrow">{format(new Date(), "EEEE, MMMM d")}</p>
-        <div className="mt-1 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">
-            {greeting}, {user?.name?.split(" ")[0]}
-          </h1>
-          <div className="flex flex-wrap gap-2">
-          <button onClick={() => setAssignmentModalOpen(true)} className="btn-ghost" disabled={classes.length === 0}>
-            <Plus size={16} /> Assignment
-          </button>
-          <button onClick={() => setClassModalOpen(true)} className="btn-primary">
-              <Plus size={16} /> Add class
-            </button>
-          </div>
-        </div>
-      </div>
+    <div className="page space-y-8 py-8">
+      <PageHeader eyebrow={format(new Date(), "EEEE, MMMM d")} title={`${greeting}, ${user?.name?.split(" ")[0] || ""}`}>
+        <button onClick={() => setAssignmentModalOpen(true)} className="btn-ghost" disabled={classes.length === 0}>
+          <Plus size={16} /> Assignment
+        </button>
+        <button onClick={() => setClassModalOpen(true)} className="btn-primary">
+          <Plus size={16} /> Add class
+        </button>
+      </PageHeader>
 
       {classes.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
@@ -91,7 +84,7 @@ export default function Dashboard() {
         </div>
       ) : (
         <section>
-          <h2 className="mb-3 font-display text-2xl text-ink">Your classes</h2>
+          <h2 className="mb-4 font-display text-2xl text-ink">Your classes</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {classes.map((c) => (
               <button

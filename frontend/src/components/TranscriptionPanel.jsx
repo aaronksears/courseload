@@ -36,8 +36,8 @@ export default function TranscriptionPanel({ state, compact = false }) {
   const current = engine.current;
 
   return (
-    <div className="card space-y-3 p-5">
-      <h2 className="flex items-center gap-2 font-display text-lg text-ink">
+    <div className="card space-y-3 p-6">
+      <h2 className="flex items-center gap-2 font-display text-xl text-ink">
         <AudioLines size={17} /> Transcription on this Mac
       </h2>
 
@@ -107,9 +107,9 @@ export function TranscriptionSetup({ engine }) {
   };
 
   return (
-    <form onSubmit={install} className="card space-y-4 p-5">
+    <form onSubmit={install} className="card space-y-4 p-6">
       <div>
-        <h2 className="flex items-center gap-2 font-display text-lg text-ink">
+        <h2 className="flex items-center gap-2 font-display text-xl text-ink">
           <AudioLines size={17} /> Set up transcription
         </h2>
         <p className="mt-1 text-sm text-ink/60">

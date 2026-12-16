@@ -241,7 +241,7 @@ export default function RecordingDetail() {
 
   if (missing) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-ink/50">
+      <div className="page page-narrow py-16 text-center text-ink/50">
         Recording not found. <Link to="/recordings" className="text-accent underline">All recordings</Link>
       </div>
     );
@@ -252,24 +252,24 @@ export default function RecordingDetail() {
   const color = klass?.color || "rgb(var(--accent))";
 
   return (
-    <div className="page max-w-4xl space-y-5 py-8">
+    <div className="page page-narrow space-y-6 py-8">
       <button
         onClick={() => navigate(klass ? `/classes/${klass.id}?tab=recordings` : "/recordings")}
-        className="flex items-center gap-1.5 text-sm font-semibold text-ink/50 hover:text-ink"
+        className="back-link"
       >
         <ArrowLeft size={16} /> {klass ? klass.name : "All recordings"}
       </button>
 
-      {/* Not overflow-hidden: the Download menu has to be able to hang below the card. */}
-      <div className="card relative z-40">
-        <div className="h-2 rounded-t-card" style={{ backgroundColor: color }} />
+      {/* Not overflow-hidden: the Download menu has to hang below the card, over the sticky player (z-30) but under the top bar (z-40). */}
+      <div className="card relative z-[35]">
+        <div className="detail-strip" style={{ backgroundColor: color }} />
         <div className="flex flex-wrap items-start justify-between gap-4 p-6">
           <div className="min-w-0">
-            <div className="text-xs font-bold uppercase tracking-wide" style={{ color }}>
+            <div className="detail-eyebrow" style={{ color }}>
               {[klass?.name || "No class", KINDS.find((k) => k.value === rec.kind)?.label].join(" · ")}
             </div>
-            <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">{rec.title || "Untitled recording"}</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/55">
+            <h1 className="detail-title">{rec.title || "Untitled recording"}</h1>
+            <p className="detail-meta">
               <span>{formatLongDate(rec.date)}</span>
               {rec.duration_sec > 0 && <span>{formatDuration(rec.duration_sec)}</span>}
               <StatusPill status={rec.status} progress={rec.progress} />

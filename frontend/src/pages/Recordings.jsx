@@ -5,6 +5,7 @@ import { inMacApp } from "../lib/macApp";
 import { useData } from "../context/DataContext";
 import RecordingList from "../components/RecordingList";
 import UploadRecording from "../components/UploadRecording";
+import PageHeader from "../components/PageHeader";
 
 // Every recording, newest first, following the semester picker in the top bar.
 export default function Recordings() {
@@ -24,23 +25,17 @@ export default function Recordings() {
   };
 
   return (
-    <div className="page max-w-4xl space-y-6 py-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">Lectures and sessions</p>
-          <h1 className="font-display text-4xl leading-tight text-ink">Recordings</h1>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {inMacApp() && (
-            <button className="btn-primary" onClick={() => navigate("/record")}>
-              <Mic size={16} /> Record
-            </button>
-          )}
-          <button className={inMacApp() ? "btn-ghost" : "btn-primary"} onClick={() => setUploadOpen(true)}>
-            <Upload size={16} /> Upload recording
+    <div className="page page-narrow space-y-6 py-8">
+      <PageHeader eyebrow="Lectures and sessions" title="Recordings">
+        {inMacApp() && (
+          <button className="btn-primary" onClick={() => navigate("/record")}>
+            <Mic size={16} /> Record
           </button>
-        </div>
-      </div>
+        )}
+        <button className={inMacApp() ? "btn-ghost" : "btn-primary"} onClick={() => setUploadOpen(true)}>
+          <Upload size={16} /> Upload recording
+        </button>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center gap-3">
         <select className="input !w-auto" value={classId} onChange={(e) => setClassId(e.target.value)}>

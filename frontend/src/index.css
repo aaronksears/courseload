@@ -68,6 +68,34 @@ body::after {
   .page {
     @apply mx-auto w-full max-w-[104rem] px-3 sm:px-4 lg:px-5;
   }
+  /* Pages about one thing (a recording, an assignment, settings) use one narrower column. */
+  .page-narrow {
+    @apply max-w-[58rem];
+  }
+
+  /* Page titles: Dashboard, planners, Recordings, Settings. */
+  .page-title {
+    @apply mt-2 font-display text-4xl leading-[1.05] text-ink sm:text-5xl;
+  }
+  /* The header card on a class, assignment, recording or lecture page. */
+  .detail-strip {
+    @apply h-2 rounded-t-card;
+  }
+  .detail-eyebrow {
+    @apply flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.08em];
+  }
+  .detail-title {
+    @apply mt-2 font-display text-3xl leading-[1.1] text-ink sm:text-4xl;
+  }
+  .detail-meta {
+    @apply mt-2 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-ink/55;
+  }
+  .back-link {
+    @apply inline-flex items-center gap-1.5 text-sm font-semibold text-ink/50 transition hover:text-ink;
+  }
+  .card-title {
+    @apply flex items-center gap-2 font-display text-xl text-ink;
+  }
 
   .card {
     @apply relative rounded-card border border-line bg-surface shadow-card;

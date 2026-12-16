@@ -7,6 +7,7 @@ import { CLASS_COLOR_PALETTE } from "../lib/constants";
 import { siteHref } from "../lib/links";
 import { allPalettes, useAppearance } from "../lib/theme";
 import { KINDS } from "../components/SchoolSync";
+import PageHeader from "../components/PageHeader";
 
 const SEASONS = ["Winter", "Spring", "Summer", "Fall"];
 const DAY_OPTIONS = ["M", "Tu", "W", "Th", "F", "Sa", "Su"];
@@ -285,10 +286,10 @@ export default function SemesterSetup() {
   if (run) {
     const problems = run.steps.some((s) => s.state === "error");
     return (
-      <div className="mx-auto max-w-2xl space-y-6 px-4 py-14 sm:px-6">
-        <div className="card p-8">
+      <div className="page page-narrow space-y-6 py-8">
+        <div className="card p-6">
           <p className="eyebrow">{term}</p>
-          <h1 className="mt-1 font-display text-4xl text-ink">{run.done ? (problems ? "Almost there" : "You're all set") : "Setting things up"}</h1>
+          <h1 className="page-title">{run.done ? (problems ? "Almost there" : "You're all set") : "Setting things up"}</h1>
           <ul className="mt-6 space-y-3">
             {run.steps.map((s, i) => (
               <li key={i} className="flex items-start gap-3">
@@ -326,11 +327,10 @@ export default function SemesterSetup() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
+    <div className="page page-narrow space-y-6 py-8">
       <div>
-        <p className="eyebrow">New semester</p>
-        <h1 className="mt-1 font-display text-4xl leading-tight text-ink sm:text-5xl">Set up {term || "your semester"}</h1>
-        <p className="mt-2 text-sm text-ink/60">Classes, course links, feeds and colors in one go. You can change any of it later.</p>
+        <PageHeader eyebrow="New semester" title={`Set up ${term || "your semester"}`} />
+        <p className="mt-3 text-sm text-ink/60">Classes, course links, feeds and colors in one go. You can change any of it later.</p>
       </div>
 
       <StepDots step={step} setStep={setStep} canGo={canGo} />

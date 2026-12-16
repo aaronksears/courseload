@@ -40,7 +40,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, acti
   const nowIndex = rows.findIndex((r) => r.date >= today);
 
   return (
-    <div className="card p-5">
+    <div className="card p-6">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-display text-xl text-ink"><CalendarRange size={17} /> Lectures</h2>

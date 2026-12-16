@@ -40,7 +40,7 @@ export default function CalendarMonth({ assignments, classesById, dateField = "d
   }, [assignments, dateField]);
 
   return (
-    <div className="card p-4 sm:p-5">
+    <div className="card p-5 sm:p-6">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="font-display text-xl text-ink">{format(cursor, "MMMM yyyy")}</h3>
         <div className="flex items-center gap-1">

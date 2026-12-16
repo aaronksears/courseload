@@ -33,12 +33,12 @@ export default function Lecture() {
     return lectureDates(klass, term).find((l) => l.date === date)?.number || null;
   }, [klass, terms, date]);
 
-  if (recs === null || !allClasses.length) return <div className="page py-10 text-sm text-ink/50">Loading…</div>;
+  if (recs === null || !allClasses.length) return <div className="page page-narrow py-8 text-sm text-ink/50">Loading…</div>;
   if (recs.length) {
     const best = [...recs].sort((a, b) => (b.duration_sec || 0) - (a.duration_sec || 0))[0];
     return <Navigate to={`/recordings/${best.id}`} replace />;
   }
-  if (!klass) return <div className="page py-10 text-sm text-ink/60">Class not found. <Link to="/" className="text-accent underline">Home</Link></div>;
+  if (!klass) return <div className="page page-narrow py-8 text-sm text-ink/60">Class not found. <Link to="/" className="text-accent underline">Home</Link></div>;
 
   const title = number ? `Lecture ${number}` : "Lecture";
   const isToday = date === today;
@@ -46,24 +46,24 @@ export default function Lecture() {
 
   const mac = inMacApp();
   return (
-    <div className="page max-w-4xl space-y-5 py-8">
+    <div className="page page-narrow space-y-6 py-8">
       <button
         onClick={() => navigate(`/classes/${klass.id}?tab=recordings`)}
-        className="flex items-center gap-1.5 text-sm font-semibold text-ink/50 hover:text-ink"
+        className="back-link"
       >
         <ArrowLeft size={16} /> {klass.name}
       </button>
 
       {/* Same header as a recording's page, so a lecture looks the same before and after it's recorded. */}
       <div className="card relative">
-        <div className="h-2 rounded-t-card" style={{ backgroundColor: klass.color }} />
+        <div className="detail-strip" style={{ backgroundColor: klass.color }} />
         <div className="flex flex-wrap items-start justify-between gap-4 p-6">
           <div className="min-w-0">
-            <div className="text-xs font-bold uppercase tracking-wide" style={{ color: klass.color }}>
+            <div className="detail-eyebrow" style={{ color: klass.color }}>
               {klass.name} · Lecture
             </div>
-            <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">{title}</h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/55">
+            <h1 className="detail-title">{title}</h1>
+            <p className="detail-meta">
               <span>{formatLongDate(date)}</span>
               {klass.start_time && <span className="inline-flex items-center gap-1"><Clock size={13} /> {formatTime(klass.start_time)}{klass.end_time ? `–${formatTime(klass.end_time)}` : ""}</span>}
               {(klass.location || klass.room) && <span className="inline-flex items-center gap-1"><MapPin size={13} /> {[klass.location, klass.room].filter(Boolean).join(" ")}</span>}

@@ -20,7 +20,7 @@ export default function UpcomingTests({ assignments, allAssignments, classesById
 
   return (
     <section>
-      <h2 className="mb-3 font-display text-2xl text-ink">Upcoming tests</h2>
+      <h2 className="mb-4 font-display text-2xl text-ink">Upcoming tests</h2>
       <div className="flex gap-3 overflow-x-auto pb-1">
         {tests.map(({ a, c }) => {
           const klass = classesById[a.class_id];

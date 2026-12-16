@@ -18,6 +18,7 @@ import RecordingStorageCard from "../components/RecordingStorageCard";
 import MacAppCard from "../components/MacAppCard";
 import TermDatesCard from "../components/TermDatesCard";
 import ClaudeSettings from "../components/ClaudeSettings";
+import PageHeader from "../components/PageHeader";
 
 export const SETTINGS_TABS = [
   { id: "appearance", label: "Appearance", icon: Palette },
@@ -73,8 +74,8 @@ export default function Settings() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
-      <h1 className="font-display text-4xl leading-tight text-ink">Settings</h1>
+    <div className="page page-narrow space-y-6 py-8">
+      <PageHeader eyebrow="Your account" title="Settings" />
 
       <Tabs tabs={SETTINGS_TABS} value={tab} onChange={(id) => navigate(`/settings#${id}`, { replace: true })} />
 

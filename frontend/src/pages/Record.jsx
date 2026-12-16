@@ -9,6 +9,7 @@ import { recordingTitle } from "../lib/lectures";
 import { useTerms } from "../lib/terms";
 import TranscriptionPanel from "../components/TranscriptionPanel";
 import UploadRecording from "../components/UploadRecording";
+import PageHeader from "../components/PageHeader";
 
 // Record a lecture with the Mac's microphone. Only works inside the CourseLoad
 // Mac app; in a browser it points to the app and to uploading a Voice Memo.
@@ -27,11 +28,8 @@ export default function Record() {
   if (!available) return <NotInApp />;
 
   return (
-    <div className="page max-w-3xl space-y-6 py-8">
-      <div>
-        <p className="eyebrow">Lecture recorder</p>
-        <h1 className="font-display text-4xl leading-tight text-ink">Record</h1>
-      </div>
+    <div className="page page-narrow space-y-6 py-8">
+      <PageHeader eyebrow="Lecture recorder" title="Record" />
       {notice && (
         <p className="alert-success flex items-start justify-between gap-3">
           {notice}
@@ -305,11 +303,8 @@ function LiveRecorder({ recorder, marks }) {
 function NotInApp() {
   const [open, setOpen] = useState(false);
   return (
-    <div className="page max-w-2xl space-y-6 py-8">
-      <div>
-        <p className="eyebrow">Lecture recorder</p>
-        <h1 className="font-display text-4xl leading-tight text-ink">Record</h1>
-      </div>
+    <div className="page page-narrow space-y-6 py-8">
+      <PageHeader eyebrow="Lecture recorder" title="Record" />
       <div className="card space-y-4 p-6">
         <p className="flex items-center gap-2 font-semibold text-ink"><Laptop size={18} /> Recording happens in the CourseLoad Mac app</p>
         <p className="text-sm text-ink/65">

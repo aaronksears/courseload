@@ -45,7 +45,7 @@ export default function ClassDetail() {
 
   if (!klass) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-ink/50">
+      <div className="page page-narrow py-16 text-center text-ink/50">
         Class not found. <button onClick={() => navigate("/")} className="text-accent underline">Back to dashboard</button>
       </div>
     );
@@ -79,19 +79,19 @@ export default function ClassDetail() {
 
   return (
     <div className="page space-y-6 py-8">
-      <button onClick={() => navigate("/")} className="flex items-center gap-1.5 text-sm font-semibold text-ink/50 hover:text-ink">
+      <button onClick={() => navigate("/")} className="back-link">
         <ArrowLeft size={16} /> All classes
       </button>
 
-      <div className="card overflow-hidden">
-        <div className="h-2" style={{ backgroundColor: klass.color }} />
+      <div className="card">
+        <div className="detail-strip" style={{ backgroundColor: klass.color }} />
         <div className="flex flex-wrap items-start justify-between gap-4 p-6">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide" style={{ color: klass.color }}>
+            <div className="detail-eyebrow" style={{ color: klass.color }}>
               {klass.class_number} {klass.section && `· Sec ${klass.section}`}
             </div>
-            <h1 className="font-display text-4xl leading-tight text-ink">{klass.name}</h1>
-            <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-ink/55">
+            <h1 className="detail-title">{klass.name}</h1>
+            <div className="detail-meta">
               {klass.professor && (
                 <span className="flex items-center gap-1.5"><User size={14} /> {klass.professor}</span>
               )}
@@ -146,7 +146,7 @@ export default function ClassDetail() {
       {tab === "assignments" && (
         <>
         {/* Upload / input section */}
-        <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
+        <div className="card flex flex-wrap items-center justify-between gap-4 p-6">
           <h2 className="font-display text-xl text-ink">Add assignments</h2>
           <div className="flex flex-wrap items-center gap-2">
             <a href="/api/import/csv-template" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2.5 text-sm font-semibold text-accent transition hover:bg-wash">

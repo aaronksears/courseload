@@ -30,7 +30,7 @@ export default function AssignmentDetail() {
 
   if (!assignment || !klass) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-ink/60">
+      <div className="page page-narrow py-16 text-center text-ink/60">
         Assignment not found. <Link to="/" className="text-accent underline">Back to dashboard</Link>
       </div>
     );
@@ -66,16 +66,16 @@ export default function AssignmentDetail() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-6">
-      <button onClick={() => navigate(-1)} className="flex items-center gap-1.5 text-sm font-semibold text-ink/60 hover:text-ink">
+    <div className="page page-narrow space-y-6 py-8">
+      <button onClick={() => navigate(-1)} className="back-link">
         <ArrowLeft size={16} /> Back
       </button>
 
-      <div className="card overflow-hidden">
-        <div className="h-2" style={{ backgroundColor: klass.color }} />
+      <div className="card">
+        <div className="detail-strip" style={{ backgroundColor: klass.color }} />
         <div className="p-6">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <Link to={`/classes/${klass.id}`} className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink/70 hover:text-ink">
+          <div className="detail-eyebrow">
+            <Link to={`/classes/${klass.id}`} className="inline-flex items-center gap-1.5 text-ink/70 hover:text-ink">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: klass.color }} />
               {klass.name}
             </Link>
@@ -86,7 +86,7 @@ export default function AssignmentDetail() {
           </div>
 
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <h1 className="font-display text-4xl leading-tight text-ink">{assignment.title}</h1>
+            <h1 className="detail-title">{assignment.title}</h1>
             <div className="flex gap-2">
               <button onClick={() => setEditOpen(true)} className="btn-ghost"><Pencil size={15} /> Edit</button>
               <button onClick={handleDelete} aria-label="Delete assignment" title="Delete" className="btn-danger">
@@ -95,7 +95,7 @@ export default function AssignmentDetail() {
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink/65">
+          <div className="detail-meta">
             <span className="flex items-center gap-1.5"><Calendar size={15} /> Due {formatPretty(assignment.due_date)}</span>
             {assignment.due_time && <span className="flex items-center gap-1.5"><Clock size={15} /> {formatTime(assignment.due_time)}</span>}
             {assignment.preferred_date && (

@@ -11,6 +11,7 @@ import DraggableAssignment from "../components/DraggableAssignment";
 import { averageProgress } from "../lib/progress";
 import { useAppearance } from "../lib/theme";
 import { useShortcut } from "../lib/shortcuts";
+import PageHeader from "../components/PageHeader";
 
 function OtherWeeksDrop({ children }) {
   const { setNodeRef, isOver } = useDroppable({ id: "sidebar" });
@@ -51,6 +52,7 @@ export default function WeekPlanner() {
   // Sunday is hidden unless turned on in Settings; Sunday-dated work then shows
   // in "Bring in from other weeks" so nothing disappears.
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).slice(prefs.showSunday ? 0 : 1);
+  const isThisWeek = toISODate(weekStart) === toISODate(startOfWeek(new Date()));
   const weekIsoSet = new Set(weekDays.map(toISODate));
 
   const effectiveDate = (a) => a.scheduled_date || a.preferred_date || a.due_date;
@@ -106,9 +108,8 @@ export default function WeekPlanner() {
   const activeAssignment = assignments.find((a) => a.id === activeId);
 
   return (
-    <div className="page space-y-6 py-10">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-display text-4xl leading-tight text-ink sm:text-5xl">Weekly planner</h1>
+    <div className="page space-y-6 py-8">
+      <PageHeader eyebrow={isThisWeek ? "This week" : `Week of ${format(weekDays[0], "MMMM d")}`} title="Weekly planner">
         <div className="flex items-center gap-2">
           <button
             onClick={() => setCursor(new Date())}
@@ -128,7 +129,7 @@ export default function WeekPlanner() {
             </button>
           </div>
         </div>
-      </div>
+      </PageHeader>
 
       <div className="card sheen flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
         <div className="flex items-baseline gap-2.5">
@@ -150,8 +151,8 @@ export default function WeekPlanner() {
         onDragEnd={handleDragEnd}
         onDragCancel={() => setActiveId(null)}
       >
-        <div className="card p-4 sm:p-5">
-          <h2 className="mb-3 font-display text-xl text-ink">Bring in from other weeks</h2>
+        <div className="card p-5 sm:p-6">
+          <h2 className="mb-4 font-display text-xl text-ink">Bring in from other weeks</h2>
           {otherWeeks.length === 0 ? (
             <OtherWeeksDrop>
               <p className="w-full py-4 text-center text-xs text-ink/55">Nothing else pending.</p>

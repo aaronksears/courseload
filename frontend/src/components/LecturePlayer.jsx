@@ -113,7 +113,7 @@ const LecturePlayer = forwardRef(function LecturePlayer({ parts, marks = [], onT
   if (!anyPlayable) {
     const uploading = parts.some((p) => p.status === "recording");
     return (
-      <div className="card px-5 py-4 text-sm text-ink/55">
+      <div className="card p-6 text-sm text-ink/55">
         {parts.length === 0 ? "No audio yet." : uploading ? "The audio is still uploading." : "The audio for this recording was deleted. The transcript is kept below."}
       </div>
     );
