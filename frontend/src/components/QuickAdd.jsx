@@ -8,6 +8,7 @@ import { useShortcut, useShortcuts } from "../lib/shortcuts";
 import { ASSIGNMENT_TYPES } from "../lib/constants";
 import { parseQuickAdd, prettyDate } from "../lib/quickadd";
 import { formatTime } from "../lib/dates";
+import { useLayout } from "../lib/layout";
 
 // Anything can open quick add with this event (the top-bar button does).
 export const QUICK_ADD_EVENT = "courseload:quick-add";
@@ -20,6 +21,7 @@ const missing = "border-danger/40 bg-danger/10 text-danger";
 // what was understood; click one to change it before saving.
 export default function QuickAdd() {
   const { classes, allClasses, createAssignment, deleteAssignment } = useData();
+  const { touch } = useLayout();
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [over, setOver] = useState({}); // chip edits win over what the text says
@@ -169,7 +171,7 @@ export default function QuickAdd() {
           {error && <p className="alert-error mt-2">{error}</p>}
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-ink/55">Enter saves · Shift+Enter saves and adds another · no time means 11:59 pm</p>
+            <p className="text-xs text-ink/55">{touch ? "Tap a chip to change it · no time means 11:59 pm" : "Enter saves · Shift+Enter saves and adds another · no time means 11:59 pm"}</p>
             <div className="flex gap-2">
               <button
                 type="button"

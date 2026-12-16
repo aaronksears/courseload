@@ -24,6 +24,8 @@ own computer or server, and each person gets their own account.
 - **Workload heatmap:** spot your heaviest weeks early.
 - **Keyboard shortcuts:** press `?` to see them; change them in Settings.
 - **Install on your phone:** add it to your home screen and read it offline.
+- **Made for touch:** phones and tablets get their own layout with a bottom tab bar,
+  sheets and tap-friendly planners, while the desktop layout stays the same.
 - **Dashboard:** see every class in one list and calendar.
 - **Canvas and Learning Suite sync:** new and changed assignments come in
   automatically, and you choose which courses to include.

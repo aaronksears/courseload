@@ -139,3 +139,82 @@ body::after {
 
 /* Type colors are tuned for light paper; lift them on the dark theme. */
 [data-dark="true"] .type-chip { filter: brightness(1.45) saturate(1.1); }
+
+/* ---------- Touch layout (phones and tablets) ----------
+   Only applies when src/lib/layout.jsx puts data-layout="touch" on <html>, so
+   the desktop layout is untouched. These rules make the screens shared with
+   the desktop (class pages, forms, settings cards) comfortable to tap. */
+[data-layout="touch"] {
+  -webkit-tap-highlight-color: transparent;
+}
+[data-layout="touch"] body {
+  overscroll-behavior-y: none;
+}
+[data-layout="touch"] :is(button, a, label, [role="button"], input, select) {
+  touch-action: manipulation;
+}
+/* 16px text keeps iOS from zooming in when a field gets focus. */
+[data-layout="touch"] :is(input, select, textarea) {
+  font-size: 16px;
+}
+[data-layout="touch"] .input {
+  min-height: 3rem;
+}
+[data-layout="touch"] :is(.btn-primary, .btn-ghost, .btn-danger) {
+  min-height: 2.75rem;
+}
+[data-layout="touch"] .icon-btn {
+  height: 2.75rem;
+  width: 2.75rem;
+}
+[data-layout="touch"] .segmented > button {
+  min-height: 2.5rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+[data-layout="touch"] .label {
+  font-size: 0.75rem;
+}
+/* Controls the desktop shows on hover are always visible on touch. */
+[data-layout="touch"] .group-hover\:opacity-100 {
+  opacity: 1;
+}
+[data-layout="touch"] .group-hover\:flex {
+  display: flex;
+}
+[data-layout="touch"] .sheen::before {
+  display: none;
+}
+/* Cards you can hold and drag: no text selection or iOS link menu on a long press. */
+[data-layout="touch"] .touch-drag {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Toasts sit above the bottom tab bar. */
+[data-layout="touch"] [role="status"].fixed {
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+/* Sideways strips (upcoming tests, the heatmap) run to the screen edge. */
+.touch-hscroll {
+  margin-left: -1rem;
+  margin-right: -1rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+  overflow-x: auto;
+}
+@media (min-width: 768px) {
+  .touch-hscroll { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
+}
+/* The desktop status ring (on shared screens like class pages) gets a 44px tap area. */
+[data-layout="touch"] button[title$="Click to change"] {
+  overflow: visible !important;
+}
+[data-layout="touch"] button[title$="Click to change"]::after {
+  content: "";
+  position: absolute;
+  inset: -11px;
+}
+[data-layout="touch"] button[title$="Click to change"] > span {
+  border-radius: 9999px 0 0 9999px;
+}

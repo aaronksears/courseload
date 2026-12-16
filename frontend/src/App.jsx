@@ -17,6 +17,8 @@ import WeekPlanner from "./pages/WeekPlanner";
 import DayPlanner from "./pages/DayPlanner";
 import SemesterSetup from "./pages/SemesterSetup";
 import Settings from "./pages/Settings";
+import TouchApp from "./touch/TouchApp";
+import { useLayout } from "./lib/layout";
 
 function Shell({ children }) {
   return (
@@ -37,6 +39,9 @@ function Shell({ children }) {
 }
 
 export default function App() {
+  // Phones and tablets get their own screens (src/touch/); desktop is unchanged.
+  const { touch } = useLayout();
+  if (touch) return <TouchApp />;
   return (
     <Routes>
       <Route path="/login" element={<Login />} />

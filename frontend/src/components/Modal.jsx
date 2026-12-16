@@ -2,8 +2,17 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { useLayout } from "../lib/layout";
+import Sheet from "../touch/Sheet";
 
-export default function Modal({ open, onClose, title, children, wide }) {
+// In the touch layout every dialog becomes a bottom sheet (src/touch/Sheet.jsx).
+export default function Modal(props) {
+  const { touch } = useLayout();
+  if (touch) return <Sheet open={props.open} onClose={props.onClose} title={props.title}>{props.children}</Sheet>;
+  return <DesktopModal {...props} />;
+}
+
+function DesktopModal({ open, onClose, title, children, wide }) {
   const ref = useRef(null);
   // Esc closes the dialog on top (keyboard shortcuts pause while one is open).
   useEffect(() => {

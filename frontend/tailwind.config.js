@@ -5,6 +5,9 @@ const v = (name) => `rgb(var(--${name}) / <alpha-value>)`;
 
 export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
+  // hover: styles only where there is a real pointer, so a tap on a phone or
+  // tablet doesn't leave a card stuck in its hover state. Desktops are unaffected.
+  future: { hoverOnlyWhenSupported: true },
   theme: {
     extend: {
       fontFamily: {

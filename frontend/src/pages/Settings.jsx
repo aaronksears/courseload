@@ -11,9 +11,14 @@ import UpdateCard from "../components/UpdateCard";
 import InstallCard from "../components/InstallCard";
 import ShortcutSettings from "../components/ShortcutSettings";
 import TemplatesCard from "../components/TemplatesCard";
+import LayoutCard from "../components/LayoutCard";
+import { useLayout } from "../lib/layout";
 
 export default function Settings() {
   const { user } = useAuth();
+  // Only touch-capable computers (a touchscreen laptop, an iPad with a trackpad)
+  // see the layout picker; on a regular desktop this page is unchanged.
+  const { hasTouch } = useLayout();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
@@ -69,6 +74,8 @@ export default function Settings() {
         </span>
         <ArrowRight size={18} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5" />
       </Link>
+
+      {hasTouch && <LayoutCard />}
 
       <AppearanceSettings />
 

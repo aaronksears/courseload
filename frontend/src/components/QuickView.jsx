@@ -16,7 +16,7 @@ import { siteHref } from "../lib/links";
 // so you can check or update something without leaving the planner or dashboard.
 // "Expand" opens the full assignment page.
 
-const QuickViewContext = createContext({ open: () => {}, close: () => {} });
+export const QuickViewContext = createContext({ open: () => {}, close: () => {} });
 export const useQuickView = () => useContext(QuickViewContext);
 
 const WIDTH = 400;

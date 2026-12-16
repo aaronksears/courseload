@@ -137,6 +137,26 @@ an Install button where the browser supports it. The installed app keeps the las
 assignments you loaded, so you can read them with no connection. Changes need a
 connection.
 
+## On a phone or tablet
+
+Phones and tablets get a layout made for touch, with its own screens. The desktop
+layout doesn't change.
+
+- **Tab bar:** Home, Week, Day and Settings sit at the bottom, with a round **+** in the
+  middle for quick add.
+- **Details:** tapping an assignment slides its details up from the bottom. Drag the
+  sheet down or tap outside it to close it.
+- **Weekly planner:** on a phone, tap a day at the top to see its work, or swipe the
+  list sideways to change day. To move an assignment, tap its calendar button and pick
+  a day, or press and hold it and drag it onto a day. A tablet shows every day at once.
+- **Daily planner:** tap an open time to add a block. Tap a block to change its start,
+  length or status with big plus and minus buttons, or hold it and drag it. On a phone,
+  **To plan** lists the day's work; tap the calendar button on one to give it time.
+
+The layout is picked by device: a touch screen with no mouse gets the touch layout.
+To choose yourself, use **Settings > Layout on this device**. That card shows on
+phones, tablets and touchscreen computers.
+
 ## Change the look
 
 **Settings > Appearance** has color palettes, heading and body fonts, and backgrounds. To
