@@ -88,7 +88,7 @@ export default function BlockSheet({ target, live, onClose, onSave, onRemove, on
               aria-label="Start time"
               value={toHHMM(start)}
               onChange={(e) => e.target.value && setStart(clampStart(toMinutes(e.target.value)))}
-              className="w-full bg-transparent text-center outline-none"
+              className="time-center bg-transparent outline-none"
             />
           </Stepper>
 

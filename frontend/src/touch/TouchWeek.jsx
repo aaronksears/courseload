@@ -11,6 +11,8 @@ import { averageProgress } from "../lib/progress";
 import { typeInfo } from "../lib/constants";
 import { useQuickView } from "../components/QuickView";
 import { plannedDate } from "./MoveSheet";
+
+const clearSelection = () => window.getSelection?.()?.removeAllRanges();
 import { TouchRow, RoundButton, useWide } from "./ui";
 
 // Weekly planner for touch screens.
@@ -169,6 +171,7 @@ export default function TouchWeek() {
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } })
   );
   const onDragEnd = ({ active, over }) => {
+    clearSelection();
     setActiveId(null);
     if (!over) return;
     const a = assignments.find((x) => x.id === active.id);
@@ -258,7 +261,10 @@ export default function TouchWeek() {
           return hit.length ? hit : wide ? rectIntersection(args) : [];
         }}
         autoScroll={wide ? { threshold: { x: 0, y: 0.12 } } : false}
-        onDragStart={(e) => setActiveId(e.active.id)}
+        onDragStart={(e) => {
+          clearSelection();
+          setActiveId(e.active.id);
+        }}
         onDragEnd={onDragEnd}
         onDragCancel={() => setActiveId(null)}
       >

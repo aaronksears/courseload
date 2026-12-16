@@ -281,9 +281,32 @@ body::after {
   display: block;
   text-align: left;
 }
-[data-layout="touch"] input[type="date"]::-webkit-date-and-time-value,
-[data-layout="touch"] input[type="time"]::-webkit-date-and-time-value {
+[data-layout="touch"] input[type="date"].input::-webkit-date-and-time-value,
+[data-layout="touch"] input[type="time"].input::-webkit-date-and-time-value {
   text-align: left;
+}
+/* The time in the daily planner's start stepper sits in the middle of its pill. */
+[data-layout="touch"] input.time-center {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+}
+[data-layout="touch"] input.time-center::-webkit-date-and-time-value {
+  text-align: center;
+}
+/* Like a native app: holding a finger on a label or card doesn't select its
+   text (that's what left the blue highlight after a drag). Fields, notes and
+   descriptions you type in still select normally. */
+[data-layout="touch"] body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+[data-layout="touch"] :is(input, textarea, [contenteditable="true"], .selectable, .selectable *) {
+  -webkit-user-select: text;
+  user-select: text;
 }
 /* A strip whose component rendered nothing takes no room (keeps section gaps even). */
 .touch-hscroll:empty {

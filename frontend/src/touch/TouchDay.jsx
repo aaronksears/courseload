@@ -11,6 +11,8 @@ import { useShortcut } from "../lib/shortcuts";
 import { useQuickView } from "../components/QuickView";
 import { DAY_CODES, formatClock, formatDuration, formatRange, layoutLanes, snap, toHHMM, toMinutes } from "../lib/blocks";
 import { plannedDate } from "./MoveSheet";
+
+const clearSelection = () => window.getSelection?.()?.removeAllRanges();
 import BlockSheet from "./BlockSheet";
 import { TouchRow, RoundButton, Segmented, useWide } from "./ui";
 
@@ -245,6 +247,7 @@ export default function TouchDay() {
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } })
   );
   const onDragEnd = ({ active, delta }) => {
+    clearSelection();
     const b = blocks.find((x) => x.id === active.id);
     if (!b) return;
     const start = Math.max(dayStart, Math.min(dayEnd - b.minutes, snap(toMinutes(b.start) + delta.y / PX_PER_MIN)));
@@ -303,7 +306,7 @@ export default function TouchDay() {
 
   const timelinePanel = (
     <section className="card p-3">
-      <DndContext sensors={sensors} autoScroll={{ threshold: { x: 0, y: 0.12 } }} onDragEnd={onDragEnd}>
+      <DndContext sensors={sensors} autoScroll={{ threshold: { x: 0, y: 0.12 } }} onDragStart={clearSelection} onDragEnd={onDragEnd}>
         <div className="flex pt-2">
           <div className="w-14 flex-shrink-0 select-none">
             {hours.map((h) => (

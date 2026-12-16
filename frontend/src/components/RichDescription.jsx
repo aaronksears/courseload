@@ -124,7 +124,7 @@ export default function RichDescription({ value, onSave, compact = false }) {
     }
     return (
       <div className="group relative">
-        <Markdown source={value} className={compact ? "max-h-56 overflow-y-auto pr-1" : ""} />
+        <Markdown source={value} className={`selectable ${compact ? "max-h-56 overflow-y-auto pr-1" : ""}`} />
         <button
           type="button"
           onClick={() => setEditing(true)}
