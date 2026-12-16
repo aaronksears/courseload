@@ -60,7 +60,7 @@ export default function Navbar() {
           <SearchBox />
           <QuickAddButton />
           <SemesterFilter />
-          <span className="hidden px-3 font-semibold text-ink sm:inline">{user?.name}</span>
+          <span className="hidden whitespace-nowrap px-3 font-semibold text-ink sm:inline">{user?.name}</span>
           <NavLink
             to="/settings"
             aria-label="Settings"

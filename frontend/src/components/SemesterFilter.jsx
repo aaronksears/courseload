@@ -19,7 +19,7 @@ export default function SemesterFilter() {
         title="Which semester to show"
         value={semesterFilter}
         onChange={(e) => setSemesterFilter(e.target.value)}
-        className="h-8 cursor-pointer appearance-none rounded-full border-0 bg-transparent pl-3.5 pr-8 text-sm font-semibold leading-8 text-ink/70 outline-none transition hover:text-ink focus-visible:ring-2 focus-visible:ring-ink/20"
+        className="h-8 cursor-pointer appearance-none rounded-full [field-sizing:content] border-0 bg-transparent pl-3.5 pr-8 text-sm font-semibold leading-8 text-ink/70 outline-none transition hover:bg-ink/5 hover:text-ink focus-visible:bg-ink/5"
       >
         <option value="current">Current classes</option>
         {terms.map((t) => (
