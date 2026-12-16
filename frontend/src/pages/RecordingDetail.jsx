@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, Pencil, Plus, Download, Trash2, Star, X, Sparkles, RefreshCw, Loader2, AlertTriangle, Laptop, ChevronDown,
+  Mic,
 } from "lucide-react";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
@@ -10,6 +11,7 @@ import LecturePlayer from "../components/LecturePlayer";
 import TranscriptView from "../components/TranscriptView";
 import UploadRecording from "../components/UploadRecording";
 import { StatusPill } from "../components/RecordingList";
+import { inMacApp } from "../lib/macApp";
 import { KINDS, formatDuration, formatTimestamp, formatBytes } from "../lib/recordings";
 import { formatLongDate } from "../lib/recordingDates";
 
@@ -272,6 +274,11 @@ export default function RecordingDetail() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {inMacApp() && (
+              <Link className="btn-ghost" to={`/record?recording=${rec.id}${rec.class_id ? `&class=${rec.class_id}` : ""}`} title="Record another part of this recording">
+                <Mic size={15} /> Record more
+              </Link>
+            )}
             <button className="btn-ghost" onClick={() => setAddOpen(true)} title="Upload another file as the next part of this recording">
               <Plus size={16} /> Add audio
             </button>

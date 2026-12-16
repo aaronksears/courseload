@@ -19,6 +19,7 @@ import SemesterSetup from "./pages/SemesterSetup";
 import Settings from "./pages/Settings";
 import Recordings from "./pages/Recordings";
 import RecordingDetail from "./pages/RecordingDetail";
+import Record from "./pages/Record";
 import TouchApp from "./touch/TouchApp";
 import { useLayout } from "./lib/layout";
 
@@ -57,6 +58,7 @@ export default function App() {
       <Route path="/settings" element={<Shell><Settings /></Shell>} />
       <Route path="/recordings" element={<Shell><Recordings /></Shell>} />
       <Route path="/recordings/:recordingId" element={<Shell><RecordingDetail /></Shell>} />
+      <Route path="/record" element={<Shell><Record /></Shell>} />
     </Routes>
   );
 }

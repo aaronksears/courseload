@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines, Mic } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -13,6 +13,7 @@ import { siteHref } from "../lib/links";
 import Tabs from "../components/Tabs";
 import RecordingList from "../components/RecordingList";
 import UploadRecording from "../components/UploadRecording";
+import { inMacApp } from "../lib/macApp";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -211,9 +212,16 @@ export default function ClassDetail() {
               <h2 className="font-display text-xl text-ink">Lecture recordings</h2>
               <p className="text-sm text-ink/55">Record in the CourseLoad Mac app, or upload a Voice Memo.</p>
             </div>
-            <button onClick={() => setUploadOpen(true)} className="btn-primary">
-              <Upload size={16} /> Upload recording
-            </button>
+            <div className="flex flex-wrap gap-2">
+              {inMacApp() && (
+                <button onClick={() => navigate(`/record?class=${klass.id}`)} className="btn-primary">
+                  <Mic size={16} /> Record
+                </button>
+              )}
+              <button onClick={() => setUploadOpen(true)} className={inMacApp() ? "btn-ghost" : "btn-primary"}>
+                <Upload size={16} /> Upload recording
+              </button>
+            </div>
           </div>
           <RecordingList classId={klass.id} showClass={false} reloadKey={reloadKey} emptyText="No recordings for this class yet." />
           <UploadRecording

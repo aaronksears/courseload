@@ -15,6 +15,7 @@ import LayoutCard from "../components/LayoutCard";
 import { useLayout } from "../lib/layout";
 import Tabs from "../components/Tabs";
 import RecordingStorageCard from "../components/RecordingStorageCard";
+import MacAppCard from "../components/MacAppCard";
 
 export const SETTINGS_TABS = [
   { id: "appearance", label: "Appearance", icon: Palette },
@@ -23,7 +24,7 @@ export const SETTINGS_TABS = [
   { id: "account", label: "Account and app", icon: UserRound },
 ];
 // Older links point at a card (/settings#shortcuts); open the tab that holds it.
-const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", updates: "account" };
+const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", updates: "account" };
 const tabFromHash = (hash) => {
   const id = (hash || "").slice(1);
   return SETTINGS_TABS.some((t) => t.id === id) ? id : CARD_TAB[id] || "appearance";
@@ -92,6 +93,7 @@ export default function Settings() {
 
       {tab === "recordings" && (
         <>
+          <MacAppCard />
           <RecordingStorageCard />
         </>
       )}

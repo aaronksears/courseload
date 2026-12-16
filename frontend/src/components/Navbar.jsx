@@ -1,11 +1,13 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, CalendarDays, CalendarClock, Settings, LogOut, AudioLines } from "lucide-react";
+import { LayoutDashboard, CalendarDays, CalendarClock, Settings, LogOut, AudioLines, Mic } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { APP_NAME } from "../lib/constants";
 import Logo from "./Logo";
 import SemesterFilter from "./SemesterFilter";
 import { QuickAddButton } from "./QuickAdd";
 import SearchBox from "./SearchBox";
+import RecordingIndicator from "./RecordingIndicator";
+import { inMacApp } from "../lib/macApp";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -13,6 +15,8 @@ const links = [
   { to: "/day", label: "Daily planner", icon: CalendarClock },
   { to: "/recordings", label: "Recordings", icon: AudioLines },
 ];
+// Only the Mac app can record.
+const macLinks = [{ to: "/record", label: "Record", icon: Mic }];
 
 // Three equal columns so the nav pill is truly centered; the left and right
 // groups sit flush with the page content edges.
@@ -34,13 +38,13 @@ export default function Navbar() {
         </NavLink>
 
         <nav className="segmented text-sm">
-          {links.map(({ to, label, icon: Icon, end }) => (
+          {(inMacApp() ? [...links, ...macLinks] : links).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               end={end}
               className={({ isActive }) =>
-                `inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-semibold transition ${
+                `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 font-semibold transition ${
                   isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
                 }`
               }
@@ -52,6 +56,7 @@ export default function Navbar() {
         </nav>
 
         <div className="inline-flex items-center gap-1 justify-self-end rounded-full border border-line bg-wash/70 p-1 text-sm">
+          <RecordingIndicator />
           <SearchBox />
           <QuickAddButton />
           <SemesterFilter />

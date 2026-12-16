@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Upload, Search } from "lucide-react";
+import { Upload, Search, Mic } from "lucide-react";
+import { inMacApp } from "../lib/macApp";
 import { useData } from "../context/DataContext";
 import RecordingList from "../components/RecordingList";
 import UploadRecording from "../components/UploadRecording";
@@ -29,9 +30,16 @@ export default function Recordings() {
           <p className="eyebrow">Lectures and sessions</p>
           <h1 className="font-display text-4xl leading-tight text-ink">Recordings</h1>
         </div>
-        <button className="btn-primary" onClick={() => setUploadOpen(true)}>
-          <Upload size={16} /> Upload recording
-        </button>
+        <div className="flex flex-wrap gap-2">
+          {inMacApp() && (
+            <button className="btn-primary" onClick={() => navigate("/record")}>
+              <Mic size={16} /> Record
+            </button>
+          )}
+          <button className={inMacApp() ? "btn-ghost" : "btn-primary"} onClick={() => setUploadOpen(true)}>
+            <Upload size={16} /> Upload recording
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
