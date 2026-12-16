@@ -2,7 +2,7 @@ import datetime
 import uuid
 
 from sqlalchemy import (
-    Column, String, Boolean, ForeignKey, Date, Time, DateTime, Text, Integer
+    Column, String, Boolean, ForeignKey, Date, Time, DateTime, Text, Integer, Float
 )
 from sqlalchemy.orm import relationship, backref
 
@@ -21,6 +21,10 @@ class User(Base):
     name = Column(String, nullable=False)
     password_hash = Column(String, nullable=False)
     custom_palettes = Column(Text, default="[]")  # JSON list of {id, name, colors}, shared by all your devices
+    # Lecture summaries (Claude). The key is write-only in the UI.
+    anthropic_api_key = Column(String, default="")
+    summary_instructions = Column(Text, default="")  # empty = the built-in default
+    credit_warn_below = Column(Float, default=2.0)  # dollars
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     classes = relationship("ClassModel", back_populates="owner", cascade="all, delete-orphan")
@@ -48,6 +52,7 @@ class ClassModel(Base):
     nicknames = Column(String, default="")  # comma-separated names quick add recognizes, e.g. "orgo, ochem"
     color = Column(String, default="#6366f1")  # hex color for the class
     archived = Column(Boolean, default=False)  # hidden from the dashboard/planner once a semester is over
+    summary_instructions = Column(Text, default="")  # overrides the account default for this class
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     owner = relationship("User", back_populates="classes")
@@ -192,3 +197,78 @@ class SyncSource(Base):
     # JSON: {"include_new": bool, "courses": {name: {"class_id", "skip"}}, "last_run": {...}}
     settings = Column(Text, default="")
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+
+class Recording(Base):
+    """One class period or session. Its audio is one or more parts (a restart
+    after a problem adds a part), played back to back as one timeline."""
+    __tablename__ = "recordings"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    class_id = Column(String, ForeignKey("classes.id"), nullable=True, index=True)  # none = one-off session
+    title = Column(String, default="")
+    kind = Column(String, default="lecture")  # lecture, review, other
+    date = Column(Date, nullable=False, index=True)
+    speaker_names = Column(Text, default="{}")  # JSON {"SPEAKER_00": "Professor"}
+    marks = Column(Text, default="[]")  # JSON sorted list of seconds on the combined timeline
+    summary_status = Column(String, default="none")  # none, queued, done, failed
+    summary_md = Column(Text, default="")
+    summary_instructions = Column(Text, default="")  # the instructions used for the current summary
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    parts = relationship(
+        "RecordingPart", back_populates="recording", cascade="all, delete-orphan",
+        order_by="(RecordingPart.started_at, RecordingPart.created_at)",
+    )
+
+
+class RecordingPart(Base):
+    """One continuous piece of audio, stored at DATA_DIR/recordings/<owner>/<id>.<ext>."""
+    __tablename__ = "recording_parts"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    recording_id = Column(String, ForeignKey("recordings.id"), nullable=False, index=True)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    started_at = Column(DateTime, default=datetime.datetime.utcnow)
+    duration_sec = Column(Float, default=0)
+    source = Column(String, default="upload")  # upload, mac
+    original_name = Column(String, default="")
+    content_type = Column(String, default="application/octet-stream")
+    ext = Column(String, default="m4a")
+    size = Column(Integer, default=0)
+    chunks_received = Column(Integer, default=0)
+    last_chunk_size = Column(Integer, default=0)
+    # recording (still uploading), waiting, transcribing, transcribed, failed
+    status = Column(String, default="recording", index=True)
+    progress = Column(Integer, default=0)
+    error = Column(Text, default="")
+    claimed_at = Column(DateTime, nullable=True)
+    progress_at = Column(DateTime, nullable=True)
+    processing_sec = Column(Float, nullable=True)
+    words = Column(Integer, nullable=True)
+    speakers = Column(Integer, nullable=True)
+    audio_deleted_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    recording = relationship("Recording", back_populates="parts")
+    lines = relationship(
+        "TranscriptLine", back_populates="part", cascade="all, delete-orphan", order_by="TranscriptLine.idx",
+    )
+
+
+class TranscriptLine(Base):
+    """One transcript line. Indexed for search by the transcript_fts table
+    (see database.run_light_migrations)."""
+    __tablename__ = "transcript_lines"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    part_id = Column(String, ForeignKey("recording_parts.id"), nullable=False, index=True)
+    idx = Column(Integer, default=0)
+    start = Column(Float, default=0)
+    end = Column(Float, default=0)
+    speaker = Column(String, default="")
+    text = Column(Text, default="")
+
+    part = relationship("RecordingPart", back_populates="lines")

@@ -30,9 +30,22 @@ def run_light_migrations():
     if "users" in insp.get_table_names() and "custom_palettes" not in {c["name"] for c in insp.get_columns("users")}:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE users ADD COLUMN custom_palettes TEXT DEFAULT '[]'"))
+    if "users" in insp.get_table_names():
+        user_cols = {c["name"] for c in insp.get_columns("users")}
+        with engine.begin() as conn:
+            for col, ddl in {
+                "anthropic_api_key": "VARCHAR DEFAULT ''",
+                "summary_instructions": "TEXT DEFAULT ''",
+                "credit_warn_below": "FLOAT DEFAULT 2.0",
+            }.items():
+                if col not in user_cols:
+                    conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {ddl}"))
+    _create_transcript_search()
     if "classes" in insp.get_table_names():
         class_cols = {c["name"] for c in insp.get_columns("classes")}
         with engine.begin() as conn:
+            if "summary_instructions" not in class_cols:
+                conn.execute(text("ALTER TABLE classes ADD COLUMN summary_instructions TEXT DEFAULT ''"))
             if "archived" not in class_cols:
                 conn.execute(text("ALTER TABLE classes ADD COLUMN archived BOOLEAN DEFAULT 0"))
             if "site_url" not in class_cols:
@@ -75,3 +88,26 @@ def run_light_migrations():
             if col not in have:
                 conn.execute(text(f"ALTER TABLE assignments ADD COLUMN {col} {ddl}"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_assignments_study_for_id ON assignments (study_for_id)"))
+
+
+def _create_transcript_search():
+    """Full-text search over transcript lines (SQLite FTS5), kept in step by triggers."""
+    from sqlalchemy import text
+    with engine.begin() as conn:
+        conn.execute(text(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS transcript_fts USING fts5("
+            "text, content='transcript_lines', content_rowid='id', tokenize='porter unicode61')"
+        ))
+        conn.execute(text(
+            "CREATE TRIGGER IF NOT EXISTS transcript_lines_ai AFTER INSERT ON transcript_lines BEGIN "
+            "INSERT INTO transcript_fts(rowid, text) VALUES (new.id, new.text); END"
+        ))
+        conn.execute(text(
+            "CREATE TRIGGER IF NOT EXISTS transcript_lines_ad AFTER DELETE ON transcript_lines BEGIN "
+            "INSERT INTO transcript_fts(transcript_fts, rowid, text) VALUES ('delete', old.id, old.text); END"
+        ))
+        conn.execute(text(
+            "CREATE TRIGGER IF NOT EXISTS transcript_lines_au AFTER UPDATE ON transcript_lines BEGIN "
+            "INSERT INTO transcript_fts(transcript_fts, rowid, text) VALUES ('delete', old.id, old.text); "
+            "INSERT INTO transcript_fts(rowid, text) VALUES (new.id, new.text); END"
+        ))
