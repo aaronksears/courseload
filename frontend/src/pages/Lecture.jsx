@@ -44,41 +44,53 @@ export default function Lecture() {
   const isToday = date === today;
   const future = date > today;
 
+  const mac = inMacApp();
   return (
-    <div className="page max-w-3xl space-y-6 py-8">
-      <Link to={`/classes/${klass.id}?tab=recordings`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink/55 hover:text-ink">
-        <ArrowLeft size={15} /> {klass.name}
-      </Link>
-      <div className="card overflow-hidden">
-        <div className="h-2" style={{ background: klass.color }} />
-        <div className="space-y-2 p-6">
-          <p className="eyebrow">{number ? `Lecture ${number}` : "Lecture"}</p>
-          <h1 className="font-display text-3xl leading-tight text-ink">{klass.name}</h1>
-          <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/60">
-            <span>{formatLongDate(date)}</span>
-            {klass.start_time && <span className="inline-flex items-center gap-1"><Clock size={13} /> {formatTime(klass.start_time)}{klass.end_time ? `–${formatTime(klass.end_time)}` : ""}</span>}
-            {(klass.location || klass.room) && <span className="inline-flex items-center gap-1"><MapPin size={13} /> {[klass.location, klass.room].filter(Boolean).join(" ")}</span>}
-          </p>
+    <div className="page max-w-4xl space-y-5 py-8">
+      <button
+        onClick={() => navigate(`/classes/${klass.id}?tab=recordings`)}
+        className="flex items-center gap-1.5 text-sm font-semibold text-ink/50 hover:text-ink"
+      >
+        <ArrowLeft size={16} /> {klass.name}
+      </button>
+
+      {/* Same header as a recording's page, so a lecture looks the same before and after it's recorded. */}
+      <div className="card relative">
+        <div className="h-2 rounded-t-card" style={{ backgroundColor: klass.color }} />
+        <div className="flex flex-wrap items-start justify-between gap-4 p-6">
+          <div className="min-w-0">
+            <div className="text-xs font-bold uppercase tracking-wide" style={{ color: klass.color }}>
+              {klass.name} · Lecture
+            </div>
+            <h1 className="font-display text-3xl leading-tight text-ink sm:text-4xl">{title}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink/55">
+              <span>{formatLongDate(date)}</span>
+              {klass.start_time && <span className="inline-flex items-center gap-1"><Clock size={13} /> {formatTime(klass.start_time)}{klass.end_time ? `–${formatTime(klass.end_time)}` : ""}</span>}
+              {(klass.location || klass.room) && <span className="inline-flex items-center gap-1"><MapPin size={13} /> {[klass.location, klass.room].filter(Boolean).join(" ")}</span>}
+              <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs font-semibold text-ink/55">{future ? "Upcoming" : "Not recorded"}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {isToday && mac && (
+              <button className="btn-primary" onClick={() => navigate(`/record?class=${klass.id}&title=${encodeURIComponent(title)}`)}>
+                <Mic size={15} /> Record
+              </button>
+            )}
+            {!future && (
+              <button className={isToday && mac ? "btn-ghost" : "btn-primary"} onClick={() => setUploadOpen(true)}>
+                <Upload size={15} /> Upload audio
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
-      <div className="card space-y-4 p-6 text-center">
-        <p className="text-sm text-ink/65">
-          {future ? "This lecture hasn't happened yet." : isToday ? "Not recorded yet." : "This lecture wasn't recorded."}
-          {!isToday && !future && " If you have audio from it (a Voice Memo, a classmate's recording), upload it here."}
-        </p>
-        <div className="flex flex-wrap justify-center gap-2">
-          {isToday && inMacApp() && (
-            <button className="btn-primary" onClick={() => navigate(`/record?class=${klass.id}&title=${encodeURIComponent(title)}`)}>
-              <Mic size={16} /> Record
-            </button>
-          )}
-          {!future && (
-            <button className={isToday && inMacApp() ? "btn-ghost" : "btn-primary"} onClick={() => setUploadOpen(true)}>
-              <Upload size={16} /> Upload audio
-            </button>
-          )}
-        </div>
+      <div className="card p-6 text-sm text-ink/60">
+        {future
+          ? "This lecture hasn't happened yet. On the day, you can record it here in the Mac app."
+          : isToday
+            ? (mac ? "Press Record when class starts, or upload audio afterwards. The transcript and summary will appear here." : "Record it in the CourseLoad Mac app, or upload audio afterwards. The transcript and summary will appear here.")
+            : "This lecture wasn't recorded. If you have audio from it (a Voice Memo, a classmate's recording), upload it and the transcript and summary will appear here."}
       </div>
 
       <UploadRecording

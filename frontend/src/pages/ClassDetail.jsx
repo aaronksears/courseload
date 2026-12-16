@@ -11,7 +11,6 @@ import { formatTime } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import { siteHref } from "../lib/links";
 import Tabs from "../components/Tabs";
-import RecordingList from "../components/RecordingList";
 import UploadRecording from "../components/UploadRecording";
 import LectureSchedule from "../components/LectureSchedule";
 import { inMacApp } from "../lib/macApp";
@@ -208,25 +207,23 @@ export default function ClassDetail() {
 
       {tab === "recordings" && (
         <section className="space-y-4">
-          <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
-            <div>
-              <h2 className="font-display text-xl text-ink">Lecture recordings</h2>
-              <p className="text-sm text-ink/55">Record in the CourseLoad Mac app, or upload a Voice Memo.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {inMacApp() && (
-                <button onClick={() => navigate(`/record?class=${klass.id}`)} className="btn-primary">
-                  <Mic size={16} /> Record
+          <LectureSchedule
+            klass={klass}
+            reloadKey={reloadKey}
+            onUploaded={(id) => { setReloadKey((k) => k + 1); navigate(`/recordings/${id}`); }}
+            actions={
+              <div className="flex flex-wrap gap-2">
+                {inMacApp() && (
+                  <button onClick={() => navigate(`/record?class=${klass.id}`)} className="btn-primary">
+                    <Mic size={16} /> Record
+                  </button>
+                )}
+                <button onClick={() => setUploadOpen(true)} className={inMacApp() ? "btn-ghost" : "btn-primary"} title="Upload a recording for any day">
+                  <Upload size={16} /> Upload recording
                 </button>
-              )}
-              <button onClick={() => setUploadOpen(true)} className={inMacApp() ? "btn-ghost" : "btn-primary"}>
-                <Upload size={16} /> Upload recording
-              </button>
-            </div>
-          </div>
-          <LectureSchedule klass={klass} reloadKey={reloadKey} onUploaded={(id) => { setReloadKey((k) => k + 1); navigate(`/recordings/${id}`); }} />
-          <h3 className="pt-2 font-display text-lg text-ink">All recordings</h3>
-          <RecordingList classId={klass.id} showClass={false} reloadKey={reloadKey} emptyText="No recordings for this class yet." />
+              </div>
+            }
+          />
           <UploadRecording
             open={uploadOpen}
             onClose={() => setUploadOpen(false)}

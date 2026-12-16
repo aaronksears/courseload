@@ -12,7 +12,7 @@ import { StatusPill } from "./RecordingList";
 import UploadRecording from "./UploadRecording";
 
 // Every meeting of a class this term, with its recording or a way to add one.
-export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
+export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, actions = null }) {
   const navigate = useNavigate();
   const terms = useTerms();
   const term = terms === null ? undefined : terms.find((t) => t.name === klass.term) || null;
@@ -45,13 +45,15 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
 
   return (
     <div className="card p-5">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="flex items-center gap-2 font-display text-xl text-ink"><CalendarRange size={17} /> Lectures</h2>
-        {scheduled.length > 0 && (
-          <span className="text-sm text-ink/55">
-            {recorded} of {past.length} so far recorded · {scheduled.length} this term
-          </span>
-        )}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="flex items-center gap-2 font-display text-xl text-ink"><CalendarRange size={17} /> Lectures</h2>
+          <p className="text-sm text-ink/55">
+            {scheduled.length > 0 ? `${recorded} of ${past.length} so far recorded · ${scheduled.length} this term. ` : ""}
+            Click a lecture to open it.
+          </p>
+        </div>
+        {actions}
       </div>
 
       {noDates ? (
@@ -70,18 +72,18 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
 
       {rows.length > 0 && (
         <ul ref={listRef} className="relative max-h-[28rem] divide-y divide-line/70 overflow-y-auto">
-          {rows.map((row, i) => {
-            // The one with the most audio, if there are several (a review on the same day, a test).
-            const rec = [...row.recordings].sort((a, b) => (b.duration_sec || 0) - (a.duration_sec || 0))[0];
+          {rows.flatMap((row, i) => {
+            // A day can have more than one recording (a review session, a test): each gets its own line.
+            const dayRecs = [...row.recordings].sort((a, b) => (b.duration_sec || 0) - (a.duration_sec || 0));
             const isNow = i === nowIndex;
-            return (
+            return (dayRecs.length ? dayRecs : [null]).map((rec, j) => (
               <li
                 key={row.date + (rec?.id || "")}
-                {...(isNow ? { "data-now": "" } : {})}
+                {...(isNow && j === 0 ? { "data-now": "" } : {})}
                 onClick={() => navigate(rec ? `/recordings/${rec.id}` : lectureUrl(klass.id, row.date))}
-                className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2.5 transition hover:bg-wash/60 ${row.state === "upcoming" ? "opacity-60" : ""} ${row.state === "today" ? "-mx-2 rounded-lg bg-accent/10 px-2" : ""}`}
+                className={`flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2.5 transition hover:bg-wash/60 ${row.state === "upcoming" ? "opacity-60" : ""} ${row.state === "today" ? "-mx-2 rounded-lg bg-accent/10 px-2" : ""} ${j > 0 ? "!border-t-0 !pt-0" : ""}`}
               >
-                <span className="w-24 flex-shrink-0 text-sm font-semibold tabular-nums text-ink">{formatShortDate(row.date)}</span>
+                <span className="w-24 flex-shrink-0 text-sm font-semibold tabular-nums text-ink">{j === 0 ? formatShortDate(row.date) : ""}</span>
                 <span className="min-w-0 flex-1 truncate text-sm">
                   {rec ? (
                     <Link to={`/recordings/${rec.id}`} className="font-semibold text-ink hover:text-accent">
@@ -94,13 +96,12 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
                     </span>
                   )}
                   {rec?.duration_sec > 0 && <span className="text-ink/45"> · {formatDuration(rec.duration_sec)}</span>}
-                  {row.recordings.length > 1 && <span className="text-ink/45"> · {row.recordings.length} recordings</span>}
                 </span>
                 <span className="flex flex-shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   {rec && <StatusPill status={rec.status} />}
-                  {rec && row.state === "recorded" && rec.status === "transcribed" && <Check size={15} className="text-success" />}
+                  {rec && rec.status === "transcribed" && <Check size={15} className="text-success" />}
                   {row.state === "missed" && <span className="text-xs font-semibold text-ink/45">Not recorded</span>}
-                  {row.date === today && mac && (
+                  {!rec && row.date === today && mac && (
                     <button className="btn-primary !py-1.5 text-sm" onClick={() => navigate(`/record?class=${klass.id}&title=${encodeURIComponent(titleFor(row))}`)}>
                       <Mic size={14} /> Record
                     </button>
@@ -112,7 +113,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded }) {
                   )}
                 </span>
               </li>
-            );
+            ));
           })}
         </ul>
       )}
