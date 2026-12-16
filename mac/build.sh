@@ -49,4 +49,6 @@ if [[ -e "$DEST" ]]; then
 fi
 rm -rf "$DEST"
 cp -R "$OUT" "$DEST"
+# Don't leave a second copy in the repo for Launchpad and Spotlight to find.
+rm -rf "$OUT"
 echo "Installed $DEST"
