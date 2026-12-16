@@ -124,6 +124,36 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
         )}
       </div>
 
+      {editing && (
+        <div className="mb-5 space-y-3 border-b border-line/70 pb-5">
+          <label className="label">Instructions for this summary</label>
+          <textarea className="input min-h-[10rem] font-mono text-xs leading-relaxed" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+          {recording.summary_edited && (
+            <p className="flex items-center gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+              <AlertTriangle size={15} /> You've edited this summary. Re-summarizing replaces your edits with Claude's new version.
+            </p>
+          )}
+          <p className="text-xs text-ink/50">
+            {estimate?.instructions_source?.from === "class"
+              ? <>These start from {estimate.instructions_source.class_name}'s own instructions. </>
+              : estimate?.instructions_source?.from === "recording"
+                ? <>These are the instructions last used for this recording. </>
+                : <>These start from your default instructions. </>}
+            Changes here are only for this recording. Set defaults for every class in{" "}
+            <Link to="/settings#claude-instructions" className="underline">Settings → Claude</Link>.
+          </p>
+          {picker}
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="btn-primary" onClick={() => summarize(instructions)} disabled={busy || !instructions.trim()}>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+              {status === "done" ? "Re-summarize" : "Summarize"}
+            </button>
+            <button className="btn-ghost" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
+            <span className="text-sm text-ink/55">{cost}</span>
+          </div>
+        </div>
+      )}
+
       {usage?.low && hasLines && (
         <p className="mb-3 flex items-center gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
           <AlertTriangle size={15} /> Claude credit is low: about {formatCost(usage.remaining_usd)} left.{" "}
@@ -183,36 +213,6 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
             </button>
           </div>
           {showPicker && picker}
-        </div>
-      )}
-
-      {editing && (
-        <div className="mt-2 space-y-3">
-          <label className="label">Instructions for this summary</label>
-          <textarea className="input min-h-[10rem] font-mono text-xs leading-relaxed" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
-          {recording.summary_edited && (
-            <p className="flex items-center gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
-              <AlertTriangle size={15} /> You've edited this summary. Re-summarizing replaces your edits with Claude's new version.
-            </p>
-          )}
-          <p className="text-xs text-ink/50">
-            {estimate?.instructions_source?.from === "class"
-              ? <>These start from {estimate.instructions_source.class_name}'s own instructions. </>
-              : estimate?.instructions_source?.from === "recording"
-                ? <>These are the instructions last used for this recording. </>
-                : <>These start from your default instructions. </>}
-            Changes here are only for this recording. Set defaults for every class in{" "}
-            <Link to="/settings#claude-instructions" className="underline">Settings → Claude</Link>.
-          </p>
-          {picker}
-          <div className="flex flex-wrap items-center gap-2">
-            <button className="btn-primary" onClick={() => summarize(instructions)} disabled={busy || !instructions.trim()}>
-              {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
-              {status === "done" ? "Re-summarize" : "Summarize"}
-            </button>
-            <button className="btn-ghost" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
-            <span className="text-sm text-ink/55">{cost}</span>
-          </div>
         </div>
       )}
 
