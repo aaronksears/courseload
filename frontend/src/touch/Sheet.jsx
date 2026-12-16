@@ -11,12 +11,13 @@ import { X } from "lucide-react";
 export default function Sheet({ open, onClose, title, children, footer, tall = false, bare = false }) {
   const ref = useRef(null);
   const drag = useDragControls();
-  // How much of the screen the on-screen keyboard covers, so the sheet sits above it.
-  const [keyboard, setKeyboard] = useState(0);
+  // The sheet fills the part of the screen the keyboard leaves free (iOS doesn't
+  // shrink the page for the keyboard), so every field stays on screen.
+  const [view, setView] = useState(null); // { top, height } of the visible area
   useEffect(() => {
     const vv = window.visualViewport;
     if (!open || !vv) return;
-    const on = () => setKeyboard(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    const on = () => setView({ top: vv.offsetTop, height: vv.height });
     on();
     vv.addEventListener("resize", on);
     vv.addEventListener("scroll", on);
@@ -25,6 +26,14 @@ export default function Sheet({ open, onClose, title, children, footer, tall = f
       vv.removeEventListener("scroll", on);
     };
   }, [open]);
+  const keyboardUp = view && window.innerHeight - view.height > 120;
+
+  // Bring a field into the middle of the sheet when it's tapped (after the keyboard opens).
+  const onFocus = (e) => {
+    const el = e.target;
+    if (!el.matches?.("input, textarea, select, [contenteditable]")) return;
+    setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 320);
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -57,7 +66,7 @@ export default function Sheet({ open, onClose, title, children, footer, tall = f
           aria-modal="true"
           aria-label={title}
           className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-[2px] md:items-center md:p-6"
-          style={{ bottom: keyboard }}
+          style={view ? { top: view.top, height: view.height, bottom: "auto" } : undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -79,8 +88,8 @@ export default function Sheet({ open, onClose, title, children, footer, tall = f
             exit={{ y: "100%" }}
             transition={{ type: "spring", damping: 32, stiffness: 340 }}
             className={`flex w-full max-w-xl flex-col overflow-hidden rounded-t-[1.75rem] border border-b-0 border-line bg-surface shadow-lift md:rounded-[1.75rem] md:border-b ${
-              tall ? "h-[92dvh] md:h-[85dvh]" : "max-h-[92dvh] md:max-h-[85dvh]"
-            }`}
+              tall && !keyboardUp ? "h-[calc(100%-env(safe-area-inset-top)-0.75rem)] md:h-[85%]" : "max-h-[calc(100%-env(safe-area-inset-top)-0.75rem)] md:max-h-[85%]"
+            } ${keyboardUp ? "rounded-b-none" : ""}`}
           >
             <div className="flex-shrink-0 touch-none" onPointerDown={(e) => drag.start(e)}>
               <div className="flex justify-center pb-1 pt-2.5">
@@ -101,11 +110,16 @@ export default function Sheet({ open, onClose, title, children, footer, tall = f
                 </div>
               )}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+            <div
+              data-sheet
+              onFocus={onFocus}
+              className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5"
+              style={{ "--sheet-pb": keyboardUp ? "1rem" : "calc(1.25rem + env(safe-area-inset-bottom))", paddingBottom: "var(--sheet-pb)" }}
+            >
               {children}
             </div>
             {footer && (
-              <div className="flex-shrink-0 border-t border-line bg-surface px-5 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">{footer}</div>
+              <div className={`flex-shrink-0 border-t border-line bg-surface px-5 pt-3 ${keyboardUp ? "pb-3" : "pb-[calc(0.75rem+env(safe-area-inset-bottom))]"}`}>{footer}</div>
             )}
           </motion.div>
         </motion.div>

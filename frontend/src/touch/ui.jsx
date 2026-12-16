@@ -76,9 +76,9 @@ export function TouchRow({ assignment: a, klass, onStatus, dateField = "due_date
       role="button"
       tabIndex={0}
       onClick={(e) => quickView.open(a.id, e.currentTarget)}
-      className={`relative flex min-h-[4.25rem] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface py-2.5 pl-4 pr-2 transition active:scale-[0.99] active:bg-wash/60 ${done ? "opacity-60" : ""}`}
+      className={`relative flex min-h-[4.25rem] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface py-2.5 pl-5 pr-2 transition active:scale-[0.99] active:bg-wash/60 ${done ? "opacity-60" : ""}`}
     >
-      <span className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: klass?.color || t.color }} />
+      <span className="absolute inset-y-0 left-0 w-2.5" style={{ backgroundColor: klass?.color || t.color }} />
       <TouchStatus status={a.status} onChange={(s) => onStatus(a.id, s)} />
       <div className="min-w-0 flex-1">
         <p className={`line-clamp-2 text-[15px] font-semibold leading-snug text-ink ${done ? "line-through" : ""}`}>{a.title}</p>

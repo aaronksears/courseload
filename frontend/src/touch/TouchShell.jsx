@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Home, CalendarDays, CalendarClock, Settings, Plus } from "lucide-react";
 import { APP_NAME } from "../lib/constants";
@@ -14,9 +15,24 @@ const tabs = [
   { to: "/settings", label: "Settings", icon: Settings },
 ];
 
+// Solid paper color that matches the page at the top (the line under it only
+// shows once you scroll), with a strip of the same color above it so a
+// bounce at the top of the page never shows a gap.
 function TopBar() {
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+    <header
+      className={`sticky top-0 z-40 border-b bg-paper pt-[env(safe-area-inset-top)] transition-[border-color,box-shadow] duration-200 ${
+        scrolled ? "border-line/80 shadow-[0_8px_20px_-16px_rgb(var(--shadow)/0.5)]" : "border-transparent"
+      }`}
+    >
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-full h-[100vh] bg-paper" />
       <div className="flex h-14 items-center justify-between gap-3 px-4 md:px-6">
         <NavLink to="/" className="flex items-center gap-2 text-ink">
           <Logo />
@@ -35,7 +51,7 @@ function TabBar() {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-paper/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-line/70 bg-paper pb-[env(safe-area-inset-bottom)]"
     >
       <div className="mx-auto grid h-16 max-w-xl grid-cols-5 items-center px-2">
         {tabs.map((t) =>

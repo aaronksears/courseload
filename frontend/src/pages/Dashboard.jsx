@@ -12,7 +12,7 @@ import SortBar from "../components/SortBar";
 import WorkloadHeatmap from "../components/WorkloadHeatmap";
 import UpcomingTests from "../components/UpcomingTests";
 import { useAppearance } from "../lib/theme";
-import { addDays, toISODate, isWithinInterval, startOfDay } from "../lib/dates";
+import { toISODate, isWithinInterval, startOfDay, startOfWeek, endOfWeek } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 
 export default function Dashboard() {
@@ -30,13 +30,15 @@ export default function Dashboard() {
 
   const classesById = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, c])), [classes]);
 
+  // Everything due in the current calendar week, the same week the weekly planner shows.
   const upcoming = useMemo(() => {
     const today = startOfDay(new Date());
-    const weekEnd = addDays(today, 7);
+    const weekStart = startOfWeek(today);
+    const weekEnd = endOfWeek(today);
     return assignments
       .filter((a) => {
         const d = new Date((a[dateMode] || a.due_date) + "T00:00:00");
-        return isWithinInterval(d, { start: today, end: weekEnd });
+        return isWithinInterval(d, { start: weekStart, end: weekEnd });
       })
       .sort((a, b) => (a[dateMode] || a.due_date).localeCompare(b[dateMode] || b.due_date));
   }, [assignments, dateMode]);
@@ -118,7 +120,7 @@ export default function Dashboard() {
       {classes.length > 0 && (
         <section className="card sheen p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-2xl text-ink">Due in the next 7 days</h2>
+            <h2 className="font-display text-2xl text-ink">Due this week</h2>
             <div className="segmented">
               <button aria-pressed={dateMode === "due_date"} onClick={() => setDateMode("due_date")}>
                 Actual due date

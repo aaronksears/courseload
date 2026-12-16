@@ -147,6 +147,7 @@ body::after {
 [data-layout="touch"] {
   -webkit-tap-highlight-color: transparent;
 }
+[data-layout="touch"],
 [data-layout="touch"] body {
   overscroll-behavior-y: none;
 }
@@ -217,4 +218,74 @@ body::after {
 }
 [data-layout="touch"] button[title$="Click to change"] > span {
   border-radius: 9999px 0 0 9999px;
+}
+
+/* ---------- Forms inside touch sheets ----------
+   The shared forms (new assignment, class, template, study plan...) were laid
+   out for a wide dialog. In a phone-width sheet they get one or two columns,
+   wrapping pill pickers, and a Save row pinned to the bottom of the sheet. */
+[data-sheet] form > * {
+  min-width: 0;
+}
+[data-sheet] .segmented {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  border-radius: 1.25rem;
+}
+[data-sheet] .segmented > button {
+  flex: 1 1 auto;
+  justify-content: center;
+  white-space: nowrap;
+}
+[data-sheet] form > div:last-of-type:has(button[type="submit"]) {
+  position: sticky;
+  bottom: calc(-1 * var(--sheet-pb, 1rem));
+  z-index: 5;
+  margin: 0 -1.25rem calc(-1 * var(--sheet-pb, 1rem));
+  padding: 0.75rem 1.25rem var(--sheet-pb, 1rem);
+  border-top: 1px solid rgb(var(--line));
+  background: rgb(var(--surface));
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+@media (max-width: 639px) {
+  [data-sheet] .grid-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-sheet] .grid-cols-3 > :last-child:nth-child(3) {
+    grid-column: span 2;
+  }
+  /* Save row: the main buttons take the full width, the extra action goes above them. */
+  [data-sheet] form > div:last-of-type:has(button[type="submit"]) {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+  [data-sheet] form > div:last-of-type:has(button[type="submit"]) > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  [data-sheet] form > div:last-of-type:has(button[type="submit"]) > div > :only-child {
+    grid-column: span 2;
+  }
+  [data-sheet] form > div:last-of-type:has(button[type="submit"]) > button:not([type="submit"]) {
+    align-self: center;
+  }
+}
+/* Date and time fields: iOS gives them a fixed width; make them fill their column. */
+[data-layout="touch"] input[type="date"].input,
+[data-layout="touch"] input[type="time"].input {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  display: block;
+  text-align: left;
+}
+[data-layout="touch"] input[type="date"]::-webkit-date-and-time-value,
+[data-layout="touch"] input[type="time"]::-webkit-date-and-time-value {
+  text-align: left;
+}
+/* A strip whose component rendered nothing takes no room (keeps section gaps even). */
+.touch-hscroll:empty {
+  display: none;
 }

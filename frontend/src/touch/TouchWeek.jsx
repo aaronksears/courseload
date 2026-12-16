@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { format, isToday, parseISO } from "date-fns";
-import { DndContext, DragOverlay, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
+import { DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors } from "@dnd-kit/core";
 import { ChevronLeft, ChevronRight, CalendarClock, CalendarDays, ChevronDown } from "lucide-react";
 import { useData } from "../context/DataContext";
 import { useAppearance } from "../lib/theme";
@@ -31,13 +31,15 @@ function Draggable({ id, children }) {
 function DayPill({ day, iso, selected, count, pct, onSelect }) {
   const { setNodeRef, isOver } = useDroppable({ id: iso });
   const today = isToday(day);
+  // The drop area is the pill plus half the gap on each side, so there's no
+  // dead space between days while dragging.
   return (
+    <div ref={setNodeRef} className="px-[3px]">
     <button
-      ref={setNodeRef}
       type="button"
       onClick={() => onSelect(iso)}
       aria-pressed={selected}
-      className={`relative flex h-[4.5rem] flex-col items-center justify-center rounded-2xl border transition ${
+      className={`relative flex h-[4.5rem] w-full flex-col items-center justify-center rounded-2xl border transition ${
         isOver
           ? "scale-105 border-accent bg-accent/20 text-ink"
           : selected
@@ -62,6 +64,7 @@ function DayPill({ day, iso, selected, count, pct, onSelect }) {
           ))}
       </span>
     </button>
+    </div>
   );
 }
 
@@ -247,7 +250,14 @@ export default function TouchWeek() {
 
       <DndContext
         sensors={sensors}
-        autoScroll={{ threshold: { x: 0, y: 0.12 } }}
+        // The day under your finger wins (not whichever day the dragged card
+        // overlaps most). On a phone the day row is pinned at the top, so the
+        // page doesn't scroll while you drag toward it.
+        collisionDetection={(args) => {
+          const hit = pointerWithin(args);
+          return hit.length ? hit : wide ? rectIntersection(args) : [];
+        }}
+        autoScroll={wide ? { threshold: { x: 0, y: 0.12 } } : false}
         onDragStart={(e) => setActiveId(e.active.id)}
         onDragEnd={onDragEnd}
         onDragCancel={() => setActiveId(null)}
@@ -256,7 +266,7 @@ export default function TouchWeek() {
         {!wide && (
         <div>
           <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 -mx-4 bg-paper/90 px-4 py-2 backdrop-blur-md">
-            <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${weekDays.length}, minmax(0, 1fr))` }}>
+            <div className="-mx-[3px] grid" style={{ gridTemplateColumns: `repeat(${weekDays.length}, minmax(0, 1fr))` }}>
               {weekDays.map((d, i) => (
                 <DayPill
                   key={isos[i]}
@@ -321,7 +331,7 @@ export default function TouchWeek() {
 
         <DragOverlay dropAnimation={null}>
           {active ? (
-            <div className="w-[17rem] rotate-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-lift">
+            <div className="w-48 rotate-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-lift">
               <p className="truncate text-sm font-semibold text-ink">{active.title}</p>
               <p className="text-xs" style={{ color: typeInfo(active.type).color }}>
                 {classesById[active.class_id]?.name}

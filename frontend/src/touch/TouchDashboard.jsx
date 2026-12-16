@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, BookOpen, Sparkles, ChevronRight } from "lucide-react";
+import { Plus, BookOpen, Sparkles, ChevronRight, ChevronDown } from "lucide-react";
 import { format, isToday, isTomorrow, parseISO } from "date-fns";
 import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
@@ -9,7 +9,7 @@ import UpcomingTests from "../components/UpcomingTests";
 import WorkloadHeatmap from "../components/WorkloadHeatmap";
 import CalendarMonth from "../components/CalendarMonth";
 import { useAppearance } from "../lib/theme";
-import { addDays, toISODate } from "../lib/dates";
+import { toISODate, startOfWeek, endOfWeek } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import { TouchRow, Segmented } from "./ui";
 
@@ -40,13 +40,20 @@ export default function TouchDashboard() {
   const [allView, setAllView] = useState("open"); // open | done | calendar
   const [sortKey] = useState("due_date");
   const [classModalOpen, setClassModalOpen] = useState(false);
+  // "This week" can fold away so the heatmap and full list are a short scroll; remembered per device.
+  const [weekOpen, setWeekOpenState] = useState(() => localStorage.getItem("courseload.touch.weekOpen") !== "0");
+  const setWeekOpen = (v) => {
+    localStorage.setItem("courseload.touch.weekOpen", v ? "1" : "0");
+    setWeekOpenState(v);
+  };
 
   const classesById = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, c])), [classes]);
   const onStatus = (id, status) => updateAssignment(id, { status });
 
+  // What's due in the current calendar week (the week the weekly planner shows).
   const upcoming = useMemo(() => {
-    const from = toISODate(new Date());
-    const to = toISODate(addDays(new Date(), 7));
+    const from = toISODate(startOfWeek(new Date()));
+    const to = toISODate(endOfWeek(new Date()));
     return assignments
       .filter((a) => {
         const d = a[dateMode] || a.due_date;
@@ -78,7 +85,7 @@ export default function TouchDashboard() {
         </h1>
         {classes.length > 0 && (
           <p className="mt-1 text-sm text-ink/60">
-            {upcoming.filter((a) => a.status !== "done").length} due this week
+            {upcoming.filter((a) => a.status !== "done").length} left this week
             {overdue.length > 0 && <span className="font-semibold text-danger"> · {overdue.length} overdue</span>}
           </p>
         )}
@@ -106,12 +113,12 @@ export default function TouchDashboard() {
               <button
                 key={c.id}
                 onClick={() => navigate(`/classes/${c.id}`)}
-                className="card flex w-[11.5rem] flex-shrink-0 snap-start items-center gap-3 p-4 text-left transition active:scale-[0.98] md:w-auto"
+                className="card flex w-[14rem] flex-shrink-0 snap-start items-center gap-3 p-4 text-left transition active:scale-[0.98] md:w-auto"
               >
                 <span className="h-10 w-1.5 flex-shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-ink">{c.name}</span>
-                  <span className="block text-xs text-ink/55">{openCount(c.id)} open</span>
+                  <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{c.name}</span>
+                  <span className="mt-0.5 block text-xs text-ink/55">{openCount(c.id)} open</span>
                 </span>
                 <ChevronRight size={16} className="flex-shrink-0 text-ink/40" />
               </button>
@@ -145,7 +152,20 @@ export default function TouchDashboard() {
 
       {classes.length > 0 && (
         <section>
-          <h2 className="mb-3 font-display text-2xl text-ink">Next 7 days</h2>
+          <button
+            type="button"
+            onClick={() => setWeekOpen(!weekOpen)}
+            aria-expanded={weekOpen}
+            className="-my-1 mb-2 flex min-h-[2.75rem] w-full items-center justify-between gap-3 text-left"
+          >
+            <h2 className="font-display text-2xl text-ink">This week</h2>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink/55">
+              {weekOpen ? "Hide" : `${upcoming.filter((a) => a.status !== "done").length} to do`}
+              <ChevronDown size={20} className={`transition ${weekOpen ? "rotate-180" : ""}`} />
+            </span>
+          </button>
+          {weekOpen && (
+          <>
           <Segmented
             className="mb-4"
             value={dateMode}
@@ -170,6 +190,8 @@ export default function TouchDashboard() {
                 </div>
               ))}
             </div>
+          )}
+          </>
           )}
         </section>
       )}

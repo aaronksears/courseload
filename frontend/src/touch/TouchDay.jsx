@@ -376,16 +376,19 @@ export default function TouchDay() {
         </div>
       </div>
 
-      <div className="card flex items-center gap-4 px-5 py-4">
-        <span className="whitespace-nowrap font-display text-4xl leading-none tabular-nums text-ink">{formatDuration(totalPlanned) || "0m"}</span>
-        <span className="text-sm text-ink/65">
-          planned
-          {forToday.length > 0 && (
-            <>
-              {" "}· {withTime} of {forToday.length} {forToday.length === 1 ? "assignment has" : "assignments have"} time
-            </>
-          )}
-        </span>
+      <div className="card flex items-center gap-5 px-5 py-4">
+        <div className="flex-shrink-0">
+          <p className="whitespace-nowrap font-display text-4xl leading-none tabular-nums text-ink">{formatDuration(totalPlanned) || "0m"}</p>
+          <p className="mt-1 text-xs font-semibold text-ink/55">planned</p>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="h-2 overflow-hidden rounded-full bg-wash">
+            <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${forToday.length ? (100 * withTime) / forToday.length : 0}%` }} />
+          </div>
+          <p className="mt-1.5 text-xs font-semibold tabular-nums text-ink/60">
+            {forToday.length === 0 ? "Nothing planned for this day" : `${withTime} of ${forToday.length} have time set aside`}
+          </p>
+        </div>
       </div>
 
       {error && <p className="alert-error">{error}</p>}
