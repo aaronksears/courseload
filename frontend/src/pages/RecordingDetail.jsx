@@ -12,6 +12,7 @@ import TranscriptView from "../components/TranscriptView";
 import UploadRecording from "../components/UploadRecording";
 import { StatusPill } from "../components/RecordingList";
 import { inMacApp } from "../lib/macApp";
+import SummaryCard from "../components/SummaryCard";
 import { KINDS, formatDuration, formatTimestamp, formatBytes } from "../lib/recordings";
 import { formatLongDate } from "../lib/recordingDates";
 
@@ -337,18 +338,7 @@ export default function RecordingDetail() {
         </div>
       )}
 
-      <section className="card p-6">
-        <h2 className="mb-2 flex items-center gap-2 font-display text-xl text-ink">
-          <Sparkles size={17} /> Summary
-        </h2>
-        {rec.summary_md ? (
-          <div className="whitespace-pre-wrap text-sm leading-relaxed text-ink/85">{rec.summary_md}</div>
-        ) : (
-          <p className="text-sm text-ink/55">
-            {hasLines ? "Claude summaries arrive in a later update." : "Once the transcript is ready, you can summarize it with Claude here."}
-          </p>
-        )}
-      </section>
+      <SummaryCard recording={rec} hasLines={hasLines} onChange={setRec} onSeek={(t) => player.current?.seek(t)} />
 
       <section className="card p-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">

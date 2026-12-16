@@ -1,0 +1,183 @@
+"""Claude settings, lecture summaries, and the usage and credit page."""
+import datetime
+from collections import defaultdict
+from typing import Optional
+
+from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
+
+from .. import auth, models, summaries
+from ..database import get_db
+from .recordings import _recording_out, get_owned_recording
+
+router = APIRouter(prefix="/api", tags=["claude"])
+
+
+class ClaudeSettingsIn(BaseModel):
+    api_key: Optional[str] = None  # "" removes it; left out = unchanged
+    summary_instructions: Optional[str] = None  # "" = back to the default
+    credit_warn_below: Optional[float] = Field(default=None, ge=0)
+
+
+def _key_hint(key: str) -> str:
+    key = (key or "").strip()
+    return f"…{key[-4:]}" if len(key) > 8 else ""
+
+
+def _settings_out(user: models.User) -> dict:
+    return {
+        "has_key": bool((user.anthropic_api_key or "").strip()),
+        "key_hint": _key_hint(user.anthropic_api_key),
+        "summary_instructions": user.summary_instructions or "",
+        "default_instructions": summaries.DEFAULT_INSTRUCTIONS,
+        "credit_warn_below": user.credit_warn_below if user.credit_warn_below is not None else 2.0,
+        "model": summaries.MODEL,
+        "prices": summaries.BATCH_PRICES[summaries.MODEL],
+    }
+
+
+@router.get("/claude/settings")
+def get_settings(current_user: models.User = Depends(auth.get_current_user)):
+    return _settings_out(current_user)
+
+
+@router.put("/claude/settings")
+def save_settings(payload: ClaudeSettingsIn, current_user: models.User = Depends(auth.get_current_user),
+                  db: Session = Depends(get_db)):
+    if payload.api_key is not None:
+        key = payload.api_key.strip()
+        if key and not key.startswith("sk-ant-"):
+            raise HTTPException(status_code=400, detail="That doesn't look like an Anthropic API key (they start with sk-ant-).")
+        current_user.anthropic_api_key = key
+    if payload.summary_instructions is not None:
+        text = payload.summary_instructions.strip()
+        current_user.summary_instructions = "" if text == summaries.DEFAULT_INSTRUCTIONS.strip() else text
+    if payload.credit_warn_below is not None:
+        current_user.credit_warn_below = payload.credit_warn_below
+    db.commit()
+    return _settings_out(current_user)
+
+
+# ---------- summaries ----------
+
+class SummarizeIn(BaseModel):
+    instructions: Optional[str] = None  # one-off instructions for this recording
+
+
+@router.get("/recordings/{recording_id}/summary/estimate")
+def summary_estimate(recording_id: str, current_user: models.User = Depends(auth.get_current_user),
+                     db: Session = Depends(get_db)):
+    rec = get_owned_recording(recording_id, db, current_user)
+    return {**summaries.estimate(rec), "instructions": summaries.instructions_for(rec, current_user, db,
+                                                                                 rec.summary_instructions)}
+
+
+@router.post("/recordings/{recording_id}/summarize")
+def summarize(recording_id: str, payload: SummarizeIn, current_user: models.User = Depends(auth.get_current_user),
+              db: Session = Depends(get_db)):
+    rec = get_owned_recording(recording_id, db, current_user)
+    try:
+        summaries.start(rec, current_user, db, payload.instructions)
+    except summaries.SummaryError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    db.refresh(rec)
+    return _recording_out(rec)
+
+
+@router.post("/recordings/{recording_id}/summary/check")
+def check_summary(recording_id: str, current_user: models.User = Depends(auth.get_current_user),
+                  db: Session = Depends(get_db)):
+    """Check now instead of waiting for the next background check."""
+    rec = get_owned_recording(recording_id, db, current_user)
+    job = db.query(models.SummaryJob).filter(models.SummaryJob.recording_id == rec.id,
+                                             models.SummaryJob.status == "queued").first()
+    if job and (current_user.anthropic_api_key or "").strip():
+        try:
+            summaries.check_job(job, current_user, db)
+        except Exception:
+            pass
+    db.refresh(rec)
+    return _recording_out(rec)
+
+
+@router.get("/recordings/{recording_id}/summary/jobs")
+def summary_jobs(recording_id: str, current_user: models.User = Depends(auth.get_current_user),
+                 db: Session = Depends(get_db)):
+    rec = get_owned_recording(recording_id, db, current_user)
+    jobs = db.query(models.SummaryJob).filter(models.SummaryJob.recording_id == rec.id) \
+        .order_by(models.SummaryJob.created_at.desc()).all()
+    return [_job_out(j) for j in jobs]
+
+
+# ---------- usage and credit ----------
+
+def _job_out(j: models.SummaryJob) -> dict:
+    return {
+        "id": j.id, "recording_id": j.recording_id, "recording_title": j.recording_title, "model": j.model,
+        "status": j.status, "error": j.error or "", "input_tokens": j.input_tokens or 0,
+        "output_tokens": j.output_tokens or 0, "cost_usd": j.cost_usd or 0.0, "created_at": j.created_at,
+        "ended_at": j.ended_at,
+    }
+
+
+class TopUpIn(BaseModel):
+    amount_usd: float = Field(gt=0, le=10000)
+    date: datetime.date
+    note: str = ""
+
+
+@router.get("/claude/usage")
+def usage(current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    jobs = db.query(models.SummaryJob).filter(models.SummaryJob.owner_id == current_user.id) \
+        .order_by(models.SummaryJob.created_at.desc()).all()
+    topups = db.query(models.CreditTopUp).filter(models.CreditTopUp.owner_id == current_user.id) \
+        .order_by(models.CreditTopUp.date.desc(), models.CreditTopUp.created_at.desc()).all()
+    spent = round(sum(j.cost_usd or 0 for j in jobs), 6)
+    added = round(sum(t.amount_usd for t in topups), 2)
+    by_month = defaultdict(lambda: {"cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0, "summaries": 0})
+    for j in jobs:
+        if j.status != "done" and not j.cost_usd:
+            continue
+        m = by_month[(j.created_at or datetime.datetime.utcnow()).strftime("%Y-%m")]
+        m["cost_usd"] += j.cost_usd or 0
+        m["input_tokens"] += j.input_tokens or 0
+        m["output_tokens"] += j.output_tokens or 0
+        m["summaries"] += 1
+    warn_below = current_user.credit_warn_below if current_user.credit_warn_below is not None else 2.0
+    remaining = round(added - spent, 4) if topups else None
+    done = [j for j in jobs if j.status == "done"]
+    return {
+        "jobs": [_job_out(j) for j in jobs],
+        "topups": [{"id": t.id, "amount_usd": t.amount_usd, "date": t.date, "note": t.note or ""} for t in topups],
+        "spent_usd": spent,
+        "added_usd": added,
+        "remaining_usd": remaining,
+        "warn_below": warn_below,
+        "low": remaining is not None and remaining < warn_below,
+        "average_cost_usd": round(sum(j.cost_usd for j in done) / len(done), 6) if done else None,
+        "input_tokens": sum(j.input_tokens or 0 for j in jobs),
+        "output_tokens": sum(j.output_tokens or 0 for j in jobs),
+        "by_month": [{"month": k, **v} for k, v in sorted(by_month.items())],
+    }
+
+
+@router.post("/claude/topups")
+def add_topup(payload: TopUpIn, current_user: models.User = Depends(auth.get_current_user),
+              db: Session = Depends(get_db)):
+    t = models.CreditTopUp(owner_id=current_user.id, amount_usd=round(payload.amount_usd, 2), date=payload.date,
+                           note=payload.note.strip()[:200])
+    db.add(t)
+    db.commit()
+    return {"id": t.id, "amount_usd": t.amount_usd, "date": t.date, "note": t.note}
+
+
+@router.delete("/claude/topups/{topup_id}")
+def delete_topup(topup_id: str, current_user: models.User = Depends(auth.get_current_user),
+                 db: Session = Depends(get_db)):
+    t = db.get(models.CreditTopUp, topup_id)
+    if not t or t.owner_id != current_user.id:
+        raise HTTPException(status_code=404, detail="Not found")
+    db.delete(t)
+    db.commit()
+    return {"ok": True}

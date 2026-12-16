@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal, run_light_migrations
 from . import sync as sync_service
-from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, search
+from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, search, claude
 
 Base.metadata.create_all(bind=engine)
 run_light_migrations()
@@ -32,6 +32,7 @@ app.include_router(subtasks.router)
 app.include_router(studyplan.router)
 app.include_router(recordings.router)
 app.include_router(search.router)
+app.include_router(claude.router)
 
 # Background sync of Canvas / Learning Suite sources. Set SYNC_INTERVAL_HOURS=0 to turn it off.
 SYNC_INTERVAL_HOURS = float(os.environ.get("SYNC_INTERVAL_HOURS", "4"))
@@ -62,6 +63,34 @@ async def _sync_loop():
 async def _start_sync_loop():
     if SYNC_INTERVAL_HOURS > 0:
         app.state.sync_task = asyncio.create_task(_sync_loop())
+
+# Lecture summaries: check Claude batches that are still running, once a minute.
+SUMMARY_CHECK_SECONDS = float(os.environ.get("SUMMARY_CHECK_SECONDS", "60"))
+
+
+def _check_summaries():
+    from . import summaries
+    db = SessionLocal()
+    try:
+        summaries.check_all(db)
+    finally:
+        db.close()
+
+
+async def _summary_loop():
+    while True:
+        await asyncio.sleep(SUMMARY_CHECK_SECONDS)
+        try:
+            await run_in_threadpool(_check_summaries)
+        except Exception:
+            logging.getLogger("homework_tracker.summaries").exception("Summary check failed")
+
+
+@app.on_event("startup")
+async def _start_summary_loop():
+    if SUMMARY_CHECK_SECONDS > 0:
+        app.state.summary_task = asyncio.create_task(_summary_loop())
+
 
 STATIC_DIR = os.environ.get("STATIC_DIR", "/app/static")
 

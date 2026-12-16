@@ -51,12 +51,14 @@ class ClassIn(BaseModel):
     nicknames: str = ""
     color: str = "#6366f1"
     archived: Optional[bool] = None  # left out = unchanged
+    summary_instructions: Optional[str] = None  # lecture summary instructions for this class; left out = unchanged
 
 
 class ClassOut(ClassIn):
     id: str
     owner_id: str
     archived: bool = False
+    summary_instructions: Optional[str] = ""
 
     class Config:
         from_attributes = True

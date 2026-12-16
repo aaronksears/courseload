@@ -1,0 +1,145 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { AlertTriangle, Loader2, RefreshCw, Sparkles } from "lucide-react";
+import api from "../lib/api";
+import { Markdown } from "../lib/markdown";
+import { formatCost } from "../lib/usage";
+
+// The lecture's Claude summary. Nothing is sent to Claude until you press Summarize.
+export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
+  const [settings, setSettings] = useState(null);
+  const [usage, setUsage] = useState(null);
+  const [estimate, setEstimate] = useState(null);
+  const [lastJob, setLastJob] = useState(null);
+  const [editing, setEditing] = useState(false);
+  const [instructions, setInstructions] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const status = recording.summary_status;
+
+  useEffect(() => {
+    api.get("/claude/settings").then((r) => setSettings(r.data)).catch(() => {});
+    api.get("/claude/usage").then((r) => setUsage(r.data)).catch(() => {});
+  }, [status]);
+
+  useEffect(() => {
+    if (!hasLines) return;
+    api.get(`/recordings/${recording.id}/summary/estimate`).then((r) => setEstimate(r.data)).catch(() => {});
+    api.get(`/recordings/${recording.id}/summary/jobs`).then((r) => setLastJob(r.data[0] || null)).catch(() => {});
+  }, [recording.id, hasLines, status]);
+
+  // While Claude works, check every 30 seconds (the server also checks every minute).
+  useEffect(() => {
+    if (status !== "queued") return undefined;
+    const t = setInterval(async () => {
+      const r = await api.post(`/recordings/${recording.id}/summary/check`).catch(() => null);
+      if (r && r.data.summary_status !== "queued") onChange(r.data);
+    }, 30000);
+    return () => clearInterval(t);
+  }, [status, recording.id, onChange]);
+
+  const summarize = async (custom) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api.post(`/recordings/${recording.id}/summarize`, { instructions: custom ?? null });
+      setEditing(false);
+      onChange(r.data);
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Couldn't start the summary.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openEditor = () => {
+    setInstructions(estimate?.instructions || settings?.default_instructions || "");
+    setEditing(true);
+  };
+
+  const noKey = settings && !settings.has_key;
+  const cost = estimate ? `about ${formatCost(estimate.cost_usd)}` : "";
+
+  return (
+    <section className="card p-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2 font-display text-xl text-ink">
+          <Sparkles size={17} /> Summary
+        </h2>
+        {status === "done" && !editing && (
+          <button className="btn-ghost !py-1.5 text-sm" onClick={openEditor} disabled={busy || noKey}>
+            <RefreshCw size={14} /> Re-summarize
+          </button>
+        )}
+      </div>
+
+      {usage?.low && hasLines && (
+        <p className="mb-3 flex items-center gap-2 rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+          <AlertTriangle size={15} /> Claude credit is low: about {formatCost(usage.remaining_usd)} left.{" "}
+          <Link to="/settings#claude" className="font-semibold underline">Usage</Link>
+        </p>
+      )}
+
+      {status === "queued" ? (
+        <p className="flex items-center gap-2 text-sm text-ink/65">
+          <Loader2 size={15} className="animate-spin text-accent" />
+          Claude is writing the summary. It usually takes a few minutes; you can leave this page.
+        </p>
+      ) : null}
+
+      {recording.summary_md && status !== "queued" && (
+        <Markdown source={recording.summary_md} onTime={onSeek} />
+      )}
+
+      {status === "failed" && lastJob?.error && (
+        <p className="alert-error mt-3">{lastJob.error}</p>
+      )}
+      {status === "done" && lastJob?.status === "failed" && (
+        <p className="mt-3 text-xs text-danger">The last re-summary didn't work: {lastJob.error}</p>
+      )}
+
+      {!hasLines && <p className="text-sm text-ink/55">Once the transcript is ready, you can summarize it with Claude here.</p>}
+
+      {hasLines && noKey && (
+        <p className="text-sm text-ink/65">
+          To summarize with Claude, add your Anthropic API key in{" "}
+          <Link to="/settings#claude" className="font-semibold text-accent underline">Settings → Claude</Link>.
+        </p>
+      )}
+
+      {hasLines && !noKey && settings && (status === "none" || status === "failed" || status === "empty" || !status) && !editing && (
+        <div className="flex flex-wrap items-center gap-3">
+          <button className="btn-primary" onClick={() => summarize()} disabled={busy}>
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+            {status === "failed" ? "Try again" : "Summarize with Claude"}
+          </button>
+          <span className="text-sm text-ink/55">{cost}</span>
+          <button className="text-sm font-semibold text-accent hover:underline" onClick={openEditor}>
+            Change instructions for this one
+          </button>
+        </div>
+      )}
+
+      {editing && (
+        <div className="mt-2 space-y-3">
+          <label className="label">Instructions for this summary</label>
+          <textarea className="input min-h-[10rem] font-mono text-xs leading-relaxed" value={instructions} onChange={(e) => setInstructions(e.target.value)} />
+          <p className="text-xs text-ink/50">
+            Only for this recording. Change the default in <Link to="/settings#claude" className="underline">Settings → Claude</Link>,
+            or a class's in its Edit form.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button className="btn-primary" onClick={() => summarize(instructions)} disabled={busy || !instructions.trim()}>
+              {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
+              {status === "done" ? "Re-summarize" : "Summarize"}
+            </button>
+            <button className="btn-ghost" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
+            <span className="text-sm text-ink/55">{cost}</span>
+          </div>
+        </div>
+      )}
+
+      {error && <p className="alert-error mt-3">{error}</p>}
+    </section>
+  );
+}

@@ -272,3 +272,35 @@ class TranscriptLine(Base):
     text = Column(Text, default="")
 
     part = relationship("RecordingPart", back_populates="lines")
+
+
+class SummaryJob(Base):
+    """One request to Claude for a lecture summary, kept as the usage log."""
+    __tablename__ = "summary_jobs"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    recording_id = Column(String, ForeignKey("recordings.id", ondelete="SET NULL"), nullable=True, index=True)
+    recording_title = Column(String, default="")  # kept for the usage log after a recording is deleted
+    batch_id = Column(String, default="")
+    model = Column(String, default="")
+    status = Column(String, default="queued")  # queued, done, failed
+    error = Column(Text, default="")
+    instructions = Column(Text, default="")
+    input_tokens = Column(Integer, default=0)
+    output_tokens = Column(Integer, default=0)
+    cost_usd = Column(Float, default=0.0)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    ended_at = Column(DateTime, nullable=True)
+
+
+class CreditTopUp(Base):
+    """Money added to the Anthropic account, entered by hand (Anthropic has no balance API)."""
+    __tablename__ = "credit_topups"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    amount_usd = Column(Float, nullable=False)
+    date = Column(Date, nullable=False)
+    note = Column(String, default="")
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)

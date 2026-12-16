@@ -279,7 +279,10 @@ def update_recording(recording_id: str, payload: schemas.RecordingUpdate,
 @router.delete("/recordings/{recording_id}")
 def delete_recording(recording_id: str, current_user: models.User = Depends(auth.get_current_user),
                      db: Session = Depends(get_db)):
-    db.delete(get_owned_recording(recording_id, db, current_user))
+    rec = get_owned_recording(recording_id, db, current_user)
+    # Keep the usage log; it just stops pointing at the recording.
+    db.query(models.SummaryJob).filter(models.SummaryJob.recording_id == rec.id).update({"recording_id": None})
+    db.delete(rec)
     db.commit()
     return {"ok": True}
 

@@ -19,6 +19,7 @@ const empty = {
   notes: "",
   site_url: "",
   nicknames: "",
+  summary_instructions: "",
   color: CLASS_COLOR_PALETTE[0],
 };
 
@@ -197,6 +198,16 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
           <label className="label">Notes</label>
           <textarea className="input min-h-[70px]" value={form.notes} onChange={set("notes")} placeholder="Textbook, office hours, syllabus links…" />
         </div>
+
+        <details className="text-sm" open={!!form.summary_instructions}>
+          <summary className="cursor-pointer font-semibold text-ink/70">Lecture summary instructions</summary>
+          <textarea
+            className="input mt-2 min-h-[90px] font-mono text-xs"
+            value={form.summary_instructions || ""}
+            onChange={set("summary_instructions")}
+            placeholder="Leave empty to use your default from Settings → Claude. Example: List every reaction mechanism with its conditions."
+          />
+        </details>
 
         {error && <p className="alert-error">{error}</p>}
 

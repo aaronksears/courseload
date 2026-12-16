@@ -16,11 +16,13 @@ import { useLayout } from "../lib/layout";
 import Tabs from "../components/Tabs";
 import RecordingStorageCard from "../components/RecordingStorageCard";
 import MacAppCard from "../components/MacAppCard";
+import ClaudeSettings from "../components/ClaudeSettings";
 
 export const SETTINGS_TABS = [
   { id: "appearance", label: "Appearance", icon: Palette },
   { id: "assignments", label: "Assignments", icon: ClipboardList },
   { id: "recordings", label: "Recordings", icon: AudioLines },
+  { id: "claude", label: "Claude", icon: Sparkles },
   { id: "account", label: "Account and app", icon: UserRound },
 ];
 // Older links point at a card (/settings#shortcuts); open the tab that holds it.
@@ -97,6 +99,8 @@ export default function Settings() {
           <RecordingStorageCard />
         </>
       )}
+
+      {tab === "claude" && <ClaudeSettings />}
 
       {tab === "account" && (
         <>

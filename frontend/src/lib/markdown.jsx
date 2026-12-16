@@ -2,6 +2,7 @@
 // elements directly (never innerHTML), so nothing in a description can run code.
 // Supports: # / ## headings, **bold**, *italic*, ~~strike~~, `code`, [text](url),
 // bare https:// links, - or * bullet lists, 1. numbered lists, and paragraphs.
+// With `onTime`, lecture times like [12:34] become buttons that call onTime(seconds).
 
 const SAFE_URL = /^(https?:\/\/|mailto:)/i;
 
@@ -10,21 +11,34 @@ function linkProps(href) {
 }
 
 // Inline formatting. Order matters: code first (its contents aren't formatted).
+const toSeconds = (t) => t.split(":").map(Number).reduce((a, b) => a * 60 + b, 0);
+
 const INLINE = [
+  {
+    re: /\[(\d{1,2}:\d{2}(?::\d{2})?)\](?!\()/,
+    render: (m, k, opts) =>
+      opts.onTime ? (
+        <button key={k} type="button" onClick={() => opts.onTime(toSeconds(m[1]))} className="rounded bg-accent/10 px-1 font-semibold tabular-nums text-accent hover:bg-accent/20" title="Play from here">
+          {m[1]}
+        </button>
+      ) : (
+        <span key={k}>{m[0]}</span>
+      ),
+  },
   { re: /`([^`]+)`/, render: (m, k) => <code key={k} className="rounded bg-wash px-1.5 py-0.5 font-mono text-[0.85em]">{m[1]}</code> },
   {
     re: /\[([^\]]+)\]\(([^)\s]+)\)/,
-    render: (m, k) =>
-      SAFE_URL.test(m[2]) ? <a key={k} {...linkProps(m[2])}>{inline(m[1], k)}</a> : <span key={k}>{m[1]}</span>,
+    render: (m, k, opts) =>
+      SAFE_URL.test(m[2]) ? <a key={k} {...linkProps(m[2])}>{inline(m[1], k, opts)}</a> : <span key={k}>{m[1]}</span>,
   },
-  { re: /\*\*([^*]+)\*\*/, render: (m, k) => <strong key={k} className="font-semibold text-ink">{inline(m[1], k)}</strong> },
-  { re: /~~([^~]+)~~/, render: (m, k) => <s key={k}>{inline(m[1], k)}</s> },
-  { re: /(?<![*\w])\*([^*\n]+)\*(?!\*)/, render: (m, k) => <em key={k}>{inline(m[1], k)}</em> },
-  { re: /(?<![\w(])_([^_\n]+)_(?!\w)/, render: (m, k) => <em key={k}>{inline(m[1], k)}</em> },
+  { re: /\*\*([^*]+)\*\*/, render: (m, k, opts) => <strong key={k} className="font-semibold text-ink">{inline(m[1], k, opts)}</strong> },
+  { re: /~~([^~]+)~~/, render: (m, k, opts) => <s key={k}>{inline(m[1], k, opts)}</s> },
+  { re: /(?<![*\w])\*([^*\n]+)\*(?!\*)/, render: (m, k, opts) => <em key={k}>{inline(m[1], k, opts)}</em> },
+  { re: /(?<![\w(])_([^_\n]+)_(?!\w)/, render: (m, k, opts) => <em key={k}>{inline(m[1], k, opts)}</em> },
   { re: /(https?:\/\/[^\s<)]+[^\s<).,;:!?])/, render: (m, k) => <a key={k} {...linkProps(m[1])}>{m[1]}</a> },
 ];
 
-function inline(text, keyBase = "i") {
+function inline(text, keyBase = "i", opts = {}) {
   const out = [];
   let rest = text;
   let n = 0;
@@ -39,13 +53,13 @@ function inline(text, keyBase = "i") {
       break;
     }
     if (best.m.index > 0) out.push(rest.slice(0, best.m.index));
-    out.push(best.rule.render(best.m, `${keyBase}-${n++}`));
+    out.push(best.rule.render(best.m, `${keyBase}-${n++}`, opts));
     rest = rest.slice(best.m.index + best.m[0].length);
   }
   return out;
 }
 
-export function renderMarkdown(source) {
+export function renderMarkdown(source, opts = {}) {
   const lines = (source || "").replace(/\r\n/g, "\n").split("\n");
   const blocks = [];
   let para = [];
@@ -56,7 +70,7 @@ export function renderMarkdown(source) {
       const k = `p${blocks.length}`;
       blocks.push(
         <p key={k} className="leading-relaxed">
-          {para.flatMap((l, i) => (i ? [<br key={`${k}-br${i}`} />, ...inline(l, `${k}-${i}`)] : inline(l, `${k}-${i}`)))}
+          {para.flatMap((l, i) => (i ? [<br key={`${k}-br${i}`} />, ...inline(l, `${k}-${i}`, opts)] : inline(l, `${k}-${i}`, opts)))}
         </p>
       );
       para = [];
@@ -69,7 +83,7 @@ export function renderMarkdown(source) {
       blocks.push(
         <Tag key={k} className={`space-y-1 pl-5 ${list.ordered ? "list-decimal" : "list-disc"} marker:text-ink/45`}>
           {list.items.map((it, i) => (
-            <li key={i} className="leading-relaxed">{inline(it, `${k}-${i}`)}</li>
+            <li key={i} className="leading-relaxed">{inline(it, `${k}-${i}`, opts)}</li>
           ))}
         </Tag>
       );
@@ -93,7 +107,7 @@ export function renderMarkdown(source) {
       const k = `h${blocks.length}`;
       blocks.push(
         <p key={k} className={`font-display text-ink ${heading[1].length === 1 ? "text-xl" : "text-lg"}`}>
-          {inline(heading[2], k)}
+          {inline(heading[2], k, opts)}
         </p>
       );
     } else if (!line.trim()) {
@@ -109,6 +123,6 @@ export function renderMarkdown(source) {
   return blocks;
 }
 
-export function Markdown({ source, className = "" }) {
-  return <div className={`space-y-3 text-sm text-ink/85 ${className}`}>{renderMarkdown(source)}</div>;
+export function Markdown({ source, className = "", onTime }) {
+  return <div className={`space-y-3 text-sm text-ink/85 ${className}`}>{renderMarkdown(source, { onTime })}</div>;
 }
