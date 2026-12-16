@@ -14,6 +14,7 @@
 - [Workload heatmap](#workload-heatmap)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Install on your phone](#install-on-your-phone)
+- [Record lectures](#record-lectures)
 - [Change the look](#change-the-look)
 
 ## Classes and semesters
@@ -156,6 +157,58 @@ layout doesn't change.
 The layout is picked by device: a touch screen with no mouse gets the touch layout.
 To choose yourself, use **Settings > Layout on this device**. That card shows on
 phones, tablets and touchscreen computers.
+
+## Record lectures
+
+### Set up the lecture list
+
+In **Settings > Recordings > Term dates**, enter each term's first and last day of
+class and any days off. Every class in that term with meeting days then lists each
+lecture on its **Recordings** tab, numbered in order. Click a lecture to open its page.
+
+### Install the Mac app
+
+The Mac app needs an Apple silicon Mac (M1 or later) and Apple's free Command Line Tools
+(`xcode-select --install`). From the project folder, run:
+
+```bash
+bash mac/build.sh
+```
+
+It installs CourseLoad in `~/Applications`. The first time, right-click it and choose
+**Open**. Sign in with your CourseLoad server's address and account.
+
+To make transcripts, open the **Record** tab in the Mac app (or **Settings > Recordings > Mac app**) and use **Set up transcription**.
+Speaker labels use pyannote's model, so you need a free
+[Hugging Face](https://huggingface.co) account: accept the terms on the
+[community-1 model page](https://huggingface.co/pyannote/speaker-diarization-community-1),
+make a read token, and paste it into the app. Setup downloads about 3 GB once.
+
+### Record or upload
+
+- **In the Mac app:** open today's lecture and press **Record**, or use the menu bar icon
+  or its keyboard shortcut. Press the star to mark an important moment.
+- **From your phone:** record a Voice Memo, then use **Upload audio** on the lecture's
+  page. A lecture can have several parts.
+
+Transcription runs on your Mac when it's plugged in or above 40% battery, and the
+Mac app shows the queue.
+
+### Summaries with Claude
+
+Add your Anthropic API key in **Settings > Claude**, then press **Summarize with Claude**
+on a recording. Nothing is sent until you press it.
+
+- **Model and speed:** **Change model** shows each model's price for that transcript.
+  **Batch** is half price and usually takes a few minutes; **Standard** is full price
+  and takes about a minute. Set the default in **Settings > Claude**.
+- **Instructions:** change the default in **Settings > Claude**, give a class its own
+  under **Instructions for each class**, or change them for one recording when you
+  re-summarize.
+- **Edit:** press **Edit** on a summary to change it with Bold, Italic, Heading and list
+  buttons. Re-summarizing replaces your edits, and warns you first.
+- **Usage:** **Settings > Claude** shows each summary's tokens and cost. Add the credit you
+  buy in the Anthropic Console to see what's left.
 
 ## Change the look
 

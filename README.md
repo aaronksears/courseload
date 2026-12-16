@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/images/logo.svg" alt="" width="96" height="96">
   <h1>CourseLoad</h1>
-  <p>A self-hosted homework tracker and weekly planner that syncs with Canvas and BYU Learning Suite.</p>
+  <p>A self-hosted homework tracker and weekly planner that syncs with Canvas and BYU Learning Suite, with lecture recordings, transcripts and Claude summaries.</p>
   <p>
     <a href="#getting-started">Getting started</a> ·
     <a href="docs/usage.md">Usage</a> ·
@@ -36,11 +36,34 @@ own computer or server, and each person gets their own account.
   background.
 - **Updates from the app:** install new versions from Settings on a Linux server.
 
+### Lectures
+
+- **Every lecture listed:** set a term's first and last day and its days off, and each
+  class page lists every lecture of the term. Click one to open its page, recorded or
+  not. Class times in the daily planner open their lecture too, and stop showing once
+  the term ends.
+- **Mac app:** CourseLoad on your Mac with a recorder built in. Press record and see
+  the mic level, mark important moments as you go, and start recording from the menu
+  bar or a keyboard shortcut. It can remind you when class is about to start.
+- **Voice Memos:** upload audio from your phone instead, in several parts if needed.
+- **Transcripts on your own Mac:** Whisper large-v3-turbo writes the transcript and
+  pyannote labels who's speaking, both running on the Mac's GPU. Rename speakers, search
+  every transcript, and click any line to play from there.
+- **Claude summaries:** press Summarize to send a transcript to Claude with your own
+  Anthropic API key. Pick the model and batch (half price) or standard, with the cost
+  shown first. Set instructions for all lectures or for each class, and edit a summary
+  with a formatting toolbar. Times in a summary play the lecture from that moment.
+- **Usage and credit:** see what each summary cost, monthly totals, and roughly how
+  many summaries your credit has left.
+
 ## Built with
 
 - **Frontend:** React, Vite, Tailwind CSS and dnd-kit
 - **Backend:** Python, FastAPI, SQLAlchemy and SQLite
 - **Deployment:** Docker Compose, with an optional Cloudflare Tunnel
+- **Mac app:** Swift and AppKit around the web app, with Whisper (MLX) and pyannote for
+  transcripts
+- **Summaries:** the Claude API (Message Batches or standard requests)
 
 ## Getting started
 
@@ -91,7 +114,8 @@ On Windows, run the commands in Git Bash, which comes with Git.
    CSV file, or add them by hand.
 3. Open the weekly planner and drag each assignment onto the day you'll do it.
 
-The [usage guide](docs/usage.md) covers syncing, spreadsheets, semesters and themes.
+The [usage guide](docs/usage.md) covers syncing, spreadsheets, semesters and themes,
+and [recording lectures](docs/usage.md#record-lectures).
 
 ## Configuration
 
@@ -107,7 +131,7 @@ Settings go in `.env`, one per line. Run the start command again after changing 
 
 ## Documentation
 
-- [Usage](docs/usage.md): syncing, importing, planning and themes
+- [Usage](docs/usage.md): syncing, importing, planning, themes and recording lectures
 - [Deployment](docs/deployment.md): Proxmox, home network access and your own web address
 - [Maintenance](docs/maintenance.md): updates, backups, moving to a new machine and
   troubleshooting
@@ -117,6 +141,7 @@ Settings go in `.env`, one per line. Run the start command again after changing 
 ```
 backend/             FastAPI app
 frontend/            React app
+mac/                 The Mac app (Swift) and its transcription engine (Python)
 docs/                Guides
 scripts/             Server update scripts
 docker-compose.yml   The app and the optional Cloudflare Tunnel
