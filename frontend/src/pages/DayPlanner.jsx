@@ -11,6 +11,7 @@ import { useShortcut } from "../lib/shortcuts";
 import { useQuickView } from "../components/QuickView";
 import DraggableAssignment from "../components/DraggableAssignment";
 import StatusButton from "../components/StatusButton";
+import MeetingRecordingLink, { useDayRecordings } from "../components/MeetingRecordingLink";
 import { DAY_CODES, formatClock, formatDuration, formatRange, layoutLanes, snap, toHHMM, toMinutes } from "../lib/blocks";
 
 const PX_PER_MIN = 56 / 60; // one hour = 56px
@@ -116,7 +117,7 @@ function Block({ block, assignment, klass, top, height, left, width, onResize, o
   );
 }
 
-function ClassMeeting({ klass, top, height, left, width }) {
+function ClassMeeting({ klass, top, height, left, width, recordingId }) {
   return (
     <div
       className="pointer-events-none absolute z-0 select-none overflow-hidden rounded-xl border border-dashed px-2.5 py-1"
@@ -130,7 +131,8 @@ function ClassMeeting({ klass, top, height, left, width }) {
       }}
       title={`${klass.name} meets`}
     >
-      <p className="truncate text-[12px] font-semibold text-ink/75">{klass.name}</p>
+      <MeetingRecordingLink recordingId={recordingId} size={12} />
+      <p className="truncate pr-6 text-[12px] font-semibold text-ink/75">{klass.name}</p>
       {height > 36 && (
         <p className="flex items-center gap-1 truncate text-[11px] text-ink/55">
           <MapPin size={10} /> Class{klass.location || klass.room ? ` · ${[klass.location, klass.room].filter(Boolean).join(" ")}` : ""}
@@ -274,6 +276,7 @@ export default function DayPlanner() {
   const [now, setNow] = useState(new Date());
   const timelineRef = useRef(null);
   const iso = toISODate(day);
+  const recordingsByClass = useDayRecordings(iso);
 
   useEffect(() => {
     if (params.get("d")) {
@@ -542,7 +545,7 @@ export default function DayPlanner() {
                     left: (lane / lanes) * 100,
                     width: 100 / lanes,
                   };
-                  if (it.kind === "class") return <ClassMeeting key={`c${it.m.klass.id}`} klass={it.m.klass} {...geo} />;
+                  if (it.kind === "class") return <ClassMeeting key={`c${it.m.klass.id}`} klass={it.m.klass} recordingId={recordingsByClass[it.m.klass.id]} {...geo} />;
                   const a = assignmentsById[it.b.assignment_id];
                   return (
                     <Block

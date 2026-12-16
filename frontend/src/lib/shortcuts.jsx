@@ -16,6 +16,8 @@ export const ACTIONS = [
   { id: "go-week", group: "Go to", label: "Weekly planner", keys: "g w" },
   { id: "go-day", group: "Go to", label: "Daily planner", keys: "g t" },
   { id: "go-settings", group: "Go to", label: "Settings", keys: "g s" },
+  { id: "go-recordings", group: "Go to", label: "Recordings", keys: "g r" },
+  { id: "search", group: "Go to", label: "Search assignments and lectures", keys: "/" },
   { id: "new-assignment", group: "Create", label: "New assignment", keys: "n" },
   { id: "new-class", group: "Create", label: "New class", keys: "c" },
   { id: "quick-add", group: "Create", label: "Quick add", keys: "q" },
@@ -125,6 +127,7 @@ export function ShortcutsProvider({ children }) {
       register("go-week", () => navigate("/week")),
       register("go-day", () => navigate("/day")),
       register("go-settings", () => navigate("/settings")),
+      register("go-recordings", () => navigate("/recordings")),
       register("help", () => setHelpOpen((o) => !o)),
     ];
     return () => offs.forEach((off) => off());

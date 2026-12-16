@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe } from "lucide-react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -10,6 +10,9 @@ import SortBar from "../components/SortBar";
 import { formatTime } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import { siteHref } from "../lib/links";
+import Tabs from "../components/Tabs";
+import RecordingList from "../components/RecordingList";
+import UploadRecording from "../components/UploadRecording";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -26,6 +29,11 @@ export default function ClassDetail() {
   const [importing, setImporting] = useState(false);
   const [sortKey, setSortKey] = useState("due_date");
   const [sortDir, setSortDir] = useState("asc");
+  const [params, setParams] = useSearchParams();
+  const tab = params.get("tab") === "recordings" ? "recordings" : "assignments";
+  const setTab = (t) => setParams(t === "assignments" ? {} : { tab: t }, { replace: true });
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const klass = classes.find((c) => c.id === classId);
   const classAssignments = useMemo(
@@ -125,63 +133,97 @@ export default function ClassDetail() {
         </div>
       </div>
 
-      {/* Upload / input section */}
-      <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
-        <h2 className="font-display text-xl text-ink">Add assignments</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <a href="/api/import/csv-template" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2.5 text-sm font-semibold text-accent transition hover:bg-wash">
-            <Download size={16} /> CSV template
-          </a>
-          <input ref={fileInput} type="file" accept=".csv,text/csv,.xml,text/xml" className="hidden" onChange={handleImport} />
-          <button onClick={() => fileInput.current?.click()} disabled={importing} className="btn-ghost">
-            <Upload size={16} /> {importing ? "Importing…" : "Import file"}
-          </button>
-          <button onClick={() => setAddOpen(true)} className="btn-primary">
-            <Plus size={16} /> Add assignment
-          </button>
-        </div>
-      </div>
-      {importMsg && (
-        <p className={`-mt-3 ${importMsg.ok ? "alert-success" : "alert-error"}`}>
-          {importMsg.text}
-        </p>
-      )}
+      <Tabs
+        tabs={[
+          { id: "assignments", label: "Assignments", icon: ClipboardList, count: classAssignments.length },
+          { id: "recordings", label: "Recordings", icon: AudioLines },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
 
-      {/* Assignments */}
-      <section>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-2xl text-ink">
-            Assignments <span className="text-sm font-normal text-ink/50">({classAssignments.length})</span>
-          </h2>
+      {tab === "assignments" && (
+        <>
+        {/* Upload / input section */}
+        <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
+          <h2 className="font-display text-xl text-ink">Add assignments</h2>
           <div className="flex flex-wrap items-center gap-2">
-            {view === "list" && (
-              <SortBar sortKey={sortKey} setSortKey={setSortKey} sortDir={sortDir} setSortDir={setSortDir} />
-            )}
-            <div className="segmented">
-              <button aria-pressed={view === "list"} onClick={() => setView("list")}>
-                <List size={14} /> List
-              </button>
-              <button aria-pressed={view === "calendar"} onClick={() => setView("calendar")}>
-                <CalendarRange size={14} /> Calendar
-              </button>
-            </div>
+            <a href="/api/import/csv-template" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2.5 text-sm font-semibold text-accent transition hover:bg-wash">
+              <Download size={16} /> CSV template
+            </a>
+            <input ref={fileInput} type="file" accept=".csv,text/csv,.xml,text/xml" className="hidden" onChange={handleImport} />
+            <button onClick={() => fileInput.current?.click()} disabled={importing} className="btn-ghost">
+              <Upload size={16} /> {importing ? "Importing…" : "Import file"}
+            </button>
+            <button onClick={() => setAddOpen(true)} className="btn-primary">
+              <Plus size={16} /> Add assignment
+            </button>
           </div>
         </div>
-
-        {view === "list" ? (
-          classAssignments.length === 0 ? (
-            <p className="py-8 text-center text-sm text-ink/55">No assignments yet. Import a spreadsheet or add one above.</p>
-          ) : (
-            <div className="space-y-2">
-              {classAssignments.map((a) => (
-                <AssignmentRow key={a.id} assignment={a} klass={klass} onStatusChange={handleStatus} showClass={false} />
-              ))}
-            </div>
-          )
-        ) : (
-          <CalendarMonth assignments={classAssignments} classesById={classesById} />
+        {importMsg && (
+          <p className={`-mt-3 ${importMsg.ok ? "alert-success" : "alert-error"}`}>
+            {importMsg.text}
+          </p>
         )}
-      </section>
+
+        {/* Assignments */}
+        <section>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="font-display text-2xl text-ink">
+              Assignments <span className="text-sm font-normal text-ink/50">({classAssignments.length})</span>
+            </h2>
+            <div className="flex flex-wrap items-center gap-2">
+              {view === "list" && (
+                <SortBar sortKey={sortKey} setSortKey={setSortKey} sortDir={sortDir} setSortDir={setSortDir} />
+              )}
+              <div className="segmented">
+                <button aria-pressed={view === "list"} onClick={() => setView("list")}>
+                  <List size={14} /> List
+                </button>
+                <button aria-pressed={view === "calendar"} onClick={() => setView("calendar")}>
+                  <CalendarRange size={14} /> Calendar
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {view === "list" ? (
+            classAssignments.length === 0 ? (
+              <p className="py-8 text-center text-sm text-ink/55">No assignments yet. Import a spreadsheet or add one above.</p>
+            ) : (
+              <div className="space-y-2">
+                {classAssignments.map((a) => (
+                  <AssignmentRow key={a.id} assignment={a} klass={klass} onStatusChange={handleStatus} showClass={false} />
+                ))}
+              </div>
+            )
+          ) : (
+            <CalendarMonth assignments={classAssignments} classesById={classesById} />
+          )}
+        </section>
+        </>
+      )}
+
+      {tab === "recordings" && (
+        <section className="space-y-4">
+          <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
+            <div>
+              <h2 className="font-display text-xl text-ink">Lecture recordings</h2>
+              <p className="text-sm text-ink/55">Record in the CourseLoad Mac app, or upload a Voice Memo.</p>
+            </div>
+            <button onClick={() => setUploadOpen(true)} className="btn-primary">
+              <Upload size={16} /> Upload recording
+            </button>
+          </div>
+          <RecordingList classId={klass.id} showClass={false} reloadKey={reloadKey} emptyText="No recordings for this class yet." />
+          <UploadRecording
+            open={uploadOpen}
+            onClose={() => setUploadOpen(false)}
+            defaultClassId={klass.id}
+            onDone={(id) => { setReloadKey((k) => k + 1); navigate(`/recordings/${id}`); }}
+          />
+        </section>
+      )}
 
       <ClassFormModal open={editOpen} onClose={() => setEditOpen(false)} initial={klass} onSubmit={(payload) => updateClass(klass.id, payload)} onDelete={handleDeleteClass} />
       <AssignmentFormModal

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { KeyRound, Sparkles, ArrowRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { KeyRound, Sparkles, ArrowRight, Palette, ClipboardList, AudioLines, UserRound } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import SpreadsheetImport from "../components/SpreadsheetImport";
@@ -13,6 +13,21 @@ import ShortcutSettings from "../components/ShortcutSettings";
 import TemplatesCard from "../components/TemplatesCard";
 import LayoutCard from "../components/LayoutCard";
 import { useLayout } from "../lib/layout";
+import Tabs from "../components/Tabs";
+import RecordingStorageCard from "../components/RecordingStorageCard";
+
+export const SETTINGS_TABS = [
+  { id: "appearance", label: "Appearance", icon: Palette },
+  { id: "assignments", label: "Assignments", icon: ClipboardList },
+  { id: "recordings", label: "Recordings", icon: AudioLines },
+  { id: "account", label: "Account and app", icon: UserRound },
+];
+// Older links point at a card (/settings#shortcuts); open the tab that holds it.
+const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", updates: "account" };
+const tabFromHash = (hash) => {
+  const id = (hash || "").slice(1);
+  return SETTINGS_TABS.some((t) => t.id === id) ? id : CARD_TAB[id] || "appearance";
+};
 
 export default function Settings() {
   const { user } = useAuth();
@@ -25,10 +40,13 @@ export default function Settings() {
   const [msg, setMsg] = useState(null);
   const [busy, setBusy] = useState(false);
   const { hash } = useLocation();
+  const navigate = useNavigate();
+  const tab = tabFromHash(hash);
 
-  // Links like /settings#shortcuts scroll to that card.
+  // Links like /settings#shortcuts open that card's tab and scroll to it.
   useEffect(() => {
-    if (hash) setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: "smooth" }), 50);
+    const id = (hash || "").slice(1);
+    if (id && CARD_TAB[id]) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 50);
   }, [hash]);
 
   const submit = async (e) => {
@@ -54,68 +72,80 @@ export default function Settings() {
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-10 sm:px-6">
       <h1 className="font-display text-4xl leading-tight text-ink">Settings</h1>
 
-      <div className="card flex items-center gap-4 p-6">
-        <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-accent font-display text-2xl text-accent-ink">
-          {user?.name?.[0]?.toUpperCase() || "?"}
-        </span>
-        <div>
-          <p className="font-display text-2xl text-ink">{user?.name}</p>
-          <p className="text-sm text-ink/60">@{user?.username}</p>
+      <Tabs tabs={SETTINGS_TABS} value={tab} onChange={(id) => navigate(`/settings#${id}`, { replace: true })} />
+
+      {tab === "appearance" && (
+        <>
+          {hasTouch && <LayoutCard />}
+          <AppearanceSettings />
+          <ShortcutSettings />
+        </>
+      )}
+
+      {tab === "assignments" && (
+        <>
+          <TemplatesCard />
+          <SchoolSync />
+          <SpreadsheetImport />
+        </>
+      )}
+
+      {tab === "recordings" && (
+        <>
+          <RecordingStorageCard />
+        </>
+      )}
+
+      {tab === "account" && (
+        <>
+        <div className="card flex items-center gap-4 p-6">
+          <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-accent font-display text-2xl text-accent-ink">
+            {user?.name?.[0]?.toUpperCase() || "?"}
+          </span>
+          <div>
+            <p className="font-display text-2xl text-ink">{user?.name}</p>
+            <p className="text-sm text-ink/60">@{user?.username}</p>
+          </div>
         </div>
-      </div>
-
-      <Link to="/setup" className="card sheen group flex items-center gap-4 p-6 transition hover:-translate-y-0.5 hover:shadow-lift">
-        <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-bloom/20 text-ink">
-          <Sparkles size={20} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-display text-xl text-ink">Start a new semester</span>
-          <span className="block text-sm text-ink/60">Archive last term and add your classes, course links, feeds and colors in one go.</span>
-        </span>
-        <ArrowRight size={18} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5" />
-      </Link>
-
-      {hasTouch && <LayoutCard />}
-
-      <AppearanceSettings />
-
-      <TemplatesCard />
-
-      <InstallCard />
-
-      <ShortcutSettings />
-
-      <SchoolSync />
-
-      <SpreadsheetImport />
-
-      <div className="card p-6">
-        <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-ink">
-          <KeyRound size={17} /> Change password
-        </h2>
-        <form onSubmit={submit} className="space-y-4">
-          <div>
-            <label className="label">Current password</label>
-            <input type="password" className="input" value={current} onChange={(e) => setCurrent(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">New password</label>
-            <input type="password" className="input" value={next} onChange={(e) => setNext(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Confirm new password</label>
-            <input type="password" className="input" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} />
-          </div>
-          {msg && (
-            <p className={msg.ok ? "alert-success" : "alert-error"}>{msg.text}</p>
-          )}
-          <button type="submit" disabled={busy} className="btn-primary">
-            {busy ? "Saving…" : "Update password"}
-          </button>
-        </form>
-      </div>
-
-      <UpdateCard />
+        <Link to="/setup" className="card sheen group flex items-center gap-4 p-6 transition hover:-translate-y-0.5 hover:shadow-lift">
+          <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-bloom/20 text-ink">
+            <Sparkles size={20} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-xl text-ink">Start a new semester</span>
+            <span className="block text-sm text-ink/60">Archive last term and add your classes, course links, feeds and colors in one go.</span>
+          </span>
+          <ArrowRight size={18} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5" />
+        </Link>
+          <InstallCard />
+        <div className="card p-6">
+          <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-ink">
+            <KeyRound size={17} /> Change password
+          </h2>
+          <form onSubmit={submit} className="space-y-4">
+            <div>
+              <label className="label">Current password</label>
+              <input type="password" className="input" value={current} onChange={(e) => setCurrent(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">New password</label>
+              <input type="password" className="input" value={next} onChange={(e) => setNext(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">Confirm new password</label>
+              <input type="password" className="input" value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} />
+            </div>
+            {msg && (
+              <p className={msg.ok ? "alert-success" : "alert-error"}>{msg.text}</p>
+            )}
+            <button type="submit" disabled={busy} className="btn-primary">
+              {busy ? "Saving…" : "Update password"}
+            </button>
+          </form>
+        </div>
+          <UpdateCard />
+        </>
+      )}
     </div>
   );
 }

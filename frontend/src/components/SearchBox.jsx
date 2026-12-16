@@ -1,0 +1,166 @@
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Search, X, ClipboardList, AudioLines } from "lucide-react";
+import api from "../lib/api";
+import { useData } from "../context/DataContext";
+import { useShortcut } from "../lib/shortcuts";
+import { formatTimestamp } from "../lib/recordings";
+import { formatShortDate } from "../lib/recordingDates";
+
+// "…the [mitochondria] makes…" -> text with the hits in bold.
+function Snippet({ text }) {
+  return (text || "").split(/(\[[^\]]*\])/).map((part, i) =>
+    part.startsWith("[") && part.endsWith("]") ? (
+      <strong key={i} className="font-semibold text-ink">{part.slice(1, -1)}</strong>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    )
+  );
+}
+
+/* One search for assignments and lecture transcripts, in the top bar.
+ * Press / to open it anywhere. */
+export default function SearchBox({ touch = false }) {
+  const navigate = useNavigate();
+  const { allClasses } = useData();
+  const classesById = useMemo(() => Object.fromEntries(allClasses.map((c) => [c.id, c])), [allClasses]);
+  const [open, setOpen] = useState(false);
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState({ assignments: [], lectures: [] });
+  const [active, setActive] = useState(0);
+  const input = useRef(null);
+  const box = useRef(null);
+
+  const show = () => setOpen(true);
+  useShortcut("search", show);
+  // Focus once the box is on screen (after the "/" keypress has finished, so it isn't typed).
+  useEffect(() => {
+    if (open) input.current?.focus();
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => !box.current?.contains(e.target) && setOpen(false);
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, [open]);
+
+  useEffect(() => {
+    const query = q.trim();
+    if (!query) {
+      setRes({ assignments: [], lectures: [] });
+      return;
+    }
+    let live = true;
+    const t = setTimeout(() => {
+      api.get("/search", { params: { q: query } }).then((r) => {
+        if (!live) return;
+        setRes(r.data);
+        setActive(0);
+      }).catch(() => {});
+    }, 250);
+    return () => { live = false; clearTimeout(t); };
+  }, [q]);
+
+  const items = [
+    ...res.assignments.map((a) => ({ kind: "assignment", key: `a${a.id}`, to: `/assignments/${a.id}`, a })),
+    ...res.lectures.map((l) => ({ kind: "lecture", key: `l${l.line_id}`, to: `/recordings/${l.recording_id}?t=${Math.floor(l.start)}`, l })),
+  ];
+
+  const go = (item) => {
+    if (!item) return;
+    setOpen(false);
+    setQ("");
+    navigate(item.to);
+  };
+
+  const onKey = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); setOpen(false); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); setActive((i) => Math.min(items.length - 1, i + 1)); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); setActive((i) => Math.max(0, i - 1)); }
+    else if (e.key === "Enter") { e.preventDefault(); go(items[active]); }
+  };
+
+  const row = (item, i, children) => (
+    <button
+      key={item.key}
+      type="button"
+      onMouseEnter={() => setActive(i)}
+      onClick={() => go(item)}
+      className={`flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left text-sm transition ${i === active ? "bg-wash" : ""}`}
+    >
+      {children}
+    </button>
+  );
+
+  return (
+    <div ref={box} className={touch ? "" : "relative"}>
+      <button
+        type="button"
+        onClick={() => (open ? setOpen(false) : show())}
+        aria-label="Search"
+        title="Search (/)"
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition ${open ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"}`}
+      >
+        <Search size={16} />
+      </button>
+      {open && (
+        <div
+          className={`z-50 rounded-card border border-line bg-surface p-2 shadow-lift ${
+            touch ? "fixed inset-x-3 top-[calc(3.75rem+env(safe-area-inset-top))]" : "absolute right-0 top-11 w-[min(30rem,calc(100vw-2rem))]"
+          }`}
+        >
+          <label className="relative block">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink/40" />
+            <input
+              ref={input}
+              className="input !pl-9 !pr-9"
+              placeholder="Search assignments and lectures"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={onKey}
+            />
+            {q && (
+              <button type="button" onClick={() => { setQ(""); input.current?.focus(); }} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink/40 hover:text-ink" aria-label="Clear">
+                <X size={14} />
+              </button>
+            )}
+          </label>
+          {q.trim() && (
+            <div className="mt-2 max-h-[60vh] overflow-y-auto">
+              {items.length === 0 && <p className="px-3 py-4 text-center text-sm text-ink/50">Nothing found.</p>}
+              {res.assignments.length > 0 && <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ink/45">Assignments</p>}
+              {items.map((item, i) =>
+                item.kind !== "assignment" ? null : row(item, i, (
+                  <>
+                    <ClipboardList size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.a.class_id]?.color }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold text-ink">{item.a.title}</span>
+                      <span className="block truncate text-xs text-ink/50">
+                        {[classesById[item.a.class_id]?.name, item.a.due_date && `Due ${formatShortDate(item.a.due_date)}`].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                  </>
+                ))
+              )}
+              {res.lectures.length > 0 && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-ink/45">Lectures</p>}
+              {items.map((item, i) =>
+                item.kind !== "lecture" ? null : row(item, i, (
+                  <>
+                    <AudioLines size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.l.class_id]?.color }} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-ink/75"><Snippet text={item.l.snippet} /></span>
+                      <span className="block truncate text-xs text-ink/50">
+                        {[item.l.title, formatShortDate(item.l.date), formatTimestamp(item.l.start), item.l.speaker].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
+                  </>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

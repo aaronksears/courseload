@@ -17,6 +17,8 @@ import TouchWeek from "./TouchWeek";
 import TouchDay from "./TouchDay";
 import TouchAssignment from "./TouchAssignment";
 import TouchSettings from "./TouchSettings";
+import Recordings from "../pages/Recordings";
+import RecordingDetail from "../pages/RecordingDetail";
 
 // The phone and tablet app. Same data, API and routes as the desktop app in
 // src/App.jsx, but its own screens, so changes here never touch the desktop.
@@ -53,6 +55,8 @@ export default function TouchApp() {
       <Route path="/day" element={<Shell><TouchDay /></Shell>} />
       <Route path="/setup" element={<Shell><SemesterSetup /></Shell>} />
       <Route path="/settings" element={<Shell><TouchSettings /></Shell>} />
+      <Route path="/recordings" element={<Shell><Recordings /></Shell>} />
+      <Route path="/recordings/:recordingId" element={<Shell><RecordingDetail /></Shell>} />
     </Routes>
   );
 }

@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Plus, MapPin, Clock, CalendarPlus } from "lu
 import { addDays, format, isToday, parseISO } from "date-fns";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
+import MeetingRecordingLink, { useDayRecordings } from "../components/MeetingRecordingLink";
 import { toISODate } from "../lib/dates";
 import { typeInfo } from "../lib/constants";
 import { useShortcut } from "../lib/shortcuts";
@@ -61,7 +62,7 @@ function TimelineBlock({ block, assignment, klass, geo, onTap }) {
   );
 }
 
-function Meeting({ klass, geo }) {
+function Meeting({ klass, geo, recordingId }) {
   return (
     <div
       className="pointer-events-none absolute z-0 overflow-hidden rounded-xl border border-dashed px-3 py-1.5"
@@ -74,7 +75,8 @@ function Meeting({ klass, geo }) {
         background: `repeating-linear-gradient(135deg, color-mix(in srgb, ${klass.color} 10%, transparent) 0 6px, transparent 6px 12px)`,
       }}
     >
-      <p className="truncate text-[13px] font-semibold text-ink/75">{klass.name}</p>
+      <MeetingRecordingLink recordingId={recordingId} />
+      <p className="truncate pr-7 text-[13px] font-semibold text-ink/75">{klass.name}</p>
       {geo.height > 44 && (
         <p className="flex items-center gap-1 truncate text-xs text-ink/55">
           <MapPin size={11} /> Class{klass.location || klass.room ? ` · ${[klass.location, klass.room].filter(Boolean).join(" ")}` : ""}
@@ -98,6 +100,7 @@ export default function TouchDay() {
   const timelineRef = useRef(null);
   const nowRef = useRef(null);
   const iso = toISODate(day);
+  const recordingsByClass = useDayRecordings(iso);
 
   useEffect(() => {
     if (params.get("d")) {
@@ -333,7 +336,7 @@ export default function TouchDay() {
                 left: (lane / lanes) * 100,
                 width: 100 / lanes,
               };
-              if (it.kind === "class") return <Meeting key={`c${it.m.klass.id}`} klass={it.m.klass} geo={geo} />;
+              if (it.kind === "class") return <Meeting key={`c${it.m.klass.id}`} klass={it.m.klass} geo={geo} recordingId={recordingsByClass[it.m.klass.id]} />;
               const a = assignmentsById[it.b.assignment_id];
               return (
                 <TimelineBlock

@@ -17,6 +17,8 @@ import WeekPlanner from "./pages/WeekPlanner";
 import DayPlanner from "./pages/DayPlanner";
 import SemesterSetup from "./pages/SemesterSetup";
 import Settings from "./pages/Settings";
+import Recordings from "./pages/Recordings";
+import RecordingDetail from "./pages/RecordingDetail";
 import TouchApp from "./touch/TouchApp";
 import { useLayout } from "./lib/layout";
 
@@ -53,6 +55,8 @@ export default function App() {
       <Route path="/day" element={<Shell><DayPlanner /></Shell>} />
       <Route path="/setup" element={<Shell><SemesterSetup /></Shell>} />
       <Route path="/settings" element={<Shell><Settings /></Shell>} />
+      <Route path="/recordings" element={<Shell><Recordings /></Shell>} />
+      <Route path="/recordings/:recordingId" element={<Shell><RecordingDetail /></Shell>} />
     </Routes>
   );
 }

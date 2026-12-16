@@ -1,15 +1,17 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, CalendarDays, CalendarClock, Settings, LogOut } from "lucide-react";
+import { LayoutDashboard, CalendarDays, CalendarClock, Settings, LogOut, AudioLines } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { APP_NAME } from "../lib/constants";
 import Logo from "./Logo";
 import SemesterFilter from "./SemesterFilter";
 import { QuickAddButton } from "./QuickAdd";
+import SearchBox from "./SearchBox";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
   { to: "/week", label: "Weekly planner", icon: CalendarDays },
   { to: "/day", label: "Daily planner", icon: CalendarClock },
+  { to: "/recordings", label: "Recordings", icon: AudioLines },
 ];
 
 // Three equal columns so the nav pill is truly centered; the left and right
@@ -50,6 +52,7 @@ export default function Navbar() {
         </nav>
 
         <div className="inline-flex items-center gap-1 justify-self-end rounded-full border border-line bg-wash/70 p-1 text-sm">
+          <SearchBox />
           <QuickAddButton />
           <SemesterFilter />
           <span className="hidden px-3 font-semibold text-ink sm:inline">{user?.name}</span>

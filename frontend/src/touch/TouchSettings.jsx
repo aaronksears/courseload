@@ -10,6 +10,7 @@ import UpdateCard from "../components/UpdateCard";
 import InstallCard from "../components/InstallCard";
 import TemplatesCard from "../components/TemplatesCard";
 import LayoutCard from "../components/LayoutCard";
+import RecordingStorageCard from "../components/RecordingStorageCard";
 
 // Settings for touch screens: the same cards as the desktop page (minus
 // keyboard shortcuts), plus the layout picker and sign out, which on the
@@ -73,6 +74,7 @@ export default function TouchSettings() {
       <InstallCard />
       <SchoolSync />
       <SpreadsheetImport />
+      <RecordingStorageCard />
 
       <div className="card p-5">
         <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-ink">

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Plus, MapPin, User, Clock, Hash, Globe } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Plus, MapPin, User, Clock, Hash, Globe, AudioLines } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -10,6 +10,8 @@ import { formatTime } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import { siteHref } from "../lib/links";
 import { TouchRow, Segmented } from "./ui";
+import RecordingList from "../components/RecordingList";
+import UploadRecording from "../components/UploadRecording";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -26,6 +28,8 @@ export default function TouchClass() {
   const [view, setView] = useState("open"); // open | done | calendar
   const [importMsg, setImportMsg] = useState(null);
   const [importing, setImporting] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const klass = classes.find((c) => c.id === classId);
   const mine = useMemo(() => sortAssignments(assignments.filter((a) => a.class_id === classId), "due_date", "asc"), [assignments, classId]);
@@ -140,6 +144,22 @@ export default function TouchClass() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="pt-2">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="font-display text-2xl text-ink">Recordings</h2>
+          <button onClick={() => setUploadOpen(true)} className="btn-ghost h-10 !px-4">
+            <AudioLines size={16} /> Upload
+          </button>
+        </div>
+        <RecordingList classId={klass.id} showClass={false} reloadKey={reloadKey} emptyText="No recordings for this class yet." />
+        <UploadRecording
+          open={uploadOpen}
+          onClose={() => setUploadOpen(false)}
+          defaultClassId={klass.id}
+          onDone={(id) => { setReloadKey((k) => k + 1); navigate(`/recordings/${id}`); }}
+        />
       </section>
 
       <ClassFormModal

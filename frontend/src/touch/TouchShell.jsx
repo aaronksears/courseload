@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Home, CalendarDays, CalendarClock, Settings, Plus } from "lucide-react";
+import { Home, CalendarDays, CalendarClock, Settings, Plus, AudioLines } from "lucide-react";
 import { APP_NAME } from "../lib/constants";
 import Logo from "../components/Logo";
 import SemesterFilter from "../components/SemesterFilter";
+import SearchBox from "../components/SearchBox";
 import { openQuickAdd } from "../components/QuickAdd";
 import { useData } from "../context/DataContext";
 
@@ -36,9 +37,19 @@ function TopBar() {
       <div className="flex h-14 items-center justify-between gap-3 px-4 md:px-6">
         <NavLink to="/" className="flex items-center gap-2 text-ink">
           <Logo />
-          <span className="font-display text-[1.25rem] leading-none">{APP_NAME}</span>
+          <span className="hidden font-display text-[1.25rem] leading-none min-[420px]:inline">{APP_NAME}</span>
         </NavLink>
-        <div className="rounded-full border border-line bg-wash/70 p-0.5 text-sm">
+        <div className="flex items-center gap-1 rounded-full border border-line bg-wash/70 p-0.5 text-sm">
+          <SearchBox touch />
+          <NavLink
+            to="/recordings"
+            aria-label="Recordings"
+            className={({ isActive }) =>
+              `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-ink/60"}`
+            }
+          >
+            <AudioLines size={17} />
+          </NavLink>
           <SemesterFilter />
         </div>
       </div>
