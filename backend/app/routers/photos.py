@@ -30,7 +30,7 @@ def photo_out(p: models.RecordingPhoto) -> dict:
     return {
         "id": p.id, "recording_id": p.recording_id, "at_sec": p.at_sec or 0, "taken_at": p.taken_at,
         "size": p.size or 0, "width": p.width, "height": p.height, "caption": p.caption or "",
-        "deleted": bool(p.deleted_at), "url": f"/api/photos/{p.id}/image", "created_at": p.created_at,
+        "deleted": bool(p.deleted_at), "source_id": p.source_id or "", "url": f"/api/photos/{p.id}/image", "created_at": p.created_at,
     }
 
 

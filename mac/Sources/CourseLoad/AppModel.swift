@@ -45,6 +45,7 @@ final class AppModel: ObservableObject {
         engine.start()
         HotKeys.shared.register()
         ClassReminders.shared.start(api: api)
+        DueSoon.shared.start(api: api)
     }
 
     /// Show the main window and open a page of CourseLoad in it.

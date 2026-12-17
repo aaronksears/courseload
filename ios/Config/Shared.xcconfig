@@ -1,0 +1,12 @@
+// Settings for both targets. To use your own Apple ID team or bundle id without
+// changing this file, create Config/Local.xcconfig (ignored by git), for example:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   BUNDLE_ID_PREFIX = com.yourname.courseload
+BUNDLE_ID_PREFIX = com.aaronksears.courseload
+APP_GROUP = group.$(BUNDLE_ID_PREFIX)
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+IPHONEOS_DEPLOYMENT_TARGET = 18.0
+SWIFT_VERSION = 5.0
+CODE_SIGN_STYLE = Automatic
+#include? "Local.xcconfig"
