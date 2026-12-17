@@ -37,6 +37,7 @@ struct CourseLoadApp: App {
             if now == .active {
                 uploader.kick()
                 Task { await model.refresh() }
+                if model.signedIn { InstallExpiry.schedule() }
             }
         }
     }

@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage("allowCellular", store: AppGroup.defaults) private var cellular = true
     @AppStorage("uploadDuringClass", store: AppGroup.defaults) private var duringClass = true
     @State private var confirmSignOut = false
+    @State private var reinstallReminders = InstallExpiry.remindersOn
 
     var body: some View {
         NavigationStack {
@@ -23,6 +24,20 @@ struct SettingsView: View {
                     Text("Recording")
                 } footer: {
                     Text("Audio is always saved on the phone first, so a lecture is never lost to a bad connection. Turning off uploads while recording saves a little battery; it all goes up after you stop. Photos are only sent after class, when you add them.")
+                }
+                if let end = InstallExpiry.date {
+                    Section {
+                        LabeledContent("Stops opening", value: end.formatted(date: .abbreviated, time: .shortened))
+                        Toggle("Remind me to reinstall", isOn: $reinstallReminders)
+                            .onChange(of: reinstallReminders) { _, on in
+                                InstallExpiry.remindersOn = on
+                                InstallExpiry.schedule()
+                            }
+                    } header: {
+                        Text("This install")
+                    } footer: {
+                        Text("Apps installed from Xcode with a free Apple ID stop opening after 7 days. You'll get a reminder the day before and a couple of hours before. Plug in and press Run in Xcode to start another 7 days. If you use SideStore, which renews by itself, you can turn this off.")
+                    }
                 }
                 Section("Action button") {
                     Text("Settings > Action Button, swipe to **Controls**, and pick **CourseLoad: Record lecture**. Press it to start recording the class meeting now; press again while recording to mark an important moment. Stop from the Live Activity or the app.")

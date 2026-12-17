@@ -60,7 +60,8 @@ You need Xcode (already on your Mac) and a free Apple ID.
 7. The first time, the iPhone says the developer isn't trusted: Settings > General >
    VPN & Device Management > your Apple ID > **Trust**.
 
-The app stops opening after 7 days. Plug in and press Run again; your recordings
+The app stops opening after 7 days. It reminds you the day before and a couple of
+hours before (Settings in the app shows the date). Plug in and press Run again; your recordings
 are safe because they live on the server, and anything not yet uploaded stays on
 the phone. If Xcode says the bundle id is taken, set
 `BUNDLE_ID_PREFIX = com.<something-unique>.courseload` in `Local.xcconfig`.
