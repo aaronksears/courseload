@@ -13,6 +13,7 @@ from . import models
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-secret-change-me-in-production")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_DAYS = 30
+APP_TOKEN_EXPIRE_DAYS = 365  # the iPhone app and its widget, which sign in once
 COOKIE_NAME = "hwt_session"
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -26,8 +27,8 @@ def verify_password(plain: str, hashed: str) -> bool:
     return pwd_context.verify(plain, hashed)
 
 
-def create_access_token(user_id: str) -> str:
-    expire = datetime.datetime.utcnow() + datetime.timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
+def create_access_token(user_id: str, days: int = ACCESS_TOKEN_EXPIRE_DAYS) -> str:
+    expire = datetime.datetime.utcnow() + datetime.timedelta(days=days)
     payload = {"sub": user_id, "exp": expire}
     return jwt.encode(payload, SECRET_KEY, algorithm=ALGORITHM)
 

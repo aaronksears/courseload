@@ -53,6 +53,20 @@ def login(payload: schemas.LoginIn, response: Response, db: Session = Depends(ge
     return user
 
 
+@router.post("/token")
+def app_token(payload: schemas.LoginIn, db: Session = Depends(get_db)):
+    """Sign-in for the iPhone app: returns a token it sends as "Authorization: Bearer".
+    It lasts a year, so the app and its widget don't sign you out mid-semester."""
+    username = payload.username.strip().lower()
+    user = db.query(models.User).filter(models.User.username == username).first()
+    if not user or not auth.verify_password(payload.password, user.password_hash):
+        raise HTTPException(status_code=401, detail="Invalid username or password")
+    return {
+        "token": auth.create_access_token(user.id, days=auth.APP_TOKEN_EXPIRE_DAYS),
+        "user": {"id": user.id, "username": user.username, "name": user.name},
+    }
+
+
 @router.post("/logout")
 def logout(response: Response):
     response.delete_cookie(auth.COOKIE_NAME, path="/")

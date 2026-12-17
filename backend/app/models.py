@@ -320,3 +320,28 @@ class Term(Base):
     start_date = Column(Date, nullable=True)  # first day of class
     end_date = Column(Date, nullable=True)  # last day of class (finals not included)
     days_off = Column(Text, default="[]")  # JSON [{"start": "2027-02-15", "end": "2027-02-15", "label": "Presidents Day"}]
+
+
+class RecordingPhoto(Base):
+    """A photo (a whiteboard, a slide) taken during a lecture, pinned to a moment
+    on the recording's combined timeline. Stored at
+    DATA_DIR/recordings/<owner>/photos/<recording id>/<id>.<ext>."""
+    __tablename__ = "recording_photos"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    recording_id = Column(String, ForeignKey("recordings.id"), nullable=False, index=True)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    at_sec = Column(Float, default=0)  # seconds on the recording's combined timeline
+    taken_at = Column(DateTime, nullable=True)  # wall-clock time (UTC) the photo was taken
+    ext = Column(String, default="jpg")
+    content_type = Column(String, default="image/jpeg")
+    size = Column(Integer, default=0)
+    width = Column(Integer, nullable=True)
+    height = Column(Integer, nullable=True)
+    caption = Column(String, default="")
+    source_id = Column(String, default="", index=True)  # the phone's id for the original, so a retry doesn't add it twice
+    deleted_at = Column(DateTime, nullable=True)  # the file was removed (end-of-semester cleanup)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    recording = relationship("Recording", backref=backref(
+        "photos", cascade="all, delete-orphan", order_by="RecordingPhoto.at_sec"))
