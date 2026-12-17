@@ -395,7 +395,8 @@ class Explanation(Base):
     owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     recording_id = Column(String, ForeignKey("recordings.id"), nullable=False, index=True)
     passage = Column(Text, default="")
-    style = Column(String, default="simpler")  # simpler, analogy
+    style = Column(String, default="simpler")  # simpler, analogy, example
+    source = Column(String, default="summary")  # summary or transcript
     answer_md = Column(Text, default="")
     model = Column(String, default="")
     cost_usd = Column(Float, default=0.0)

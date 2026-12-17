@@ -22,23 +22,40 @@ STYLES = {
 }
 
 
-def prompt(rec: models.Recording, db: Session, passage: str, style: str) -> str:
+EXCERPT = 3000  # characters of transcript on each side of a selected passage
+
+
+def transcript_excerpt(rec: models.Recording, passage: str) -> str:
+    """The part of the transcript around the passage (or its start, if it can't be found)."""
+    text = summaries.transcript_text(rec)
+    flat = " ".join(text.split())
+    probe = " ".join(passage.split())[:60]
+    at = flat.find(probe) if probe else -1
+    if at < 0:
+        return flat[: EXCERPT * 2]
+    return flat[max(0, at - EXCERPT): at + len(passage) + EXCERPT]
+
+
+def prompt(rec: models.Recording, db: Session, passage: str, style: str, source: str = "summary") -> str:
     klass = db.get(models.ClassModel, rec.class_id) if rec.class_id else None
     about = f"{klass.name}: " if klass else ""
-    return (
-        f"<lecture>{about}{rec.title or 'Untitled'} ({rec.date.isoformat()})</lecture>\n\n"
-        f"<notes>\n{(rec.summary_md or '').strip()}\n</notes>\n\n"
-        f"<passage>\n{passage}\n</passage>\n\n"
-        f"{STYLES[style]}"
-    )
+    out = f"<lecture>{about}{rec.title or 'Untitled'} ({rec.date.isoformat()})</lecture>\n\n"
+    if (rec.summary_md or "").strip():
+        out += f"<notes>\n{rec.summary_md.strip()}\n</notes>\n\n"
+    if source == "transcript":
+        out += (f"<transcript_excerpt>\n{transcript_excerpt(rec, passage)}\n</transcript_excerpt>\n\n"
+                "The passage is from the automatic lecture transcript, so it may be rambling or misheard; "
+                "explain what the professor meant.\n\n")
+    return out + f"<passage>\n{passage}\n</passage>\n\n{STYLES[style]}"
 
 
-def estimate_tokens(rec: models.Recording) -> dict:
-    return {"input_tokens": int(len(rec.summary_md or "") / 3.6) + 300, "output_tokens": TOKENS_OUT}
+def estimate_tokens(rec: models.Recording, source: str = "summary") -> dict:
+    extra = EXCERPT * 2 if source == "transcript" else 0
+    return {"input_tokens": int((len(rec.summary_md or "") + extra) / 3.6) + 300, "output_tokens": TOKENS_OUT}
 
 
 def explain(rec: models.Recording, user: models.User, db: Session, passage: str, style: str,
-            model: str | None) -> models.Explanation:
+            model: str | None, source: str = "summary") -> models.Explanation:
     passage = " ".join((passage or "").split())
     if not passage:
         raise summaries.SummaryError("Select some text first.")
@@ -46,22 +63,24 @@ def explain(rec: models.Recording, user: models.User, db: Session, passage: str,
         raise summaries.SummaryError("That's a lot of text. Select a paragraph or two.")
     if style not in STYLES:
         raise summaries.SummaryError("Pick simpler, analogy or example.")
+    if source not in ("summary", "transcript"):
+        source = "summary"
     model = model or user.summary_model or DEFAULT_MODEL
     params = {
         "model": model,
         "max_tokens": 8000,
         "system": SYSTEM,
-        "messages": [{"role": "user", "content": prompt(rec, db, passage, style)}],
+        "messages": [{"role": "user", "content": prompt(rec, db, passage, style, source)}],
         "output_config": {"effort": "medium"},
     }
     text, job = summaries.ask_now(user, params, "explain", rec.title or "Untitled", rec.id, db)
     ex = models.Explanation(owner_id=user.id, recording_id=rec.id, passage=passage, style=style, answer_md=text,
-                            model=model, cost_usd=job.cost_usd)
+                            source=source, model=model, cost_usd=job.cost_usd)
     db.add(ex)
     db.commit()
     return ex
 
 
 def out(e: models.Explanation) -> dict:
-    return {"id": e.id, "passage": e.passage, "style": e.style, "answer_md": e.answer_md, "model": e.model,
+    return {"id": e.id, "passage": e.passage, "style": e.style, "source": e.source or "summary", "answer_md": e.answer_md, "model": e.model,
             "cost_usd": e.cost_usd or 0, "created_at": e.created_at}

@@ -322,6 +322,7 @@ class ExplainIn(BaseModel):
     passage: str
     style: str = "simpler"
     model: Optional[str] = None
+    source: str = "summary"  # summary or transcript
 
 
 @router.get("/recordings/{recording_id}/explanations")
@@ -329,6 +330,7 @@ def list_explanations(recording_id: str, current_user: models.User = Depends(aut
                       db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
     return {"items": [explain.out(e) for e in rec.explanations], "estimate": explain.estimate_tokens(rec),
+            "estimate_transcript": explain.estimate_tokens(rec, "transcript"),
             "model": current_user.summary_model or explain.DEFAULT_MODEL}
 
 
@@ -337,7 +339,7 @@ def explain_passage(recording_id: str, payload: ExplainIn, current_user: models.
                     db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
     try:
-        ex = explain.explain(rec, current_user, db, payload.passage, payload.style, payload.model)
+        ex = explain.explain(rec, current_user, db, payload.passage, payload.style, payload.model, payload.source)
     except summaries.SummaryError as e:
         _bad(e)
     return explain.out(ex)

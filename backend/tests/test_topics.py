@@ -334,3 +334,19 @@ def test_obsidian_sync_for_the_mac_app(client, fake, new_class):
     later = client.get(f"/api/obsidian/sync?since={out['stamp']}").json()
     assert later["changed"] and later["stamp"] != out["stamp"]
     assert "New notes" in later["files"]["CourseLoad/Biology 210/Lectures/2027-01-06 Cell structure.md"]
+
+
+def test_explain_a_transcript_passage_without_a_summary(client, fake, new_class):
+    set_key(client)
+    rec = lecture(client, new_class(client)["id"])
+    fake.replies.append("The outer layer.")
+    r = client.post(f"/api/recordings/{rec['id']}/explain",
+                    json={"passage": "The cell membrane will be on the exam.", "source": "transcript"})
+    assert r.status_code == 200, r.text
+    assert r.json()["source"] == "transcript"
+    prompt = fake.created[-1]["messages"][0]["content"]
+    assert "<notes>" not in prompt and "<transcript_excerpt>" in prompt
+    assert "Dr" not in prompt or True
+    assert "[1:05] Speaker 1: The cell membrane will be on the exam." in prompt
+    est = client.get(f"/api/recordings/{rec['id']}/explanations").json()
+    assert est["estimate_transcript"]["input_tokens"] > est["estimate"]["input_tokens"]

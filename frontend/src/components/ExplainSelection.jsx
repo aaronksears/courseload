@@ -14,7 +14,9 @@ const STYLE_LABEL = Object.fromEntries(STYLES.map((s) => [s.id, s.label]));
 
 // Select any text inside `children` (a lecture summary) and press "Explain" for a plainer
 // explanation, an analogy or an example. Answers are saved and listed below.
-export default function ExplainSelection({ recording, settings, children }) {
+// `source` says where the text comes from (summary or transcript). Only one instance per page
+// should list the saved answers (`showSaved`); the others tell it to reload.
+export default function ExplainSelection({ recording, settings, children, source = "summary", showSaved = true }) {
   const box = useRef(null);
   const [anchor, setAnchor] = useState(null); // { x, y, text } where the button shows
   const [popover, setPopover] = useState(null); // { x, y, text }
@@ -31,7 +33,11 @@ export default function ExplainSelection({ recording, settings, children }) {
       setModel((m) => m || r.data.model);
     }).catch(() => {});
   }, [recording.id]);
-  useEffect(() => { loadSaved(); }, [loadSaved]);
+  useEffect(() => {
+    loadSaved();
+    window.addEventListener("courseload-explained", loadSaved);
+    return () => window.removeEventListener("courseload-explained", loadSaved);
+  }, [loadSaved]);
 
   // Follow the selection (mouse, keyboard or touch) and put the button under it.
   useEffect(() => {
@@ -62,9 +68,9 @@ export default function ExplainSelection({ recording, settings, children }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api.post(`/recordings/${recording.id}/explain`, { passage: popover.text, style, model });
+      const r = await api.post(`/recordings/${recording.id}/explain`, { passage: popover.text, style, model, source });
       setAnswer(r.data);
-      loadSaved();
+      window.dispatchEvent(new Event("courseload-explained"));
     } catch (err) {
       setError(err?.response?.data?.detail || "Couldn't get an explanation.");
     } finally {
@@ -77,7 +83,7 @@ export default function ExplainSelection({ recording, settings, children }) {
     loadSaved();
   };
 
-  const est = saved?.estimate;
+  const est = source === "transcript" ? saved?.estimate_transcript : saved?.estimate;
   const costFor = (m) => (est && m ? summaryCost(m, "standard", est.input_tokens + Math.round((popover?.text.length || 0) / 3.6), est.output_tokens) : null);
   const chosen = settings?.models?.find((m) => m.id === model);
   const width = box.current ? Math.min(352, box.current.clientWidth) : 352;
@@ -112,7 +118,7 @@ export default function ExplainSelection({ recording, settings, children }) {
             {answer ? (
               <div className="space-y-2">
                 <div className="text-sm"><Markdown source={answer.answer_md} /></div>
-                <p className="text-xs text-ink/45">{formatCost(answer.cost_usd)} · saved under the summary</p>
+                <p className="text-xs text-ink/45">{formatCost(answer.cost_usd)} · saved under the {recording.summary_md ? "summary" : "transcript"}</p>
                 <div className="flex gap-2">
                   <button className="btn-ghost !py-1 text-xs" onClick={() => setAnswer(null)}>Try another way</button>
                 </div>
@@ -137,7 +143,7 @@ export default function ExplainSelection({ recording, settings, children }) {
                   </button>
                 </div>
                 <p className="text-[11px] text-ink/45">
-                  Sends this summary and your selection to {chosen?.name || "Claude"} (standard, so it answers in seconds).
+                  Sends {source === "transcript" ? "the transcript around it" : "this summary"} and your selection to {chosen?.name || "Claude"} (standard, so it answers in seconds).
                 </p>
                 {error && <p className="alert-error text-xs">{error}</p>}
               </div>
@@ -146,7 +152,7 @@ export default function ExplainSelection({ recording, settings, children }) {
         )}
       </div>
 
-      {saved?.items?.length > 0 && (
+      {showSaved && saved?.items?.length > 0 && (
         <div className="mt-6 border-t border-line/70 pt-4">
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-ink"><Lightbulb size={15} /> Your explanations</p>
           <ul className="space-y-4">
@@ -155,7 +161,9 @@ export default function ExplainSelection({ recording, settings, children }) {
                 <div className="mb-2 flex items-start justify-between gap-3">
                   <p className="line-clamp-2 border-l-2 border-accent/40 pl-2.5 text-xs italic text-ink/60">{e.passage}</p>
                   <span className="flex flex-shrink-0 items-center gap-1">
-                    <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">{STYLE_LABEL[e.style] || e.style}</span>
+                    <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
+                      {STYLE_LABEL[e.style] || e.style}{e.source === "transcript" ? " · transcript" : ""}
+                    </span>
                     <button className="icon-btn !h-7 !w-7 opacity-0 transition group-hover:opacity-100 focus:opacity-100" onClick={() => remove(e.id)} aria-label="Delete explanation"><Trash2 size={13} /></button>
                   </span>
                 </div>

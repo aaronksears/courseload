@@ -69,6 +69,10 @@ def run_light_migrations():
                 conn.execute(text("ALTER TABLE recordings ADD COLUMN summary_edited BOOLEAN DEFAULT 0"))
             if "topics_status" not in rec_cols:
                 conn.execute(text("ALTER TABLE recordings ADD COLUMN topics_status VARCHAR DEFAULT 'none'"))
+    if "explanations" in insp.get_table_names():
+        if "source" not in {c["name"] for c in insp.get_columns("explanations")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE explanations ADD COLUMN source VARCHAR DEFAULT 'summary'"))
     if "sync_sources" in insp.get_table_names():
         if "settings" not in {c["name"] for c in insp.get_columns("sync_sources")}:
             with engine.begin() as conn:

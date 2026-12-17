@@ -95,7 +95,7 @@ export default function TranscriptView({ recording, currentTime, playing, onSeek
               <span className="h-px flex-1 bg-line" /> Recording resumed <span className="h-px flex-1 bg-line" />
             </div>
           )}
-          <div className="mb-1">
+          <div className="mb-1 select-none">
             <SpeakerName id={b.speaker} names={names} tone={tones[b.speaker] || "text-ink/70"} onRename={onRenameSpeaker} />
           </div>
           <div className="space-y-0.5">
@@ -106,13 +106,17 @@ export default function TranscriptView({ recording, currentTime, playing, onSeek
                 data-active-line={i === active ? "true" : undefined}
                 role="button"
                 tabIndex={0}
-                onClick={() => onSeek(l.start)}
+                onClick={() => {
+                  // Finishing a text selection (for Explain this) shouldn't also start playback.
+                  if (!window.getSelection()?.isCollapsed) return;
+                  onSeek(l.start);
+                }}
                 onKeyDown={(e) => e.key === "Enter" && onSeek(l.start)}
                 className={`group -mx-2 grid cursor-pointer grid-cols-[3.25rem_1fr] gap-2 rounded-lg px-2 py-1 transition ${
                   i === active ? "bg-accent/15" : "hover:bg-wash"
                 }`}
               >
-                <span className="pt-0.5 text-right text-xs tabular-nums text-ink/45 group-hover:text-ink/70">
+                <span className="select-none pt-0.5 text-right text-xs tabular-nums text-ink/45 group-hover:text-ink/70">
                   {formatTimestamp(l.start)}
                 </span>
                 <span className={`leading-relaxed ${i === active ? "text-ink" : "text-ink/85"}`}>

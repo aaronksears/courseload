@@ -14,6 +14,7 @@ import { StatusPill } from "../components/RecordingList";
 import { inMacApp } from "../lib/macApp";
 import SummaryCard from "../components/SummaryCard";
 import LectureTopics from "../components/LectureTopics";
+import ExplainSelection from "../components/ExplainSelection";
 import { KINDS, formatDuration, formatTimestamp, formatBytes } from "../lib/recordings";
 import { formatLongDate } from "../lib/recordingDates";
 
@@ -176,6 +177,7 @@ export default function RecordingDetail() {
   const [addOpen, setAddOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState(null);
+  const [claude, setClaude] = useState(null);
   const player = useRef(null);
   const startAt = useRef(params.get("t"));
 
@@ -211,6 +213,10 @@ export default function RecordingDetail() {
       setTimeout(() => document.querySelector("[data-active-line]")?.scrollIntoView({ block: "center", behavior: "smooth" }), 150);
     }, 300);
   }, [rec]);
+
+  useEffect(() => {
+    api.get("/claude/settings").then((r) => setClaude(r.data)).catch(() => {});
+  }, []);
 
   const klass = useMemo(() => allClasses.find((c) => c.id === rec?.class_id), [allClasses, rec]);
 
@@ -347,16 +353,18 @@ export default function RecordingDetail() {
       <section className="card p-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="font-display text-xl text-ink">Transcript</h2>
-          {hasLines && <span className="text-xs text-ink/50">Click a line to play from there. Click a speaker's name to rename them.</span>}
+          {hasLines && <span className="text-xs text-ink/50">Click a line to play from there, or select text to have it explained. Click a speaker's name to rename them.</span>}
         </div>
         {hasLines ? (
-          <TranscriptView
-            recording={rec}
-            currentTime={time}
-            playing={playing}
-            onSeek={(t) => player.current?.seek(t)}
-            onRenameSpeaker={renameSpeaker}
-          />
+          <ExplainSelection recording={rec} settings={claude} source="transcript" showSaved={!rec.summary_md}>
+            <TranscriptView
+              recording={rec}
+              currentTime={time}
+              playing={playing}
+              onSeek={(t) => player.current?.seek(t)}
+              onRenameSpeaker={renameSpeaker}
+            />
+          </ExplainSelection>
         ) : (
           <TranscriptPlaceholder recording={rec} />
         )}
