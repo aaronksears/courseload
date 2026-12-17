@@ -3,7 +3,7 @@ import { Bell, Laptop, Loader2, RefreshCw } from "lucide-react";
 import { macRequest, useMacState } from "../lib/macApp";
 import TranscriptionPanel from "./TranscriptionPanel";
 
-// Settings > Recordings, in the Mac app only: transcription, class reminders, app updates.
+// Settings > Recordings, in the Mac app only: transcription and class reminders.
 export default function MacAppCard() {
   const { available, state, refresh } = useMacState();
   if (!available) return null;
@@ -15,7 +15,6 @@ export default function MacAppCard() {
           <Laptop size={17} /> Mac app
         </h2>
         <Reminders reminders={state?.reminders} onSaved={refresh} />
-        <Updates updater={state?.updater} />
       </div>
     </>
   );
@@ -46,6 +45,20 @@ function Reminders({ reminders, onSaved }) {
   );
 }
 
+// Settings > Server, in the Mac app only: rebuild the Mac app from the CourseLoad folder.
+export function MacUpdatesCard() {
+  const { available, state } = useMacState();
+  if (!available) return null;
+  return (
+    <div id="mac-updates" className="card scroll-mt-24 p-6">
+      <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-ink">
+        <Laptop size={17} /> Mac app updates
+      </h2>
+      <Updates updater={state?.updater} />
+    </div>
+  );
+}
+
 function Updates({ updater: live }) {
   const [info, setInfo] = useState(null);
   const [repo, setRepo] = useState("");
@@ -63,8 +76,7 @@ function Updates({ updater: live }) {
 
   if (!u) return null;
   return (
-    <div className="space-y-2 border-t border-line/70 pt-4">
-      <p className="text-sm font-semibold text-ink">App updates</p>
+    <div className="space-y-2">
       <p className="text-sm text-ink/65">
         This copy is version <span className="font-mono">{u.current}</span>.
         {u.latest && (u.available

@@ -14,7 +14,7 @@ Run the commands from the project folder. On a Linux server, run them as root or
 
 ## Update
 
-**On a Linux server with the updater:** go to **Settings > App updates** and click
+**On a Linux server with the updater:** go to **Settings > Server > App updates** and click
 **Update now**. It backs up the database first, and goes back to the old version if the
 new one doesn't start. To set it up, see
 [Turn on updates from the app](deployment.md#4-turn-on-updates-from-the-app).

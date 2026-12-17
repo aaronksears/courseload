@@ -76,7 +76,7 @@ This sets up the **Update now** button and rebuilds the app once:
 bash scripts/install-updater.sh
 ```
 
-After that, go to **Settings > App updates** to install new versions. By default, only
+After that, go to **Settings > Server > App updates** to install new versions. By default, only
 the first account created can do this.
 
 ## Reach it from other devices at home

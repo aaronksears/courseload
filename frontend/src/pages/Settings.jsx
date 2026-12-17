@@ -15,7 +15,7 @@ import LayoutCard from "../components/LayoutCard";
 import { useLayout } from "../lib/layout";
 import Tabs from "../components/Tabs";
 import RecordingStorageCard from "../components/RecordingStorageCard";
-import MacAppCard from "../components/MacAppCard";
+import MacAppCard, { MacUpdatesCard } from "../components/MacAppCard";
 import TermDatesCard from "../components/TermDatesCard";
 import ClaudeSettings from "../components/ClaudeSettings";
 import ObsidianCard from "../components/ObsidianCard";
@@ -33,7 +33,7 @@ export const SETTINGS_TABS = [
   { id: "server", label: "Server", icon: Server },
 ];
 // Older links point at a card (/settings#shortcuts); open the tab that holds it.
-const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "recordings", obsidian: "recordings", updates: "account", digest: "account", "semester-export": "account", "claude-model": "claude", "claude-instructions": "claude" };
+const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "recordings", obsidian: "recordings", updates: "server", "mac-updates": "server", digest: "account", "semester-export": "account", "claude-model": "claude", "claude-instructions": "claude" };
 const tabFromHash = (hash) => {
   const id = (hash || "").slice(1);
   return SETTINGS_TABS.some((t) => t.id === id) ? id : CARD_TAB[id] || "appearance";
@@ -111,7 +111,13 @@ export default function Settings() {
 
       {tab === "claude" && <ClaudeSettings />}
 
-      {tab === "server" && <ServerHealthCard />}
+      {tab === "server" && (
+        <>
+          <UpdateCard />
+          <MacUpdatesCard />
+          <ServerHealthCard />
+        </>
+      )}
 
       {tab === "account" && (
         <>
@@ -162,7 +168,6 @@ export default function Settings() {
             </button>
           </form>
         </div>
-          <UpdateCard />
         </>
       )}
     </div>

@@ -94,7 +94,7 @@ export default function UpdateCard() {
   const last = info.status || {};
 
   return (
-    <div className="card p-6">
+    <div id="updates" className="card scroll-mt-24 p-6">
       <h2 className="mb-2 flex items-center gap-2 font-display text-xl text-ink">
         <DownloadCloud size={17} /> App updates
       </h2>
