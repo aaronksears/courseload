@@ -9,6 +9,7 @@ import RichDescription from "../components/RichDescription";
 import AssignmentFiles from "../components/AssignmentFiles";
 import Checklist from "../components/Checklist";
 import StudyPlanCard from "../components/StudyPlanCard";
+import StudyGuideCard from "../components/StudyGuideCard";
 import CountdownBadge from "../components/CountdownBadge";
 import AssignmentFormModal from "../components/AssignmentFormModal";
 import Modal from "../components/Modal";
@@ -120,6 +121,7 @@ export default function TouchAssignment() {
       </div>
 
       {isTest(assignment) && <StudyPlanCard exam={assignment} />}
+      {isTest(assignment) && <StudyGuideCard exam={assignment} />}
 
       <div className="card p-5">
         <h2 className="mb-3 font-display text-xl text-ink">Checklist</h2>

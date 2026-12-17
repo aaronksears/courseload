@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines, Mic } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines, Mic, GraduationCap } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -13,6 +13,7 @@ import { siteHref } from "../lib/links";
 import Tabs from "../components/Tabs";
 import UploadRecording from "../components/UploadRecording";
 import LectureSchedule from "../components/LectureSchedule";
+import ClassStudy from "../components/ClassStudy";
 import { inMacApp } from "../lib/macApp";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
@@ -31,7 +32,7 @@ export default function ClassDetail() {
   const [sortKey, setSortKey] = useState("due_date");
   const [sortDir, setSortDir] = useState("asc");
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "recordings" ? "recordings" : "assignments";
+  const tab = ["recordings", "study"].includes(params.get("tab")) ? params.get("tab") : "assignments";
   const setTab = (t) => setParams(t === "assignments" ? {} : { tab: t }, { replace: true });
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -138,6 +139,7 @@ export default function ClassDetail() {
         tabs={[
           { id: "assignments", label: "Assignments", icon: ClipboardList, count: classAssignments.length },
           { id: "recordings", label: "Recordings", icon: AudioLines },
+          { id: "study", label: "Study", icon: GraduationCap },
         ]}
         value={tab}
         onChange={setTab}
@@ -232,6 +234,8 @@ export default function ClassDetail() {
           />
         </section>
       )}
+
+      {tab === "study" && <ClassStudy klass={klass} />}
 
       <ClassFormModal open={editOpen} onClose={() => setEditOpen(false)} initial={klass} onSubmit={(payload) => updateClass(klass.id, payload)} onDelete={handleDeleteClass} />
       <AssignmentFormModal

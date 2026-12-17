@@ -284,6 +284,8 @@ class SummaryJob(Base):
     id = Column(String, primary_key=True, default=gen_id)
     owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
     recording_id = Column(String, ForeignKey("recordings.id", ondelete="SET NULL"), nullable=True, index=True)
+    # Set instead of recording_id when the request was for an exam study guide.
+    study_guide_id = Column(String, nullable=True, index=True)
     recording_title = Column(String, default="")  # kept for the usage log after a recording is deleted
     batch_id = Column(String, default="")
     model = Column(String, default="")
@@ -320,3 +322,64 @@ class Term(Base):
     start_date = Column(Date, nullable=True)  # first day of class
     end_date = Column(Date, nullable=True)  # last day of class (finals not included)
     days_off = Column(Text, default="[]")  # JSON [{"start": "2027-02-15", "end": "2027-02-15", "label": "Presidents Day"}]
+
+
+class ClassMaterial(Base):
+    """Slides, a reading, an old exam or notes added to a class, to build study guides from.
+    The bytes live at DATA_DIR/materials/<owner>/<stored_name>; the text pulled out of
+    the file is kept here so the cost of a guide can be estimated before sending."""
+    __tablename__ = "class_materials"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    class_id = Column(String, ForeignKey("classes.id"), nullable=False, index=True)
+    kind = Column(String, default="other")  # slides, reading, old_exam, notes, other
+    title = Column(String, default="")
+    filename = Column(String, default="")
+    content_type = Column(String, default="application/octet-stream")
+    size = Column(Integer, default=0)
+    stored_name = Column(String, default="")  # random, never user-controlled; empty for pasted text
+    text = Column(Text, default="")
+    words = Column(Integer, default=0)
+    note = Column(String, default="")  # e.g. "No text found. Is it a scan?"
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+class StudyGuide(Base):
+    """A study guide for one exam, written by Claude from the class's lectures
+    since the previous exam and any materials you pick."""
+    __tablename__ = "study_guides"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    class_id = Column(String, ForeignKey("classes.id"), nullable=False, index=True)
+    exam_id = Column(String, ForeignKey("assignments.id", ondelete="SET NULL"), nullable=True, index=True)
+    title = Column(String, default="")
+    source = Column(String, default="summaries")  # summaries (transcript when there's none) or transcripts
+    recording_ids = Column(Text, default="[]")  # JSON list of the lectures picked, oldest first
+    material_ids = Column(Text, default="[]")  # JSON list of class materials picked
+    lecture_map = Column(Text, default="{}")  # JSON {"L1": recording id} from the last build, for [L1 12:34] links
+    instructions = Column(Text, default="")  # empty = the default
+    status = Column(String, default="none")  # none, queued, done, failed
+    content_md = Column(Text, default="")
+    edited = Column(Boolean, default=False)
+    built_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+
+class ShareLink(Base):
+    """A read-only link to something you made, for people without an account.
+    The token is the only key, so it's long and random; deleting the row revokes it."""
+    __tablename__ = "share_links"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    kind = Column(String, default="study_guide")
+    target_id = Column(String, nullable=False, index=True)
+    token = Column(String, unique=True, index=True, nullable=False)
+    label = Column(String, default="")  # who it's for, so you know which to revoke
+    views = Column(Integer, default=0)
+    last_viewed_at = Column(DateTime, nullable=True)
+    expires_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)

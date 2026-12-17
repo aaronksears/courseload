@@ -16,6 +16,8 @@ services:
       # Usernames allowed to update the app from Settings (comma-separated).
       # Leave empty to allow only the first account created.
       - UPDATE_ADMINS=${UPDATE_ADMINS:-}
+      # Your public address (e.g. the Cloudflare Tunnel's), used for study guide share links
+      - PUBLIC_URL=${PUBLIC_URL:-}
     volumes:
       - ./data:/data
     ports:
