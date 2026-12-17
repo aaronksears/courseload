@@ -34,6 +34,10 @@ own computer or server, and each person gets their own account.
 - **Semesters:** filter by term and archive classes when they're over.
 - **Themes:** choose a color palette or make your own, and change the fonts and
   background.
+- **Morning digest:** a notification each morning on your iPhone and Mac with today's
+  plan, what's due soon and your classes.
+- **Server health:** disk space, backups and tunnel status in Settings.
+- **Wrap up a semester:** download a term as one zip per class, then delete its photos.
 - **Updates from the app:** install new versions from Settings on a Linux server.
 
 ### Lectures

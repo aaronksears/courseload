@@ -117,6 +117,29 @@ form.
 class with its meeting times, color and course site, connecting Canvas and Learning Suite
 feeds, and picking a palette.
 
+## Morning digest
+
+Each morning CourseLoad sends one notification with what you planned for today, what's
+due in the next couple of days, today's classes and your next test. Set the time in
+**Settings > Account and app > Morning digest**.
+
+- **iPhone or iPad:** add CourseLoad to your Home Screen, open it from there, go to
+  Settings and tap **Get it on this device**. This needs iOS 16.4 or later; Safari tabs
+  can't get notifications.
+- **Mac app:** it shows the digest itself. Turn it off for the Mac in the same card.
+- **Other browsers:** Chrome, Edge and Firefox can get it too with **Get it on this device**.
+
+Notifications go through Apple's, Google's or Mozilla's free push services, so the
+server needs your HTTPS web address (the Cloudflare Tunnel) for phones to sign up.
+
+## Wrap up a semester
+
+**Settings > Account and app > Wrap up a semester** downloads a term as one zip with a
+folder for each class: a spreadsheet of assignments, attached files, and each lecture's
+summary, transcript, audio and photos. **Delete photos** then removes that term's lecture
+photos and images attached to assignments. Delete the term's audio under
+**Settings > Recordings > Recording storage**.
+
 ## Workload heatmap
 
 The dashboard's **Semester workload** shades each day by how much is due. Exams and

@@ -59,4 +59,14 @@ rm -rf "$DEST"
 cp -R "$OUT" "$DEST"
 # Don't leave a second copy in the repo for Launchpad and Spotlight to find.
 rm -rf "$OUT"
+# Notifications showed a blank icon: macOS still pointed CourseLoad at the build
+# copy above (deleted, so no icon). Forget that copy, register the installed app,
+# and restart the notification service so it loads the icon again.
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+if [[ -x "$LSREGISTER" ]]; then
+  "$LSREGISTER" -u "$OUT" >/dev/null 2>&1 || true
+  "$LSREGISTER" -f "$DEST" >/dev/null 2>&1 || true
+fi
+touch "$DEST"
+killall usernoted NotificationCenter >/dev/null 2>&1 || true
 echo "Installed $DEST"
