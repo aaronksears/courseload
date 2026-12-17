@@ -15,6 +15,23 @@ const toSeconds = (t) => t.split(":").map(Number).reduce((a, b) => a * 60 + b, 0
 
 const INLINE = [
   {
+    // A study guide's lecture citation: [L3 12:34] or [L3]. With `lectures` ({ L3: { title } })
+    // it shows the lecture's name, and with `onLecture` it opens the lecture at that moment.
+    re: /\[L(\d+)(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?\](?!\()/,
+    render: (m, k, opts) => {
+      const id = `L${m[1]}`;
+      const lec = opts.lectures?.[id];
+      const label = `${lec?.title || id}${m[2] ? ` · ${m[2]}` : ""}`;
+      return opts.onLecture && lec ? (
+        <button key={k} type="button" onClick={() => opts.onLecture(id, m[2] ? toSeconds(m[2]) : 0)} className="whitespace-nowrap rounded bg-accent/10 px-1 font-semibold tabular-nums text-accent hover:bg-accent/20" title={`Open ${lec.title}${m[2] ? ` at ${m[2]}` : ""}`}>
+          {label}
+        </button>
+      ) : (
+        <span key={k} className="whitespace-nowrap rounded bg-ink/5 px-1 text-ink/65">{label}</span>
+      );
+    },
+  },
+  {
     re: /\[(\d{1,2}:\d{2}(?::\d{2})?)\](?!\()/,
     render: (m, k, opts) =>
       opts.onTime ? (
@@ -106,7 +123,7 @@ export function renderMarkdown(source, opts = {}) {
       flushList();
       const k = `h${blocks.length}`;
       blocks.push(
-        <p key={k} className={`font-display text-ink ${heading[1].length === 1 ? "text-xl" : "text-lg"}`}>
+        <p key={k} className={`font-display text-ink ${heading[1].length === 1 ? "text-xl" : heading[1].length === 2 ? "text-lg" : "text-base"}`}>
           {inline(heading[2], k, opts)}
         </p>
       );
@@ -123,6 +140,6 @@ export function renderMarkdown(source, opts = {}) {
   return blocks;
 }
 
-export function Markdown({ source, className = "", onTime }) {
-  return <div className={`space-y-3 text-sm text-ink/85 ${className}`}>{renderMarkdown(source, { onTime })}</div>;
+export function Markdown({ source, className = "", onTime, lectures, onLecture }) {
+  return <div className={`space-y-3 text-sm text-ink/85 ${className}`}>{renderMarkdown(source, { onTime, lectures, onLecture })}</div>;
 }

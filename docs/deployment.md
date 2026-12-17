@@ -134,3 +134,24 @@ Access policy:
 3. Add an **Allow** policy listing the email addresses you want to let in.
 
 Visitors then have to pass Cloudflare's check before they see the app's login page.
+
+### Let study guide share links through
+
+Share links (`/share/...`) are meant for people without an account, so if you added an
+Access policy above, let that one path through. Each link is a long random code that
+you can turn off any time, and the page shows only that one study guide.
+
+1. In **Access > Applications**, add another **Self-hosted** application.
+2. Use the same address, with the path `share` (so it covers
+   `https://homework.yourdomain.com/share/...`). Cloudflare uses the most specific path,
+   so this rule wins over the one for the whole site.
+3. Give it one policy with the action **Bypass** and the selector **Everyone**.
+
+Cloudflare's [application paths guide](https://developers.cloudflare.com/cloudflare-one/policies/access/app-paths/)
+has the details if its menus have moved. Also set `PUBLIC_URL` in `.env` to that same
+address, so links you copy while at home use it instead of your home network address:
+
+```bash
+echo "PUBLIC_URL=https://homework.yourdomain.com" >> .env
+docker compose up -d
+```

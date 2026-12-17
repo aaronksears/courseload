@@ -290,7 +290,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
                 {jobs.map((j) => (
                   <tr key={j.id}>
                     <td className="max-w-[14rem] truncate py-1.5 pr-3 text-ink">
-                      {j.recording_id ? <Link to={`/recordings/${j.recording_id}`} className="hover:text-accent">{j.recording_title || "Recording"}</Link> : <span className="text-ink/50">{j.recording_title || "Deleted"}</span>}
+                      {j.recording_id ? <Link to={`/recordings/${j.recording_id}`} className="hover:text-accent">{j.recording_title || "Recording"}</Link> : j.study_guide_id ? <span>{j.recording_title || "Study guide"}</span> : <span className="text-ink/50">{j.recording_title || "Deleted"}</span>}
                       {j.status !== "done" && <span className={`ml-2 text-xs ${j.status === "failed" ? "text-danger" : "text-ink/50"}`}>{j.status === "queued" ? "in progress" : "failed"}</span>}
                       <div className="text-xs text-ink/45">{settings.models?.find((m) => m.id === j.model)?.name || j.model}, {j.mode === "standard" ? "standard" : "batch"}</div>
                     </td>

@@ -130,7 +130,7 @@ def summary_jobs(recording_id: str, current_user: models.User = Depends(auth.get
 
 def _job_out(j: models.SummaryJob) -> dict:
     return {
-        "id": j.id, "recording_id": j.recording_id, "recording_title": j.recording_title, "model": j.model,
+        "id": j.id, "recording_id": j.recording_id, "study_guide_id": j.study_guide_id, "recording_title": j.recording_title, "model": j.model,
         "mode": j.mode or "batch", "status": j.status, "error": j.error or "", "input_tokens": j.input_tokens or 0,
         "output_tokens": j.output_tokens or 0, "cost_usd": j.cost_usd or 0.0, "created_at": j.created_at,
         "ended_at": j.ended_at,

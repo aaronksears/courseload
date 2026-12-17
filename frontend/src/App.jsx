@@ -21,6 +21,7 @@ import Recordings from "./pages/Recordings";
 import RecordingDetail from "./pages/RecordingDetail";
 import Record from "./pages/Record";
 import Lecture from "./pages/Lecture";
+import StudyGuide from "./pages/StudyGuide";
 import TouchApp from "./touch/TouchApp";
 import { useLayout } from "./lib/layout";
 import { useMacWindowColor } from "./lib/macApp";
@@ -63,6 +64,7 @@ export default function App() {
       <Route path="/recordings/:recordingId" element={<Shell><RecordingDetail /></Shell>} />
       <Route path="/record" element={<Shell><Record /></Shell>} />
       <Route path="/lectures/:classId/:date" element={<Shell><Lecture /></Shell>} />
+      <Route path="/exams/:examId/guide" element={<Shell><StudyGuide /></Shell>} />
     </Routes>
   );
 }

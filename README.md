@@ -53,6 +53,10 @@ own computer or server, and each person gets their own account.
   Anthropic API key. Pick the model and batch (half price) or standard, with the cost
   shown first. Set instructions for all lectures or for each class, and edit a summary
   with a formatting toolbar. Times in a summary play the lecture from that moment.
+- **Exam study guides:** Claude writes a guide for each exam from the lectures since the
+  last one, plus slides, readings and old exams you add to the class, with the cost shown
+  first. Share a guide with a classmate by a read-only link that needs no login, and turn
+  it off any time.
 - **Usage and credit:** see what each summary cost, monthly totals, and roughly how
   many summaries your credit has left.
 

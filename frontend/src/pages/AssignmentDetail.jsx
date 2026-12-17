@@ -10,6 +10,7 @@ import RichDescription from "../components/RichDescription";
 import AssignmentFiles from "../components/AssignmentFiles";
 import Checklist from "../components/Checklist";
 import StudyPlanCard from "../components/StudyPlanCard";
+import StudyGuideCard from "../components/StudyGuideCard";
 import CountdownBadge from "../components/CountdownBadge";
 import { isTest } from "../lib/studyplan";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -139,6 +140,7 @@ export default function AssignmentDetail() {
       </div>
 
       {isTest(assignment) && <StudyPlanCard exam={assignment} />}
+      {isTest(assignment) && <StudyGuideCard exam={assignment} />}
 
       <div className="card p-6">
         <h2 className="mb-4 font-display text-xl text-ink">Checklist</h2>
