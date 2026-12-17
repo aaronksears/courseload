@@ -1,0 +1,123 @@
+# CourseLoad for iPhone
+
+A native app for recording lectures on your phone. It keeps recording with the
+screen off, shows a Live Activity on the lock screen, starts from the Action
+button, and adds a Due Soon widget. Everything else (transcripts, summaries,
+search) stays in CourseLoad on your server, as before.
+
+## What it does
+
+- **Record with the screen off.** Pick the class (it guesses the one meeting now)
+  and press Start. Lock the phone; recording keeps going. Audio is saved on the
+  phone first and uploaded in pieces as it goes, so a classroom with no signal
+  loses nothing. Phone calls and Siri pause it, and it resumes on its own.
+- **Live Activity.** The lock screen and Dynamic Island show the timer, a live
+  level meter (it updates every couple of seconds; iOS limits how often a Live
+  Activity redraws), a Mark button and Pause/Resume.
+- **Action button.** Settings > Action Button > Controls > **CourseLoad: Record
+  lecture**. First press starts recording the class meeting now (or adds to
+  today's recording of it); later presses mark important moments. The same
+  control works in Control Center and on the Lock Screen. Siri: "Record lecture in
+  CourseLoad", "Mark important in CourseLoad", "Stop CourseLoad recording",
+  "What's due in CourseLoad".
+- **Dark-room mode.** A black screen with a dim red timer, a big Mark button and
+  the brightness turned all the way down. Hold "Hold to exit" to leave. Turn on
+  "Start in dark-room mode" in Settings to use it every time.
+- **Whiteboard photos, after class.** Take photos with the normal Camera during
+  class. Nothing uploads then. Afterwards, tap **Add photos from this class**
+  (right after stopping, or from Lectures). CourseLoad finds the photos taken
+  between the start and end of the recording, you untick any you don't want, and
+  each one is pinned to the moment it was taken. On the lecture page in CourseLoad
+  they appear as a strip above the summary and as ticks on the player; click one
+  to see it, caption it, or play from that moment.
+- **Due Soon widget.** Home Screen (small, medium, large) and Lock Screen
+  (rectangular, inline, circular). Tap it to open the app's Due Soon list. The Mac
+  app's menu bar shows the same list, with a count of what's due today.
+
+## How it stores things
+
+Audio stays as recorded (AAC, about 43 MB an hour). Photos are shrunk to about
+2400 pixels on the long side, around half a megabyte each.
+
+On the server, audio is in `data/recordings/<you>/` and photos are in
+`data/recordings/<you>/photos/<recording>/`. These folders use ids, so renaming
+a class or a lecture never breaks anything. When you download a term's files, they
+come out arranged by class and lecture with readable names.
+
+## Install option 1: Xcode (simplest, every 7 days)
+
+You need Xcode (already on your Mac) and a free Apple ID.
+
+1. Plug your iPhone into the Mac and tap **Trust**.
+2. On the iPhone: Settings > Privacy & Security > **Developer Mode** > on. It restarts.
+3. Open `ios/CourseLoad.xcodeproj` in Xcode.
+4. Xcode > Settings > Accounts > **+** > Apple ID, and sign in.
+5. Click the **CourseLoad** project in the sidebar. For both the **CourseLoad** and
+   **CourseLoadWidgets** targets, open Signing & Capabilities and pick your
+   "(Personal Team)" under Team. (To make this stick, create
+   `ios/Config/Local.xcconfig` with `DEVELOPMENT_TEAM = <your team id>`.)
+6. Pick your iPhone at the top of the window and press **Run** (⌘R).
+7. The first time, the iPhone says the developer isn't trusted: Settings > General >
+   VPN & Device Management > your Apple ID > **Trust**.
+
+The app stops opening after 7 days. Plug in and press Run again; your recordings
+are safe because they live on the server, and anything not yet uploaded stays on
+the phone. If Xcode says the bundle id is taken, set
+`BUNDLE_ID_PREFIX = com.<something-unique>.courseload` in `Local.xcconfig`.
+
+## Install option 2: SideStore (refreshes itself over Wi-Fi)
+
+SideStore signs apps on the phone with your free Apple ID and renews them in the
+background, so you rarely think about the 7 days. Setup takes about 20 minutes.
+The steps change now and then, so check
+[SideStore's install guide](https://docs.sidestore.io/docs/installation/prerequisites)
+if something here doesn't match.
+
+**One-time setup**
+
+1. On the iPhone, install **LocalDevVPN** from the App Store, open it, tap
+   Connect and allow the VPN. It runs only on the phone; nothing leaves it.
+2. On the Mac, download **iloader** from its GitHub releases page (linked from the
+   SideStore guide) and open it.
+3. Plug the iPhone in, tap Trust, and enter your passcode.
+4. In iloader, click Refresh, sign in with your Apple ID, approve the sign-in on
+   your phone and enter the code. When the phone's name turns blue, install
+   **SideStore (Stable)**. iloader also puts the pairing file on the phone, which
+   is what lets SideStore sign apps by itself later.
+5. On the iPhone: Settings > General > VPN & Device Management > trust your Apple
+   ID. Then Settings > Privacy & Security > **Developer Mode** > on, restart, and
+   confirm.
+6. Connect LocalDevVPN, open SideStore, allow local network and notifications, and
+   sign in with your Apple ID inside SideStore.
+
+**Install CourseLoad**
+
+1. On the Mac, in your homework-tracker folder: `bash ios/build-ipa.sh`. It
+   makes `ios/build/CourseLoad.ipa` (unsigned; SideStore signs it).
+2. AirDrop the .ipa to your iPhone (or save it to iCloud Drive).
+3. Connect LocalDevVPN, open SideStore > My Apps > **+**, and choose the .ipa.
+
+**From then on.** SideStore refreshes CourseLoad in the background when the VPN is
+connected. Open SideStore about once a week to be safe. To update CourseLoad
+after a change, run `build-ipa.sh` again and install the new .ipa the same way;
+your sign-in and recordings waiting on the phone are kept.
+
+**Limits of a free Apple ID.** Three sideloaded apps at a time, counting SideStore
+itself, and ten app ids a week. CourseLoad uses two (the app and its widgets), so
+an install or refresh uses two of the ten.
+
+## First run
+
+1. Open CourseLoad and sign in with your CourseLoad address (for example
+   `homework.yourdomain.com`), username and password. The app keeps you signed in
+   for a year.
+2. If your site is behind a Cloudflare Access policy, open "Cloudflare Access" on
+   the sign-in screen and paste a service token (Zero Trust > Access > Service
+   credentials, then add it to your app's policy as a "Service Auth" rule).
+3. Allow the microphone when you first record, and Photos when you first add
+   photos. Choosing "Limited" access works too, but then CourseLoad only sees the
+   photos you've allowed.
+4. Set up the Action button and add the Due Soon widget (see above).
+
+The server needs the matching update (photos and the app sign-in). Press
+**Update** in CourseLoad's Settings after pushing.
