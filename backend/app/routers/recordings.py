@@ -26,6 +26,7 @@ from .. import auth, models, schemas
 from ..database import DATA_DIR, get_db
 from ..recording_files import audio_path, recordings_dir, remove_audio
 from ..transcript_export import to_srt, to_text
+from .photos import photo_out
 
 router = APIRouter(prefix="/api", tags=["recordings"])
 
@@ -127,6 +128,7 @@ def _recording_out(r: models.Recording) -> dict:
         "summary_edited": bool(r.summary_edited),
         "summary_instructions": r.summary_instructions or "",
         "parts": [_part_out(p, lines=True) for p in r.parts],
+        "photos": [photo_out(ph) for ph in getattr(r, "photos", [])],
     })
     return out
 
@@ -162,7 +164,12 @@ def storage(current_user: models.User = Depends(auth.get_current_user), db: Sess
     classes = {c.id: c for c in db.query(models.ClassModel).filter(models.ClassModel.owner_id == current_user.id)}
     totals: dict[str, dict] = {}
     for r in db.query(models.Recording).filter(models.Recording.owner_id == current_user.id):
-        t = totals.setdefault(_term_of(r, classes), {"bytes": 0, "parts": 0, "deleted_parts": 0})
+        t = totals.setdefault(_term_of(r, classes), {"bytes": 0, "parts": 0, "deleted_parts": 0,
+                                                     "photos": 0, "photo_bytes": 0})
+        for ph in r.photos:
+            if not ph.deleted_at:
+                t["photos"] += 1
+                t["photo_bytes"] += ph.size or 0
         for p in r.parts:
             if p.audio_deleted_at:
                 t["deleted_parts"] += 1
@@ -342,7 +349,7 @@ def create_part(recording_id: str, payload: schemas.PartIn, current_user: models
     rec = get_owned_recording(recording_id, db, current_user)
     ext = _ext_for(payload.original_name, payload.content_type)
     part = models.RecordingPart(
-        recording_id=rec.id, owner_id=current_user.id, source=payload.source if payload.source in ("upload", "mac") else "upload",
+        recording_id=rec.id, owner_id=current_user.id, source=payload.source if payload.source in ("upload", "mac", "iphone") else "upload",
         original_name=os.path.basename(payload.original_name or "")[:200], ext=ext,
         content_type=EXT_TO_TYPE.get(ext, "application/octet-stream"),
         started_at=payload.started_at or _now(), status="recording",

@@ -47,6 +47,7 @@ final class AppModel: ObservableObject {
         ClassReminders.shared.start(api: api)
         ObsidianSync.shared.start(api: api)
         MorningDigest.shared.start(api: api)
+        DueSoon.shared.start(api: api)
     }
 
     /// Show the main window and open a page of CourseLoad in it.

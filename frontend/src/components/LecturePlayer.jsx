@@ -9,7 +9,7 @@ const typing = (el) => el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SEL
 /* Plays a recording's parts back to back as one timeline.
  * ref.seek(t) jumps to t seconds on the combined timeline and keeps playing
  * from there until paused. Parts whose audio was deleted are skipped. */
-const LecturePlayer = forwardRef(function LecturePlayer({ parts, marks = [], onTime, onPlayingChange, onMark }, ref) {
+const LecturePlayer = forwardRef(function LecturePlayer({ parts, marks = [], photos = [], onTime, onPlayingChange, onMark }, ref) {
   const audio = useRef(null);
   const [durations, setDurations] = useState({}); // measured lengths for parts the server doesn't know yet
   const [partIndex, setPartIndex] = useState(() => Math.max(0, parts.findIndex((p) => !p.audio_deleted_at)));
@@ -165,6 +165,9 @@ const LecturePlayer = forwardRef(function LecturePlayer({ parts, marks = [], onT
               <div className="pointer-events-none absolute inset-x-0 -top-1.5 h-2">
                 {tl.slice(1).map((s) => (
                   <span key={s.partId} title="Recording resumed" className="absolute top-0 h-2 w-0.5 rounded bg-ink/40" style={{ left: `${(s.offset / total) * 100}%` }} />
+                ))}
+                {photos.filter((p) => !p.deleted).map((p) => (
+                  <span key={p.id} title={`Photo at ${formatTimestamp(p.at_sec)}`} className="absolute top-0.5 h-1.5 w-1.5 -translate-x-1/2 rounded-sm bg-ink/50" style={{ left: `${(p.at_sec / total) * 100}%` }} />
                 ))}
                 {marks.map((m) => (
                   <Star key={m} size={9} className="absolute -top-0.5 -translate-x-1/2 fill-current text-accent" style={{ left: `${(m / total) * 100}%` }} />

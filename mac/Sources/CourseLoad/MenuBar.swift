@@ -32,7 +32,9 @@ final class MenuBar: NSObject, NSMenuDelegate {
         } else {
             item.button?.image = img
         }
-        item.button?.title = state == .idle ? "" : " " + Clock.format(m.recorder.elapsed)
+        let urgent = DueSoon.shared.urgentCount
+        item.button?.title = state == .idle ? (urgent > 0 ? " \(urgent)" : "") : " " + Clock.format(m.recorder.elapsed)
+        item.button?.toolTip = state == .idle && urgent > 0 ? "\(urgent) due today or overdue" : "CourseLoad"
         item.button?.imagePosition = .imageLeading
         if state != .idle, blink == nil {
             blink = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
@@ -87,6 +89,9 @@ final class MenuBar: NSObject, NSMenuDelegate {
             menu.addItem(up)
         }
         menu.addItem(.separator())
+        DueSoon.shared.addItems(to: menu, target: self, action: #selector(openAssignment(_:)))
+        DueSoon.shared.refreshIfStale()
+        menu.addItem(.separator())
         add("Open CourseLoad", #selector(openApp), key: "")
         add("Quit CourseLoad", #selector(quit), key: "q")
     }
@@ -106,6 +111,10 @@ final class MenuBar: NSObject, NSMenuDelegate {
     @objc private func mark() { Task { _ = await AppModel.shared.recorder.mark() } }
     @objc private func stop() { AppModel.shared.recorder.stop() }
     @objc private func processNow() { AppModel.shared.engine.processNow() }
+    @objc private func openAssignment(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? String else { return }
+        AppModel.shared.open(path: "/assignments/\(id)")
+    }
     @objc private func openApp() { AppModel.shared.open(path: "") }
     @objc private func quit() { NSApp.terminate(nil) }
 }
