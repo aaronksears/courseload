@@ -5,6 +5,7 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from .. import auth, models, summaries
@@ -20,6 +21,7 @@ class ClaudeSettingsIn(BaseModel):
     credit_warn_below: Optional[float] = Field(default=None, ge=0)
     summary_model: Optional[str] = None
     summary_mode: Optional[str] = None
+    auto_topics: Optional[bool] = None
 
 
 def _key_hint(key: str) -> str:
@@ -36,6 +38,7 @@ def _settings_out(user: models.User) -> dict:
         "credit_warn_below": user.credit_warn_below if user.credit_warn_below is not None else 2.0,
         "model": user.summary_model or summaries.MODEL,
         "mode": user.summary_mode or summaries.DEFAULT_MODE,
+        "auto_topics": user.auto_topics is not False,
         "models": [{"id": k, **v} for k, v in summaries.MODELS.items()],
         "modes": [{"id": k, "name": v["name"], "blurb": v["blurb"]} for k, v in summaries.MODES.items()],
     }
@@ -63,6 +66,8 @@ def save_settings(payload: ClaudeSettingsIn, current_user: models.User = Depends
         if payload.summary_model not in summaries.MODELS:
             raise HTTPException(status_code=400, detail="Pick one of the listed models.")
         current_user.summary_model = payload.summary_model
+    if payload.auto_topics is not None:
+        current_user.auto_topics = payload.auto_topics
     if payload.summary_mode is not None:
         if payload.summary_mode not in summaries.MODES:
             raise HTTPException(status_code=400, detail="Pick batch or standard.")
@@ -77,6 +82,7 @@ class SummarizeIn(BaseModel):
     instructions: Optional[str] = None  # one-off instructions for this recording
     model: Optional[str] = None  # left out = the account default
     mode: Optional[str] = None  # batch or standard; left out = the account default
+    with_topics: Optional[bool] = None  # also tag topics; left out = the account default
 
 
 @router.get("/recordings/{recording_id}/summary/estimate")
@@ -84,7 +90,11 @@ def summary_estimate(recording_id: str, current_user: models.User = Depends(auth
                      db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
     model, mode = summaries.choice_for(current_user, None, None)
+    from .. import topics
+    tin, tout = topics.estimate_tokens(rec, db)
     return {**summaries.estimate(rec, model, mode), "model": model, "mode": mode,
+            "topics": {"input_tokens": tin, "output_tokens": tout, "status": rec.topics_status or "none",
+                       "auto": current_user.auto_topics is not False},
             "instructions_source": summaries.instructions_source(rec, current_user, db), "instructions": summaries.instructions_for(rec, current_user, db,
                                                                                  rec.summary_instructions)}
 
@@ -94,7 +104,7 @@ def summarize(recording_id: str, payload: SummarizeIn, current_user: models.User
               db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
     try:
-        summaries.start(rec, current_user, db, payload.instructions, payload.model, payload.mode)
+        summaries.start(rec, current_user, db, payload.instructions, payload.model, payload.mode, payload.with_topics)
     except summaries.SummaryError as e:
         raise HTTPException(status_code=400, detail=str(e))
     db.refresh(rec)
@@ -106,9 +116,11 @@ def check_summary(recording_id: str, current_user: models.User = Depends(auth.ge
                   db: Session = Depends(get_db)):
     """Check now instead of waiting for the next background check."""
     rec = get_owned_recording(recording_id, db, current_user)
-    job = db.query(models.SummaryJob).filter(models.SummaryJob.recording_id == rec.id,
-                                             models.SummaryJob.status == "queued").first()
-    if job and (current_user.anthropic_api_key or "").strip():
+    jobs = db.query(models.SummaryJob).filter(models.SummaryJob.recording_id == rec.id,
+                                              models.SummaryJob.status == "queued").all()
+    for job in jobs:
+        if (job.mode or "batch") != "batch" or not (current_user.anthropic_api_key or "").strip():
+            continue
         try:
             summaries.check_job(job, current_user, db)
         except Exception:
@@ -121,7 +133,8 @@ def check_summary(recording_id: str, current_user: models.User = Depends(auth.ge
 def summary_jobs(recording_id: str, current_user: models.User = Depends(auth.get_current_user),
                  db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
-    jobs = db.query(models.SummaryJob).filter(models.SummaryJob.recording_id == rec.id) \
+    jobs = db.query(models.SummaryJob).filter(models.SummaryJob.recording_id == rec.id,
+                                              or_(models.SummaryJob.kind == "summary", models.SummaryJob.kind.is_(None))) \
         .order_by(models.SummaryJob.created_at.desc()).all()
     return [_job_out(j) for j in jobs]
 
@@ -130,7 +143,8 @@ def summary_jobs(recording_id: str, current_user: models.User = Depends(auth.get
 
 def _job_out(j: models.SummaryJob) -> dict:
     return {
-        "id": j.id, "recording_id": j.recording_id, "recording_title": j.recording_title, "model": j.model,
+        "id": j.id, "kind": j.kind or "summary", "recording_id": j.recording_id, "recording_title": j.recording_title,
+        "model": j.model,
         "mode": j.mode or "batch", "status": j.status, "error": j.error or "", "input_tokens": j.input_tokens or 0,
         "output_tokens": j.output_tokens or 0, "cost_usd": j.cost_usd or 0.0, "created_at": j.created_at,
         "ended_at": j.ended_at,
@@ -162,7 +176,7 @@ def usage(current_user: models.User = Depends(auth.get_current_user), db: Sessio
         m["summaries"] += 1
     warn_below = current_user.credit_warn_below if current_user.credit_warn_below is not None else 2.0
     remaining = round(added - spent, 4) if topups else None
-    done = [j for j in jobs if j.status == "done"]
+    done = [j for j in jobs if j.status == "done" and (j.kind or "summary") == "summary"]
     return {
         "jobs": [_job_out(j) for j in jobs],
         "topups": [{"id": t.id, "amount_usd": t.amount_usd, "date": t.date, "note": t.note or ""} for t in topups],

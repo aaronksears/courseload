@@ -14,6 +14,7 @@ import CountdownBadge from "../components/CountdownBadge";
 import { isTest } from "../lib/studyplan";
 import AssignmentFormModal from "../components/AssignmentFormModal";
 import Modal from "../components/Modal";
+import LectureLinks from "../components/LectureLinks";
 
 const SOURCE_LABEL = { canvas: "Canvas", learning_suite: "Learning Suite" };
 
@@ -139,6 +140,8 @@ export default function AssignmentDetail() {
       </div>
 
       {isTest(assignment) && <StudyPlanCard exam={assignment} />}
+
+      <LectureLinks assignment={assignment} />
 
       <div className="card p-6">
         <h2 className="mb-4 font-display text-xl text-ink">Checklist</h2>

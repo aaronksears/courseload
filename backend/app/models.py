@@ -27,6 +27,7 @@ class User(Base):
     credit_warn_below = Column(Float, default=2.0)  # dollars
     summary_model = Column(String, default="")  # empty = summaries.MODEL
     summary_mode = Column(String, default="")  # batch or standard; empty = batch
+    auto_topics = Column(Boolean, default=True)  # tag topics along with each summary
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     classes = relationship("ClassModel", back_populates="owner", cascade="all, delete-orphan")
@@ -219,8 +220,13 @@ class Recording(Base):
     summary_md = Column(Text, default="")
     summary_edited = Column(Boolean, default=False)  # you changed Claude's text by hand
     summary_instructions = Column(Text, default="")  # the instructions used for the current summary
+    topics_status = Column(String, default="none")  # none, queued, done, failed
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
+    topic_tags = relationship("RecordingTopic", back_populates="recording", cascade="all, delete-orphan")
+    topic_pairs = relationship("TopicPair", back_populates="recording", cascade="all, delete-orphan")
+    explanations = relationship("Explanation", back_populates="recording", cascade="all, delete-orphan",
+                                order_by="Explanation.created_at.desc()")
     parts = relationship(
         "RecordingPart", back_populates="recording", cascade="all, delete-orphan",
         order_by="(RecordingPart.started_at, RecordingPart.created_at)",
@@ -288,6 +294,7 @@ class SummaryJob(Base):
     batch_id = Column(String, default="")
     model = Column(String, default="")
     mode = Column(String, default="batch")  # batch (half price) or standard
+    kind = Column(String, default="summary")  # summary, topics, explain, match
     status = Column(String, default="queued")  # queued, done, failed
     error = Column(Text, default="")
     instructions = Column(Text, default="")
@@ -320,3 +327,78 @@ class Term(Base):
     start_date = Column(Date, nullable=True)  # first day of class
     end_date = Column(Date, nullable=True)  # last day of class (finals not included)
     days_off = Column(Text, default="[]")  # JSON [{"start": "2027-02-15", "end": "2027-02-15", "label": "Presidents Day"}]
+
+
+class Topic(Base):
+    """A concept taught in a class ("Mitosis"), found in lecture transcripts by Claude.
+    Topics are shared by all of a class's lectures, so one concept is one topic."""
+    __tablename__ = "topics"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    class_id = Column(String, ForeignKey("classes.id"), nullable=True, index=True)  # none = one-off sessions
+    name = Column(String, nullable=False)
+    key = Column(String, nullable=False, index=True)  # normalized name, for matching
+    description = Column(Text, default="")
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    tags = relationship("RecordingTopic", back_populates="topic", cascade="all, delete-orphan")
+
+
+class RecordingTopic(Base):
+    """One topic in one lecture: how long it took, how strongly it was stressed, and when."""
+    __tablename__ = "recording_topics"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    recording_id = Column(String, ForeignKey("recordings.id"), nullable=False, index=True)
+    topic_id = Column(String, ForeignKey("topics.id"), nullable=False, index=True)
+    emphasis = Column(Integer, default=2)  # 1 passing mention .. 5 stressed hard / "on the exam"
+    minutes = Column(Float, default=0)
+    exam = Column(Boolean, default=False)  # the professor tied it to a test or assignment
+    why = Column(Text, default="")  # what made it stand out
+    moments = Column(Text, default="[]")  # JSON [{"t": seconds, "note": str}]
+    position = Column(Integer, default=0)
+
+    recording = relationship("Recording", back_populates="topic_tags")
+    topic = relationship("Topic", back_populates="tags")
+
+
+class TopicPair(Base):
+    """Two topics a lecture connected, for the concept map."""
+    __tablename__ = "topic_pairs"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    recording_id = Column(String, ForeignKey("recordings.id"), nullable=False, index=True)
+    a_id = Column(String, ForeignKey("topics.id"), nullable=False, index=True)
+    b_id = Column(String, ForeignKey("topics.id"), nullable=False, index=True)
+    how = Column(String, default="")  # "is a step of", "explains", ...
+
+    recording = relationship("Recording", back_populates="topic_pairs")
+
+
+class AssignmentTopic(Base):
+    """A topic tied to an assignment by hand or by Claude, or hidden from its automatic matches."""
+    __tablename__ = "assignment_topics"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    assignment_id = Column(String, ForeignKey("assignments.id"), nullable=False, index=True)
+    topic_id = Column(String, ForeignKey("topics.id"), nullable=False, index=True)
+    source = Column(String, default="manual")  # manual, claude, hidden
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+class Explanation(Base):
+    """A plainer explanation or analogy for a passage of a lecture summary."""
+    __tablename__ = "explanations"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    recording_id = Column(String, ForeignKey("recordings.id"), nullable=False, index=True)
+    passage = Column(Text, default="")
+    style = Column(String, default="simpler")  # simpler, analogy
+    answer_md = Column(Text, default="")
+    model = Column(String, default="")
+    cost_usd = Column(Float, default=0.0)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    recording = relationship("Recording", back_populates="explanations")

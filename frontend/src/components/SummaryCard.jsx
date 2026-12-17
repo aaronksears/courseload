@@ -6,6 +6,7 @@ import { Markdown } from "../lib/markdown";
 import { formatCost, formatEstimate, summaryCost } from "../lib/usage";
 import ModelPicker from "./ModelPicker";
 import SummaryEditor from "./SummaryEditor";
+import ExplainSelection from "./ExplainSelection";
 
 // The lecture's Claude summary. Nothing is sent to Claude until you press Summarize.
 export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
@@ -21,6 +22,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
   const [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [withTopics, setWithTopics] = useState(null);
   const status = recording.summary_status;
 
   useEffect(() => {
@@ -33,6 +35,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
     api.get(`/recordings/${recording.id}/summary/estimate`).then((r) => {
       setEstimate(r.data);
       setChoice((c) => c || { model: r.data.model, mode: r.data.mode });
+      setWithTopics((w) => (w === null ? !!r.data.topics?.auto : w));
     }).catch(() => {});
     api.get(`/recordings/${recording.id}/summary/jobs`).then((r) => setLastJob(r.data[0] || null)).catch(() => {});
   }, [recording.id, hasLines, status]);
@@ -52,7 +55,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
     setError(null);
     try {
       const r = await api.post(`/recordings/${recording.id}/summarize`, {
-        instructions: custom ?? null, model: choice?.model, mode: choice?.mode,
+        instructions: custom ?? null, model: choice?.model, mode: choice?.mode, with_topics: !!withTopics && topicsFree,
       });
       setEditing(false);
       setShowPicker(false);
@@ -89,6 +92,20 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
   const cost = estimate && chosenModel
     ? `${chosenModel.name}, ${chosenMode?.name.toLowerCase() || ""} · about ${formatEstimate(summaryCost(chosenModel, choice.mode, estimate.input_tokens, estimate.output_tokens))}`
     : "";
+  const topicsFree = estimate?.topics && estimate.topics.status !== "queued";
+  const topicsCost = estimate?.topics && chosenModel
+    ? summaryCost(chosenModel, choice.mode, estimate.topics.input_tokens, estimate.topics.output_tokens)
+    : null;
+  const toggleTopics = (on) => {
+    setWithTopics(on);
+    api.put("/claude/settings", { auto_topics: on }).catch(() => {});
+  };
+  const topicsBox = topicsFree && (
+    <label className="flex items-center gap-2 text-sm text-ink/65" title="Lists the concepts this lecture taught and how much each was stressed, for the class's Topics tab">
+      <input type="checkbox" checked={!!withTopics} onChange={(e) => toggleTopics(e.target.checked)} />
+      Tag topics too{topicsCost !== null ? ` (about ${formatEstimate(topicsCost)} more)` : ""}
+    </label>
+  );
   const picker = estimate && choice && (
     <ModelPicker
       settings={settings}
@@ -151,6 +168,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
             <button className="btn-ghost" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
             <span className="text-sm text-ink/55">{cost}</span>
           </div>
+          {topicsBox}
         </div>
       )}
 
@@ -174,10 +192,13 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
         <SummaryEditor source={recording.summary_md} saving={saving} onSave={saveText} onCancel={() => setEditingText(false)} />
       ) : (
         recording.summary_md && status !== "queued" && (
-          <>
+          <ExplainSelection recording={recording} settings={settings}>
             <Markdown source={recording.summary_md} onTime={onSeek} />
-            {recording.summary_edited && <p className="mt-3 text-xs text-ink/45">Edited by you</p>}
-          </>
+            <p className="mt-3 text-xs text-ink/45">
+              {recording.summary_edited ? "Edited by you. " : ""}
+              {settings?.has_key ? "Confused by something? Select it and press Explain this." : ""}
+            </p>
+          </ExplainSelection>
         )
       )}
 
@@ -206,6 +227,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
             </button>
             <span className="text-sm text-ink/55">{cost}</span>
           </div>
+          {topicsBox}
           <div className="flex flex-wrap gap-4">
             {pickerToggle}
             <button className="text-sm font-semibold text-accent hover:underline" onClick={openEditor}>

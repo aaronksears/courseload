@@ -13,6 +13,7 @@ import UploadRecording from "../components/UploadRecording";
 import { StatusPill } from "../components/RecordingList";
 import { inMacApp } from "../lib/macApp";
 import SummaryCard from "../components/SummaryCard";
+import LectureTopics from "../components/LectureTopics";
 import { KINDS, formatDuration, formatTimestamp, formatBytes } from "../lib/recordings";
 import { formatLongDate } from "../lib/recordingDates";
 
@@ -340,6 +341,8 @@ export default function RecordingDetail() {
       )}
 
       <SummaryCard recording={rec} hasLines={hasLines} onChange={setRec} onSeek={(t) => player.current?.seek(t)} />
+
+      <LectureTopics recording={rec} hasLines={hasLines} onSeek={(t) => player.current?.seek(t)} />
 
       <section className="card p-6">
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">

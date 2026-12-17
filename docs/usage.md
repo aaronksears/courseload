@@ -210,6 +210,29 @@ on a recording. Nothing is sent until you press it.
 - **Usage:** **Settings > Claude** shows each summary's tokens and cost. Add the credit you
   buy in the Anthropic Console to see what's left.
 
+### Topics, the emphasis meter and the concept map
+
+With **Tag topics too** ticked next to Summarize (it's on by default and adds about a cent
+with Sonnet batch), Claude also lists the concepts each lecture taught, how many minutes each
+took, how strongly the professor stressed it (1 to 5 dots) and when. Lectures summarized
+earlier can be tagged from their page, or all at once from the class's **Topics** tab in one
+half-price batch. Topics keep one name across the semester, so later lectures add to them.
+
+- **Topics tab:** each class's topics ranked by the emphasis meter, which weighs how strongly,
+  how long and how often each came up, plus anything tied to a test. Open a topic to see every
+  lecture moment for it. Press the pencil to rename it; use another topic's name to merge them.
+- **Concept map:** the same topics as a graph. Lines are connections a lecture made. Hover to
+  light up a topic's neighbors, click one to read about it, drag and scroll to explore, and
+  tick **Show lectures** to add each lecture as a small node, like notes in Obsidian.
+- **Lecture links:** an assignment's page shows **From your lectures**, the moments that cover
+  topics its title and description mention. Add a topic by hand, hide one that doesn't fit, or
+  press **Match with Claude** (Haiku, a fraction of a cent).
+- **Explain it simpler:** select any text in a summary and press **Explain this** for a plainer
+  explanation, an analogy or a worked example. Answers are saved under the summary.
+- **Obsidian:** **Settings > Recordings > Obsidian** downloads a vault of linked notes for every
+  class or one term, and each class's Topics tab has its own download. Unzip it into your vault;
+  times in the notes open the lecture in CourseLoad.
+
 ## Change the look
 
 **Settings > Appearance** has color palettes, heading and body fonts, and backgrounds. To

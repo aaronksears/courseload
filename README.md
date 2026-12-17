@@ -53,6 +53,18 @@ own computer or server, and each person gets their own account.
   Anthropic API key. Pick the model and batch (half price) or standard, with the cost
   shown first. Set instructions for all lectures or for each class, and edit a summary
   with a formatting toolbar. Times in a summary play the lecture from that moment.
+- **Topics:** Claude tags each lecture with the concepts it taught, how long each took and
+  how strongly the professor stressed it (along with the summary, or for a whole class in one
+  batch). Browse a class by topic, and see every lecture moment for each one.
+- **Emphasis meter:** a class's topics ranked by how often and how strongly they came up, as a
+  guide to what to study first.
+- **Concept map:** an Obsidian-style graph of how a class's topics connect.
+- **Lecture links on assignments:** an assignment shows the lecture moments that cover its
+  topics, matched by its words, picked by you, or picked by Claude.
+- **Explain it simpler:** select any text in a summary for a plainer explanation, an analogy
+  or a worked example.
+- **Obsidian export:** download lectures as a vault of linked notes, one per lecture and one
+  per topic, so Obsidian's graph view shows the same web.
 - **Usage and credit:** see what each summary cost, monthly totals, and roughly how
   many summaries your credit has left.
 

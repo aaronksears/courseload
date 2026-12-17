@@ -13,11 +13,12 @@ from __future__ import annotations
 import datetime
 import json
 import logging
+import re
 import threading
 
 from sqlalchemy.orm import Session
 
-from . import models
+from . import models, topics
 from .transcript_export import clock, part_offsets, speaker_label
 
 log = logging.getLogger("homework_tracker.summaries")
@@ -159,7 +160,9 @@ def _client(api_key: str):
 
 
 def start(rec: models.Recording, user: models.User, db: Session, custom_instructions: str | None = None,
-          model: str | None = None, mode: str | None = None) -> models.SummaryJob:
+          model: str | None = None, mode: str | None = None, with_topics: bool | None = None) -> models.SummaryJob:
+    """Summarize a recording. With topics on (the account default), the same request
+    also tags the lecture's topics, as a second request in the same batch."""
     model, mode = choice_for(user, model, mode)
     if not (user.anthropic_api_key or "").strip():
         raise SummaryError("Add your Anthropic API key in Settings > Claude first.")
@@ -167,31 +170,117 @@ def start(rec: models.Recording, user: models.User, db: Session, custom_instruct
         raise SummaryError("This recording has no transcript yet.")
     if rec.summary_status == "queued":
         raise SummaryError("A summary is already on its way.")
+    if with_topics is None:
+        with_topics = user.auto_topics is not False
+    with_topics = with_topics and rec.topics_status != "queued"
     instructions = instructions_for(rec, user, db, custom_instructions)
     prompt = build_prompt(rec, user, db, instructions)
     job = models.SummaryJob(owner_id=user.id, recording_id=rec.id, recording_title=rec.title, model=model,
-                            mode=mode, instructions=instructions)
+                            mode=mode, instructions=instructions, kind="summary")
     db.add(job)
     db.flush()
-    params = {
+    requests = [(job, {
         "model": model,
         "max_tokens": MAX_TOKENS,
         "system": SYSTEM,
         "messages": [{"role": "user", "content": prompt}],
-    }
-    if mode == "batch":
-        try:
-            batch = _client(user.anthropic_api_key).messages.batches.create(requests=[{"custom_id": job.id, "params": params}])
-        except Exception as e:
-            db.rollback()
-            raise SummaryError(_friendly(e))
-        job.batch_id = batch.id
+    })]
+    if with_topics:
+        tjob = _topics_job(rec, user, model, mode, db)
+        requests.append((tjob, topics.params(rec, db, model)))
+    _send(requests, user, mode, db)
     rec.summary_status = "queued"
     rec.summary_instructions = custom_instructions.strip() if custom_instructions and custom_instructions.strip() else ""
     db.commit()
     if mode == "standard":
-        _spawn(job.id, user.anthropic_api_key, params)
+        for j, params in requests:
+            _spawn(j.id, user.anthropic_api_key, params)
     return job
+
+
+def _topics_job(rec: models.Recording, user: models.User, model: str, mode: str, db: Session) -> models.SummaryJob:
+    job = models.SummaryJob(owner_id=user.id, recording_id=rec.id, recording_title=rec.title, model=model,
+                            mode=mode, kind="topics")
+    db.add(job)
+    db.flush()
+    rec.topics_status = "queued"
+    return job
+
+
+def _send(requests: list, user: models.User, mode: str, db: Session) -> None:
+    """Batch mode: one batch holds every request. Standard requests are sent after commit."""
+    if mode != "batch":
+        return
+    try:
+        batch = _client(user.anthropic_api_key).messages.batches.create(
+            requests=[{"custom_id": j.id, "params": p} for j, p in requests])
+    except Exception as e:
+        db.rollback()
+        raise SummaryError(_friendly(e))
+    for j, _ in requests:
+        j.batch_id = batch.id
+
+
+def start_topics(recs: list[models.Recording], user: models.User, db: Session, model: str | None = None,
+                 mode: str | None = None) -> list[models.SummaryJob]:
+    """Tag the topics of one or more recordings (a whole class goes in one batch)."""
+    model, mode = choice_for(user, model, mode)
+    if not (user.anthropic_api_key or "").strip():
+        raise SummaryError("Add your Anthropic API key in Settings > Claude first.")
+    recs = [r for r in recs if any(p.lines for p in r.parts) and r.topics_status != "queued"]
+    if not recs:
+        raise SummaryError("There's no transcript to tag yet.")
+    requests = []
+    for r in recs:
+        job = _topics_job(r, user, model, mode, db)
+        requests.append((job, topics.params(r, db, model)))
+    _send(requests, user, mode, db)
+    db.commit()
+    if mode == "standard":
+        for j, params in requests:
+            _spawn(j.id, user.anthropic_api_key, params)
+    return [j for j, _ in requests]
+
+
+def topics_estimate(recs: list[models.Recording], db: Session) -> dict:
+    tin = tout = 0
+    for r in recs:
+        a, b = topics.estimate_tokens(r, db)
+        tin, tout = tin + a, tout + b
+    return {"input_tokens": tin, "output_tokens": tout, "count": len(recs),
+            "options": [{"model": m, "mode": md, "cost_usd": cost_usd(m, tin // max(1, len(recs)), tout // max(1, len(recs)), md) * len(recs)}
+                        for m in MODELS for md in MODES]}
+
+
+def ask_now(user: models.User, params: dict, kind: str, title: str, recording_id: str | None, db: Session):
+    """One standard request that waits for the answer (explanations and matching).
+    Logged on the usage page like summaries. Returns (text, job)."""
+    if not (user.anthropic_api_key or "").strip():
+        raise SummaryError("Add your Anthropic API key in Settings > Claude first.")
+    if params["model"] not in MODELS:
+        raise SummaryError("Pick one of the listed models.")
+    job = models.SummaryJob(owner_id=user.id, recording_id=recording_id, recording_title=title[:200],
+                            model=params["model"], mode="standard", kind=kind)
+    db.add(job)
+    db.flush()
+    try:
+        msg = _client(user.anthropic_api_key).messages.create(**params)
+    except Exception as e:
+        job.status, job.error, job.ended_at = "failed", _friendly(e), datetime.datetime.utcnow()
+        db.commit()
+        raise SummaryError(job.error)
+    usage = msg.usage
+    text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text").strip()
+    job.input_tokens, job.output_tokens = usage.input_tokens, usage.output_tokens
+    job.cost_usd = cost_usd(job.model, usage.input_tokens, usage.output_tokens, "standard")
+    job.ended_at = datetime.datetime.utcnow()
+    if msg.stop_reason == "refusal" or not text:
+        job.status, job.error = "failed", "Claude didn't answer that one."
+        db.commit()
+        raise SummaryError(job.error)
+    job.status = "done"
+    db.commit()
+    return text, job
 
 
 def _spawn(job_id: str, api_key: str, params: dict) -> None:
@@ -225,10 +314,10 @@ def _save_message(job: models.SummaryJob, msg, db: Session) -> None:
     usage = msg.usage
     text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
     if msg.stop_reason == "refusal":
-        _finish(job, db, error="Claude declined to summarize this recording.",
+        _finish(job, db, error="Claude declined to " + ("tag this recording." if job.kind == "topics" else "summarize this recording."),
                 input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
     elif msg.stop_reason == "max_tokens" and not text:
-        _finish(job, db, error="The summary ran too long. Try shorter instructions.",
+        _finish(job, db, error="Claude's answer ran too long." if job.kind == "topics" else "The summary ran too long. Try shorter instructions.",
                 input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
     else:
         _finish(job, db, text=text, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
@@ -258,6 +347,10 @@ def _finish(job: models.SummaryJob, db: Session, *, text: str | None = None, err
     job.cost_usd = cost_usd(job.model, input_tokens, output_tokens, job.mode or "batch")
     job.ended_at = datetime.datetime.utcnow()
     rec = db.get(models.Recording, job.recording_id) if job.recording_id else None
+    if job.kind == "topics":
+        _finish_topics(job, rec, text, error, db)
+        db.commit()
+        return
     if text:
         job.status = "done"
         if rec:
@@ -267,6 +360,29 @@ def _finish(job: models.SummaryJob, db: Session, *, text: str | None = None, err
         if rec:
             rec.summary_status = "failed" if not (rec.summary_md or "").strip() else "done"
     db.commit()
+
+
+def _finish_topics(job: models.SummaryJob, rec, text: str | None, error: str | None, db: Session) -> None:
+    data = None
+    if text:
+        try:
+            data = json.loads(text)
+        except ValueError:
+            m = re.search(r"\{.*\}", text, re.S)
+            try:
+                data = json.loads(m.group(0)) if m else None
+            except ValueError:
+                data = None
+        if data is None:
+            error = "Claude's topics couldn't be read. Try again."
+    if data is not None:
+        job.status = "done"
+        if rec:
+            topics.apply(rec, data, db)
+    else:
+        job.status, job.error = "failed", error or "Claude didn't return any topics"
+        if rec:
+            rec.topics_status = "done" if rec.topic_tags else "failed"
 
 
 def check_job(job: models.SummaryJob, user: models.User, db: Session) -> None:
@@ -284,7 +400,7 @@ def check_job(job: models.SummaryJob, user: models.User, db: Session) -> None:
         elif r.type == "errored":
             _finish(job, db, error=f"Claude returned an error: {getattr(r.error.error, 'message', 'unknown')}")
         else:
-            _finish(job, db, error="The request expired before Claude got to it. Press Summarize again."
+            _finish(job, db, error="The request expired before Claude got to it. Try again."
                     if r.type == "expired" else "The request was canceled.")
         return
     _finish(job, db, error="Claude's result was missing.")
@@ -298,13 +414,13 @@ def check_all(db: Session) -> int:
         if (job.mode or "batch") == "standard":
             # Runs in its own thread. If the server restarted mid-request, it's gone.
             if job.created_at and datetime.datetime.utcnow() - job.created_at > datetime.timedelta(minutes=20):
-                _finish(job, db, error="The summary was interrupted. Press Summarize again.")
+                _finish(job, db, error="The summary was interrupted. Try again.")
             else:
                 waiting += 1
             continue
         user = db.get(models.User, job.owner_id)
         if not user or not job.batch_id or not (user.anthropic_api_key or "").strip():
-            _finish(job, db, error="The API key was removed before the summary finished.")
+            _finish(job, db, error="The API key was removed before Claude finished.")
             continue
         try:
             check_job(job, user, db)
@@ -314,6 +430,6 @@ def check_all(db: Session) -> int:
             waiting += 1
             # Batches expire after 24 hours.
             if job.created_at and datetime.datetime.utcnow() - job.created_at > datetime.timedelta(hours=25):
-                _finish(job, db, error="Claude didn't finish within a day. Press Summarize again.")
+                _finish(job, db, error="Claude didn't finish within a day. Try again.")
                 waiting -= 1
     return waiting

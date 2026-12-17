@@ -85,7 +85,15 @@ def update_class(
 def delete_class(class_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     klass = get_owned_class(class_id, db, current_user)
     # Recordings outlive their class: they move to "no class" instead of being deleted.
-    db.query(models.Recording).filter(models.Recording.class_id == klass.id).update({"class_id": None})
+    from ..topics import rehome
+    for rec in db.query(models.Recording).filter(models.Recording.class_id == klass.id):
+        rec.class_id = None
+        if rec.topic_tags:
+            db.flush()
+            rehome(rec, db)
+    ids = [a.id for a in klass.assignments]
+    if ids:
+        db.query(models.AssignmentTopic).filter(models.AssignmentTopic.assignment_id.in_(ids)).delete()
     db.delete(klass)
     db.commit()
     return {"ok": True}

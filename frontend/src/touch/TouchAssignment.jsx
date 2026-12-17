@@ -8,6 +8,7 @@ import ProgressSlider from "../components/ProgressSlider";
 import RichDescription from "../components/RichDescription";
 import AssignmentFiles from "../components/AssignmentFiles";
 import Checklist from "../components/Checklist";
+import LectureLinks from "../components/LectureLinks";
 import StudyPlanCard from "../components/StudyPlanCard";
 import CountdownBadge from "../components/CountdownBadge";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -120,6 +121,8 @@ export default function TouchAssignment() {
       </div>
 
       {isTest(assignment) && <StudyPlanCard exam={assignment} />}
+
+      <LectureLinks assignment={assignment} />
 
       <div className="card p-5">
         <h2 className="mb-3 font-display text-xl text-ink">Checklist</h2>

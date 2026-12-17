@@ -113,6 +113,8 @@ def _summary_out(r: models.Recording) -> dict:
         "duration_sec": sum(p.duration_sec or 0 for p in r.parts), "status": _rollup_status(r.parts),
         "progress": max((p.progress or 0 for p in r.parts if p.status == "transcribing"), default=0),
         "parts_count": len(r.parts), "summary_status": r.summary_status, "created_at": r.created_at,
+        "topics_status": r.topics_status or "none",
+        "topics": [g.topic.name for g in sorted(r.topic_tags, key=lambda g: (-(g.emphasis or 0), g.position or 0))],
     }
 
 
@@ -263,7 +265,12 @@ def update_recording(recording_id: str, payload: schemas.RecordingUpdate,
     sent = payload.model_fields_set
     if "class_id" in sent:
         _check_class(payload.class_id, db, current_user)
+        moved = rec.class_id != payload.class_id
         rec.class_id = payload.class_id
+        if moved and rec.topic_tags:
+            from ..topics import rehome
+            db.flush()
+            rehome(rec, db)
     for field in ("title", "kind", "date"):
         if field in sent and getattr(payload, field) is not None:
             setattr(rec, field, getattr(payload, field))

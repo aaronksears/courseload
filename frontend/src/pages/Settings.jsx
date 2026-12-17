@@ -18,6 +18,7 @@ import RecordingStorageCard from "../components/RecordingStorageCard";
 import MacAppCard from "../components/MacAppCard";
 import TermDatesCard from "../components/TermDatesCard";
 import ClaudeSettings from "../components/ClaudeSettings";
+import ObsidianCard from "../components/ObsidianCard";
 import PageHeader from "../components/PageHeader";
 
 export const SETTINGS_TABS = [
@@ -28,7 +29,7 @@ export const SETTINGS_TABS = [
   { id: "account", label: "Account and app", icon: UserRound },
 ];
 // Older links point at a card (/settings#shortcuts); open the tab that holds it.
-const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "recordings", updates: "account", "claude-model": "claude", "claude-instructions": "claude" };
+const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "recordings", obsidian: "recordings", updates: "account", "claude-model": "claude", "claude-instructions": "claude" };
 const tabFromHash = (hash) => {
   const id = (hash || "").slice(1);
   return SETTINGS_TABS.some((t) => t.id === id) ? id : CARD_TAB[id] || "appearance";
@@ -99,6 +100,7 @@ export default function Settings() {
         <>
           <TermDatesCard />
           <MacAppCard />
+          <ObsidianCard />
           <RecordingStorageCard />
         </>
       )}

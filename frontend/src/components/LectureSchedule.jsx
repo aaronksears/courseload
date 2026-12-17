@@ -95,6 +95,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, acti
                     </span>
                   )}
                   {rec?.duration_sec > 0 && <span className="text-ink/45"> · {formatDuration(rec.duration_sec)}</span>}
+                  {rec?.topics?.length > 0 && <span className="text-ink/45" title={rec.topics.join(", ")}> · {rec.topics.slice(0, 3).join(", ")}</span>}
                 </span>
                 <span className="flex flex-shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
                   {rec && <StatusPill status={rec.status} />}

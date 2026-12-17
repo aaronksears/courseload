@@ -39,6 +39,7 @@ def run_light_migrations():
                 "credit_warn_below": "FLOAT DEFAULT 2.0",
                 "summary_model": "VARCHAR DEFAULT ''",
                 "summary_mode": "VARCHAR DEFAULT ''",
+                "auto_topics": "BOOLEAN DEFAULT 1",
             }.items():
                 if col not in user_cols:
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {ddl}"))
@@ -55,13 +56,19 @@ def run_light_migrations():
             if "nicknames" not in class_cols:
                 conn.execute(text("ALTER TABLE classes ADD COLUMN nicknames VARCHAR DEFAULT ''"))
     if "summary_jobs" in insp.get_table_names():
-        if "mode" not in {c["name"] for c in insp.get_columns("summary_jobs")}:
-            with engine.begin() as conn:
+        job_cols = {c["name"] for c in insp.get_columns("summary_jobs")}
+        with engine.begin() as conn:
+            if "mode" not in job_cols:
                 conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN mode VARCHAR DEFAULT 'batch'"))
+            if "kind" not in job_cols:
+                conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN kind VARCHAR DEFAULT 'summary'"))
     if "recordings" in insp.get_table_names():
-        if "summary_edited" not in {c["name"] for c in insp.get_columns("recordings")}:
-            with engine.begin() as conn:
+        rec_cols = {c["name"] for c in insp.get_columns("recordings")}
+        with engine.begin() as conn:
+            if "summary_edited" not in rec_cols:
                 conn.execute(text("ALTER TABLE recordings ADD COLUMN summary_edited BOOLEAN DEFAULT 0"))
+            if "topics_status" not in rec_cols:
+                conn.execute(text("ALTER TABLE recordings ADD COLUMN topics_status VARCHAR DEFAULT 'none'"))
     if "sync_sources" in insp.get_table_names():
         if "settings" not in {c["name"] for c in insp.get_columns("sync_sources")}:
             with engine.begin() as conn:

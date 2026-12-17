@@ -196,5 +196,6 @@ def delete_assignment(
         db.flush()
         db.expire(parent, ["study_sessions"])
         recompute_progress(parent)
+    db.query(models.AssignmentTopic).filter(models.AssignmentTopic.assignment_id.in_(deleted)).delete()
     db.commit()
     return {"ok": True, "deleted": deleted, "parent": schemas.AssignmentOut.model_validate(parent) if parent else None}

@@ -53,7 +53,8 @@ def transcribed_recording(client, class_id=None):
 
 
 def set_key(client, key=KEY):
-    r = client.put("/api/claude/settings", json={"api_key": key})
+    # Topic tagging (on by default) has its own tests in test_topics.py.
+    r = client.put("/api/claude/settings", json={"api_key": key, "auto_topics": False})
     assert r.status_code == 200, r.text
     return r.json()
 
