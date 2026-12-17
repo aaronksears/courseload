@@ -13,6 +13,7 @@ import UploadRecording from "../components/UploadRecording";
 import { StatusPill } from "../components/RecordingList";
 import { inMacApp } from "../lib/macApp";
 import SummaryCard from "../components/SummaryCard";
+import LecturePhotos from "../components/LecturePhotos";
 import { KINDS, formatDuration, formatTimestamp, formatBytes } from "../lib/recordings";
 import { formatLongDate } from "../lib/recordingDates";
 
@@ -318,6 +319,7 @@ export default function RecordingDetail() {
         key={rec.parts.map((p) => `${p.id}:${p.status === "recording"}:${p.audio_deleted_at || ""}`).join()}
         parts={rec.parts}
         marks={rec.marks}
+        photos={rec.photos}
         onTime={setTime}
         onPlayingChange={setPlaying}
         onMark={addMark}
@@ -338,6 +340,8 @@ export default function RecordingDetail() {
           ))}
         </div>
       )}
+
+      <LecturePhotos recording={rec} currentTime={time} onSeek={(t) => player.current?.seek(t)} onChange={setRec} />
 
       <SummaryCard recording={rec} hasLines={hasLines} onChange={setRec} onSeek={(t) => player.current?.seek(t)} />
 
