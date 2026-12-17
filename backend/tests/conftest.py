@@ -14,6 +14,7 @@ _DATA = tempfile.mkdtemp(prefix="courseload-test-")
 os.environ["DATA_DIR"] = _DATA
 os.environ["SYNC_INTERVAL_HOURS"] = "0"
 os.environ["SUMMARY_CHECK_SECONDS"] = "0"
+os.environ["CLOCK_CHECK_SECONDS"] = "0"
 os.environ.setdefault("STATIC_DIR", os.path.join(_DATA, "no-static"))
 
 from fastapi.testclient import TestClient  # noqa: E402

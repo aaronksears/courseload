@@ -121,3 +121,77 @@ final class ClassReminders {
         return h * 60 + (bits.count > 1 ? bits[1] : 0)
     }
 }
+
+/// The morning digest on this Mac: today's work and what's due soon, at the time
+/// set in CourseLoad's Settings. Phones get the same digest as a push notification
+/// from the server; the Mac app asks the server for it and shows it itself.
+@MainActor
+final class MorningDigest {
+    static let shared = MorningDigest()
+    private var api: API?
+    private var settings: [String: Any] = [:]
+    private var fetchedAt = Date.distantPast
+    private var timer: Timer?
+    private var sending = false
+
+    /// Show the digest on this Mac (the time and the on/off for all devices are in Settings).
+    static var enabled: Bool {
+        get { UserDefaults.standard.object(forKey: "digestOnMac") as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: "digestOnMac") }
+    }
+
+    private static var lastDay: String {
+        get { UserDefaults.standard.string(forKey: "digestLastDay") ?? "" }
+        set { UserDefaults.standard.set(newValue, forKey: "digestLastDay") }
+    }
+
+    func start(api: API) {
+        self.api = api
+        timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in
+            Task { @MainActor in await MorningDigest.shared.check() }
+        }
+    }
+
+    /// Settings changed in the page: read them again on the next check.
+    func refresh() { fetchedAt = .distantPast }
+
+    private func check() async {
+        guard MorningDigest.enabled, let api, !sending else { return }
+        if Date().timeIntervalSince(fetchedAt) > 1800 {
+            if let s = try? await api.ok("GET", "/digest/settings").dict {
+                settings = s
+                fetchedAt = Date()
+            }
+        }
+        guard (settings["enabled"] as? Bool) == true,
+              let at = ClassReminders.minutes(settings["time"] as? String) else { return }
+        let now = Date()
+        let cal = Calendar.current
+        let minuteNow = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
+        // Within three hours of the set time, so waking the Mac at 4pm doesn't bring a "morning" digest.
+        guard minuteNow >= at, minuteNow <= at + 180 else { return }
+        let day = ISO8601DateFormatter.string(from: now, timeZone: .current, formatOptions: [.withFullDate])
+        guard MorningDigest.lastDay != day else { return }
+        sending = true
+        defer { sending = false }
+        guard let d = try? await api.ok("GET", "/digest").dict else { return }
+        MorningDigest.lastDay = day
+        await MorningDigest.show(d, id: "digest-\(day)")
+    }
+
+    /// "Send a test" in Settings shows today's digest right away.
+    func test() async throws {
+        guard let api else { throw APIError.notSignedIn }
+        let d = try await api.ok("GET", "/digest").dict
+        await MorningDigest.show(d, id: "digest-test-\(UUID().uuidString)")
+    }
+
+    private static func show(_ d: [String: Any], id: String) async {
+        let content = UNMutableNotificationContent()
+        content.title = d["title"] as? String ?? "Your day"
+        content.body = d["body"] as? String ?? ""
+        content.sound = .default
+        content.userInfo = ["path": d["path"] as? String ?? "/day"]
+        try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+}

@@ -28,6 +28,11 @@ docker compose up -d --build homework-tracker
 
 ## Back up
 
+**Settings > Server** shows free disk space, the last backup and whether the Cloudflare
+Tunnel is connected, for the app's owner. The app copies the database to `data/backups`
+every night (the last 14 are kept, `BACKUP_KEEP_NIGHTLY` changes that) and has a **Back up
+now** button. Those copies hold the database only, so keep a full backup too:
+
 Everything you've added is in the `data` folder: the database, uploaded files and the
 updater's own database backups. This stops the app briefly and saves a dated copy in your
 home folder:

@@ -39,6 +39,9 @@ def run_light_migrations():
                 "credit_warn_below": "FLOAT DEFAULT 2.0",
                 "summary_model": "VARCHAR DEFAULT ''",
                 "summary_mode": "VARCHAR DEFAULT ''",
+                "digest_enabled": "BOOLEAN DEFAULT 1",
+                "digest_time": "VARCHAR DEFAULT '07:30'",
+                "digest_sent_on": "DATE",
             }.items():
                 if col not in user_cols:
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {ddl}"))

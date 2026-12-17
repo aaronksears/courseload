@@ -13,6 +13,9 @@ import LayoutCard from "../components/LayoutCard";
 import RecordingStorageCard from "../components/RecordingStorageCard";
 import ClaudeSettings from "../components/ClaudeSettings";
 import TermDatesCard from "../components/TermDatesCard";
+import DigestCard from "../components/DigestCard";
+import ServerHealthCard from "../components/ServerHealthCard";
+import SemesterExportCard from "../components/SemesterExportCard";
 
 // Settings for touch screens: the same cards as the desktop page (minus
 // keyboard shortcuts), plus the layout picker and sign out, which on the
@@ -70,6 +73,7 @@ export default function TouchSettings() {
         <ChevronRight size={18} className="flex-shrink-0 text-ink/45" />
       </Link>
 
+      <DigestCard />
       <LayoutCard />
       <AppearanceSettings />
       <TemplatesCard />
@@ -79,6 +83,7 @@ export default function TouchSettings() {
       <TermDatesCard />
       <RecordingStorageCard />
       <ClaudeSettings />
+      <SemesterExportCard />
 
       <div className="card p-5">
         <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-ink">
@@ -105,6 +110,7 @@ export default function TouchSettings() {
       </div>
 
       <UpdateCard />
+      <ServerHealthCard />
 
       <button
         type="button"

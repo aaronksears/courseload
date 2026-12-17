@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal, run_light_migrations
 from . import sync as sync_service
-from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, search, claude, terms
+from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, search, claude, terms, notifications, server, semester
 
 Base.metadata.create_all(bind=engine)
 run_light_migrations()
@@ -34,6 +34,9 @@ app.include_router(recordings.router)
 app.include_router(search.router)
 app.include_router(claude.router)
 app.include_router(terms.router)
+app.include_router(notifications.router)
+app.include_router(server.router)
+app.include_router(semester.router)
 
 # Background sync of Canvas / Learning Suite sources. Set SYNC_INTERVAL_HOURS=0 to turn it off.
 SYNC_INTERVAL_HOURS = float(os.environ.get("SYNC_INTERVAL_HOURS", "4"))
@@ -91,6 +94,42 @@ async def _summary_loop():
 async def _start_summary_loop():
     if SUMMARY_CHECK_SECONDS > 0:
         app.state.summary_task = asyncio.create_task(_summary_loop())
+
+
+# Once a minute: send morning digests when their time comes, and make the
+# nightly database backup. CLOCK_CHECK_SECONDS=0 turns both off (tests do).
+CLOCK_CHECK_SECONDS = float(os.environ.get("CLOCK_CHECK_SECONDS", "60"))
+
+
+def _clock_tick():
+    from . import backups, digest
+    db = SessionLocal()
+    try:
+        notifications.send_due_digests(db)
+    except Exception:
+        logging.getLogger("homework_tracker.digest").exception("Morning digest failed")
+    finally:
+        db.close()
+    now = digest.local_now()
+    if backups.BACKUP_HOUR >= 0 and now.hour >= backups.BACKUP_HOUR:
+        try:
+            if backups.make_nightly(now.date()):
+                logging.getLogger("homework_tracker.backups").info("Nightly backup made")
+        except Exception:
+            logging.getLogger("homework_tracker.backups").exception("Nightly backup failed")
+
+
+async def _clock_loop():
+    await asyncio.sleep(20)
+    while True:
+        await run_in_threadpool(_clock_tick)
+        await asyncio.sleep(CLOCK_CHECK_SECONDS)
+
+
+@app.on_event("startup")
+async def _start_clock_loop():
+    if CLOCK_CHECK_SECONDS > 0:
+        app.state.clock_task = asyncio.create_task(_clock_loop())
 
 
 def _tidy_recording_titles():

@@ -65,6 +65,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
                 "engine": m.engine.snapshot(),
                 "uploads": uploadsSnapshot(),
                 "reminders": ["enabled": ClassReminders.enabled, "minutesBefore": ClassReminders.minutesBefore],
+                "digest": ["enabled": MorningDigest.enabled],
             ]
         case "devices":
             return rec.deviceList()
@@ -104,8 +105,15 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             if let path = p["repoPath"] as? String { m.repoPath = path }
             if let on = p["reminders"] as? Bool { ClassReminders.enabled = on }
             if let mins = p["reminderMinutes"] as? Int { ClassReminders.minutesBefore = mins }
+            if let on = p["digest"] as? Bool { MorningDigest.enabled = on }
             return ["repoPath": m.repoPath, "reminders": ClassReminders.enabled,
-                    "reminderMinutes": ClassReminders.minutesBefore]
+                    "reminderMinutes": ClassReminders.minutesBefore, "digest": MorningDigest.enabled]
+        case "digest.refresh":
+            MorningDigest.shared.refresh()
+            return true
+        case "digest.test":
+            try await MorningDigest.shared.test()
+            return true
         case "window.color":
             if let rgb = p["rgb"] as? String { (NSApp.delegate as? AppDelegate)?.main?.setBackground(rgb: rgb) }
             return true

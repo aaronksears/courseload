@@ -27,6 +27,10 @@ class User(Base):
     credit_warn_below = Column(Float, default=2.0)  # dollars
     summary_model = Column(String, default="")  # empty = summaries.MODEL
     summary_mode = Column(String, default="")  # batch or standard; empty = batch
+    # Morning digest: a notification with today's work, at digest_time (local, "HH:MM").
+    digest_enabled = Column(Boolean, default=True)
+    digest_time = Column(String, default="07:30")
+    digest_sent_on = Column(Date, nullable=True)  # the last day a digest went out to push devices
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     classes = relationship("ClassModel", back_populates="owner", cascade="all, delete-orphan")
@@ -320,3 +324,17 @@ class Term(Base):
     start_date = Column(Date, nullable=True)  # first day of class
     end_date = Column(Date, nullable=True)  # last day of class (finals not included)
     days_off = Column(Text, default="[]")  # JSON [{"start": "2027-02-15", "end": "2027-02-15", "label": "Presidents Day"}]
+
+
+class PushSubscription(Base):
+    """A browser or home-screen app that receives notifications (Web Push)."""
+    __tablename__ = "push_subscriptions"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    endpoint = Column(Text, nullable=False, unique=True)
+    p256dh = Column(String, nullable=False)
+    auth = Column(String, nullable=False)
+    label = Column(String, default="")  # "iPhone", "Mac", shown in Settings
+    last_ok_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)

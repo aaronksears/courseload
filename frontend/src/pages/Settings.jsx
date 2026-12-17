@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { KeyRound, Sparkles, ArrowRight, Palette, ClipboardList, AudioLines, UserRound } from "lucide-react";
+import { KeyRound, Sparkles, ArrowRight, Palette, ClipboardList, AudioLines, UserRound, Server } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
@@ -19,6 +19,9 @@ import MacAppCard from "../components/MacAppCard";
 import TermDatesCard from "../components/TermDatesCard";
 import ClaudeSettings from "../components/ClaudeSettings";
 import PageHeader from "../components/PageHeader";
+import DigestCard from "../components/DigestCard";
+import ServerHealthCard from "../components/ServerHealthCard";
+import SemesterExportCard from "../components/SemesterExportCard";
 
 export const SETTINGS_TABS = [
   { id: "appearance", label: "Appearance", icon: Palette },
@@ -26,9 +29,10 @@ export const SETTINGS_TABS = [
   { id: "recordings", label: "Recordings", icon: AudioLines },
   { id: "claude", label: "Claude", icon: Sparkles },
   { id: "account", label: "Account and app", icon: UserRound },
+  { id: "server", label: "Server", icon: Server },
 ];
 // Older links point at a card (/settings#shortcuts); open the tab that holds it.
-const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "recordings", updates: "account", "claude-model": "claude", "claude-instructions": "claude" };
+const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "recordings", updates: "account", digest: "account", "semester-export": "account", "claude-model": "claude", "claude-instructions": "claude" };
 const tabFromHash = (hash) => {
   const id = (hash || "").slice(1);
   return SETTINGS_TABS.some((t) => t.id === id) ? id : CARD_TAB[id] || "appearance";
@@ -105,6 +109,8 @@ export default function Settings() {
 
       {tab === "claude" && <ClaudeSettings />}
 
+      {tab === "server" && <ServerHealthCard />}
+
       {tab === "account" && (
         <>
         <div className="card flex items-center gap-4 p-6">
@@ -126,6 +132,8 @@ export default function Settings() {
           </span>
           <ArrowRight size={18} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5" />
         </Link>
+          <DigestCard />
+          <SemesterExportCard />
           <InstallCard />
         <div className="card p-6">
           <h2 className="mb-4 flex items-center gap-2 font-display text-xl text-ink">
