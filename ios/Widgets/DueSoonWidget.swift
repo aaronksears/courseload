@@ -127,10 +127,10 @@ private struct HomeDueList: View {
                 }
             }
             if !entry.signedIn {
-                Text("Open CourseLoad to sign in.").font(.caption).foregroundStyle(.secondary)
+                Text("Open CourseLoad to sign in.").font(.caption).foregroundStyle(Theme.muted)
             } else if entry.items.isEmpty {
                 Spacer()
-                Text("Nothing due this week.").font(.caption).foregroundStyle(.secondary)
+                Text("Nothing due this week.").font(.caption).foregroundStyle(Theme.muted)
                 Spacer()
             } else {
                 ForEach(entry.items.prefix(limit)) { item in
@@ -140,7 +140,7 @@ private struct HomeDueList: View {
                             Text(item.title).font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium))
                                 .foregroundStyle(Theme.ink).lineLimit(1)
                             Text(compact ? DueSoon.shortLabel(item) : "\(item.className) · \(DueSoon.label(item))")
-                                .font(.caption2).foregroundStyle(item.overdue ? Theme.danger : .secondary).lineLimit(1)
+                                .font(.caption2).foregroundStyle(item.overdue ? Theme.danger : Theme.muted).lineLimit(1)
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -149,7 +149,7 @@ private struct HomeDueList: View {
             }
             if entry.stale {
                 Text("Offline · last update \(SharedStore.dueSoon?.fetchedAt.formatted(date: .omitted, time: .shortened) ?? "")")
-                    .font(.system(size: 9)).foregroundStyle(.secondary)
+                    .font(.system(size: 9)).foregroundStyle(Theme.muted)
             }
         }
     }

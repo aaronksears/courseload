@@ -17,7 +17,7 @@ struct SignInView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("CourseLoad").font(.system(.largeTitle, design: .serif, weight: .bold)).foregroundStyle(Theme.ink)
-                        Text("Sign in with the same account you use on the web.").foregroundStyle(.secondary)
+                        Text("Sign in with the same account you use on the web.").foregroundStyle(Theme.muted)
                     }
                     .listRowBackground(Color.clear)
                 }
@@ -25,11 +25,13 @@ struct SignInView: View {
                     TextField("homework.example.com", text: $server)
                         .keyboardType(.URL).textContentType(.URL).autocorrectionDisabled().textInputAutocapitalization(.never)
                 }
+                .listRowBackground(Theme.surface)
                 Section("Account") {
                     TextField("Username", text: $username)
                         .textContentType(.username).autocorrectionDisabled().textInputAutocapitalization(.never)
                     SecureField("Password", text: $password).textContentType(.password)
                 }
+                .listRowBackground(Theme.surface)
                 Section {
                     DisclosureGroup("Cloudflare Access (only if you set it up)", isExpanded: $showAccess) {
                         TextField("Client ID", text: $accessId).autocorrectionDisabled().textInputAutocapitalization(.never)
@@ -38,8 +40,9 @@ struct SignInView: View {
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
+                .listRowBackground(Theme.surface)
                 if let error {
-                    Section { Text(error).foregroundStyle(Theme.danger) }
+                    Section { Text(error).foregroundStyle(Theme.danger) }.listRowBackground(Theme.surface)
                 }
                 Section {
                     Button {
@@ -53,6 +56,7 @@ struct SignInView: View {
                     }
                     .disabled(busy || server.isEmpty || username.isEmpty || password.isEmpty)
                 }
+                .listRowBackground(Theme.surface)
             }
             .scrollContentBackground(.hidden)
             .background(Theme.paper)

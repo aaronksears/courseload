@@ -29,6 +29,7 @@ struct CourseLoadApp: App {
                     switch url.host {
                     case "due": model.tab = .due
                     case "lectures": model.tab = .lectures
+                    case "web": model.tab = .web
                     default: model.tab = .record
                     }
                 }
@@ -60,6 +61,9 @@ struct RootView: View {
                     DueSoonView()
                         .tabItem { Label("Due soon", systemImage: "checklist") }
                         .tag(AppModel.Tab.due)
+                    WebAppView()
+                        .tabItem { Label("Everything", systemImage: "square.grid.2x2") }
+                        .tag(AppModel.Tab.web)
                     SettingsView()
                         .tabItem { Label("Settings", systemImage: "gearshape") }
                         .tag(AppModel.Tab.settings)

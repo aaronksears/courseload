@@ -90,7 +90,7 @@ private struct StartCard: View {
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 14)
-                .background(Theme.danger, in: Capsule())
+                .background(Theme.record, in: Capsule())
                 .foregroundStyle(.white)
             }
             .disabled(busy)
@@ -176,7 +176,7 @@ struct RecordingPanel: View {
             } label: {
                 Label(recorder.marks.isEmpty ? "Mark important" : "Mark important (\(recorder.marks.count))", systemImage: "star.fill")
                     .bold().frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(Theme.accent, in: Capsule()).foregroundStyle(.white)
+                    .background(Theme.accent, in: Capsule()).foregroundStyle(Theme.accentInk)
             }
 
             HStack(spacing: 12) {

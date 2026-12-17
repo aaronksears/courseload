@@ -1,14 +1,30 @@
 import SwiftUI
+import UIKit
 
-/// CourseLoad's default "Sage & rose" colors, to match the web app.
+/// CourseLoad's colors, to match the web app: "Sage & rose" in light mode and
+/// "Night forest" in dark mode. Each one follows the phone's appearance, so text the
+/// system colors (titles, secondary text, fields) always reads against them.
 enum Theme {
-    static let paper = Color(red: 241 / 255, green: 238 / 255, blue: 230 / 255)
-    static let surface = Color(red: 251 / 255, green: 250 / 255, blue: 246 / 255)
-    static let ink = Color(red: 44 / 255, green: 51 / 255, blue: 40 / 255)
-    static let line = Color(red: 220 / 255, green: 216 / 255, blue: 203 / 255)
-    static let accent = Color(red: 86 / 255, green: 99 / 255, blue: 58 / 255)
-    static let bloom = Color(red: 201 / 255, green: 142 / 255, blue: 130 / 255)
-    static let danger = Color(red: 169 / 255, green: 74 / 255, blue: 60 / 255)
+    static let paper = adaptive(0xF1EEE6, 0x1B221E)
+    static let surface = adaptive(0xFBFAF6, 0x242D28)
+    static let ink = adaptive(0x2C3328, 0xE8ECE3)
+    static let line = adaptive(0xDCD8CB, 0x3E4740)
+    static let accent = adaptive(0x56633A, 0xA8C58A)
+    /// Text on an accent background.
+    static let accentInk = adaptive(0xFBFAF6, 0x1B221E)
+    static let bloom = adaptive(0xC98E82, 0xD98F6B)
+    static let danger = adaptive(0xA94A3C, 0xE88070)
+    /// The record button: the same deep red in both modes, so white text reads on it.
+    static let record = Color(hex: "#A94A3C")
+    /// Secondary text with enough contrast on paper and surface (the system's is too faint on cream).
+    static let muted = adaptive(0x5E6659, 0xA9B2A4)
+
+    private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
+        func ui(_ v: UInt32) -> UIColor {
+            UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
+        }
+        return Color(UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+    }
 }
 
 extension Color {

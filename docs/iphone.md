@@ -30,6 +30,9 @@ search) stays in CourseLoad on your server, as before.
   each one is pinned to the moment it was taken. On the lecture page in CourseLoad
   they appear as a strip above the summary and as ticks on the player; click one
   to see it, caption it, or play from that moment.
+- **Everything else.** The **Everything** tab is the full CourseLoad site (planner,
+  assignments, classes, study guides, Settings), already signed in. Pull down to
+  reload; files you download from it open in the share sheet.
 - **Due Soon widget.** Home Screen (small, medium, large) and Lock Screen
   (rectangular, inline, circular). Tap it to open the app's Due Soon list. The Mac
   app's menu bar shows the same list, with a count of what's due today.

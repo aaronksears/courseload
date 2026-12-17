@@ -17,7 +17,7 @@ final class AppModel: ObservableObject {
     @Published var tab: Tab = .record
     @Published var darkRoom = false
 
-    enum Tab: Hashable { case record, lectures, due, settings }
+    enum Tab: Hashable { case record, lectures, due, web, settings }
 
     static var startInDarkRoom: Bool {
         get { AppGroup.defaults.bool(forKey: "startInDarkRoom") }
@@ -42,6 +42,7 @@ final class AppModel: ObservableObject {
     }
 
     func signOut() {
+        WebApp.shared.signOut()
         SharedStore.signOut()
         signedIn = false
         classes = []
