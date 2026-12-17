@@ -107,3 +107,4 @@ PY
 | The `homework-tracker-tunnel` container keeps restarting | Check `TUNNEL_TOKEN` in `.env`. If you don't use the tunnel, run `docker compose stop cloudflared`. |
 | The web address doesn't load | Check that the tunnel is **Healthy** in Cloudflare and its service is `http://homework-tracker:8000`. |
 | Docker fails inside the Proxmox container | Run the `pct set` command from the [deployment guide](deployment.md#1-create-the-container) again on the host, then `pct stop` and `pct start`. |
+| CourseLoad's Mac notifications show a blank icon | macOS saved a blank icon for the app. Clear its icon cache with `sudo rm -rf /Library/Caches/com.apple.iconservices.store`, then restart the Mac. The cache rebuilds itself. |

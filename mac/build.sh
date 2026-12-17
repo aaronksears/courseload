@@ -8,7 +8,10 @@ set -euo pipefail
 
 MAC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$MAC_DIR/.." && pwd)"
-OUT="$MAC_DIR/build/CourseLoad.app"
+# Put together in a folder without the .app ending, so macOS never takes the copy
+# in the repo for the app. Its icon service can't read Documents, and once it
+# fails to find an icon it keeps showing a blank one for CourseLoad from then on.
+OUT="$MAC_DIR/build/CourseLoad.staging"
 DEST="$HOME/Applications/CourseLoad.app"
 
 # The app's version is the last commit that changed mac/, so changes to the
@@ -42,7 +45,9 @@ rm -rf "$ICONSET"
 codesign --force --deep --sign - "$OUT"
 
 if [[ "${1:-}" == "--no-install" ]]; then
-  echo "Built $OUT"
+  rm -rf "$MAC_DIR/build/CourseLoad.app"
+  mv "$OUT" "$MAC_DIR/build/CourseLoad.app"
+  echo "Built $MAC_DIR/build/CourseLoad.app"
   exit 0
 fi
 mkdir -p "$HOME/Applications"
@@ -55,18 +60,18 @@ if [[ -e "$DEST" ]]; then
     exit 1
   fi
 fi
+# Copy next to the installed app, then swap, so the app is only gone for an
+# instant (see the note about blank icons above).
+NEW="$HOME/Applications/.CourseLoad.new"
+rm -rf "$NEW"
+cp -R "$OUT" "$NEW"
 rm -rf "$DEST"
-cp -R "$OUT" "$DEST"
-# Don't leave a second copy in the repo for Launchpad and Spotlight to find.
+mv "$NEW" "$DEST"
 rm -rf "$OUT"
-# Notifications showed a blank icon: macOS still pointed CourseLoad at the build
-# copy above (deleted, so no icon). Forget that copy, register the installed app,
-# and restart the notification service so it loads the icon again.
+# Register the installed app, then restart the notification service so it loads
+# the icon again.
 LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-if [[ -x "$LSREGISTER" ]]; then
-  "$LSREGISTER" -u "$OUT" >/dev/null 2>&1 || true
-  "$LSREGISTER" -f "$DEST" >/dev/null 2>&1 || true
-fi
+[[ -x "$LSREGISTER" ]] && "$LSREGISTER" -f "$DEST" >/dev/null 2>&1 || true
 touch "$DEST"
 killall usernoted NotificationCenter >/dev/null 2>&1 || true
 echo "Installed $DEST"
