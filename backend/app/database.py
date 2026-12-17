@@ -62,6 +62,9 @@ def run_light_migrations():
                 conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN mode VARCHAR DEFAULT 'batch'"))
             if "kind" not in job_cols:
                 conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN kind VARCHAR DEFAULT 'summary'"))
+            if "study_guide_id" not in job_cols:
+                conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN study_guide_id VARCHAR"))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_summary_jobs_study_guide_id ON summary_jobs (study_guide_id)"))
     if "recordings" in insp.get_table_names():
         rec_cols = {c["name"] for c in insp.get_columns("recordings")}
         with engine.begin() as conn:

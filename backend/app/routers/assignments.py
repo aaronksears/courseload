@@ -4,7 +4,7 @@ import uuid
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
-from .. import models, schemas, auth
+from .. import models, schemas, auth, study_guides
 from ..recurrence import occurrence_dates, numbered_title
 from ..database import get_db
 from ..progress import apply_status_to_items, progress_items, recompute_progress
@@ -191,6 +191,7 @@ def delete_assignment(
             db.delete(s)
         else:
             s.study_for_id = None
+    study_guides.delete_for_exam(db, a.id)
     db.delete(a)
     if parent is not None:
         db.flush()

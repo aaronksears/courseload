@@ -143,8 +143,8 @@ def summary_jobs(recording_id: str, current_user: models.User = Depends(auth.get
 
 def _job_out(j: models.SummaryJob) -> dict:
     return {
-        "id": j.id, "kind": j.kind or "summary", "recording_id": j.recording_id, "recording_title": j.recording_title,
-        "model": j.model,
+        "id": j.id, "kind": "study_guide" if j.study_guide_id else (j.kind or "summary"), "recording_id": j.recording_id, "study_guide_id": j.study_guide_id,
+        "recording_title": j.recording_title, "model": j.model,
         "mode": j.mode or "batch", "status": j.status, "error": j.error or "", "input_tokens": j.input_tokens or 0,
         "output_tokens": j.output_tokens or 0, "cost_usd": j.cost_usd or 0.0, "created_at": j.created_at,
         "ended_at": j.ended_at,
@@ -176,7 +176,7 @@ def usage(current_user: models.User = Depends(auth.get_current_user), db: Sessio
         m["summaries"] += 1
     warn_below = current_user.credit_warn_below if current_user.credit_warn_below is not None else 2.0
     remaining = round(added - spent, 4) if topups else None
-    done = [j for j in jobs if j.status == "done" and (j.kind or "summary") == "summary"]
+    done = [j for j in jobs if j.status == "done" and (j.kind or "summary") == "summary" and not j.study_guide_id]
     return {
         "jobs": [_job_out(j) for j in jobs],
         "topups": [{"id": t.id, "amount_usd": t.amount_usd, "date": t.date, "note": t.note or ""} for t in topups],

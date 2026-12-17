@@ -236,6 +236,29 @@ half-price batch. Topics keep one name across the semester, so later lectures ad
   only the notes that changed into a CourseLoad folder in your vault. Notes you've edited in
   Obsidian are kept (delete one to get CourseLoad's version back), and notes for deleted
   lectures go to the Trash.
+## Exam study guides
+
+Each class page has a **Study** tab with every exam and quiz in the class. Open one to
+have Claude write a study guide for it.
+
+- **What goes in:** the lectures since the exam before it are ticked to start with. Tick
+  any others (for a final, press **All**). Pick **Summaries** (cheaper; a lecture with no
+  summary uses its transcript) or **Full transcripts** (every detail, several times the
+  cost).
+- **Class materials:** on the Study tab, add slides, readings, old exams and notes with
+  **Add files** (PDF, PowerPoint .pptx, Word .docx or text) or **Paste text**, then tick
+  them on the guide. Old exams help Claude write practice questions in the same style.
+  Scanned PDFs and photos are kept but can't be read yet.
+- **Cost first:** the price for the lectures and materials you picked shows next to
+  **Write study guide**, and **Change model** compares every model, batch and standard,
+  like summaries. The real cost is listed in **Settings > Claude**.
+- **Reading it:** lecture references like **Lecture 3 · 12:34** open that lecture at that
+  moment. **Edit** changes the text, **Rewrite** writes it again, and **.md** and
+  **Print** save a copy.
+- **Share:** **Share** makes a read-only link anyone can open without an account. Name
+  who it's for, choose how long it works, and see how many times it's been opened. The
+  bin button turns a link off. People with a link see only that guide. If you use a
+  Cloudflare Access policy, see [Let study guide share links through](deployment.md#let-study-guide-share-links-through).
 
 ## Change the look
 

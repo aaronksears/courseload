@@ -314,7 +314,8 @@ def _save_message(job: models.SummaryJob, msg, db: Session) -> None:
     usage = msg.usage
     text = "".join(b.text for b in msg.content if getattr(b, "type", "") == "text")
     if msg.stop_reason == "refusal":
-        _finish(job, db, error="Claude declined to " + ("tag this recording." if job.kind == "topics" else "summarize this recording."),
+        _finish(job, db, error="Claude declined this request." if job.study_guide_id else
+                "Claude declined to " + ("tag this recording." if job.kind == "topics" else "summarize this recording."),
                 input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
     elif msg.stop_reason == "max_tokens" and not text:
         _finish(job, db, error="Claude's answer ran too long." if job.kind == "topics" else "The summary ran too long. Try shorter instructions.",
@@ -346,6 +347,14 @@ def _finish(job: models.SummaryJob, db: Session, *, text: str | None = None, err
     job.input_tokens, job.output_tokens = input_tokens, output_tokens
     job.cost_usd = cost_usd(job.model, input_tokens, output_tokens, job.mode or "batch")
     job.ended_at = datetime.datetime.utcnow()
+    if job.study_guide_id:
+        from . import study_guides
+
+        job.status = "done" if text else "failed"
+        job.error = "" if text else (error or "Claude didn't return a study guide")
+        study_guides.finish(job, db, text)
+        db.commit()
+        return
     rec = db.get(models.Recording, job.recording_id) if job.recording_id else None
     if job.kind == "topics":
         _finish_topics(job, rec, text, error, db)

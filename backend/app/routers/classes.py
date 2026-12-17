@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from .. import models, schemas, auth
+from .. import models, schemas, auth, study_guides
 from ..database import get_db
 
 router = APIRouter(prefix="/api/classes", tags=["classes"])
@@ -94,6 +94,7 @@ def delete_class(class_id: str, current_user: models.User = Depends(auth.get_cur
     ids = [a.id for a in klass.assignments]
     if ids:
         db.query(models.AssignmentTopic).filter(models.AssignmentTopic.assignment_id.in_(ids)).delete()
+    study_guides.delete_for_class(db, klass.id)
     db.delete(klass)
     db.commit()
     return {"ok": True}

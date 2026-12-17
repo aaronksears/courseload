@@ -10,6 +10,7 @@ import AssignmentFiles from "../components/AssignmentFiles";
 import Checklist from "../components/Checklist";
 import LectureLinks from "../components/LectureLinks";
 import StudyPlanCard from "../components/StudyPlanCard";
+import StudyGuideCard from "../components/StudyGuideCard";
 import CountdownBadge from "../components/CountdownBadge";
 import AssignmentFormModal from "../components/AssignmentFormModal";
 import Modal from "../components/Modal";
@@ -121,6 +122,7 @@ export default function TouchAssignment() {
       </div>
 
       {isTest(assignment) && <StudyPlanCard exam={assignment} />}
+      {isTest(assignment) && <StudyGuideCard exam={assignment} />}
 
       <LectureLinks assignment={assignment} />
 
