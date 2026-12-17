@@ -319,3 +319,18 @@ def test_deleting_a_class_keeps_its_lecture_topics(client, fake, new_class):
     assert client.delete(f"/api/classes/{klass['id']}").status_code == 200
     tags = client.get(f"/api/recordings/{rec['id']}/topics").json()
     assert tags["class_id"] is None and len(tags["tags"]) == 2
+
+
+def test_obsidian_sync_for_the_mac_app(client, fake, new_class):
+    klass = new_class(client)
+    set_key(client)
+    rec = lecture(client, klass["id"])
+    tag_now(client, fake, rec["id"], TAGS)
+    out = client.get("/api/obsidian/sync").json()
+    assert out["changed"] and "CourseLoad/Biology 210/Topics/Mitosis.md" in out["files"]
+    again = client.get(f"/api/obsidian/sync?since={out['stamp']}").json()
+    assert again == {"stamp": out["stamp"], "changed": False}
+    client.patch(f"/api/recordings/{rec['id']}", json={"summary_md": "New notes"})
+    later = client.get(f"/api/obsidian/sync?since={out['stamp']}").json()
+    assert later["changed"] and later["stamp"] != out["stamp"]
+    assert "New notes" in later["files"]["CourseLoad/Biology 210/Lectures/2027-01-06 Cell structure.md"]

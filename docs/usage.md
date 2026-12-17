@@ -231,7 +231,11 @@ half-price batch. Topics keep one name across the semester, so later lectures ad
   explanation, an analogy or a worked example. Answers are saved under the summary.
 - **Obsidian:** **Settings > Recordings > Obsidian** downloads a vault of linked notes for every
   class or one term, and each class's Topics tab has its own download. Unzip it into your vault;
-  times in the notes open the lecture in CourseLoad.
+  times in the notes open the lecture in CourseLoad. In the Mac app, **Choose your vault** there
+  instead to keep it up to date automatically: every 15 minutes while the app is open, it writes
+  only the notes that changed into a CourseLoad folder in your vault. Notes you've edited in
+  Obsidian are kept (delete one to get CourseLoad's version back), and notes for deleted
+  lectures go to the Trash.
 
 ## Change the look
 

@@ -29,7 +29,7 @@ export function useMacState(onEvent) {
     refresh();
     const handler = (e) => {
       const { type, ...data } = e.detail || {};
-      if (type === "recorder" || type === "engine" || type === "updater") {
+      if (type === "recorder" || type === "engine" || type === "updater" || type === "obsidian") {
         setState((s) => ({ ...(s || {}), [type]: data }));
       } else if (type === "uploaded") {
         refresh();

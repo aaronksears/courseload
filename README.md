@@ -64,7 +64,8 @@ own computer or server, and each person gets their own account.
 - **Explain it simpler:** select any text in a summary for a plainer explanation, an analogy
   or a worked example.
 - **Obsidian export:** download lectures as a vault of linked notes, one per lecture and one
-  per topic, so Obsidian's graph view shows the same web.
+  per topic, so Obsidian's graph view shows the same web. The Mac app can keep your vault up to
+  date automatically.
 - **Usage and credit:** see what each summary cost, monthly totals, and roughly how
   many summaries your credit has left.
 

@@ -377,6 +377,25 @@ def class_vault(class_id: str, request: Request, transcripts: bool = False,
     return _zip_response(v, f"{k.name} - Obsidian.zip")
 
 
+@router.get("/obsidian/sync")
+def vault_sync(request: Request, transcripts: bool = False, since: str = "",
+               current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    """Every note of the vault as text, for the Mac app to keep a folder up to date.
+    Pass the last stamp as `since`; if nothing changed, the notes aren't sent again."""
+    import hashlib
+
+    ids = [k.id for k in db.query(models.ClassModel).filter(models.ClassModel.owner_id == current_user.id)
+           .order_by(models.ClassModel.name)] + [None]
+    v = vault.build(db, current_user, ids, _base_url(request), transcripts)
+    h = hashlib.sha256()
+    for path in sorted(v.files):
+        h.update(path.encode() + b"\0" + v.files[path].encode() + b"\0")
+    stamp = h.hexdigest()[:32]
+    if since and since == stamp:
+        return {"stamp": stamp, "changed": False}
+    return {"stamp": stamp, "changed": True, "files": v.files}
+
+
 @router.get("/obsidian.zip")
 def full_vault(request: Request, transcripts: bool = False, term: Optional[str] = None,
                current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):

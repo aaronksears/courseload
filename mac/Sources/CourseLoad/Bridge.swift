@@ -65,6 +65,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
                 "engine": m.engine.snapshot(),
                 "uploads": uploadsSnapshot(),
                 "reminders": ["enabled": ClassReminders.enabled, "minutesBefore": ClassReminders.minutesBefore],
+                "obsidian": ObsidianSync.shared.snapshot(),
             ]
         case "devices":
             return rec.deviceList()
@@ -106,6 +107,21 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
             if let mins = p["reminderMinutes"] as? Int { ClassReminders.minutesBefore = mins }
             return ["repoPath": m.repoPath, "reminders": ClassReminders.enabled,
                     "reminderMinutes": ClassReminders.minutesBefore]
+        case "obsidian.choose":
+            let sync = ObsidianSync.shared
+            if await sync.chooseFolder() != nil {
+                ObsidianSync.enabled = true
+                Task { await sync.sync(force: true) }
+            }
+            return sync.snapshot()
+        case "obsidian.set":
+            if let on = p["enabled"] as? Bool { ObsidianSync.enabled = on }
+            if let t = p["transcripts"] as? Bool { ObsidianSync.transcripts = t }
+            if ObsidianSync.enabled { Task { await ObsidianSync.shared.sync() } }
+            return ObsidianSync.shared.snapshot()
+        case "obsidian.syncNow":
+            Task { await ObsidianSync.shared.sync(force: true) }
+            return ObsidianSync.shared.snapshot()
         case "window.color":
             if let rgb = p["rgb"] as? String { (NSApp.delegate as? AppDelegate)?.main?.setBackground(rgb: rgb) }
             return true
