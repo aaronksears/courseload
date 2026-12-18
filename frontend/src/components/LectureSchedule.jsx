@@ -10,6 +10,7 @@ import { formatTime } from "../lib/dates";
 import { formatDuration, localISODate } from "../lib/recordings";
 import { StatusPill } from "./RecordingList";
 import UploadRecording from "./UploadRecording";
+import TermEditor from "./TermEditor";
 
 // Every meeting of a class this term, with its recording or a way to add one.
 export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, actions = null }) {
@@ -18,6 +19,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, acti
   const term = terms === null ? undefined : terms.find((t) => t.name === klass.term) || null;
   const [recs, setRecs] = useState(null);
   const [upload, setUpload] = useState(null); // { date, title }
+  const [editTerm, setEditTerm] = useState(false);
   const listRef = useRef(null);
   const today = localISODate(new Date());
   const mac = inMacApp();
@@ -58,11 +60,12 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, acti
       {noDates ? (
         <p className="text-sm text-ink/65">
           {klass.term ? (
-            <>Add the first and last day of class for <b>{klass.term}</b> in{" "}
-              <Link to="/settings#terms" className="font-semibold text-accent underline">Settings → Recordings</Link> to list every lecture here.</>
+            <><button type="button" className="font-semibold text-accent underline" onClick={() => setEditTerm(true)}>Add the first and last day of class</button>{" "}
+              for <b>{klass.term}</b> to list every lecture here.
+              <TermEditor open={editTerm} name={klass.term} onClose={() => setEditTerm(false)} /></>
           ) : (
             <>Give this class a term (Edit) and set that term's dates in{" "}
-              <Link to="/settings#terms" className="font-semibold text-accent underline">Settings → Recordings</Link> to list every lecture here.</>
+              <Link to="/settings#terms" className="font-semibold text-accent underline">Settings → Terms</Link> to list every lecture here.</>
           )}
         </p>
       ) : !klass.meeting_days ? (

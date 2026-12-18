@@ -58,6 +58,12 @@ def run_light_migrations():
                 conn.execute(text("ALTER TABLE classes ADD COLUMN site_url VARCHAR DEFAULT ''"))
             if "nicknames" not in class_cols:
                 conn.execute(text("ALTER TABLE classes ADD COLUMN nicknames VARCHAR DEFAULT ''"))
+    if "terms" in insp.get_table_names():
+        term_cols = {c["name"] for c in insp.get_columns("terms")}
+        with engine.begin() as conn:
+            for col in ("finals_start", "finals_end"):
+                if col not in term_cols:
+                    conn.execute(text(f"ALTER TABLE terms ADD COLUMN {col} DATE"))
     if "summary_jobs" in insp.get_table_names():
         job_cols = {c["name"] for c in insp.get_columns("summary_jobs")}
         with engine.begin() as conn:

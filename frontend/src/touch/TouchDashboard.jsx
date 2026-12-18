@@ -12,6 +12,7 @@ import { useAppearance } from "../lib/theme";
 import { toISODate, startOfWeek, endOfWeek } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import { TouchRow, Segmented } from "./ui";
+import CurrentTermCard from "../components/CurrentTermCard";
 
 const dayLabel = (iso) => {
   const d = parseISO(iso);
@@ -106,6 +107,8 @@ export default function TouchDashboard() {
           </div>
         </div>
       ) : (
+        <>
+        <CurrentTermCard compact />
         <section>
           <h2 className="mb-3 font-display text-2xl text-ink">Your classes</h2>
           <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-4">
@@ -131,6 +134,7 @@ export default function TouchDashboard() {
             </button>
           </div>
         </section>
+        </>
       )}
 
       {classes.length > 0 && prefs.showUpcomingTests && (
