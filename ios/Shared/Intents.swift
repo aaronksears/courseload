@@ -10,6 +10,8 @@ enum IntentBridge {
     static var mark: (() async -> String)?
     static var togglePause: (() async -> String)?
     static var stop: (() async -> String)?
+    /// Why starting from the button failed, shown in the open-the-app prompt.
+    static var lastStartError: Error?
     /// Builds the error that asks iOS to open CourseLoad and run `run` there (app only).
     static var continueInApp: ((@escaping @MainActor () async throws -> String) -> Error)?
 }
@@ -38,6 +40,7 @@ struct RecordOrMarkIntent: AudioRecordingIntent, LiveActivityIntent {
             throw e
         } catch {
             // iOS refused the microphone in the background: open CourseLoad and start there.
+            IntentBridge.lastStartError = error
             throw IntentBridge.continueInApp?(run) ?? error
         }
     }
