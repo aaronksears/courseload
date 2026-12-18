@@ -158,24 +158,26 @@ final class Recorder: ObservableObject {
         // background) iOS is pickier, so try a few setups in turn and keep a note of
         // what failed, which the open-the-app prompt shows.
         let background = UIApplication.shared.applicationState != .active
+        // Each try waits a little longer first: iOS only allows the microphone once it
+        // counts the Live Activity as showing, which can lag the request.
         let setups: [(String, AVAudioSession.Category, AVAudioSession.CategoryOptions, UInt64)] = background ? [
-            ("A", .record, [], 0),
-            ("B", .record, [.mixWithOthers], 0),
-            ("C", .record, [.mixWithOthers], 400),
-            ("D", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 0),
-            ("E", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 800),
+            ("B", .record, [.mixWithOthers], 300),
+            ("C", .record, [.mixWithOthers], 700),
+            ("D", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 1200),
+            ("E", .record, [.mixWithOthers], 2000),
         ] : [("A", .record, [], 0)]
         var log: [String] = []
+        if background { log.append("activity \(live.stateName)") }
         var started = false
         for (name, category, options, waitMs) in setups {
+            if waitMs > 0 { try? await Task.sleep(nanoseconds: waitMs * 1_000_000) }
             do {
                 try session.setCategory(category, mode: .default, options: options)
                 try session.setActive(true)
             } catch {
-                log.append("\(name) session \(Recorder.code(error))")
+                log.append("\(name) session \(Recorder.code(error)) [\(live.stateName)]")
                 continue
             }
-            if waitMs > 0 { try? await Task.sleep(nanoseconds: waitMs * 1_000_000) }
             do {
                 try startEngine()
                 started = true
@@ -373,6 +375,11 @@ final class LiveActivityController {
         } catch {
             LiveActivityController.lastError = error.localizedDescription
         }
+    }
+
+    var stateName: String {
+        guard let activity else { return "none" }
+        return "\(activity.activityState)"
     }
 
     func update(_ state: RecordingActivityAttributes.ContentState) {
