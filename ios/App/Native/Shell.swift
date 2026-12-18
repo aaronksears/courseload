@@ -29,8 +29,15 @@ final class Router: ObservableObject {
 
     func popToRoot(_ tab: AppModel.Tab) { paths[tab] = NavigationPath() }
 
-    /// Opens an assignment from anywhere.
-    func openAssignment(_ id: String) { push(NativeRoute.assignment(id)) }
+    /// The assignment whose details sheet is open.
+    @Published var quickView: String?
+
+    /// Opens an assignment's details sheet from anywhere.
+    func openAssignment(_ id: String) { quickView = id }
+
+    var quickViewItem: Binding<IdentifiedString?> {
+        Binding(get: { self.quickView.map(IdentifiedString.init) }, set: { self.quickView = $0?.id })
+    }
 }
 
 /// The app once you're signed in: the four tabs, the dock at the bottom and the
@@ -52,11 +59,14 @@ struct NativeShell: View {
                     .accessibilityHidden(!on)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // An overlay, with room kept under each screen (dockSpace), because a
+        // NavigationStack doesn't pass an outer inset on to the screens it pushes.
+        .overlay(alignment: .bottom) {
+            // It stays at the bottom while typing; the keyboard covers it.
             TabDock(selection: $model.tab) { router.sheet = .quickAdd }
+                .ignoresSafeArea(.keyboard, edges: .bottom)
         }
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96) }
-        .environmentObject(router)
         // A recording started from the Action button, Siri or a widget shows the recorder.
         .onChange(of: recorder.isActive) { _, active in if active { model.tab = .record } }
         .onAppear { if recorder.isActive { model.tab = .record } }
@@ -69,13 +79,16 @@ struct NativeShell: View {
             case .quickAdd: QuickAddPlaceholder()
             }
         }
+        .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id) }
+        // Outside the sheets, so what they show can reach the router too.
+        .environmentObject(router)
     }
 
     @ViewBuilder private func tabContent(_ tab: AppModel.Tab) -> some View {
         switch tab {
         case .record:
             // The recorder is unchanged: its own screen, Live Activity and all.
-            RecordView()
+            RecordView().dockSpace()
         default:
             NavigationStack(path: router.path(tab)) {
                 Group {
@@ -88,7 +101,8 @@ struct NativeShell: View {
                 }
                 .toolbar(.hidden, for: .navigationBar)
                 .safeAreaInset(edge: .top, spacing: 0) { TopBar() }
-                .navigationDestination(for: NativeRoute.self) { $0.destination }
+                .dockSpace()
+                .navigationDestination(for: NativeRoute.self) { $0.destination.dockSpace() }
             }
         }
     }
@@ -101,7 +115,9 @@ enum NativeRoute: Hashable {
 
     @ViewBuilder var destination: some View {
         switch self {
-        case .assignment, .klass:
+        case .assignment(let id):
+            AssignmentPage(id: id)
+        case .klass:
             ComingSoonScreen(title: "Coming soon", eyebrow: nil, symbol: "hammer")
         }
     }
@@ -389,6 +405,8 @@ struct SearchSheet: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @State private var query = ""
+    @State private var picked: IdentifiedString?
+    @FocusState private var searching: Bool
 
     var body: some View {
         NavigationStack {
@@ -399,7 +417,11 @@ struct SearchSheet: View {
                     if !classes.isEmpty {
                         Section("Classes") {
                             ForEach(classes) { c in
-                                Label { Text(c.name) } icon: { Circle().fill(Color(hex: c.color)).frame(width: 12, height: 12) }
+                                Button { close { Router.shared.push(NativeRoute.klass(c.id)) } } label: {
+                                    Label { Text(c.name).foregroundStyle(Theme.ink) } icon: {
+                                        Circle().fill(Color(hex: c.color)).frame(width: 12, height: 12)
+                                    }
+                                }
                             }
                         }
                     }
@@ -407,7 +429,8 @@ struct SearchSheet: View {
                     Section("Assignments") {
                         if found.isEmpty { Text("Nothing matches “\(query)”").foregroundStyle(Theme.muted) }
                         ForEach(Array(found)) { a in
-                            AssignmentRow(data: store.row(a), onStatus: { s in Task { await store.setStatus(a.id, s) } })
+                            AssignmentRow(data: store.row(a), onStatus: { s in Task { await store.setStatus(a.id, s) } },
+                                          onOpen: { picked = IdentifiedString(id: a.id) })
                                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
@@ -418,9 +441,24 @@ struct SearchSheet: View {
             .scrollContentBackground(.hidden)
             .paperBackground()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Assignments and classes")
+            .searchFocused($searching)
+            .onAppear { searching = true }
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        // On top of search, so closing it comes back to the results.
+        .sheet(item: $picked) { AssignmentQuickView(id: $0.id) }
+    }
+
+    /// Closes search, then opens what was picked once the sheet is gone.
+    /// The keyboard goes first: opening the next sheet while it's still closing
+    /// crashes UIKit (its keyboard layout guide loses its window).
+    private func close(then open: @escaping () -> Void) {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            dismiss()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: open)
         }
     }
 }
@@ -466,5 +504,15 @@ struct ComingSoonScreen: View {
             .padding(.top, 8)
         }
         .paperBackground()
+    }
+}
+
+/// A string id for `.sheet(item:)`.
+struct IdentifiedString: Identifiable, Hashable { let id: String }
+
+extension View {
+    /// Keeps a screen's content clear of the dock at the bottom.
+    func dockSpace() -> some View {
+        safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 66) }
     }
 }

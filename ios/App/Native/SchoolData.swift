@@ -36,8 +36,9 @@ struct Assignment: Codable, Identifiable, Hashable {
     var kind: AssignmentKind { AssignmentKind(type) }
     var workStatus: WorkStatus { WorkStatus(status) }
     var isDone: Bool { status == "done" }
-    /// The day it's planned for: the day you picked, else the day it's due.
-    var plannedDate: String { scheduled_date ?? due_date }
+    /// The day it's planned for: the day you picked, else your preferred day, else
+    /// the day it's due (the web's plannedDate in touch/MoveSheet.jsx).
+    var plannedDate: String { scheduled_date ?? preferred_date ?? due_date }
 
     /// Progress as the web shows it (effectiveProgress): done is always 100.
     var effectiveProgress: Int { isDone ? 100 : max(0, min(100, progress ?? 0)) }

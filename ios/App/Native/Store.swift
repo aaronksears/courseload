@@ -88,8 +88,13 @@ final class Store: ObservableObject {
         let take = (a.scheduled_date.map { $0 <= a.due_date ? $0 : a.due_date }) ?? a.due_date
         let days = Day.between(today, take)
         guard days >= 0 else { return nil }
+        let flexible = take != a.due_date
+        let word = flexible ? "Taking" : a.kind == .quiz ? "Quiz" : "Exam"
+        let when = days == 0 ? "today" : days == 1 ? "tomorrow"
+            : flexible ? "\(Day.format(take, "EEE")) (in \(days) days)" : "in \(days) days"
         return .init(short: days == 0 ? "Today" : days == 1 ? "Tomorrow" : "\(days)d",
-                     tone: days <= 1 ? .urgent : days <= 3 ? .soon : .calm)
+                     tone: days <= 1 ? .urgent : days <= 3 ? .soon : .calm,
+                     label: "\(word) \(when)")
     }
 
     // MARK: loading
@@ -108,6 +113,10 @@ final class Store: ObservableObject {
             self.assignments = assignments
             self.terms = terms
             self.templates = templates
+            // A term that's gone (renamed or merged elsewhere) falls back to current classes.
+            if semesterFilter.hasPrefix("term:"), !termNames.contains(String(semesterFilter.dropFirst(5))) {
+                semesterFilter = "current"
+            }
             loadedAt = Date()
             offline = false
             saveCache()
@@ -316,8 +325,74 @@ final class Store: ObservableObject {
     }
 
     func files(_ assignmentId: String) async -> [AssignmentFile] {
-        (try? await api?.get("/assignments/\(assignmentId)/files", as: [AssignmentFile].self)) ?? []
+        let list = (try? await api?.get("/assignments/\(assignmentId)/files", as: [AssignmentFile].self)) ?? []
+        setFileCount(assignmentId, list.count)
+        return list
     }
+
+    /// A file to attach: its name, type and bytes.
+    struct Upload { var filename: String; var contentType: String; var data: Data }
+
+    /// Attaches files to an assignment (one multipart POST, like the web's).
+    func uploadFiles(_ assignmentId: String, _ uploads: [Upload]) async -> Bool {
+        guard let api, !uploads.isEmpty else { return false }
+        let boundary = "CourseLoad-\(UUID().uuidString)"
+        var body = Data()
+        for u in uploads {
+            let name = u.filename.replacingOccurrences(of: "\"", with: "'")
+            body.append("--\(boundary)\r\n".data(using: .utf8)!)
+            body.append("Content-Disposition: form-data; name=\"files\"; filename=\"\(name)\"\r\n".data(using: .utf8)!)
+            body.append("Content-Type: \(u.contentType)\r\n\r\n".data(using: .utf8)!)
+            body.append(u.data)
+            body.append("\r\n".data(using: .utf8)!)
+        }
+        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+        do {
+            let r = try await api.send("POST", "/assignments/\(assignmentId)/files", body: body,
+                                       contentType: "multipart/form-data; boundary=\(boundary)")
+            guard r.ok else { throw APIError.http(r.status, r.detail) }
+            return true
+        } catch {
+            say(error.localizedDescription, error: true)
+            return false
+        }
+    }
+
+    func deleteFile(_ file: AssignmentFile) async -> Bool {
+        do {
+            try await api?.ok("DELETE", "/files/\(file.id)")
+            return true
+        } catch {
+            say(error.localizedDescription, error: true)
+            return false
+        }
+    }
+
+    /// Downloads a file into a temporary folder under its own name, for Quick Look.
+    func download(_ file: AssignmentFile) async -> URL? {
+        guard let api else { return nil }
+        do {
+            let r = try await api.send("GET", "/files/\(file.id)", query: ["download": "true"])
+            guard r.ok else { throw APIError.http(r.status, r.detail) }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("files/\(file.id)", isDirectory: true)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let url = folder.appendingPathComponent(file.filename.isEmpty ? "file" : file.filename)
+            try r.data.write(to: url, options: .atomic)
+            return url
+        } catch {
+            say(error.localizedDescription, error: true)
+            return nil
+        }
+    }
+
+    private func setFileCount(_ id: String, _ n: Int) {
+        if let i = assignments.firstIndex(where: { $0.id == id }), assignments[i].file_count != n {
+            assignments[i].file_count = n
+        }
+    }
+
+    /// Whether an exam has study sessions planned for it.
+    func hasStudyPlan(_ id: String) -> Bool { assignments.contains { $0.study_for_id == id } }
 
     // MARK: study plans
 
@@ -414,7 +489,8 @@ final class Store: ObservableObject {
     /// already have throws .exists unless `merge` is set in the body.
     func saveTerm(_ name: String, _ body: [String: Any]) async throws -> TermInfo {
         guard let api else { throw TermError.other(APIError.notSignedIn.localizedDescription) }
-        let path = "/terms/" + (name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? name)
+        // APIClient.url escapes the path itself (appendingPathComponent), so the name goes in as it is.
+        let path = "/terms/" + name
         let r = try await api.send("PUT", path, json: body)
         if r.status == 409 { throw TermError.exists(body["name"] as? String ?? name) }
         guard r.ok else {
@@ -432,7 +508,8 @@ final class Store: ObservableObject {
     }
 
     func deleteTermDates(_ name: String) async {
-        let path = "/terms/" + (name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(["/"])) ?? name)
+        // APIClient.url escapes the path itself (appendingPathComponent), so the name goes in as it is.
+        let path = "/terms/" + name
         do {
             try await api?.ok("DELETE", path)
             await reloadTerms()

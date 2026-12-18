@@ -56,8 +56,19 @@ Action button and controls working exactly as they do today.
       classes are in it). Long-press a row: status, plan for today/tomorrow.
       Tapping a row or class opens a placeholder until steps 5 and 9; "Set up a
       semester" opens the website until step 12. Shots: `shots/04-home-*.png`.
-- [ ] 5. Assignment: details sheet (quick view), full page, status picker,
+- [x] 5. Assignment: details sheet (quick view), full page, status picker,
       progress, subtasks checklist, files, links, edit form, delete.
+      Done: `App/Native/AssignmentScreens.swift` (sheet, page, delete choices
+      for a series or a test with sessions, edit form with "also change the
+      later ones"), `AssignmentParts.swift` (progress slider or read-only bar,
+      checklist with rename/move/delete, Markdown description with a
+      formatting bar, files from Photos or Files opened in Quick Look, the
+      plan-a-day sheet) and `Markdown.swift`. Search results open the sheet.
+      Fixed on the way: renaming a term double-escaped its name in the URL,
+      so the server made a new term instead (Store.saveTerm); a filter on a
+      term that's gone now falls back to current classes; pushed pages sit
+      clear of the dock. Lecture links, the study plan and study guide cards
+      come with steps 10 and 11. Shots: `shots/05-*.png`.
 - [ ] 6. Quick add (+): natural-language add like the web's, and the full form
       with templates and repeats.
 - [ ] 7. Week planner: days of the week, move sheet, week switcher, swipe actions.

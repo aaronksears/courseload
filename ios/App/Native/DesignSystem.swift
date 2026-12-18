@@ -580,6 +580,8 @@ struct AssignmentRowData: Identifiable, Hashable {
         enum Tone: Hashable { case calm, soon, urgent }
         var short: String
         var tone: Tone
+        /// "Exam in 4 days", for the assignment sheet and page.
+        var label: String = ""
     }
 }
 
@@ -668,6 +670,7 @@ extension AssignmentRow where Trailing == EmptyView {
 
 struct CountdownPill: View {
     var countdown: AssignmentRowData.Countdown
+    var long = false
     var body: some View {
         // TONE_STYLE in lib/studyplan.js: red, amber, or quiet ink.
         let color: Color = switch countdown.tone {
@@ -675,12 +678,12 @@ struct CountdownPill: View {
         case .soon: Color(hex: "#B47F1C")
         case .calm: Theme.ink.opacity(0.7)
         }
-        Label(countdown.short, systemImage: "hourglass")
+        Label(long && !countdown.label.isEmpty ? countdown.label : countdown.short, systemImage: "hourglass")
             .labelStyle(TightLabel())
-            .font(.system(size: 10, weight: .semibold))
+            .font(.system(size: long ? 11 : 10, weight: .semibold))
             .foregroundStyle(color)
-            .padding(.horizontal, 6)
-            .frame(height: 18)
+            .padding(.horizontal, long ? 8 : 6)
+            .frame(height: long ? 24 : 18)
             .background((countdown.tone == .calm ? Theme.ink.opacity(0.06) : color.opacity(0.13)), in: Capsule())
     }
 }
