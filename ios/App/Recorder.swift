@@ -154,13 +154,23 @@ final class Recorder: ObservableObject {
         var log: [String] = []
         var preActivated = false
         if background {
-            do {
-                try session.setCategory(.record, mode: .default, options: [])
-                try session.setActive(true)
-                preActivated = true
-                log.append("pre ok")
-            } catch {
-                log.append("pre \(Recorder.code(error))")
+            // A session that stops other audio isn't allowed from the background
+            // ('!int'), so fall back to ones that mix with it.
+            let pre: [(String, AVAudioSession.Category, AVAudioSession.CategoryOptions)] = [
+                ("pre1", .record, []),
+                ("pre2", .playAndRecord, [.mixWithOthers, .defaultToSpeaker]),
+                ("pre3", .record, [.mixWithOthers]),
+            ]
+            for (name, category, options) in pre {
+                do {
+                    try session.setCategory(category, mode: .default, options: options)
+                    try session.setActive(true)
+                    preActivated = true
+                    log.append("\(name) ok")
+                    break
+                } catch {
+                    log.append("\(name) \(Recorder.code(error))")
+                }
             }
         }
         live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", levels: [], marks: 0))
