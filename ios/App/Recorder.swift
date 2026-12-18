@@ -135,15 +135,22 @@ final class Recorder: ObservableObject {
         guard granted else {
             throw IntentFailure(message: "CourseLoad needs the microphone. Turn it on in Settings > Apps > CourseLoad.")
         }
+        // From the Action button, iOS only lets an app in the background turn on the
+        // microphone once its Live Activity is showing, so start that first.
+        live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", levels: [], marks: 0))
         let session = AVAudioSession.sharedInstance()
-        try session.setCategory(.record, mode: .default, options: [])
-        try session.setActive(true)
-
         let journal = PartJournal(target: target, startedAt: Date())
-        let writer = try AACWriter(url: journal.audioURL)
-        Uploader.shared.create(journal)
-        sink.begin(writer)
-        try startEngine()
+        do {
+            try session.setCategory(.record, mode: .default, options: [])
+            try session.setActive(true)
+            let writer = try AACWriter(url: journal.audioURL)
+            Uploader.shared.create(journal)
+            sink.begin(writer)
+            try startEngine()
+        } catch {
+            live.endAll()
+            throw error
+        }
 
         activeJournalId = journal.id
         startedAt = journal.startedAt
@@ -159,7 +166,7 @@ final class Recorder: ObservableObject {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
             Task { @MainActor in Recorder.shared.tick() }
         }
-        live.start(target: target, state: activityState())
+        live.update(activityState())
     }
 
     private func startEngine() throws {

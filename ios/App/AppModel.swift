@@ -102,6 +102,7 @@ final class AppModel: ObservableObject {
     // MARK: intents (Action button, Siri, Live Activity buttons)
 
     func installIntentHandlers() {
+        IntentBridge.installForegroundFallback()
         IntentBridge.recordOrMark = {
             let rec = Recorder.shared
             if rec.isActive {

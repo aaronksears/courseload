@@ -10,6 +10,8 @@ enum IntentBridge {
     static var mark: (() async -> String)?
     static var togglePause: (() async -> String)?
     static var stop: (() async -> String)?
+    /// Builds the error that asks iOS to open CourseLoad and run `run` there (app only).
+    static var continueInApp: ((@escaping @MainActor () async throws -> String) -> Error)?
 }
 
 struct IntentFailure: LocalizedError {
@@ -27,8 +29,15 @@ struct RecordOrMarkIntent: AudioRecordingIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let run = IntentBridge.recordOrMark else { throw IntentFailure(message: "Open CourseLoad once, then try again.") }
-        let said = try await run()
-        return .result(dialog: IntentDialog(stringLiteral: said))
+        do {
+            let said = try await run()
+            return .result(dialog: IntentDialog(stringLiteral: said))
+        } catch let e as IntentFailure {
+            throw e
+        } catch {
+            // iOS refused the microphone in the background: open CourseLoad and start there.
+            throw IntentBridge.continueInApp?(run) ?? error
+        }
     }
 }
 
