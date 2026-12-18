@@ -104,7 +104,7 @@ final class Recorder: ObservableObject {
 
     private(set) var activeJournalId: String?
     private var startedAt = Date()
-    private var engine = AVAudioEngine()
+    private let engine = AVAudioEngine()
     private let sink = AudioSink()
     private var ticker: Timer?
     private var lastActivityPush = Date.distantPast
@@ -119,8 +119,7 @@ final class Recorder: ObservableObject {
             let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
             Task { @MainActor in Recorder.shared.interruption(type) }
         })
-        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { note in
-            guard note.object is AVAudioEngine else { return }
+        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { _ in
             Task { @MainActor in Recorder.shared.configurationChanged() }
         })
         observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { _ in
@@ -130,132 +129,34 @@ final class Recorder: ObservableObject {
 
     // MARK: control
 
-    /// What each setup tried by the last start did, for the Action button's prompt.
-    static var startLog = ""
-
-    static func code(_ error: Error) -> String {
-        let ns = error as NSError
-        let c = UInt32(truncatingIfNeeded: ns.code)
-        let chars = [24, 16, 8, 0].map { UInt8((c >> $0) & 0xFF) }
-        if chars.allSatisfy({ $0 >= 32 && $0 < 127 }) { return "'" + String(decoding: chars, as: UTF8.self) + "'" }
-        return "\(ns.code)"
-    }
-
     func start(_ target: RecordTarget) async throws {
         guard state == .idle else { throw IntentFailure(message: "Already recording.") }
-        let session = AVAudioSession.sharedInstance()
+        // iOS doesn't give CourseLoad the microphone from the background (tested on a
+        // phone, Dec 2026: every session and recorder setup was refused), so the Action
+        // button asks to open the app instead.
+        if UIApplication.shared.applicationState != .active {
+            throw NSError(domain: "CourseLoad", code: 2, userInfo: [NSLocalizedDescriptionKey: "Needs the app open"])
+        }
         let granted = await AVAudioApplication.requestRecordPermission()
         guard granted else {
             throw IntentFailure(message: "CourseLoad needs the microphone. Turn it on in Settings > Apps > CourseLoad.")
         }
-        let background = UIApplication.shared.applicationState != .active
-        var log: [String] = []
-        var preActivated = false
-        // The one setup reported to work on a phone: Live Activity first, then audio.
+        // From the Action button, iOS only lets an app in the background turn on the
+        // microphone once its Live Activity is showing, so start that first.
         live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", levels: [], marks: 0))
-        if background { log.append("activity \(live.stateName)") }
-        if background {
-            // A session that stops other audio isn't allowed from the background
-            // ('!int'), so fall back to ones that mix with it.
-            let pre: [(String, AVAudioSession.Category, AVAudioSession.CategoryOptions)] = [
-                ("pre1", .record, []),
-                ("pre2", .playAndRecord, [.mixWithOthers, .defaultToSpeaker]),
-                ("pre3", .record, [.mixWithOthers]),
-            ]
-            for (name, category, options) in pre {
-                do {
-                    try session.setCategory(category, mode: .default, options: options)
-                    try session.setActive(true)
-                    preActivated = true
-                    log.append("\(name) ok")
-                    break
-                } catch {
-                    log.append("\(name) \(Recorder.code(error))")
-                }
-            }
-        }
+        let session = AVAudioSession.sharedInstance()
         let journal = PartJournal(target: target, startedAt: Date())
-        let writer: AACWriter
-        do { writer = try AACWriter(url: journal.audioURL) } catch { live.endAll(); throw error }
-        sink.begin(writer)
-        // In the foreground one plain setup works. From the Action button (in the
-        // background) iOS is pickier, so try a few setups in turn and keep a note of
-        // what failed, which the open-the-app prompt shows.
-        // Each try waits a little longer first: iOS only allows the microphone once it
-        // counts the Live Activity as showing, which can lag the request.
-        let setups: [(String, AVAudioSession.Category, AVAudioSession.CategoryOptions, UInt64)] = background ? [
-            ("B", .record, [.mixWithOthers], 0),
-            ("C", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 0),
-            ("D", .record, [.mixWithOthers], 700),
-        ] : [("A", .record, [], 0)]
-        var started = false
-        if preActivated {
-            do {
-                try startEngine()
-                started = true
-                log.append("engine ok")
-            } catch {
-                log.append("engine \(Recorder.code(error))")
-                engine.stop()
-                engine.reset()
-            }
-            // Test 2: a fresh engine, made now that the session is on (the old one was
-            // made at launch, before it).
-            if !started {
-                engine = AVAudioEngine()
-                do {
-                    try startEngine()
-                    started = true
-                    log.append("engine2 ok")
-                } catch {
-                    log.append("engine2 \(Recorder.code(error))")
-                    engine.stop()
-                    engine.reset()
-                }
-            }
-            // Test 3 (diagnostic only): can AVAudioRecorder record right now?
-            if !started {
-                let url = FileManager.default.temporaryDirectory.appendingPathComponent("probe.aac")
-                let settings: [String: Any] = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48_000,
-                                               AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96_000]
-                do {
-                    let rec = try AVAudioRecorder(url: url, settings: settings)
-                    log.append(rec.record() ? "rec ok" : "rec false")
-                    try? await Task.sleep(nanoseconds: 300_000_000)
-                    rec.stop()
-                    rec.deleteRecording()
-                } catch {
-                    log.append("rec \(Recorder.code(error))")
-                }
-            }
-        }
-        for (name, category, options, waitMs) in (started ? [] : setups) {
-            if waitMs > 0 { try? await Task.sleep(nanoseconds: waitMs * 1_000_000) }
-            do {
-                try session.setCategory(category, mode: .default, options: options)
-                try session.setActive(true)
-            } catch {
-                log.append("\(name) session \(Recorder.code(error)) [\(live.stateName)]")
-                continue
-            }
-            do {
-                try startEngine()
-                started = true
-                if background { log.append("\(name) ok") }
-                break
-            } catch {
-                log.append("\(name) engine \(Recorder.code(error))")
-                engine.stop()
-                engine.reset()
-            }
-        }
-        Recorder.startLog = log.joined(separator: ", ")
-        guard started else {
-            _ = sink.end()
+        do {
+            try session.setCategory(.record, mode: .default, options: [])
+            try session.setActive(true)
+            let writer = try AACWriter(url: journal.audioURL)
+            Uploader.shared.create(journal)
+            sink.begin(writer)
+            try startEngine()
+        } catch {
             live.endAll()
-            throw NSError(domain: "CourseLoad.start", code: 1, userInfo: [NSLocalizedDescriptionKey: Recorder.startLog])
+            throw error
         }
-        Uploader.shared.create(journal)
 
         activeJournalId = journal.id
         startedAt = journal.startedAt
@@ -435,11 +336,6 @@ final class LiveActivityController {
         } catch {
             LiveActivityController.lastError = error.localizedDescription
         }
-    }
-
-    var stateName: String {
-        guard let activity else { return "none" }
-        return "\(activity.activityState)"
     }
 
     func update(_ state: RecordingActivityAttributes.ContentState) {
