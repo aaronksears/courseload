@@ -71,121 +71,127 @@ struct StartRecordingView: View {
 
     var body: some View {
         switch family {
-        case .accessoryCircular: circular
-        case .accessoryRectangular: rectangular
-        case .systemMedium: medium
-        default: small
-        }
-    }
-
-    // MARK: Lock Screen
-
-    private var circular: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            Image(systemName: "record.circle").font(.title2.weight(.semibold))
-        }
-        .widgetAccentable()
-    }
-
-    private var rectangular: some View {
-        VStack(alignment: .leading, spacing: 1) {
-            Label(entry.now == nil ? "Record" : "Record now", systemImage: "record.circle")
-                .font(.headline).widgetAccentable()
-            if let now = entry.now {
-                Text(now.klass.name).font(.caption).lineLimit(1)
-                if let l = entry.lecture { Text(l).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
-            } else if let n = entry.next.first {
-                Text("Next: \(n.klass.name)").font(.caption).lineLimit(1)
-                Text(when(n)).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-            } else {
-                Text("No class coming up").font(.caption).foregroundStyle(.secondary)
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "record.circle").font(.title2.weight(.semibold))
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    // MARK: Home Screen
-
-    private var recordButton: some View {
-        ZStack {
-            Circle().fill(Theme.record).frame(width: 40, height: 40)
-            Image(systemName: "mic.fill").font(.headline).foregroundStyle(.white)
+            .widgetAccentable()
+        case .accessoryRectangular: UpNextCard(entry: entry, size: .lockScreen)
+        case .systemMedium: UpNextCard(entry: entry, size: .medium)
+        default: UpNextCard(entry: entry, size: .small)
         }
     }
+}
 
-    /// What a tap records.
-    private var nowBlock: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(entry.now == nil ? "TAP TO RECORD" : "RECORDS NOW")
-                .font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
-            if let now = entry.now {
-                HStack(spacing: 5) {
-                    Circle().fill(Color(hex: now.klass.color)).frame(width: 7, height: 7)
-                    Text(now.klass.name).font(.system(.subheadline, design: .serif).weight(.semibold))
-                        .foregroundStyle(Theme.ink).lineLimit(2)
-                }
-                Text([entry.lecture, Schedule.timeRange(now.klass)].compactMap { $0 }.joined(separator: " · "))
-                    .font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
-            } else {
-                Text(entry.signedIn ? "No class right now" : "Open CourseLoad to sign in")
-                    .font(.system(.subheadline, design: .serif)).foregroundStyle(Theme.ink).lineLimit(2)
+/// The widget's face. Plain SwiftUI (no WidgetKit) so it can be rendered on its own.
+struct UpNextCard: View {
+    enum Size { case small, medium, lockScreen }
+    let entry: UpNextEntry
+    let size: Size
+
+    var body: some View {
+        switch size {
+        case .lockScreen: lockScreen
+        case .medium:
+            HStack(alignment: .top, spacing: 0) {
+                main.frame(maxWidth: .infinity, alignment: .leading)
+                Rectangle().fill(Theme.line).frame(width: 1).padding(.horizontal, 12)
+                upNext.frame(maxWidth: .infinity, alignment: .leading)
             }
+        case .small: main
         }
     }
 
-    private func nextRow(_ m: Schedule.Meeting) -> some View {
-        HStack(spacing: 5) {
-            Circle().fill(Color(hex: m.klass.color)).frame(width: 6, height: 6)
-            Text(m.klass.name).font(.caption).foregroundStyle(Theme.ink).lineLimit(1)
-            Spacer(minLength: 4)
-            Text(when(m)).font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
-        }
-    }
+    // MARK: pieces
 
-    private var small: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
-                recordButton
+    /// The class a tap records now, or (between classes) the next one.
+    private var focus: Schedule.Meeting? { entry.now ?? entry.next.first }
+
+    private var main: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center) {
+                Text(entry.now != nil ? "NOW" : (focus != nil ? "NEXT" : "RECORD"))
+                    .font(.caption2.weight(.bold)).tracking(0.6)
+                    .foregroundStyle(entry.now != nil ? Theme.danger : Theme.muted)
                 Spacer()
-            }
-            nowBlock
-            Spacer(minLength: 0)
-            if entry.now == nil, let n = entry.next.first {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Next: \(n.klass.name)").font(.caption2).foregroundStyle(Theme.ink).lineLimit(1)
-                    Text(when(n)).font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
+                ZStack {
+                    Circle().fill(Theme.record)
+                    Image(systemName: "mic.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
                 }
+                .frame(width: 34, height: 34)
+            }
+            Spacer(minLength: 6)
+            if let m = focus {
+                HStack(alignment: .top, spacing: 7) {
+                    Capsule().fill(Color(hex: m.klass.color)).frame(width: 4)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(m.klass.name)
+                            .font(.system(size: 19, weight: .semibold, design: .serif))
+                            .foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75)
+                        Text(entry.now != nil ? (entry.lecture ?? "Lecture") : when(m))
+                            .font(.caption.weight(.medium)).foregroundStyle(Theme.ink.opacity(0.85)).lineLimit(1)
+                        Text(entry.now != nil ? "Until \(clock(m.end))" : "Tap to record anyway")
+                            .font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(entry.signedIn ? "No classes this week" : "Open CourseLoad to sign in")
+                    .font(.system(size: 17, weight: .semibold, design: .serif))
+                    .foregroundStyle(Theme.ink).lineLimit(2)
+                Text("Tap to record").font(.caption2).foregroundStyle(Theme.muted).padding(.top, 3)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private var medium: some View {
-        HStack(alignment: .top, spacing: 14) {
-            VStack(alignment: .leading, spacing: 8) {
-                recordButton
-                nowBlock
-                Spacer(minLength: 0)
+    private var upNext: some View {
+        let rows = Array(entry.next.filter { $0 != focus }.prefix(3))
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("LATER").font(.caption2.weight(.bold)).tracking(0.6).foregroundStyle(Theme.muted)
+                .frame(height: 34, alignment: .center)
+            if rows.isEmpty {
+                Text("Nothing else this week").font(.caption).foregroundStyle(Theme.muted)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("UP NEXT").font(.caption2.weight(.semibold)).foregroundStyle(Theme.muted)
-                if entry.next.isEmpty {
-                    Text("Nothing this week").font(.caption).foregroundStyle(Theme.muted)
+            ForEach(rows, id: \.self) { m in
+                HStack(alignment: .top, spacing: 7) {
+                    Capsule().fill(Color(hex: m.klass.color)).frame(width: 3)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(m.klass.name).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                        Text(when(m)).font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
+                    }
                 }
-                ForEach(entry.next, id: \.self) { nextRow($0) }
-                Spacer(minLength: 0)
+                .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
         }
     }
 
-    /// "2:00 PM", "Tomorrow 9:00 AM" or "Tue 9:00 AM".
+    private var lockScreen: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Label(entry.now != nil ? "Record now" : "Record", systemImage: "record.circle")
+                .font(.headline)
+            if let now = entry.now {
+                Text(now.klass.name).font(.caption).lineLimit(1)
+                Text("\(entry.lecture ?? "Lecture") · until \(clock(now.end))").font(.caption2).opacity(0.7).lineLimit(1)
+            } else if let n = entry.next.first {
+                Text("Next: \(n.klass.name)").font(.caption).lineLimit(1)
+                Text(when(n)).font(.caption2).opacity(0.7).lineLimit(1)
+            } else {
+                Text("No class coming up").font(.caption).opacity(0.7)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func clock(_ d: Date) -> String { d.formatted(date: .omitted, time: .shortened) }
+
+    /// "Today 2:00 PM", "Tomorrow 9:00 AM" or "Tue 9:00 AM".
     private func when(_ m: Schedule.Meeting) -> String {
         let cal = Calendar.current
-        let time = m.start.formatted(date: .omitted, time: .shortened)
-        if cal.isDate(m.start, inSameDayAs: entry.date) { return time }
+        let time = clock(m.start)
+        if cal.isDate(m.start, inSameDayAs: entry.date) { return "Today \(time)" }
         if let t = cal.date(byAdding: .day, value: 1, to: entry.date), cal.isDate(m.start, inSameDayAs: t) { return "Tomorrow \(time)" }
         return "\(m.start.formatted(.dateTime.weekday(.abbreviated))) \(time)"
     }
