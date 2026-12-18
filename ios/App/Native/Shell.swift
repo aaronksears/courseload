@@ -29,6 +29,9 @@ final class Router: ObservableObject {
 
     func popToRoot(_ tab: AppModel.Tab) { paths[tab] = NavigationPath() }
 
+    /// The class whose page is showing, so quick add can start in it.
+    var classOnScreen: String?
+
     /// The assignment whose details sheet is open.
     @Published var quickView: String?
 
@@ -76,7 +79,7 @@ struct NativeShell: View {
             case .settings: SettingsView()
             case .website: WebsiteSheet()
             case .search: SearchSheet()
-            case .quickAdd: QuickAddPlaceholder()
+            case .quickAdd: QuickAddSheet()
             }
         }
         .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id) }
@@ -364,6 +367,20 @@ struct ToastHost: View {
                         .foregroundStyle(n.isError ? Theme.danger : Theme.success)
                     Text(n.text).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
                         .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    if let action = n.action {
+                        Button {
+                            store.notice = nil
+                            action.run()
+                        } label: {
+                            Label(action.label, systemImage: "arrow.uturn.backward")
+                                .labelStyle(TightLabel())
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.accent)
+                                .padding(.leading, 4)
+                                .frame(minHeight: 32)
+                        }
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -374,7 +391,7 @@ struct ToastHost: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .onTapGesture { store.notice = nil }
                 .task(id: n.id) {
-                    try? await Task.sleep(for: .seconds(n.isError ? 5 : 3))
+                    try? await Task.sleep(for: .seconds(n.action != nil ? 7 : n.isError ? 5 : 3))
                     if store.notice?.id == n.id { store.notice = nil }
                 }
                 .accessibilityAddTraits(.isStaticText)
@@ -460,24 +477,6 @@ struct SearchSheet: View {
             dismiss()
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.55, execute: open)
         }
-    }
-}
-
-struct QuickAddPlaceholder: View {
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        VStack(spacing: 16) {
-            EmptyStateView(symbol: "plus", title: "Quick add is on its way",
-                           message: "Until then, add assignments on the website.")
-            Button("Open the website") {
-                dismiss()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Router.shared.sheet = .website }
-            }
-            .buttonStyle(.primary)
-        }
-        .padding()
-        .presentationDetents([.medium])
-        .presentationBackground(Theme.surface)
     }
 }
 

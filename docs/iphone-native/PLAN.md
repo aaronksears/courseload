@@ -69,8 +69,17 @@ Action button and controls working exactly as they do today.
       term that's gone now falls back to current classes; pushed pages sit
       clear of the dock. Lecture links, the study plan and study guide cards
       come with steps 10 and 11. Shots: `shots/05-*.png`.
-- [ ] 6. Quick add (+): natural-language add like the web's, and the full form
+- [x] 6. Quick add (+): natural-language add like the web's, and the full form
       with templates and repeats.
+      Done: `App/Native/QuickAdd.swift` (one line in, chips for class, date,
+      time, type and points, "More details", an Undo toast) and
+      `QuickAddParser.swift`, a port of `lib/quickadd.js` and the repeat dates
+      of `backend/app/recurrence.py`; `ios/tools/quickadd-tests/run.sh` runs the
+      web's 21 parser cases and checks repeat dates against the server's. The
+      new-assignment form gained templates, repeats (daily, weekly on chosen
+      days, every 2 weeks, monthly, with a count of what it'll make) and "Save
+      as template". On a class page quick add will start in that class once
+      step 9 sets `Router.classOnScreen`. Shots: `shots/06-*.png`.
 - [ ] 7. Week planner: days of the week, move sheet, week switcher, swipe actions.
 - [ ] 8. Day planner: time blocks, add/edit block sheet, drag to reschedule.
 - [ ] 9. Class page: schedule, assignments, lectures, topics, study, edit class.

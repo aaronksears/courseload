@@ -367,6 +367,8 @@ struct DeleteAssignmentDialog: ViewModifier {
 struct AssignmentFormSheet: View {
     var initial: Assignment?
     var defaultClassId: String?
+    /// What quick add understood, when "More details" opened this.
+    var prefill: QuickAddDraft?
     var onDelete: (() -> Void)?
     var onSaved: ((Assignment?) -> Void)?
     @EnvironmentObject var store: Store
@@ -386,6 +388,15 @@ struct AssignmentFormSheet: View {
     @State private var saving = false
     @State private var loaded = false
     @FocusState private var notesFocused: Bool
+    // New assignments only:
+    @State private var templateId: String?
+    @State private var freq: Recurrence.Freq = .none
+    @State private var repeatDays: [Int] = []
+    @State private var repeatUntil: Date?
+    @State private var namingTemplate = false
+    @State private var templateName = ""
+
+    private var template: AssignmentTemplate? { store.templates.first { $0.id == templateId } }
 
     /// Fields "also change the later ones" copies; dates stay per assignment.
     private static let seriesFields = ["title", "type", "description", "due_time", "points"]
@@ -404,6 +415,8 @@ struct AssignmentFormSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
+                    if initial == nil && !store.templates.isEmpty { templatePicker }
+
                     InputField(label: "Title", text: $title, prompt: "Problem Set 4")
 
                     VStack(alignment: .leading, spacing: 6) {
@@ -434,7 +447,8 @@ struct AssignmentFormSheet: View {
                         HStack {
                             Text("Due date").foregroundStyle(Theme.ink)
                             Spacer()
-                            DatePicker("Due date", selection: $due, displayedComponents: .date).labelsHidden()
+                            DatePicker("Due date", selection: Binding(get: { due }, set: { setDue($0) }), displayedComponents: .date)
+                                .labelsHidden()
                         }
                         .frame(minHeight: 44)
                         Divider().overlay(Theme.line)
@@ -483,6 +497,8 @@ struct AssignmentFormSheet: View {
                             .modifier(InputFieldStyle(focused: notesFocused))
                     }
 
+                    if initial == nil { repeatPicker }
+
                     if initial?.series_id != nil {
                         Toggle(isOn: $applyToSeries) {
                             VStack(alignment: .leading, spacing: 3) {
@@ -503,6 +519,16 @@ struct AssignmentFormSheet: View {
                     if initial != nil, let onDelete {
                         Button(role: .destructive) { onDelete() } label: { Label("Delete", systemImage: "trash") }
                             .buttonStyle(.danger)
+                    } else if initial == nil {
+                        Button {
+                            templateName = title.replacingOccurrences(of: "{n}", with: "").trimmingCharacters(in: .whitespaces)
+                            namingTemplate = true
+                        } label: {
+                            Label("Save as template", systemImage: "square.on.square.dashed")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.ink.opacity(0.6))
+                                .frame(minHeight: 40)
+                        }
                     }
                 }
                 .padding(16)
@@ -515,12 +541,173 @@ struct AssignmentFormSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(initial == nil ? "Add" : "Save") { Task { await save() } }
+                    Button(initial != nil ? "Save" : freq != .none ? "Add series" : "Add") { Task { await save() } }
                         .fontWeight(.semibold).disabled(saving)
                 }
             }
+            .alert("Save as template", isPresented: $namingTemplate) {
+                TextField("Name", text: $templateName)
+                Button("Cancel", role: .cancel) {}
+                Button("Save") { Task { await saveTemplate() } }
+            } message: {
+                Text("Keeps the type, time, points, notes and how early you like to finish, to start the next one from.")
+            }
         }
         .onAppear(perform: load)
+    }
+
+    // MARK: templates and repeats (new assignments)
+
+    private var templatePicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Start from a template", systemImage: "square.on.square.dashed")
+                .labelStyle(TightLabel())
+                .font(.caption.weight(.semibold)).textCase(.uppercase).tracking(0.8)
+                .foregroundStyle(Theme.muted)
+            FlowRow(spacing: 8, lineSpacing: 8) {
+                ForEach(store.templates) { t in
+                    let on = t.id == templateId
+                    Button { pickTemplate(t) } label: {
+                        Text(t.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(on ? Theme.accentInk : Theme.ink.opacity(0.7))
+                            .padding(.horizontal, 14).frame(minHeight: 36)
+                            .background(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.surface), in: Capsule())
+                            .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+                    }
+                    .buttonStyle(PressableStyle(scale: 0.95))
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+            if let steps = template?.subtasks, !steps.isEmpty {
+                Label("Starts with \(steps.count) steps: \(steps.map(\.title).joined(separator: ", "))", systemImage: "checklist")
+                    .font(.caption).foregroundStyle(Theme.muted)
+            }
+        }
+    }
+
+    /// Picking a template fills the form; a title you already typed stays.
+    private func pickTemplate(_ t: AssignmentTemplate) {
+        if t.id == templateId { templateId = nil; return }
+        let prev = template
+        templateId = t.id
+        let trimmed = title.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty || title == (prev?.title.flatMap { $0.isEmpty ? nil : $0 } ?? prev?.name) {
+            title = (t.title?.isEmpty == false ? t.title : nil) ?? t.name
+        }
+        kind = AssignmentKind(t.type)
+        if let d = t.description, !d.isEmpty { notes = d }
+        if let p = t.points, !p.isEmpty { points = p }
+        if let tm = t.due_time, !tm.isEmpty { time = QuickAddSheet.timeDate(tm) }
+        if let lead = t.lead_days, lead > 0 { preferred = Calendar.current.date(byAdding: .day, value: -lead, to: due) }
+    }
+
+    private func setDue(_ d: Date) {
+        due = d
+        if let lead = template?.lead_days, lead > 0 { preferred = Calendar.current.date(byAdding: .day, value: -lead, to: d) }
+    }
+
+    /// The days a weekly series falls on (the due date's weekday until you pick).
+    private var weekdays: [Int] { repeatDays.isEmpty ? [Recurrence.pyWeekday(due)] : repeatDays }
+
+    private var repeatPicker: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("Repeats", systemImage: "repeat")
+                .labelStyle(TightLabel())
+                .font(.caption.weight(.semibold)).textCase(.uppercase).tracking(0.8)
+                .foregroundStyle(Theme.muted)
+            // Wrapping chips, like the type picker, so all five fit on a phone.
+            FlowRow(spacing: 8, lineSpacing: 8) {
+                ForEach(Recurrence.Freq.allCases) { f in
+                    let on = f == freq
+                    Button { freq = f } label: {
+                        Text(f.label)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(on ? Theme.accentInk : Theme.ink.opacity(0.7))
+                            .padding(.horizontal, 14).frame(minHeight: 36)
+                            .background(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.surface), in: Capsule())
+                            .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+                    }
+                    .buttonStyle(PressableStyle(scale: 0.95))
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+            }
+
+            if freq != .none {
+                if freq.isWeekly {
+                    VStack(alignment: .leading, spacing: 6) {
+                        FieldLabel("On")
+                        HStack(spacing: 6) {
+                            ForEach(0..<7, id: \.self) { i in
+                                let on = weekdays.contains(i)
+                                Button { toggleDay(i) } label: {
+                                    Text(Recurrence.weekdayLetters[i])
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(on ? Theme.accentInk : Theme.ink.opacity(0.65))
+                                        .frame(width: 38, height: 38)
+                                        .background(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.surface), in: Circle())
+                                        .overlay(Circle().strokeBorder(on ? .clear : Theme.line))
+                                }
+                                .buttonStyle(PressableStyle(scale: 0.9))
+                                .accessibilityLabel(Calendar.current.weekdaySymbols[(i + 1) % 7])
+                                .accessibilityAddTraits(on ? .isSelected : [])
+                            }
+                        }
+                    }
+                }
+                HStack {
+                    Text("Until").foregroundStyle(Theme.ink)
+                    Spacer()
+                    if let u = repeatUntil {
+                        DatePicker("Until", selection: Binding(get: { u }, set: { repeatUntil = $0 }), in: due..., displayedComponents: .date)
+                            .labelsHidden()
+                    } else {
+                        Button("Pick an end date") {
+                            repeatUntil = Calendar.current.date(byAdding: .month, value: 1, to: due)
+                        }
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 14).frame(minHeight: 36)
+                        .background(Theme.wash, in: Capsule())
+                    }
+                }
+                .frame(minHeight: 44)
+                Text(seriesSummary).font(.caption).foregroundStyle(Theme.muted)
+            }
+        }
+        .padding(14)
+        .background(Theme.wash.opacity(0.4), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.line))
+    }
+
+    private func toggleDay(_ i: Int) {
+        let days = weekdays
+        let next = days.contains(i) ? days.filter { $0 != i } : days + [i]
+        repeatDays = next.isEmpty ? days : next.sorted()
+    }
+
+    private var seriesSummary: String {
+        guard let until = repeatUntil else { return "Pick a first due date and an end date." }
+        let dates = Recurrence.dates(from: due, freq, until: until, weekdays: weekdays)
+        let last = dates.last!.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+        let most = dates.count >= Recurrence.maxOccurrences ? " (the most at once)" : ""
+        return "Makes \(dates.count) assignment\(dates.count == 1 ? "" : "s"), the last due \(last)\(most). Put {n} in the title to number them, like \"Reading quiz {n}\"."
+    }
+
+    private func saveTemplate() async {
+        let name = templateName.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        var body: [String: Any] = [
+            "name": name, "title": "", "type": kind.rawValue,
+            "points": points.trimmingCharacters(in: .whitespaces),
+            "due_time": time.map(Self.hhmm.string(from:)) ?? "",
+            "description": notes,
+            "subtasks": (template?.subtasks ?? []).map { ["title": $0.title] },
+        ]
+        if let p = preferred { body["lead_days"] = max(0, Day.between(Day.string(p), Day.string(due))) }
+        if let t = await store.saveTemplate(id: nil, body) {
+            templateId = t.id
+            store.say("Saved the \(t.name) template")
+        }
     }
 
     private var classPicker: some View {
@@ -560,6 +747,13 @@ struct AssignmentFormSheet: View {
             points = a.points ?? ""
             preferred = a.preferred_date.flatMap(Day.date)
             notes = a.description ?? ""
+        } else if let d = prefill {
+            title = d.title
+            classId = d.classId.isEmpty ? (defaultClassId ?? store.visibleClasses.first?.id ?? "") : d.classId
+            kind = AssignmentKind(d.type)
+            due = Day.date(d.dueDate) ?? Date()
+            time = d.dueTime.isEmpty ? nil : QuickAddSheet.timeDate(d.dueTime)
+            points = d.points
         } else {
             classId = defaultClassId ?? store.visibleClasses.first?.id ?? ""
         }
@@ -596,6 +790,19 @@ struct AssignmentFormSheet: View {
             }
             store.say("Saved")
             onSaved?(store.assignment(a.id))
+        } else if freq != .none {
+            guard let until = repeatUntil else { error = "Pick the date the repeats end."; return }
+            var b = body
+            b["repeat"] = ["freq": freq.rawValue, "weekdays": weekdays, "until": Day.string(until)] as [String: Any]
+            b["template_id"] = templateId ?? NSNull()
+            let made = await store.createSeries(classId: classId, b)
+            guard let first = made.first else { return }
+            store.say("Added \(made.count) assignments")
+            onSaved?(first)
+        } else if let templateId {
+            guard let made = await store.applyTemplate(templateId, classId: classId, body) else { return }
+            store.say("Added \(made.title)")
+            onSaved?(made)
         } else {
             guard let made = await store.create(classId: classId, body) else { return }
             store.say("Added \(made.title)")

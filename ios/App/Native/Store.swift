@@ -27,6 +27,9 @@ final class Store: ObservableObject {
         let id = UUID()
         var text: String
         var isError = false
+        /// A button on the toast, like "Undo".
+        var action: (label: String, run: () -> Void)?
+        static func == (a: Notice, b: Notice) -> Bool { a.id == b.id }
     }
 
     /// Which semester the screens show: "current" (not archived), "all", "archived" or "term:<name>".
@@ -577,6 +580,11 @@ final class Store: ObservableObject {
 
     func say(_ text: String, error: Bool = false) {
         notice = Notice(text: text, isError: error)
+    }
+
+    /// A toast with a button (it stays up longer, to give time to tap it).
+    func say(_ text: String, action label: String, _ run: @escaping () -> Void) {
+        notice = Notice(text: text, action: (label, run))
     }
 
     private func send<T: Decodable>(_ method: String, _ path: String, _ body: [String: Any]?, as: T.Type) async throws -> T {
