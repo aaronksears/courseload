@@ -1,4 +1,5 @@
 """Morning digest settings and the devices that get notifications."""
+import datetime
 import re
 from typing import Optional
 
@@ -53,6 +54,20 @@ def _settings(db: Session, user: models.User) -> dict:
 def get_digest(current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     """Today's digest. The Mac app shows this as its own notification."""
     return digest.build(db, current_user)
+
+
+@router.get("/digest/upcoming")
+def upcoming_digests(days: int = 7, current_user: models.User = Depends(auth.get_current_user),
+                     db: Session = Depends(get_db)):
+    """The digest for today and the next few days, as things stand now. The iPhone app
+    schedules these as its own notifications and redoes them each time it refreshes."""
+    days = max(1, min(days, 14))
+    start = digest.local_now().date()
+    out = []
+    for i in range(days):
+        d = digest.build(db, current_user, start + datetime.timedelta(days=i))
+        out.append({"date": d["date"], "title": d["title"], "body": d["body"]})
+    return {**_settings(db, current_user), "digests": out}
 
 
 @router.get("/digest/settings")

@@ -62,6 +62,21 @@ def test_digest_skips_days_off_and_archived(client, new_class):
     db.close()
 
 
+def test_upcoming_digests(client, new_class, monkeypatch):
+    now = datetime.datetime(2027, 1, 13, 6, 0)
+    monkeypatch.setattr(digest, "local_now", lambda: now)
+    c = new_class(client, name="Bio 210", meeting_days="MWF", start_time="10:00")
+    _add(client, c["id"], "Lab report", "2027-01-15")
+    r = client.get("/api/digest/upcoming", params={"days": 3})
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert [d["date"] for d in data["digests"]] == ["2027-01-13", "2027-01-14", "2027-01-15"]
+    assert all(d["title"] and "body" in d for d in data["digests"])
+    assert "Lab report" in data["digests"][2]["body"] or "Lab report" in data["digests"][2]["title"]
+    assert data["time"] and "enabled" in data
+    assert len(client.get("/api/digest/upcoming", params={"days": 99}).json()["digests"]) == 14
+
+
 def test_due_now_window():
     u = models.User(digest_enabled=True, digest_time="07:30", digest_sent_on=None)
     at = lambda h, m: datetime.datetime(2027, 1, 13, h, m)  # noqa: E731

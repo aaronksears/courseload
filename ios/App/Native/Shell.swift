@@ -78,7 +78,7 @@ struct NativeShell: View {
         .sheet(item: $router.sheet) { sheet in
             switch sheet {
             case .recordings: RecordingsSheet()
-            case .settings: SettingsView()
+            case .settings: SettingsScreen()
             case .website: WebsiteSheet()
             case .search: SearchSheet()
             case .quickAdd: QuickAddSheet()

@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct CourseLoadApp: App {
@@ -15,6 +16,7 @@ struct CourseLoadApp: App {
         // so the handlers are installed before anything else.
         AppModel.shared.installIntentHandlers()
         DisplayFont.registerBundled()
+        UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         Uploader.shared.recover(activeId: nil)
         if !Recorder.shared.isActive { LiveActivityController().endAll() }
         Uploader.shared.start()

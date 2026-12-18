@@ -124,6 +124,7 @@ final class Store: ObservableObject {
             offline = false
             saveCache()
             shareWithRecorder()
+            if DigestScheduler.on { Task { await DigestScheduler.refresh() } }
         } catch APIError.offline {
             offline = true
         } catch {

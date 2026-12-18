@@ -4,6 +4,7 @@ import SwiftUI
 /// Greeting, this term, your classes, upcoming tests, overdue, this week, the
 /// semester workload, and every assignment (to do, done, or a month calendar).
 struct HomeScreen: View {
+    @AppStorage("home.showUpcomingTests", store: AppGroup.defaults) private var showTests = true
     @EnvironmentObject var store: Store
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var router: Router
@@ -22,7 +23,7 @@ struct HomeScreen: View {
                 } else {
                     CurrentTermCard()
                     classesStrip
-                    UpcomingTestsStrip()
+                    if showTests { UpcomingTestsStrip() }
                     if !overdue.isEmpty { overdueSection }
                     weekSection
                     if !store.visibleAssignments.isEmpty { WorkloadHeatmap(assignments: store.visibleAssignments) }
