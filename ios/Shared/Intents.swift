@@ -21,7 +21,9 @@ struct IntentFailure: LocalizedError {
 
 /// Starts recording the class meeting now, or marks an important moment if
 /// already recording. Put it on the Action button, Control Center or the Lock Screen.
-struct RecordOrMarkIntent: AudioRecordingIntent {
+/// LiveActivityIntent too: that is what lets it show the Live Activity while CourseLoad
+/// is in the background, and iOS only hands over the microphone once that is showing.
+struct RecordOrMarkIntent: AudioRecordingIntent, LiveActivityIntent {
     static let title: LocalizedStringResource = "Record or Mark Important"
     static let description = IntentDescription(
         "Starts recording the class that meets now. If CourseLoad is already recording, marks this moment as important.")

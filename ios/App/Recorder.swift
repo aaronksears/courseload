@@ -316,13 +316,20 @@ final class Recorder: ObservableObject {
 /// Starts, updates and ends the lock screen Live Activity.
 @MainActor
 final class LiveActivityController {
+    /// Why the last Live Activity didn't start, shown if the Action button has to open the app.
+    static var lastError: String?
     private var activity: Activity<RecordingActivityAttributes>?
 
     func start(target: RecordTarget, state: RecordingActivityAttributes.ContentState) {
         endAll()
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let attrs = RecordingActivityAttributes(title: target.title, className: target.className, colorHex: target.colorHex)
-        activity = try? Activity.request(attributes: attrs, content: .init(state: state, staleDate: nil), pushType: nil)
+        do {
+            activity = try Activity.request(attributes: attrs, content: .init(state: state, staleDate: nil), pushType: nil)
+            LiveActivityController.lastError = nil
+        } catch {
+            LiveActivityController.lastError = error.localizedDescription
+        }
     }
 
     func update(_ state: RecordingActivityAttributes.ContentState) {

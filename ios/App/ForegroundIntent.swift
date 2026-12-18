@@ -6,7 +6,8 @@ extension RecordOrMarkIntent: ForegroundContinuableIntent {}
 extension IntentBridge {
     static func installForegroundFallback() {
         continueInApp = { run in
-            RecordOrMarkIntent().needsToContinueInForegroundError("Open CourseLoad to start recording?") {
+            let why = LiveActivityController.lastError.map { " (iOS: \($0))" } ?? ""
+            return RecordOrMarkIntent().needsToContinueInForegroundError(IntentDialog(stringLiteral: "Open CourseLoad to start recording?\(why)")) {
                 _ = try await run()
             }
         }
