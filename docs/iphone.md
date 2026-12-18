@@ -20,9 +20,11 @@ search) stays in CourseLoad on your server, as before.
   Later presses mark important moments without opening the app. To skip the
   question, pick **CourseLoad: Open & record** instead; every press then opens the
   app. Both controls also work in Control Center and on the Lock Screen.
-- **Start recording widget.** A Home Screen (small) and Lock Screen (round)
-  widget: one tap opens CourseLoad and starts recording, or marks a moment if
-  it's already recording. Siri: "Record lecture in
+- **Start recording widget.** Shows the class a tap will record (the one meeting
+  now, with its lecture number and time) and what's up next. One tap opens
+  CourseLoad and starts recording, or marks a moment if it's already recording.
+  Sizes: small and medium (medium lists the next three meetings) on the Home
+  Screen, and a rectangular or round one on the Lock Screen. Siri: "Record lecture in
   CourseLoad", "Mark important in CourseLoad", "Stop CourseLoad recording",
   "What's due in CourseLoad".
 - **Dark-room mode.** A black screen with a dim red timer, a big Mark button and

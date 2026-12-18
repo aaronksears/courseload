@@ -82,6 +82,38 @@ enum Schedule {
         return "Lecture"
     }
 
+    /// One class meeting on a given day.
+    struct Meeting: Hashable {
+        let klass: ClassInfo
+        let start: Date
+        let end: Date
+    }
+
+    /// Meetings from the one under way at `from` (with the 15-minute allowance),
+    /// across the next `days` days, skipping terms' days off.
+    static func upcoming(_ classes: [ClassInfo], terms: [TermInfo], from: Date = Date(), days: Int = 7) -> [Meeting] {
+        let cal = Calendar.current
+        var out: [Meeting] = []
+        for offset in 0..<days {
+            guard let day = cal.date(byAdding: .day, value: offset, to: cal.startOfDay(for: from)) else { continue }
+            let wd = cal.component(.weekday, from: day)
+            let iso = ServerDate.dayString(day)
+            for c in classes where c.archived != true && weekdays(c.meeting_days).contains(wd) {
+                guard let s = minutes(c.start_time), let e = minutes(c.end_time) else { continue }
+                if let term = terms.first(where: { $0.name == c.term }) {
+                    if let ts = term.start_date, iso < ts { continue }
+                    if let te = term.end_date, iso > te { continue }
+                    if (term.days_off ?? []).contains(where: { iso >= $0.start && iso <= ($0.end ?? $0.start) }) { continue }
+                }
+                let start = cal.date(byAdding: .minute, value: s, to: day)!
+                let end = cal.date(byAdding: .minute, value: e, to: day)!
+                if end.addingTimeInterval(15 * 60) < from { continue }
+                out.append(Meeting(klass: c, start: start, end: end))
+            }
+        }
+        return out.sorted { $0.start < $1.start }
+    }
+
     static func timeRange(_ c: ClassInfo) -> String {
         func fmt(_ m: Int?) -> String {
             guard let m else { return "" }
