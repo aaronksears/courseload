@@ -49,8 +49,13 @@ Action button and controls working exactly as they do today.
       from the Action button or a widget switches to the Record tab. Deep links:
       home, week, day, lectures, web, settings, gallery, record-now.
       Shots: `shots/03-shell-*.png`.
-- [ ] 4. Home: greeting, current term, class carousel, upcoming tests, overdue,
+- [x] 4. Home: greeting, current term, class carousel, upcoming tests, overdue,
       this week (due/planned), workload heatmap, all assignments + calendar.
+      Done: `App/Native/Home.swift` and `Terms.swift` (term status, the term card,
+      and a native term editor: rename with merge, dates, finals, days off, which
+      classes are in it). Long-press a row: status, plan for today/tomorrow.
+      Tapping a row or class opens a placeholder until steps 5 and 9; "Set up a
+      semester" opens the website until step 12. Shots: `shots/04-home-*.png`.
 - [ ] 5. Assignment: details sheet (quick view), full page, status picker,
       progress, subtasks checklist, files, links, edit form, delete.
 - [ ] 6. Quick add (+): natural-language add like the web's, and the full form

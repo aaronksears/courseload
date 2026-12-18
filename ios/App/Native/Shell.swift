@@ -8,6 +8,8 @@ final class Router: ObservableObject {
 
     @Published var paths: [AppModel.Tab: NavigationPath] = [:]
     @Published var sheet: Sheet?
+    /// The week the Week tab shows (its Sunday); nil = this week.
+    @Published var weekStart: String?
 
     enum Sheet: String, Identifiable {
         case recordings, settings, website, search, quickAdd
@@ -26,6 +28,9 @@ final class Router: ObservableObject {
     }
 
     func popToRoot(_ tab: AppModel.Tab) { paths[tab] = NavigationPath() }
+
+    /// Opens an assignment from anywhere.
+    func openAssignment(_ id: String) { push(NativeRoute.assignment(id)) }
 }
 
 /// The app once you're signed in: the four tabs, the dock at the bottom and the
