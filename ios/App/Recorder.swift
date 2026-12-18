@@ -142,14 +142,28 @@ final class Recorder: ObservableObject {
 
     func start(_ target: RecordTarget) async throws {
         guard state == .idle else { throw IntentFailure(message: "Already recording.") }
+        let session = AVAudioSession.sharedInstance()
         let granted = await AVAudioApplication.requestRecordPermission()
         guard granted else {
             throw IntentFailure(message: "CourseLoad needs the microphone. Turn it on in Settings > Apps > CourseLoad.")
         }
-        // From the Action button, iOS only lets an app in the background turn on the
-        // microphone once its Live Activity is showing, so start that first.
+        // From the Action button (in the background), turn the audio session on first,
+        // then show the Live Activity: once the activity starts, iOS no longer lets a
+        // background app activate a session ('!pla' / '!int').
+        let background = UIApplication.shared.applicationState != .active
+        var log: [String] = []
+        var preActivated = false
+        if background {
+            do {
+                try session.setCategory(.record, mode: .default, options: [])
+                try session.setActive(true)
+                preActivated = true
+                log.append("pre ok")
+            } catch {
+                log.append("pre \(Recorder.code(error))")
+            }
+        }
         live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", levels: [], marks: 0))
-        let session = AVAudioSession.sharedInstance()
         let journal = PartJournal(target: target, startedAt: Date())
         let writer: AACWriter
         do { writer = try AACWriter(url: journal.audioURL) } catch { live.endAll(); throw error }
@@ -157,19 +171,27 @@ final class Recorder: ObservableObject {
         // In the foreground one plain setup works. From the Action button (in the
         // background) iOS is pickier, so try a few setups in turn and keep a note of
         // what failed, which the open-the-app prompt shows.
-        let background = UIApplication.shared.applicationState != .active
         // Each try waits a little longer first: iOS only allows the microphone once it
         // counts the Live Activity as showing, which can lag the request.
         let setups: [(String, AVAudioSession.Category, AVAudioSession.CategoryOptions, UInt64)] = background ? [
-            ("B", .record, [.mixWithOthers], 300),
-            ("C", .record, [.mixWithOthers], 700),
-            ("D", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 1200),
-            ("E", .record, [.mixWithOthers], 2000),
+            ("B", .record, [.mixWithOthers], 0),
+            ("C", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 0),
+            ("D", .record, [.mixWithOthers], 700),
         ] : [("A", .record, [], 0)]
-        var log: [String] = []
         if background { log.append("activity \(live.stateName)") }
         var started = false
-        for (name, category, options, waitMs) in setups {
+        if preActivated {
+            do {
+                try startEngine()
+                started = true
+                log.append("engine ok")
+            } catch {
+                log.append("engine \(Recorder.code(error))")
+                engine.stop()
+                engine.reset()
+            }
+        }
+        for (name, category, options, waitMs) in (started ? [] : setups) {
             if waitMs > 0 { try? await Task.sleep(nanoseconds: waitMs * 1_000_000) }
             do {
                 try session.setCategory(category, mode: .default, options: options)
