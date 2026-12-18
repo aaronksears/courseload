@@ -423,7 +423,7 @@ struct LectureScheduleCard: View {
         .id(first ? row.id : row.id + (rec?.id ?? ""))
 
         if let rec {
-            Button { router.push(LectureRoute(summary: rec.summary)) } label: { content }
+            Button { router.push(LectureRoute(id: rec.id)) } label: { content }
                 .buttonStyle(.plain)
         } else {
             content.accessibilityElement(children: .combine)
@@ -443,9 +443,9 @@ struct LectureScheduleCard: View {
     }
 }
 
-/// A recording opened from a class page. Step 10 replaces the page it shows.
+/// A recording's page, pushed from a class page, the recordings list or search.
 struct LectureRoute: Hashable {
-    var summary: RecordingSummary
+    var id: String
 }
 
 // MARK: class form

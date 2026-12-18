@@ -108,7 +108,7 @@ struct NativeShell: View {
                 .safeAreaInset(edge: .top, spacing: 0) { TopBar() }
                 .dockSpace()
                 .navigationDestination(for: NativeRoute.self) { $0.destination.dockSpace() }
-                .navigationDestination(for: LectureRoute.self) { LectureDetailView(summary: $0.summary).dockSpace() }
+                .navigationDestination(for: LectureRoute.self) { RecordingPage(id: $0.id) }
             }
         }
     }

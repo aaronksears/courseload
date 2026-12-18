@@ -124,6 +124,23 @@ Action button and controls working exactly as they do today.
       in the simulator. Shots: `shots/09-*.png`.
 - [ ] 10. Lectures and recordings: list, recording page (player, marks, photos,
       transcript, summary), lecture page; joined up with the recorder.
+      Part 1 done: the native recording page (`Native/RecordingPage.swift`,
+      `Native/RecordingClaude.swift`) replaces the old one from the class page.
+      It has the header with edit, share (audio, transcript, subtitles, summary),
+      delete and each part's status with retry or delete; a player that plays
+      the parts as one timeline with the sign-in header (±15 s, 1x to 2x, a
+      scrubber with part breaks, photo ticks and marks, and a mark button);
+      important moments; photos with a viewer (swipe, caption, play from here,
+      share, delete); the Claude summary (cost estimate, model choice,
+      instructions, re-summarize, edit the text, queued and failed states,
+      [12:34] links that seek); topics; and the transcript grouped by speaker
+      (tap to play, rename a speaker, copy, mark, the playing line highlighted
+      and followed). Checked on a local server with a spoken test clip:
+      playback over Range requests, seeking from a summary link, a photo and a
+      transcript line, adding and removing a mark, editing the type, a caption
+      and a speaker's name. Summarize and tag were not run (no API key locally).
+      Shots: `shots/10-*.png`. Part 2: the recordings list, the lecture page and
+      uploading audio, including for a missed lecture.
 - [ ] 11. Study: upcoming tests, study plan, study guides (view and share).
 - [ ] 12. Settings: appearance, account, terms, notifications, server, recorder
       options; semester setup.
