@@ -19,9 +19,8 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Settings").displayFont(34, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
-                        .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: Space.card) {
+                    PageHeader(title: "Settings")
                     profile
                     group([
                         row(.terms, "calendar", "Terms", "\(store.terms.count) \(store.terms.count == 1 ? "term" : "terms")"),
@@ -39,7 +38,7 @@ struct SettingsScreen: View {
                         row(.about, "info.circle", "This app", nil),
                     ])
                 }
-                .padding(.horizontal, 16).padding(.bottom, 32)
+                .pageInsets().padding(.bottom, 32)
             }
             .paperBackground()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.semibold) } }
@@ -114,8 +113,8 @@ private struct SettingsPage<Content: View>: View {
     @ViewBuilder var content: Content
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) { content }
-                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 32)
+            VStack(alignment: .leading, spacing: Space.card) { content }
+                .pageInsets().padding(.bottom, 32)
         }
         .paperBackground()
         .navigationTitle(title)

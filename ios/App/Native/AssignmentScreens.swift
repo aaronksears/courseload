@@ -214,13 +214,13 @@ struct AssignmentPage: View {
     private func page(_ a: Assignment, _ klass: ClassInfo) -> some View {
         let studyFor = a.study_for_id.flatMap { store.assignment($0) }
         return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Space.card) {
                 // Header card with the class color along the top.
                 VStack(alignment: .leading, spacing: 0) {
                     Rectangle().fill(Color(hex: klass.color)).frame(height: 8)
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
                         AssignmentChips(assignment: a, klass: klass, classTappable: true)
-                        Text(a.title).displayFont(30, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
+                        Text(a.title).displayFont(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
                             .fixedSize(horizontal: false, vertical: true)
                         AssignmentMeta(assignment: a, full: true)
                         if let s = studyFor {
@@ -244,7 +244,7 @@ struct AssignmentPage: View {
                                     .buttonStyle(.ghost(fullWidth: true))
                             }
                         }
-                        .padding(.top, 6)
+                        .padding(.top, Space.actions - 8)
                     }
                     .padding(20)
                 }
@@ -291,8 +291,7 @@ struct AssignmentPage: View {
                 }
                 .padding(.top, 8)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 4)
+            .pageInsets()
             .padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.interactively)

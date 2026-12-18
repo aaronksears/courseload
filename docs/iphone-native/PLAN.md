@@ -16,6 +16,18 @@ Action button and controls working exactly as they do today.
 - New Swift files go in `ios/App/Native/` (synchronized folder, no project edits).
 - Reference for look and behavior: `frontend/src/touch/*.jsx`, `frontend/src/lib/theme.jsx`,
   `frontend/src/index.css`. Screenshots for each step go in `docs/iphone-native/shots/`.
+- Every link and button opens a native screen, never the website or the web view:
+  links in descriptions, summaries and guides, share links, deep links, search
+  results, notification and widget taps. Only links to other sites (a course
+  site, the Anthropic Console) open in Safari. Any web fallback left from steps
+  3 to 11 is routed to its native screen by step 15 at the latest.
+- Spacing comes from `Space` in `DesignSystem.swift`, never a one-off number:
+  `pageInsets()` for page margins (16 sides, 12 under the top bar), `Space.section`
+  (24) between titled sections, `Space.card` (16) between stacked cards,
+  `Space.heading` (12) from a section title to its content, `Space.eyebrow` (4)
+  from an eyebrow to its title, `Space.subtitle` (6) from a title to its details,
+  `Space.actions` (16) from a header's details to its buttons. Header cards use
+  `Eyebrow` and a 32pt display title, like `PageHeader`.
 
 ## Steps
 

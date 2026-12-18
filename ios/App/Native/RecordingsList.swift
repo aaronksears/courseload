@@ -45,7 +45,7 @@ struct RecordingsSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: Space.card) {
                     HStack(spacing: 10) {
                         Menu {
                             Button("All classes") { classId = "" }
@@ -184,13 +184,15 @@ struct MissedLecturePage: View {
                 let color = Color(hex: klass.color)
                 let future = route.date > today
                 let isToday = route.date == today
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: Space.card) {
                     VStack(alignment: .leading, spacing: 0) {
                         Rectangle().fill(color).frame(height: 8)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("\(klass.name) · Lecture".uppercased())
-                                .font(.caption.weight(.bold)).tracking(0.6).foregroundStyle(color)
-                            Text(title).displayFont(30, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
+                        VStack(alignment: .leading, spacing: Space.subtitle) {
+                            VStack(alignment: .leading, spacing: Space.eyebrow) {
+                                Eyebrow("\(klass.name) · Lecture", color: color)
+                                Text(title).displayFont(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
+                                    .accessibilityAddTraits(.isHeader)
+                            }
                             FlowRow(spacing: 10, lineSpacing: 6) {
                                 Text(Day.format(route.date, "EEEEMMMMdyyyy"))
                                 if let s = Day.time(klass.start_time) {
@@ -222,7 +224,7 @@ struct MissedLecturePage: View {
                                             .buttonStyle(.primary(fullWidth: true))
                                     }
                                 }
-                                .padding(.top, 6)
+                                .padding(.top, Space.actions - Space.subtitle)
                             }
                         }
                         .padding(20)
@@ -240,8 +242,7 @@ struct MissedLecturePage: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .card(padding: 20)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
+                .pageInsets()
             } else {
                 EmptyStateView(symbol: "questionmark", title: "Class not found", message: "It may have been deleted.").card().padding(16)
             }

@@ -328,7 +328,7 @@ struct RecordingPage: View {
         let klass = store.klass(rec.class_id)
         return ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: Space.card) {
                     header(rec, klass)
                     if let error {
                         Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Theme.danger)
@@ -341,8 +341,7 @@ struct RecordingPage: View {
                     }
                     transcript(rec)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 4)
+                .pageInsets()
                 .padding(.bottom, 24)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -409,13 +408,14 @@ struct RecordingPage: View {
         let kind = FullRecording.kinds.first { $0.0 == rec.kind }?.1 ?? "Recording"
         return VStack(alignment: .leading, spacing: 0) {
             Rectangle().fill(color).frame(height: 8)
-            VStack(alignment: .leading, spacing: 8) {
-                Text("\(klass?.name ?? "No class") · \(kind)".uppercased())
-                    .font(.caption.weight(.bold)).tracking(0.6).foregroundStyle(color)
-                Text(rec.title.isEmpty ? "Untitled recording" : rec.title)
-                    .displayFont(30, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+            VStack(alignment: .leading, spacing: Space.subtitle) {
+                VStack(alignment: .leading, spacing: Space.eyebrow) {
+                    Eyebrow("\(klass?.name ?? "No class") · \(kind)", color: color)
+                    Text(rec.title.isEmpty ? "Untitled recording" : rec.title)
+                        .displayFont(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 FlowRow(spacing: 10, lineSpacing: 6) {
                     Text(Day.format(rec.date, "EEEEMMMMdyyyy")).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                     if rec.duration_sec > 0 {
@@ -446,7 +446,7 @@ struct RecordingPage: View {
                     .buttonStyle(PressableStyle(scale: 0.9))
                     .accessibilityLabel("Delete recording")
                 }
-                .padding(.top, 6)
+                .padding(.top, Space.actions - Space.subtitle)
             }
             .padding(20)
             if !rec.parts.isEmpty {

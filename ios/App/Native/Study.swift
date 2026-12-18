@@ -547,13 +547,16 @@ struct StudyGuidePage: View {
         let klass = store.klass(g.class_id)
         let color = klass.map { Color(hex: $0.color) } ?? Theme.accent
         let showBuilder = rewriting || (!hasGuide && g.status != "queued")
-        return VStack(alignment: .leading, spacing: 16) {
+        return VStack(alignment: .leading, spacing: Space.card) {
             VStack(alignment: .leading, spacing: 0) {
                 Rectangle().fill(color).frame(height: 8)
-                VStack(alignment: .leading, spacing: 8) {
-                    Text((klass?.name ?? "").uppercased()).font(.caption.weight(.bold)).tracking(0.6).foregroundStyle(color)
-                    Text("\(g.exam?.title ?? g.title) study guide").displayFont(28, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
-                        .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: Space.subtitle) {
+                    VStack(alignment: .leading, spacing: Space.eyebrow) {
+                        Eyebrow(klass?.name ?? "Study guide", color: color)
+                        Text("\(g.exam?.title ?? g.title) study guide").displayFont(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                    }
                     FlowRow(spacing: 10, lineSpacing: 4) {
                         if let e = g.exam {
                             Label("\(e.type == "quiz" ? "Quiz" : "Exam") \(Day.format(e.date ?? e.due_date, "EEEMMMd"))", systemImage: "graduationcap")
@@ -587,7 +590,7 @@ struct StudyGuidePage: View {
                             }
                             .accessibilityLabel("More")
                         }
-                        .padding(.top, 6)
+                        .padding(.top, Space.actions - Space.subtitle)
                     }
                 }
                 .padding(20)
@@ -628,8 +631,7 @@ struct StudyGuidePage: View {
                 .card(padding: 20)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 4)
+        .pageInsets()
         .padding(.bottom, 24)
     }
 
@@ -1079,9 +1081,11 @@ struct ClassStudySection: View {
     @State private var shareFile: SharedFile?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: Space.card) {
             Text("Study").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
-                .accessibilityAddTraits(.isHeader).padding(.top, 8)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, Space.section - Space.card)
+                .padding(.bottom, Space.heading - Space.card)
             if let data {
                 exams(data)
                 materials(data)

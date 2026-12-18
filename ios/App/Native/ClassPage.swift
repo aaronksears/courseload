@@ -130,7 +130,7 @@ struct ClassPage: View {
         let all = mine
         let list = all.filter { view == "done" ? $0.isDone : !$0.isDone }
         return ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Space.card) {
                 header(klass)
 
                 HStack(spacing: 8) {
@@ -151,7 +151,7 @@ struct ClassPage: View {
                         .background((m.ok ? Theme.success : Theme.danger).opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 }
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.heading) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Text("Assignments").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
                         Text("(\(all.count))").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
@@ -177,19 +177,18 @@ struct ClassPage: View {
                         }
                     }
                 }
-                .padding(.top, 8)
+                .padding(.top, Space.section - Space.card)
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: Space.heading) {
                     Text("Recordings").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
                         .accessibilityAddTraits(.isHeader)
                     LectureScheduleCard(klass: klass)
                 }
-                .padding(.top, 8)
+                .padding(.top, Space.section - Space.card)
 
                 ClassStudySection(klass: klass)
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 4)
+            .pageInsets()
             .padding(.bottom, 32)
         }
         .sheet(isPresented: $editing) {
@@ -229,13 +228,13 @@ struct ClassPage: View {
         let number = [klass.class_number, klass.section.flatMap { $0.isEmpty ? nil : "· Sec \($0)" }].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
         return VStack(alignment: .leading, spacing: 0) {
             Rectangle().fill(color).frame(height: 8)
-            VStack(alignment: .leading, spacing: 8) {
-                if !number.isEmpty {
-                    Text(number.uppercased()).font(.caption.weight(.bold)).tracking(0.6).foregroundStyle(color)
+            VStack(alignment: .leading, spacing: Space.subtitle) {
+                VStack(alignment: .leading, spacing: Space.eyebrow) {
+                    if !number.isEmpty { Eyebrow(number, color: color) }
+                    Text(klass.name).displayFont(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
                 }
-                Text(klass.name).displayFont(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
                 FlowRow(spacing: 14, lineSpacing: 6) {
                     if let p = klass.professor, !p.isEmpty { meta("person", p) }
                     if !place.isEmpty { meta("mappin", place) }
@@ -244,11 +243,11 @@ struct ClassPage: View {
                     if let t = klass.term, !t.isEmpty { Text(t).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6)) }
                 }
                 if let n = klass.notes, !n.isEmpty {
-                    Text(n).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6)).padding(.top, 4)
+                    Text(n).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                 }
                 if klass.archived == true {
                     Text("Archived. This class is hidden from home and the planners.")
-                        .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5)).padding(.top, 4)
+                        .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
                 }
                 HStack(spacing: 8) {
                     if let site {
@@ -271,7 +270,7 @@ struct ClassPage: View {
                     Button { editing = true } label: { Label("Edit", systemImage: "pencil").lineLimit(1) }
                         .buttonStyle(.ghost(fullWidth: true))
                 }
-                .padding(.top, 8)
+                .padding(.top, Space.actions - Space.subtitle)
             }
             .padding(20)
         }

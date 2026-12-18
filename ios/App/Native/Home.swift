@@ -16,7 +16,7 @@ struct HomeScreen: View {
 
     var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 28, pinnedViews: []) {
+            LazyVStack(alignment: .leading, spacing: Space.section, pinnedViews: []) {
                 header
                 if store.classes.isEmpty && store.loadedAt != nil {
                     noClasses
@@ -30,8 +30,7 @@ struct HomeScreen: View {
                     allSection
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .pageInsets()
             .padding(.bottom, 32)
         }
         .refreshable { await store.load() }
@@ -45,7 +44,7 @@ struct HomeScreen: View {
         let greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
         let first = model.userName.split(separator: " ").first.map(String.init) ?? ""
         let left = upcoming.filter { !$0.isDone }.count
-        return VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: Space.subtitle) {
             PageHeader(eyebrow: Date().formatted(.dateTime.weekday(.wide).month(.wide).day()),
                        title: first.isEmpty ? greeting : "\(greeting), \(first)")
             if !store.classes.isEmpty {
@@ -73,7 +72,7 @@ struct HomeScreen: View {
     // MARK: classes
 
     private var classesStrip: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.heading) {
             SectionTitle("Your classes")
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(spacing: 10) {
@@ -112,7 +111,7 @@ struct HomeScreen: View {
     }
 
     private var overdueSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: Space.heading) {
             SectionTitle("Overdue", color: Theme.danger)
             ForEach(overdue) { row($0) }
         }
@@ -132,7 +131,7 @@ struct HomeScreen: View {
     }
 
     private var weekSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.heading) {
             Button { withAnimation(.snappy) { weekOpen.toggle() } } label: {
                 HStack {
                     SectionTitle("This week")
@@ -187,7 +186,7 @@ struct HomeScreen: View {
     // MARK: all assignments
 
     private var allSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.heading) {
             SectionTitle("All assignments")
             PillSegmented(selection: $allView, options: [("open", "To do"), ("done", "Done"), ("calendar", "Calendar")])
             if allView == "calendar" {
@@ -264,7 +263,7 @@ struct UpcomingTestsStrip: View {
             return days <= 14 ? (a, days) : nil
         }.sorted { $0.1 < $1.1 }
         if !tests.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Space.heading) {
                 SectionTitle("Upcoming tests")
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 12) {

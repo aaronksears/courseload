@@ -268,12 +268,15 @@ struct TabDock: View {
     var body: some View {
         HStack(spacing: 0) {
             ForEach(left, id: \.self) { item($0) }
-            addButton.frame(maxWidth: .infinity)
+            // Room for the + button, which sits above the glass (in the overlay below)
+            // so the glass's rim isn't drawn across it.
+            Color.clear.frame(maxWidth: .infinity).accessibilityHidden(true)
             ForEach(right, id: \.self) { item($0) }
         }
         .padding(.horizontal, 6)
         .frame(height: 64)
         .modifier(DockBackground())
+        .overlay { addButton }
         .padding(.horizontal, 14)
         .padding(.bottom, 2)
         .sensoryFeedback(.selection, trigger: selection)

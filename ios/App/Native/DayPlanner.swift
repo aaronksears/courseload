@@ -160,7 +160,7 @@ struct DayScreen: View {
         let withTime = list.filter { plannedMinutes($0.id) > 0 }.count
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: Space.section) {
                     header
                     summary(total: total, count: list.count, withTime: withTime)
                     if let loadError {
@@ -195,8 +195,7 @@ struct DayScreen: View {
                         if tab == "timeline" { timeline } else { listPanel }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 8)
+                .pageInsets()
                 .padding(.bottom, 24)
             }
             .paperBackground()

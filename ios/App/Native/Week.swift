@@ -53,7 +53,7 @@ struct WeekScreen: View {
     var body: some View {
         let map = byDay
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 20, pinnedViews: [.sectionHeaders]) {
+            LazyVStack(alignment: .leading, spacing: Space.section, pinnedViews: [.sectionHeaders]) {
                 header
                 progressCard(map)
                 if wide {
@@ -70,8 +70,7 @@ struct WeekScreen: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .pageInsets()
             .padding(.bottom, 24)
         }
         .paperBackground()

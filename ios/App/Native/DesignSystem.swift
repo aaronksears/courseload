@@ -183,6 +183,35 @@ extension View {
     }
 }
 
+/// Spacing every screen uses, so headers and sections line up from page to page
+/// (the web touch layout: px-4, pt-6 under the bar, eyebrow mt-1, h2 mb-3).
+enum Space {
+    /// Left and right page margin.
+    static let side: CGFloat = 16
+    /// From the top bar to the page header.
+    static let top: CGFloat = 12
+    /// Between the top-level blocks of a page with titled sections (Home, Week, Day).
+    static let section: CGFloat = 24
+    /// Between the cards of a page that is a stack of cards (class, assignment,
+    /// recording, settings), and from its header card to the first card.
+    static let card: CGFloat = 16
+    /// From a section title to its content.
+    static let heading: CGFloat = 12
+    /// From an eyebrow to the title under it.
+    static let eyebrow: CGFloat = 4
+    /// From a page title to its subtitle or details line.
+    static let subtitle: CGFloat = 6
+    /// From a header's details to its row of buttons.
+    static let actions: CGFloat = 16
+}
+
+extension View {
+    /// The standard page margins: sides and the gap under the top bar.
+    func pageInsets() -> some View {
+        padding(.horizontal, Space.side).padding(.top, Space.top)
+    }
+}
+
 /// Small uppercase label in the accent color (`.eyebrow`).
 struct Eyebrow: View {
     var text: String
@@ -218,7 +247,7 @@ struct PageHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: Space.eyebrow) {
                 if let eyebrow { Eyebrow(eyebrow) }
                 Text(title)
                     .displayFont(32, relativeTo: .largeTitle)
