@@ -7,5 +7,7 @@ struct CourseLoadWidgets: WidgetBundle {
         DueSoonWidget()
         RecordingLiveActivity()
         RecordControl()
+        OpenAndRecordControl()
+        StartRecordingWidget()
     }
 }

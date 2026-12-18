@@ -30,6 +30,10 @@ struct CourseLoadApp: App {
                     case "due": model.tab = .due
                     case "lectures": model.tab = .lectures
                     case "web": model.tab = .web
+                    case "record-now":
+                        // From the Start recording widget: open on Record and start (or mark).
+                        model.tab = .record
+                        Task { _ = try? await IntentBridge.recordOrMark?() }
                     default: model.tab = .record
                     }
                 }

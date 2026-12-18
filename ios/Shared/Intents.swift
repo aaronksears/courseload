@@ -46,6 +46,22 @@ struct RecordOrMarkIntent: AudioRecordingIntent {
     }
 }
 
+/// Opens CourseLoad and starts recording, with no prompt. For the Action button when
+/// one press should just start: iOS won't record from the background, so this opens
+/// the app first. While recording, it marks an important moment (and opens the app).
+struct OpenAndRecordIntent: AppIntent {
+    static let title: LocalizedStringResource = "Open and Record"
+    static let description = IntentDescription(
+        "Opens CourseLoad and starts recording the class that meets now. If already recording, marks this moment as important.")
+    static let openAppWhenRun = true
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard let run = IntentBridge.recordOrMark else { throw IntentFailure(message: "Open CourseLoad once, then try again.") }
+        return .result(dialog: IntentDialog(stringLiteral: try await run()))
+    }
+}
+
 struct MarkImportantIntent: LiveActivityIntent {
     static let title: LocalizedStringResource = "Mark Important"
     static let description = IntentDescription("Marks this moment of the lecture you're recording as important.")

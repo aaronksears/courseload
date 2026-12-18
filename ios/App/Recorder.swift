@@ -134,7 +134,7 @@ final class Recorder: ObservableObject {
         // iOS doesn't give CourseLoad the microphone from the background (tested on a
         // phone, Dec 2026: every session and recorder setup was refused), so the Action
         // button asks to open the app instead.
-        if UIApplication.shared.applicationState != .active {
+        if UIApplication.shared.applicationState == .background {
             throw NSError(domain: "CourseLoad", code: 2, userInfo: [NSLocalizedDescriptionKey: "Needs the app open"])
         }
         let granted = await AVAudioApplication.requestRecordPermission()
