@@ -103,6 +103,7 @@ private struct StartCard: View {
         .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
         .onAppear(perform: guess)
         .onChange(of: model.classes) { _, _ in guess() }
+        .onChange(of: model.recordClass) { _, _ in takeHint() }
         .onChange(of: classId) { _, _ in addTo = "new"; autoTitle() }
         .onChange(of: kind) { _, _ in autoTitle() }
         .onChange(of: model.terms) { _, _ in autoTitle() }
@@ -113,7 +114,15 @@ private struct StartCard: View {
             guessed = true
             classId = Schedule.classMeeting(at: Date(), in: model.activeClasses)?.id ?? ""
         }
+        takeHint()
         autoTitle()
+    }
+
+    /// A lecture page's Record button names its class.
+    private func takeHint() {
+        guard let id = model.recordClass, !recorder.isActive else { return }
+        model.recordClass = nil
+        classId = id
     }
 
     private func autoTitle() {
@@ -253,6 +262,15 @@ private struct SavedCard: View {
                 Label("Add photos from this class", systemImage: "photo.on.rectangle.angled")
             }
             .disabled(recordingId == nil)
+            if let rid = recordingId {
+                Button {
+                    recorder.justFinished = nil
+                    model.tab = .home
+                    Router.shared.push(LectureRoute(id: rid), on: .home)
+                } label: {
+                    Label("Open the recording", systemImage: "waveform")
+                }
+            }
             if recordingId == nil {
                 Text("Available once the recording reaches your server.").font(.caption).foregroundStyle(.secondary)
             }

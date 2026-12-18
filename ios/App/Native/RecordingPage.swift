@@ -254,6 +254,7 @@ struct RecordingPage: View {
     @State private var newName = ""
     @State private var shareItem: SharedFile?
     @State private var followPlayback = true
+    @State private var addingAudio = false
 
     var body: some View {
         Group {
@@ -359,6 +360,9 @@ struct RecordingPage: View {
             PhotoViewer(recording: rec, start: p, onSeek: { t in photo = nil; player.seek(t) }, onChange: { await load() })
         }
         .sheet(item: $shareItem) { item in ActivitySheet(items: [item.url]) }
+        .sheet(isPresented: $addingAudio) {
+            UploadAudioSheet(recordingId: rec.id) { _ in Task { await poll() } }
+        }
         .confirmationDialog("Delete this recording?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
                 Task {
@@ -415,11 +419,16 @@ struct RecordingPage: View {
                     Button { editing = true } label: { Label("Edit", systemImage: "pencil").lineLimit(1) }
                         .buttonStyle(.ghost(fullWidth: true))
                     Menu {
-                        shareMenu(rec)
+                        Button { addingAudio = true } label: { Label("Add audio from Files", systemImage: "waveform.badge.plus") }
+                        Section("Share") { shareMenu(rec) }
                     } label: {
-                        Label("Share", systemImage: "square.and.arrow.up").lineLimit(1)
+                        Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(Theme.ink.opacity(0.75))
+                            .frame(width: 44, height: 44)
+                            .background(Theme.surface, in: Circle())
+                            .overlay(Circle().strokeBorder(Theme.line))
                     }
-                    .buttonStyle(.ghost(fullWidth: true))
+                    .accessibilityLabel("More: add audio, share")
                     Button { deleting = true } label: {
                         Image(systemName: "trash").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.danger)
                             .frame(width: 44, height: 44)
@@ -774,6 +783,7 @@ struct RecordingStatusPill: View {
             .font(.caption.weight(.semibold))
             .foregroundStyle(tone ?? Theme.ink.opacity(0.6))
             .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 10).padding(.vertical, 3)
             .background((tone ?? Theme.ink).opacity(tone == nil ? 0.1 : 0.15), in: Capsule())
     }

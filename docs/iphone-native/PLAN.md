@@ -122,7 +122,7 @@ Action button and controls working exactly as they do today.
       lecture and study screens (steps 10 and 11). Import file was checked
       only as far as the server route; picking a file from Files wasn't run
       in the simulator. Shots: `shots/09-*.png`.
-- [ ] 10. Lectures and recordings: list, recording page (player, marks, photos,
+- [x] 10. Lectures and recordings: list, recording page (player, marks, photos,
       transcript, summary), lecture page; joined up with the recorder.
       Part 1 done: the native recording page (`Native/RecordingPage.swift`,
       `Native/RecordingClaude.swift`) replaces the old one from the class page.
@@ -139,8 +139,22 @@ Action button and controls working exactly as they do today.
       playback over Range requests, seeking from a summary link, a photo and a
       transcript line, adding and removing a mark, editing the type, a caption
       and a speaker's name. Summarize and tag were not run (no API key locally).
-      Shots: `shots/10-*.png`. Part 2: the recordings list, the lecture page and
-      uploading audio, including for a missed lecture.
+      Part 2 (`Native/RecordingsList.swift`): the top bar's Recordings sheet
+      (class filter, title filter, status, summary star; it follows the semester
+      picker and refreshes while anything is busy), a page for a lecture with no
+      recording (Record, which opens the Record tab on that class and title, and
+      Upload audio; it switches to the recording once there is one), and uploading
+      from Files (guesses the class and day from when the file was saved, can add
+      to a recording from the same day, resumes after a failed piece). "Add audio
+      from Files" and the share items sit in the recording page's ••• menu. The
+      recorder's saved card gets an "Open the recording" button; recording itself
+      is unchanged. Checked: an upload from Files (guessed Creative Writing, Dec 4,
+      "Lecture 1"), its parts and chunks on the server, the new page opening, the
+      lecture page and the Record handoff, sharing the audio. Not checked here:
+      the saved card's new button (needs a real recording) and a multi-piece
+      upload over 8 MB. Sharing takes a few seconds with no spinner yet (step 15).
+      The old LecturesView and LectureDetailView are no longer reachable and go
+      in step 15. Shots: `shots/10-*.png`.
 - [ ] 11. Study: upcoming tests, study plan, study guides (view and share).
 - [ ] 12. Settings: appearance, account, terms, notifications, server, recorder
       options; semester setup.

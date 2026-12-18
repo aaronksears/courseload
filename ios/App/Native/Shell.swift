@@ -77,7 +77,7 @@ struct NativeShell: View {
         .onAppear { if recorder.isActive { model.tab = .record } }
         .sheet(item: $router.sheet) { sheet in
             switch sheet {
-            case .recordings: LecturesView()
+            case .recordings: RecordingsSheet()
             case .settings: SettingsView()
             case .website: WebsiteSheet()
             case .search: SearchSheet()
@@ -109,6 +109,7 @@ struct NativeShell: View {
                 .dockSpace()
                 .navigationDestination(for: NativeRoute.self) { $0.destination.dockSpace() }
                 .navigationDestination(for: LectureRoute.self) { RecordingPage(id: $0.id) }
+                .navigationDestination(for: MissedLectureRoute.self) { MissedLecturePage(route: $0) }
             }
         }
     }

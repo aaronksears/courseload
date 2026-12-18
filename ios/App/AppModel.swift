@@ -15,6 +15,8 @@ final class AppModel: ObservableObject {
     @Published var due: DueSnapshot? = SharedStore.dueSoon
     @Published var loadError: String?
     @Published var tab: Tab = .home
+    /// A class to choose on the Record screen, set by a lecture's Record button.
+    @Published var recordClass: String?
     @Published var darkRoom = false
     /// The design-system gallery (courseload://gallery), for checking the look.
     @Published var galleryOpen = false

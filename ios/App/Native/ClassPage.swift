@@ -17,6 +17,8 @@ struct ClassRecording: Decodable, Identifiable, Hashable {
     var status: String
     var parts_count: Int?
     var topics: [String]?
+    var progress: Int?
+    var summary_status: String?
 
     var summary: RecordingSummary {
         RecordingSummary(id: id, class_id: class_id, title: title, kind: kind ?? "lecture", date: date,
@@ -426,7 +428,9 @@ struct LectureScheduleCard: View {
             Button { router.push(LectureRoute(id: rec.id)) } label: { content }
                 .buttonStyle(.plain)
         } else {
-            content.accessibilityElement(children: .combine)
+            Button { router.push(MissedLectureRoute(classId: klass.id, date: row.date, number: row.number)) } label: { content }
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
         }
     }
 
