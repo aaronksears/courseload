@@ -8,7 +8,7 @@ struct StartRecordingWidget: Widget {
         StaticConfiguration(kind: "app.courseload.ios.start-recording", provider: UpNextProvider()) { entry in
             StartRecordingView(entry: entry)
                 .widgetURL(URL(string: "courseload://record-now"))
-                .containerBackground(for: .widget) { Theme.surface }
+                .containerBackground(for: .widget) { UpNextBackground(entry: entry) }
         }
         .configurationDisplayName("Start recording")
         .description("Shows the class meeting now and what's next. Tap to open CourseLoad and start recording.")
@@ -80,6 +80,22 @@ struct StartRecordingView: View {
         case .accessoryRectangular: UpNextCard(entry: entry, size: .lockScreen)
         case .systemMedium: UpNextCard(entry: entry, size: .medium)
         default: UpNextCard(entry: entry, size: .small)
+        }
+    }
+}
+
+/// Tinted with the color of the class a tap records (or the next one).
+struct UpNextBackground: View {
+    let entry: UpNextEntry
+
+    var body: some View {
+        let color = (entry.now ?? entry.next.first).map { Color(hex: $0.klass.color) }
+        ZStack {
+            Theme.surface
+            if let color {
+                LinearGradient(colors: [color.opacity(entry.now != nil ? 0.38 : 0.22), color.opacity(0.08)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+            }
         }
     }
 }
