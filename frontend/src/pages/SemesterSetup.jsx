@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, Plus, Trash2, ChevronDown, Link2, Palette, Sparkles, Loader2, CircleAlert } from "lucide-react";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
+import { useTerms } from "../lib/terms";
 import { CLASS_COLOR_PALETTE } from "../lib/constants";
 import { siteHref } from "../lib/links";
 import { allPalettes, useAppearance } from "../lib/theme";
@@ -17,6 +18,8 @@ const STEPS = [
   { id: "feeds", label: "Course feeds" },
   { id: "look", label: "Look and finish" },
 ];
+
+const prettyDay = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 
 // The term you're most likely setting up: the next one to start.
 function suggestTerm(now = new Date()) {
@@ -178,7 +181,8 @@ function ClassCard({ c, index, onChange, onRemove, canRemove }) {
 
 export default function SemesterSetup() {
   const navigate = useNavigate();
-  const { allClasses, terms, createClass, archiveSemester, loadAll, setSemesterFilter } = useData();
+  const { allClasses, terms, createClass, archiveSemester, loadAll, setSemesterFilter, saveTerm } = useData();
+  const termDates = useTerms();
   const { prefs, update } = useAppearance();
   const suggested = suggestTerm();
   const [step, setStep] = useState(0);
@@ -189,6 +193,13 @@ export default function SemesterSetup() {
   const [canvasFeed, setCanvasFeed] = useState("");
   const [sources, setSources] = useState([]);
   const [run, setRun] = useState(null); // { steps: [{label, state, detail}], done }
+  const [dates, setDates] = useState({ start_date: "", end_date: "" });
+
+  // Fill in the dates already saved for this term, if any.
+  const savedTerm = (termDates || []).find((t) => t.name === `${season} ${year}`.trim());
+  useEffect(() => {
+    setDates({ start_date: savedTerm?.start_date || "", end_date: savedTerm?.end_date || "" });
+  }, [savedTerm?.name, savedTerm?.start_date, savedTerm?.end_date]);
 
   const term = `${season} ${year}`.trim();
   const oldTerms = useMemo(
@@ -260,6 +271,18 @@ export default function SemesterSetup() {
       }
     }
     settle(i, failed.length ? "error" : "ok", failed.length ? `Couldn't add ${failed.join(", ")}.` : "");
+
+    const datesChanged = dates.start_date !== (savedTerm?.start_date || "") || dates.end_date !== (savedTerm?.end_date || "");
+    if ((dates.start_date || dates.end_date) && datesChanged) {
+      const k = push(`Saving the dates for ${term}`, `Saved the dates for ${term}`);
+      try {
+        await saveTerm(term, { start_date: dates.start_date || null, end_date: dates.end_date || null });
+        settle(k, "ok", "");
+      } catch (err) {
+        const d = err?.response?.data?.detail;
+        settle(k, "error", (typeof d === "string" && d) || "Couldn't save them. You can add them from the dashboard.");
+      }
+    }
 
     const feeds = [];
     if (canvasFeed.trim()) feeds.push({ kind: "canvas_feed", url: canvasFeed.trim(), label: `Canvas ${term}` });
@@ -350,6 +373,17 @@ export default function SemesterSetup() {
               <input className="input !w-28" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Year" />
             </div>
             {terms.includes(term) && <p className="mt-2 text-xs text-ink/60">You already have classes in {term}. New ones will join them.</p>}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label><span className="label">First day of class <span className="font-normal text-ink/50">(optional)</span></span>
+              <input type="date" className="input" value={dates.start_date} onChange={(e) => setDates((d) => ({ ...d, start_date: e.target.value }))} />
+            </label>
+            <label><span className="label">Last day of class</span>
+              <input type="date" className="input" value={dates.end_date} min={dates.start_date || undefined} onChange={(e) => setDates((d) => ({ ...d, end_date: e.target.value }))} />
+            </label>
+            <p className="text-xs text-ink/55 sm:col-span-2">
+              These show what week it is on your dashboard and list each class's lectures. Add finals and days off later from the dashboard.
+            </p>
           </div>
           {oldCount > 0 && (
             <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-wash/40 p-4">
@@ -463,6 +497,7 @@ export default function SemesterSetup() {
                   </span>
                 ))}
               </li>
+              {dates.start_date && dates.end_date && <li>Set {term} to run {prettyDay(dates.start_date)} to {prettyDay(dates.end_date)}</li>}
               {canvasFeed.trim() && <li>Connect your Canvas feed</li>}
               {named.filter((c) => c.ls_feed.trim()).length > 0 && <li>Connect {named.filter((c) => c.ls_feed.trim()).length} Learning Suite feeds</li>}
             </ul>

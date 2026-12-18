@@ -1,5 +1,7 @@
-import { Archive, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { Archive, ChevronDown, Pencil } from "lucide-react";
 import { useData } from "../context/DataContext";
+import TermEditor from "./TermEditor";
 
 // Picks which semester the dashboard, planner and calendar show.
 // "Current" hides archived classes; past semesters stay one click away.
@@ -8,6 +10,7 @@ export default function SemesterFilter() {
   const hasArchived = allClasses.some((c) => c.archived);
   const selectedTerm = semesterFilter.startsWith("term:") ? semesterFilter.slice(5) : null;
   const canArchiveTerm = selectedTerm && allClasses.some((c) => c.term === selectedTerm && !c.archived);
+  const [editing, setEditing] = useState(false);
 
   if (allClasses.length === 0) return null;
 
@@ -30,6 +33,17 @@ export default function SemesterFilter() {
       </select>
         <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-3 text-ink/50" />
       </span>
+      {selectedTerm && (
+        <button
+          onClick={() => setEditing(true)}
+          title={`Edit ${selectedTerm}`}
+          aria-label={`Edit ${selectedTerm}`}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink/60 transition hover:text-ink"
+        >
+          <Pencil size={14} />
+        </button>
+      )}
+      {selectedTerm && <TermEditor open={editing} name={selectedTerm} onClose={() => setEditing(false)} />}
       {canArchiveTerm && (
         <button
           onClick={async () => {

@@ -3,6 +3,9 @@ import Modal from "./Modal";
 import { CLASS_COLOR_PALETTE } from "../lib/constants";
 import { Trash2, Plus } from "lucide-react";
 import { siteHref } from "../lib/links";
+import { useTerms } from "../lib/terms";
+import { useData } from "../context/DataContext";
+import { termSortKey } from "../lib/termStatus";
 
 const empty = {
   name: "",
@@ -29,6 +32,12 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
   const [form, setForm] = useState(empty);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [newTerm, setNewTerm] = useState(false);
+  const saved = useTerms();
+  const { terms: classTerms } = useData();
+  // Every term you have, newest first, so a class joins one instead of a typo making another.
+  const termNames = [...new Set([...(saved || []).map((t) => t.name), ...classTerms, initial?.term].filter(Boolean))]
+    .sort((a, b) => termSortKey(b) - termSortKey(a) || a.localeCompare(b));
 
   useEffect(() => {
     if (open) {
@@ -38,6 +47,7 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
           : { ...empty, color: CLASS_COLOR_PALETTE[Math.floor(Math.random() * CLASS_COLOR_PALETTE.length)] }
       );
       setError("");
+      setNewTerm(false);
     }
   }, [open, initial]);
 
@@ -95,7 +105,19 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
           </div>
           <div>
             <label className="label">Term</label>
-            <input className="input" value={form.term} onChange={set("term")} placeholder="Fall 2026" />
+            {newTerm || termNames.length === 0 ? (
+              <input className="input" value={form.term} onChange={set("term")} placeholder="Fall 2026" autoFocus={newTerm} />
+            ) : (
+              <select
+                className="input"
+                value={form.term}
+                onChange={(e) => (e.target.value === "__new" ? (setNewTerm(true), setForm((f) => ({ ...f, term: "" }))) : set("term")(e))}
+              >
+                <option value="">No term</option>
+                {termNames.map((t) => <option key={t} value={t}>{t}</option>)}
+                <option value="__new">New term…</option>
+              </select>
+            )}
           </div>
           <div>
             <label className="label">Building / location</label>

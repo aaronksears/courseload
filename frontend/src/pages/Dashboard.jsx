@@ -15,6 +15,7 @@ import { useAppearance } from "../lib/theme";
 import { toISODate, isWithinInterval, startOfDay, startOfWeek, endOfWeek } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import PageHeader from "../components/PageHeader";
+import CurrentTermCard from "../components/CurrentTermCard";
 
 export default function Dashboard() {
   const { classes, assignments, allAssignments, createClass, createAssignment, updateAssignment } = useData();
@@ -83,6 +84,8 @@ export default function Dashboard() {
           </div>
         </div>
       ) : (
+        <>
+        <CurrentTermCard />
         <section>
           <h2 className="mb-4 font-display text-2xl text-ink">Your classes</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -104,6 +107,7 @@ export default function Dashboard() {
             ))}
           </div>
         </section>
+        </>
       )}
 
       {classes.length > 0 && prefs.showUpcomingTests && (

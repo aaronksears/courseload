@@ -1,15 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
 import api from "../lib/api";
 import { useAuth } from "./AuthContext";
+import { termSortKey } from "../lib/termStatus";
+import { loadTerms } from "../lib/terms";
 
 const DataContext = createContext(null);
 
-const SEASON_ORDER = { winter: 0, spring: 1, summer: 2, fall: 3 };
-// Newest semester first: "Fall 2027", "Summer 2027", ... ; anything unparseable goes last.
-function termSortKey(term) {
-  const m = /(winter|spring|summer|fall)\D*(\d{4})/i.exec(term || "");
-  return m ? Number(m[2]) * 10 + SEASON_ORDER[m[1].toLowerCase()] : -1;
-}
 const FILTER_KEY = "hwt.semesterFilter";
 
 export function DataProvider({ children }) {
@@ -80,6 +76,22 @@ export function DataProvider({ children }) {
   const archiveSemester = async (term, archived = true) => {
     await api.post("/classes/archive-term", { term, archived });
     setClasses((prev) => prev.map((c) => (c.term === term ? { ...c, archived } : c)));
+  };
+
+  // ---- Terms ----
+  // Create, edit or rename a term. A rename (or merge) moves its classes too,
+  // and the semester picker follows it.
+  const saveTerm = async (name, body) => {
+    const { data } = await api.put(`/terms/${encodeURIComponent(name)}`, body);
+    const moved = new Set(body.class_ids || []);
+    setClasses((prev) => prev.map((c) => (c.term === name || moved.has(c.id) ? { ...c, term: data.name } : c)));
+    if (semesterFilter === `term:${name}`) setSemesterFilter(`term:${data.name}`);
+    await loadTerms(true);
+    return data;
+  };
+  const deleteTermDates = async (name) => {
+    await api.delete(`/terms/${encodeURIComponent(name)}`);
+    await loadTerms(true);
   };
 
   // ---- Semester filter ----
@@ -263,6 +275,8 @@ export function DataProvider({ children }) {
         setSemesterFilter,
         setClassArchived,
         archiveSemester,
+        saveTerm,
+        deleteTermDates,
         loading,
         loadAll,
         createClass,

@@ -324,7 +324,8 @@ class CreditTopUp(Base):
 
 
 class Term(Base):
-    """Dates for a term name used on classes ("Winter 2027"), for the lecture schedule."""
+    """A term (semester) by the name used on classes ("Winter 2027"): its dates, finals
+    week and days off, for the lecture schedule, the digest and the dashboard."""
     __tablename__ = "terms"
 
     id = Column(String, primary_key=True, default=gen_id)
@@ -332,6 +333,8 @@ class Term(Base):
     name = Column(String, nullable=False)
     start_date = Column(Date, nullable=True)  # first day of class
     end_date = Column(Date, nullable=True)  # last day of class (finals not included)
+    finals_start = Column(Date, nullable=True)  # finals week, optional
+    finals_end = Column(Date, nullable=True)
     days_off = Column(Text, default="[]")  # JSON [{"start": "2027-02-15", "end": "2027-02-15", "label": "Presidents Day"}]
 
 
