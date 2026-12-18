@@ -88,23 +88,15 @@ struct WeekScreen: View {
 
     private var header: some View {
         PageHeader(eyebrow: "\(Day.format(days.first!, "MMMd")) to \(Day.format(days.last!, "MMMd"))", title: "Your week") {
-            HStack(spacing: 0) {
-                RoundIconButton(symbol: "chevron.left", label: "Previous week") { goWeek(-1) }
-                Button("Today") {
-                    withAnimation(.snappy) {
-                        router.weekStart = nil
-                        selected = today
-                    }
-                }
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Theme.accent)
-                .frame(minHeight: 44)
-                .padding(.horizontal, 2)
-                RoundIconButton(symbol: "chevron.right", label: "Next week") { goWeek(1) }
-            }
-            .background(Theme.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.line))
-            .shadow(color: Theme.shadow.opacity(0.08), radius: 6, y: 2)
+            DateSwitcher(previous: "Previous week", next: "Next week",
+                         onPrevious: { goWeek(-1) },
+                         onToday: {
+                             withAnimation(.snappy) {
+                                 router.weekStart = nil
+                                 selected = today
+                             }
+                         },
+                         onNext: { goWeek(1) })
         }
     }
 

@@ -92,7 +92,19 @@ Action button and controls working exactly as they do today.
       week, "Move to another day") as VoiceOver actions, and page headers keep
       their buttons separate for VoiceOver. "Plan hours" opens the Day tab
       (step 8 reads `Router.day`). Shots: `shots/07-*.png`.
-- [ ] 8. Day planner: time blocks, add/edit block sheet, drag to reschedule.
+- [x] 8. Day planner: time blocks, add/edit block sheet, drag to reschedule.
+      Done: `App/Native/DayPlanner.swift`. Prev/Today/next, hours planned and
+      how many of the day's work have time, Timeline / To plan switch (side
+      by side on iPad). The timeline has class meetings (striped, skipped
+      outside the term and on days off), blocks in side-by-side lanes when
+      they overlap, and the current-time line; today opens scrolled to now.
+      Tap an open time to add a block, tap a block for the block sheet
+      (status, start and length steppers, lengths, Details, Take off), or
+      hold and drag it to a new time (15-minute steps). "To plan" lists the
+      day's work and what's due soon, each with a button to set aside time
+      in the first free spot. The Week's "Plan hours" opens a given day.
+      Not yet: the web's mic link on a recorded class meeting (step 10,
+      with the native recording page). Shots: `shots/08-*.png`.
 - [ ] 9. Class page: schedule, assignments, lectures, topics, study, edit class.
 - [ ] 10. Lectures and recordings: list, recording page (player, marks, photos,
       transcript, summary), lecture page; joined up with the recorder.

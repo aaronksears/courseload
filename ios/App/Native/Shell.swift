@@ -100,7 +100,7 @@ struct NativeShell: View {
                     switch tab {
                     case .home: HomeScreen()
                     case .week: WeekScreen()
-                    case .day: ComingSoonScreen(title: "Today", eyebrow: "Day planner", symbol: "calendar.badge.clock")
+                    case .day: DayScreen()
                     case .record: EmptyView()
                     }
                 }

@@ -454,6 +454,31 @@ extension ButtonStyle where Self == GhostButtonStyle {
 }
 extension ButtonStyle where Self == DangerButtonStyle {
     static var danger: DangerButtonStyle { DangerButtonStyle() }
+    static func danger(fullWidth: Bool) -> DangerButtonStyle { DangerButtonStyle(fullWidth: fullWidth) }
+}
+
+/// Back, Today, forward: the week and day planners' switcher.
+struct DateSwitcher: View {
+    var previous: String
+    var next: String
+    var onPrevious: () -> Void
+    var onToday: () -> Void
+    var onNext: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            RoundIconButton(symbol: "chevron.left", label: previous, action: onPrevious)
+            Button("Today", action: onToday)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.accent)
+                .frame(minHeight: 44)
+                .padding(.horizontal, 2)
+            RoundIconButton(symbol: "chevron.right", label: next, action: onNext)
+        }
+        .background(Theme.surface, in: Capsule())
+        .overlay(Capsule().strokeBorder(Theme.line))
+        .shadow(color: Theme.shadow.opacity(0.08), radius: 6, y: 2)
+    }
 }
 
 /// A round 44pt icon button for headers and row actions (RoundButton).
@@ -575,6 +600,8 @@ struct AssignmentRowData: Identifiable, Hashable {
     var subtasksTotal = 0
     var files = 0
     var progress = 0
+    /// "1h 30m on the timeline" (the day planner).
+    var note: String?
 
     /// "Exam in 4 days": amber at 3 days, red on the last day (CountdownBadge).
     struct Countdown: Hashable {
@@ -621,6 +648,13 @@ struct AssignmentRow<Trailing: View>: View {
                         .frame(maxWidth: 160)
                         .frame(height: 4)
                         .padding(.top, 3)
+                    }
+                    if let note = data.note {
+                        Label(note, systemImage: "clock")
+                            .labelStyle(TightLabel())
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
+                            .padding(.top, 2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
