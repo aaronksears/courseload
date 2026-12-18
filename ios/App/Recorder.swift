@@ -148,12 +148,12 @@ final class Recorder: ObservableObject {
         guard granted else {
             throw IntentFailure(message: "CourseLoad needs the microphone. Turn it on in Settings > Apps > CourseLoad.")
         }
-        // From the Action button (in the background), turn the audio session on first,
-        // then show the Live Activity: once the activity starts, iOS no longer lets a
-        // background app activate a session ('!pla' / '!int').
         let background = UIApplication.shared.applicationState != .active
         var log: [String] = []
         var preActivated = false
+        // The one setup reported to work on a phone: Live Activity first, then audio.
+        live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", levels: [], marks: 0))
+        if background { log.append("activity \(live.stateName)") }
         if background {
             // A session that stops other audio isn't allowed from the background
             // ('!int'), so fall back to ones that mix with it.
@@ -174,7 +174,6 @@ final class Recorder: ObservableObject {
                 }
             }
         }
-        live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", levels: [], marks: 0))
         let journal = PartJournal(target: target, startedAt: Date())
         let writer: AACWriter
         do { writer = try AACWriter(url: journal.audioURL) } catch { live.endAll(); throw error }
@@ -189,7 +188,6 @@ final class Recorder: ObservableObject {
             ("C", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 0),
             ("D", .record, [.mixWithOthers], 700),
         ] : [("A", .record, [], 0)]
-        if background { log.append("activity \(live.stateName)") }
         var started = false
         if preActivated {
             do {
