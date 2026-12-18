@@ -260,6 +260,11 @@ struct AssignmentPage: View {
                 }
                 .card(padding: 20)
 
+                if a.kind == .exam || a.kind == .quiz {
+                    StudyPlanCard(exam: a)
+                    StudyGuideCard(exam: a)
+                }
+
                 VStack(alignment: .leading, spacing: 12) {
                     CardTitle(text: "Checklist")
                     ChecklistView(assignment: a)

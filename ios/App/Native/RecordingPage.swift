@@ -238,6 +238,8 @@ final class LecturePlayerModel: ObservableObject {
 
 struct RecordingPage: View {
     var id: String
+    /// Where to start, in seconds from the lecture's start (a study guide's citation).
+    var at: Double? = nil
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
     @EnvironmentObject var recorder: Recorder
@@ -300,9 +302,15 @@ struct RecordingPage: View {
         return nil
     }
 
+    @State private var jumped = false
+
     private func set(_ r: FullRecording) {
         rec = r
         player.configure(r)
+        if let at, !jumped {
+            jumped = true
+            player.seek(at, play: false)
+        }
     }
 
     private func patch(_ body: [String: Any]) async {

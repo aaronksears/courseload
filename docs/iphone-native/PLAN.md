@@ -155,7 +155,24 @@ Action button and controls working exactly as they do today.
       upload over 8 MB. Sharing takes a few seconds with no spinner yet (step 15).
       The old LecturesView and LectureDetailView are no longer reachable and go
       in step 15. Shots: `shots/10-*.png`.
-- [ ] 11. Study: upcoming tests, study plan, study guides (view and share).
+- [x] 11. Study: upcoming tests, study plan, study guides (view and share).
+      Done: `App/Native/Study.swift`. Exam and quiz pages get the study plan
+      card (countdown, sessions with status rings, missed-session warning with
+      Reschedule, Redo plan, Re-spread) and the plan sheet with a live preview
+      of the dates (Sunday skipped unless the week shows it). The study guide
+      card opens the guide page: pick lectures and materials, summaries or
+      transcripts, instructions, model menu with cost, write or rewrite; then
+      read it with [L3 12:34] citations that open the lecture paused at that
+      moment, edit the text, share the .md, and make, copy, share or turn off
+      read-only links. Class pages get a Study section (each exam's guide and
+      the class materials: add files, paste text, change kind, open, remove).
+      Upcoming tests on Home were already native (step 3). Checked on the
+      local server: pasted a material, saved picks, a guide put in the
+      database by hand (no API key locally, so Claude itself wasn't called),
+      citation seek, a week-long share link that opens signed out, a 4-session
+      plan, ticking a session moves the exam to 25%, a backdated session
+      rescheduled to today. Not checked: adding files (same importer as the
+      upload sheet), a real Claude build. Shots: `shots/11-*.png`.
 - [ ] 12. Settings: appearance, account, terms, notifications, server, recorder
       options; semester setup.
 - [ ] 13. Widgets and Live Activity use the chosen palette; deep links open the

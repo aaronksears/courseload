@@ -185,6 +185,8 @@ struct ClassPage: View {
                     LectureScheduleCard(klass: klass)
                 }
                 .padding(.top, 8)
+
+                ClassStudySection(klass: klass)
             }
             .padding(.horizontal, 16)
             .padding(.top, 4)
@@ -450,6 +452,7 @@ struct LectureScheduleCard: View {
 /// A recording's page, pushed from a class page, the recordings list or search.
 struct LectureRoute: Hashable {
     var id: String
+    var at: Double? = nil
 }
 
 // MARK: class form

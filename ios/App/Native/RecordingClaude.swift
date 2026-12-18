@@ -216,7 +216,7 @@ struct SummarySection: View {
             }
         }
         .sheet(isPresented: $editingText) {
-            SummaryTextSheet(text: recording.summary_md ?? "") { md in
+            MarkdownEditSheet(text: recording.summary_md ?? "") { md in
                 guard let api = APIClient.shared else { return false }
                 do {
                     onChange(try await api.ok("PATCH", "/recordings/\(recording.id)", json: ["summary_md": md]).decode(FullRecording.self))
@@ -363,8 +363,9 @@ private struct InstructionsSheet: View {
     }
 }
 
-/// Edit the summary's Markdown by hand (SummaryEditor.jsx).
-private struct SummaryTextSheet: View {
+/// Edit a summary's or study guide's Markdown by hand (SummaryEditor.jsx).
+struct MarkdownEditSheet: View {
+    var title = "Edit summary"
     var text: String
     var onSave: (String) async -> Bool
     @Environment(\.dismiss) private var dismiss
@@ -378,7 +379,7 @@ private struct SummaryTextSheet: View {
                 .scrollContentBackground(.hidden)
                 .padding(12)
                 .background(Theme.surface)
-                .navigationTitle("Edit summary")
+                .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
