@@ -361,6 +361,35 @@ final class Store: ObservableObject {
         }
     }
 
+    /// Imports a CSV or XML file of assignments into one class (the class page's
+    /// "Import file"), then reloads. Returns the server's summary, or its error.
+    func importFile(classId: String, filename: String, data: Data) async -> Result<[String: Any], Error> {
+        guard let api else { return .failure(APIError.offline) }
+        let isCsv = ["csv", "tsv", "txt"].contains((filename as NSString).pathExtension.lowercased())
+        let boundary = "CourseLoad-\(UUID().uuidString)"
+        var body = Data()
+        let name = filename.replacingOccurrences(of: "\"", with: "'")
+        body.append("--\(boundary)\r\n".data(using: .utf8)!)
+        body.append("Content-Disposition: form-data; name=\"file\"; filename=\"\(name)\"\r\n".data(using: .utf8)!)
+        body.append("Content-Type: \(isCsv ? "text/csv" : "text/xml")\r\n\r\n".data(using: .utf8)!)
+        body.append(data)
+        body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
+        do {
+            let r = try await api.send("POST", "/import/class/\(classId)/\(isCsv ? "csv" : "xml")", body: body,
+                                       contentType: "multipart/form-data; boundary=\(boundary)")
+            guard r.ok else { throw APIError.http(r.status, r.detail) }
+            await load()
+            return .success(r.dict)
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// A class's recordings, for its lecture list.
+    func recordings(classId: String) async -> [ClassRecording]? {
+        try? await api?.get("/recordings", query: ["class_id": classId], as: [ClassRecording].self)
+    }
+
     func deleteFile(_ file: AssignmentFile) async -> Bool {
         do {
             try await api?.ok("DELETE", "/files/\(file.id)")

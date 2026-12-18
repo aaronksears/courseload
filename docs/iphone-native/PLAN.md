@@ -105,7 +105,23 @@ Action button and controls working exactly as they do today.
       in the first free spot. The Week's "Plan hours" opens a given day.
       Not yet: the web's mic link on a recorded class meeting (step 10,
       with the native recording page). Shots: `shots/08-*.png`.
-- [ ] 9. Class page: schedule, assignments, lectures, topics, study, edit class.
+- [x] 9. Class page: schedule, assignments, lectures, topics, study, edit class.
+      Done: `App/Native/ClassPage.swift`. The header card (number, professor,
+      room, days and times, credits, term, notes; Site, Archive, Edit), "+
+      Assignment" and "Import file" (CSV or XML into this class), the
+      assignments as To do / Done / Calendar (Home's month view), and every
+      lecture this term with its recording, status and topics (same rules as
+      lib/lectures.js: meeting days between the term's dates, minus days
+      off). A class with no term dates offers the term editor. The edit form
+      (`ClassFormSheet`) has every field of the web's, including term picker,
+      custom color, nicknames, course site and summary instructions, and
+      Delete class. Quick add starts in the class whose page is open.
+      For now a recorded lecture opens the existing recording screen, and
+      "Upload" for a missed lecture is left to step 10, which builds the
+      native recording and lecture pages. Topics and study live on the
+      lecture and study screens (steps 10 and 11). Import file was checked
+      only as far as the server route; picking a file from Files wasn't run
+      in the simulator. Shots: `shots/09-*.png`.
 - [ ] 10. Lectures and recordings: list, recording page (player, marks, photos,
       transcript, summary), lecture page; joined up with the recorder.
 - [ ] 11. Study: upcoming tests, study plan, study guides (view and share).

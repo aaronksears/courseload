@@ -108,6 +108,7 @@ struct NativeShell: View {
                 .safeAreaInset(edge: .top, spacing: 0) { TopBar() }
                 .dockSpace()
                 .navigationDestination(for: NativeRoute.self) { $0.destination.dockSpace() }
+                .navigationDestination(for: LectureRoute.self) { LectureDetailView(summary: $0.summary).dockSpace() }
             }
         }
     }
@@ -122,8 +123,8 @@ enum NativeRoute: Hashable {
         switch self {
         case .assignment(let id):
             AssignmentPage(id: id)
-        case .klass:
-            ComingSoonScreen(title: "Coming soon", eyebrow: nil, symbol: "hammer")
+        case .klass(let id):
+            ClassPage(id: id)
         }
     }
 }
