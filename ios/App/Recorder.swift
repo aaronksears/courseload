@@ -104,7 +104,7 @@ final class Recorder: ObservableObject {
 
     private(set) var activeJournalId: String?
     private var startedAt = Date()
-    private let engine = AVAudioEngine()
+    private var engine = AVAudioEngine()
     private let sink = AudioSink()
     private var ticker: Timer?
     private var lastActivityPush = Date.distantPast
@@ -119,7 +119,8 @@ final class Recorder: ObservableObject {
             let type = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt).flatMap(AVAudioSession.InterruptionType.init)
             Task { @MainActor in Recorder.shared.interruption(type) }
         })
-        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { _ in
+        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: nil, queue: .main) { note in
+            guard note.object is AVAudioEngine else { return }
             Task { @MainActor in Recorder.shared.configurationChanged() }
         })
         observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { _ in
@@ -199,6 +200,35 @@ final class Recorder: ObservableObject {
                 log.append("engine \(Recorder.code(error))")
                 engine.stop()
                 engine.reset()
+            }
+            // Test 2: a fresh engine, made now that the session is on (the old one was
+            // made at launch, before it).
+            if !started {
+                engine = AVAudioEngine()
+                do {
+                    try startEngine()
+                    started = true
+                    log.append("engine2 ok")
+                } catch {
+                    log.append("engine2 \(Recorder.code(error))")
+                    engine.stop()
+                    engine.reset()
+                }
+            }
+            // Test 3 (diagnostic only): can AVAudioRecorder record right now?
+            if !started {
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("probe.aac")
+                let settings: [String: Any] = [AVFormatIDKey: kAudioFormatMPEG4AAC, AVSampleRateKey: 48_000,
+                                               AVNumberOfChannelsKey: 1, AVEncoderBitRateKey: 96_000]
+                do {
+                    let rec = try AVAudioRecorder(url: url, settings: settings)
+                    log.append(rec.record() ? "rec ok" : "rec false")
+                    try? await Task.sleep(nanoseconds: 300_000_000)
+                    rec.stop()
+                    rec.deleteRecording()
+                } catch {
+                    log.append("rec \(Recorder.code(error))")
+                }
             }
         }
         for (name, category, options, waitMs) in (started ? [] : setups) {
