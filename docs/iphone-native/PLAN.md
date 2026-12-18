@@ -38,9 +38,17 @@ Action button and controls working exactly as they do today.
       the server, offline shows the saved copy, a change made offline is undone.
       Edits made offline are not queued yet (they fail and roll back with a
       message). Demo data: `ios/tools/seed_demo.py`. Shots: `shots/02-data-*.png`.
-- [ ] 3. App shell: bottom tab bar like the web (Home, Week, big + button, Day,
+- [x] 3. App shell: bottom tab bar like the web (Home, Week, big + button, Day,
       Record) with a slim top bar (search, recordings, term filter, settings).
       Record tab is the existing recorder, unchanged.
+      Done: `App/Native/Shell.swift` (Router, top bar, semester menu, Liquid
+      Glass dock with raised +, toast, offline banner, search sheet). Recordings,
+      Settings and the website open as sheets until steps 10 and 12; Week and Day
+      show "coming soon" with a link to the website; + is a placeholder until
+      step 6; Home is a simple upcoming list until step 4. A recording that starts
+      from the Action button or a widget switches to the Record tab. Deep links:
+      home, week, day, lectures, web, settings, gallery, record-now.
+      Shots: `shots/03-shell-*.png`.
 - [ ] 4. Home: greeting, current term, class carousel, upcoming tests, overdue,
       this week (due/planned), workload heatmap, all assignments + calendar.
 - [ ] 5. Assignment: details sheet (quick view), full page, status picker,

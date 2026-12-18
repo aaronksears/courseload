@@ -35,9 +35,12 @@ struct CourseLoadApp: App {
                 .preferredColorScheme(appearance.colorScheme)
                 .onOpenURL { url in
                     switch url.host {
-                    case "due": model.tab = .due
-                    case "lectures": model.tab = .lectures
-                    case "web": model.tab = .web
+                    case "due", "home": model.tab = .home
+                    case "week": model.tab = .week
+                    case "day": model.tab = .day
+                    case "lectures": Router.shared.sheet = .recordings
+                    case "web": Router.shared.sheet = .website
+                    case "settings": Router.shared.sheet = .settings
                     case "gallery": model.galleryOpen = true
                     case "record-now":
                         // From the Start recording widget: open on Record and start (or mark).
@@ -67,23 +70,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if model.signedIn {
-                TabView(selection: $model.tab) {
-                    RecordView()
-                        .tabItem { Label("Record", systemImage: "mic.circle") }
-                        .tag(AppModel.Tab.record)
-                    LecturesView()
-                        .tabItem { Label("Lectures", systemImage: "waveform") }
-                        .tag(AppModel.Tab.lectures)
-                    DueSoonView()
-                        .tabItem { Label("Due soon", systemImage: "checklist") }
-                        .tag(AppModel.Tab.due)
-                    WebAppView()
-                        .tabItem { Label("Everything", systemImage: "square.grid.2x2") }
-                        .tag(AppModel.Tab.web)
-                    SettingsView()
-                        .tabItem { Label("Settings", systemImage: "gearshape") }
-                        .tag(AppModel.Tab.settings)
-                }
+                NativeShell()
             } else {
                 SignInView()
             }

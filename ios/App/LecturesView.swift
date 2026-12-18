@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LecturesView: View {
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var uploader: Uploader
     @EnvironmentObject var photos: PhotoUploader
@@ -48,6 +49,7 @@ struct LecturesView: View {
                 }
             }
             .navigationTitle("Lectures")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .navigationDestination(for: RecordingSummary.self) { LectureDetailView(summary: $0) }
             .refreshable { await model.refresh(); uploader.kick() }
             .onReceive(NotificationCenter.default.publisher(for: .recordingUploaded)) { _ in

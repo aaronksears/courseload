@@ -1,0 +1,465 @@
+import SwiftUI
+
+/// Where the app is: the tab, each tab's stack of pushed screens, and the sheets
+/// the top bar and the + button open.
+@MainActor
+final class Router: ObservableObject {
+    static let shared = Router()
+
+    @Published var paths: [AppModel.Tab: NavigationPath] = [:]
+    @Published var sheet: Sheet?
+
+    enum Sheet: String, Identifiable {
+        case recordings, settings, website, search, quickAdd
+        var id: String { rawValue }
+    }
+
+    func path(_ tab: AppModel.Tab) -> Binding<NavigationPath> {
+        Binding(get: { self.paths[tab] ?? NavigationPath() }, set: { self.paths[tab] = $0 })
+    }
+
+    func push<R: Hashable>(_ route: R, on tab: AppModel.Tab? = nil) {
+        let t = tab ?? AppModel.shared.tab
+        var p = paths[t] ?? NavigationPath()
+        p.append(route)
+        paths[t] = p
+    }
+
+    func popToRoot(_ tab: AppModel.Tab) { paths[tab] = NavigationPath() }
+}
+
+/// The app once you're signed in: the four tabs, the dock at the bottom and the
+/// toast above it. Matches the web app's touch layout (frontend/src/touch/TouchShell.jsx).
+struct NativeShell: View {
+    @EnvironmentObject var model: AppModel
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var recorder: Recorder
+    @StateObject private var router = Router.shared
+
+    var body: some View {
+        ZStack {
+            // Every tab stays alive, so switching back keeps your place and scroll.
+            ForEach(AppModel.Tab.allCases, id: \.self) { tab in
+                let on = model.tab == tab
+                tabContent(tab)
+                    .opacity(on ? 1 : 0)
+                    .allowsHitTesting(on)
+                    .accessibilityHidden(!on)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            TabDock(selection: $model.tab) { router.sheet = .quickAdd }
+        }
+        .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96) }
+        .environmentObject(router)
+        // A recording started from the Action button, Siri or a widget shows the recorder.
+        .onChange(of: recorder.isActive) { _, active in if active { model.tab = .record } }
+        .onAppear { if recorder.isActive { model.tab = .record } }
+        .sheet(item: $router.sheet) { sheet in
+            switch sheet {
+            case .recordings: LecturesView()
+            case .settings: SettingsView()
+            case .website: WebsiteSheet()
+            case .search: SearchSheet()
+            case .quickAdd: QuickAddPlaceholder()
+            }
+        }
+    }
+
+    @ViewBuilder private func tabContent(_ tab: AppModel.Tab) -> some View {
+        switch tab {
+        case .record:
+            // The recorder is unchanged: its own screen, Live Activity and all.
+            RecordView()
+        default:
+            NavigationStack(path: router.path(tab)) {
+                Group {
+                    switch tab {
+                    case .home: HomeScreen()
+                    case .week: ComingSoonScreen(title: "Week", eyebrow: "Planner", symbol: "calendar")
+                    case .day: ComingSoonScreen(title: "Today", eyebrow: "Day planner", symbol: "calendar.badge.clock")
+                    case .record: EmptyView()
+                    }
+                }
+                .toolbar(.hidden, for: .navigationBar)
+                .safeAreaInset(edge: .top, spacing: 0) { TopBar() }
+                .navigationDestination(for: NativeRoute.self) { $0.destination }
+            }
+        }
+    }
+}
+
+/// Screens pushed onto a tab. Later steps fill these in.
+enum NativeRoute: Hashable {
+    case assignment(String)
+    case klass(String)
+
+    @ViewBuilder var destination: some View {
+        switch self {
+        case .assignment, .klass:
+            ComingSoonScreen(title: "Coming soon", eyebrow: nil, symbol: "hammer")
+        }
+    }
+}
+
+// MARK: top bar
+
+/// The slim bar at the top of each tab (TopBar in TouchShell.jsx): the logo on the
+/// left, and a pill with search, recordings, the semester picker and settings.
+struct TopBar: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var router: Router
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "books.vertical.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                Text("CourseLoad").displayFont(20, relativeTo: .headline).foregroundStyle(Theme.ink)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 4)
+            HStack(spacing: 2) {
+                barButton("magnifyingglass", "Search") { router.sheet = .search }
+                barButton("waveform", "Recordings") { router.sheet = .recordings }
+                SemesterMenu()
+                barButton("gearshape", "Settings") { router.sheet = .settings }
+            }
+            .padding(2)
+            .background(Theme.wash.opacity(0.7), in: Capsule())
+            .overlay(Capsule().strokeBorder(Theme.line))
+        }
+        .padding(.horizontal, 16)
+        .frame(height: 56)
+        .background(Theme.paper.ignoresSafeArea(edges: .top))
+        .overlay(alignment: .bottom) {
+            if store.offline {
+                OfflineBanner().offset(y: 30)
+            }
+        }
+    }
+
+    private func barButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Theme.ink.opacity(0.65))
+                .frame(width: 36, height: 36)
+                .contentShape(Circle())
+        }
+        .buttonStyle(PressableStyle(scale: 0.9))
+        .accessibilityLabel(label)
+    }
+}
+
+/// A small note under the top bar while the server can't be reached.
+struct OfflineBanner: View {
+    @EnvironmentObject var store: Store
+    var body: some View {
+        Button { Task { await store.load() } } label: {
+            Label("Offline · showing what's saved on this iPhone", systemImage: "icloud.slash")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.ink.opacity(0.75))
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(Theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.line))
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Double-tap to try again")
+    }
+}
+
+/// Which semester every screen shows (SemesterFilter.jsx).
+struct SemesterMenu: View {
+    @EnvironmentObject var store: Store
+
+    var body: some View {
+        Menu {
+            Picker("Show", selection: $store.semesterFilter) {
+                Text("Current classes").tag("current")
+                Text("All classes").tag("all")
+                Text("Archived").tag("archived")
+            }
+            if !store.termNames.isEmpty {
+                Picker("Term", selection: $store.semesterFilter) {
+                    ForEach(store.termNames, id: \.self) { Text($0).tag("term:\($0)") }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .font(.system(size: 13, weight: .bold))
+                Text(shortLabel).font(.caption.weight(.semibold)).lineLimit(1).fixedSize()
+            }
+            .foregroundStyle(Theme.ink.opacity(0.7))
+            .padding(.horizontal, 8)
+            .frame(height: 36)
+            .contentShape(Capsule())
+        }
+        .accessibilityLabel("Semester: \(longLabel)")
+    }
+
+    private var longLabel: String {
+        let f = store.semesterFilter
+        if f == "all" { return "All classes" }
+        if f == "archived" { return "Archived" }
+        if f.hasPrefix("term:") { return String(f.dropFirst(5)) }
+        return "Current classes"
+    }
+
+    /// "Now", "All", "Old", or the term shortened ("Win 27").
+    private var shortLabel: String {
+        let f = store.semesterFilter
+        if f == "all" { return "All" }
+        if f == "archived" { return "Old" }
+        if f.hasPrefix("term:") {
+            let parts = f.dropFirst(5).split(separator: " ")
+            if parts.count == 2, let y = parts.last, y.count == 4 { return "\(parts[0].prefix(3)) \(y.suffix(2))" }
+            return String(f.dropFirst(5).prefix(8))
+        }
+        return "Now"
+    }
+}
+
+// MARK: dock
+
+/// The bottom tab bar: Home, Week, a raised + in the middle, Day, Record. On iOS 26
+/// it's a floating Liquid Glass dock; earlier, a paper bar like the website's.
+struct TabDock: View {
+    @Binding var selection: AppModel.Tab
+    var onAdd: () -> Void
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var recorder: Recorder
+
+    private let left: [AppModel.Tab] = [.home, .week]
+    private let right: [AppModel.Tab] = [.day, .record]
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(left, id: \.self) { item($0) }
+            addButton.frame(maxWidth: .infinity)
+            ForEach(right, id: \.self) { item($0) }
+        }
+        .padding(.horizontal, 6)
+        .frame(height: 64)
+        .modifier(DockBackground())
+        .padding(.horizontal, 14)
+        .padding(.bottom, 2)
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func item(_ tab: AppModel.Tab) -> some View {
+        let on = selection == tab
+        let recording = tab == .record && recorder.isActive
+        return Button {
+            if selection == tab { Router.shared.popToRoot(tab) }
+            selection = tab
+        } label: {
+            VStack(spacing: 2) {
+                Image(systemName: recording ? "record.circle.fill" : tab.symbol)
+                    .font(.system(size: 18, weight: on ? .semibold : .regular))
+                    .symbolEffect(.pulse, isActive: recording)
+                    .foregroundStyle(recording ? Theme.record : on ? Theme.paper : Theme.ink.opacity(0.55))
+                    .frame(width: 52, height: 30)
+                    .background(on ? Theme.ink : .clear, in: Capsule())
+                Text(tab.label)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(on ? Theme.ink : Theme.ink.opacity(0.5))
+            }
+            .frame(maxWidth: .infinity, minHeight: 56)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressableStyle(scale: 0.94))
+        .accessibilityLabel(tab.label)
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+        .animation(.snappy(duration: 0.2), value: on)
+    }
+
+    private var addButton: some View {
+        Button(action: onAdd) {
+            Image(systemName: "plus")
+                .font(.system(size: 24, weight: .semibold))
+                .foregroundStyle(Theme.accentInk)
+                .frame(width: 56, height: 56)
+                .background {
+                    Circle().fill(Theme.accent)
+                        .shadow(color: Theme.shadow.opacity(0.45), radius: 12, y: 8)
+                }
+        }
+        .buttonStyle(PressableStyle(scale: 0.92))
+        .offset(y: -10)
+        .disabled(store.classes.isEmpty)
+        .opacity(store.classes.isEmpty ? 0.5 : 1)
+        .accessibilityLabel("Add an assignment")
+    }
+}
+
+private struct DockBackground: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(Theme.paper.opacity(0.55)), in: Capsule())
+        } else {
+            content
+                .background(Theme.paper.opacity(0.96), in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.line.opacity(0.8)))
+                .shadow(color: Theme.shadow.opacity(0.25), radius: 16, y: 6)
+        }
+    }
+}
+
+extension AppModel.Tab {
+    var label: String {
+        switch self {
+        case .home: return "Home"
+        case .week: return "Week"
+        case .day: return "Day"
+        case .record: return "Record"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .home: return "house"
+        case .week: return "calendar"
+        case .day: return "calendar.badge.clock"
+        case .record: return "mic"
+        }
+    }
+}
+
+// MARK: toast
+
+/// Store.notice as a toast that slides up above the dock and goes away by itself.
+struct ToastHost: View {
+    @EnvironmentObject var store: Store
+
+    var body: some View {
+        ZStack {
+            if let n = store.notice {
+                HStack(spacing: 8) {
+                    Image(systemName: n.isError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                        .foregroundStyle(n.isError ? Theme.danger : Theme.success)
+                    Text(n.text).font(.subheadline.weight(.medium)).foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.leading)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background(Theme.surface, in: Capsule())
+                .overlay(Capsule().strokeBorder(Theme.line))
+                .shadow(color: Theme.shadow.opacity(0.3), radius: 16, y: 8)
+                .padding(.horizontal, 24)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .onTapGesture { store.notice = nil }
+                .task(id: n.id) {
+                    try? await Task.sleep(for: .seconds(n.isError ? 5 : 3))
+                    if store.notice?.id == n.id { store.notice = nil }
+                }
+                .accessibilityAddTraits(.isStaticText)
+            }
+        }
+        .animation(.spring(duration: 0.35), value: store.notice)
+    }
+}
+
+// MARK: sheets and placeholders
+
+/// The website, inside the app, for anything the native screens don't do yet.
+struct WebsiteSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            WebAppView()
+                .ignoresSafeArea(edges: .bottom)
+                .navigationTitle("Website")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+/// Finds assignments and classes by name, as you type.
+struct SearchSheet: View {
+    @EnvironmentObject var store: Store
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+                if !q.isEmpty {
+                    let classes = store.classes.filter { ($0.name + " " + ($0.class_number ?? "")).lowercased().contains(q) }
+                    if !classes.isEmpty {
+                        Section("Classes") {
+                            ForEach(classes) { c in
+                                Label { Text(c.name) } icon: { Circle().fill(Color(hex: c.color)).frame(width: 12, height: 12) }
+                            }
+                        }
+                    }
+                    let found = store.assignments.filter { $0.title.lowercased().contains(q) }.sorted { $0.due_date > $1.due_date }.prefix(40)
+                    Section("Assignments") {
+                        if found.isEmpty { Text("Nothing matches “\(query)”").foregroundStyle(Theme.muted) }
+                        ForEach(Array(found)) { a in
+                            AssignmentRow(data: store.row(a), onStatus: { s in Task { await store.setStatus(a.id, s) } })
+                                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                        }
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .paperBackground()
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Assignments and classes")
+            .navigationTitle("Search")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+    }
+}
+
+struct QuickAddPlaceholder: View {
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        VStack(spacing: 16) {
+            EmptyStateView(symbol: "plus", title: "Quick add is on its way",
+                           message: "Until then, add assignments on the website.")
+            Button("Open the website") {
+                dismiss()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Router.shared.sheet = .website }
+            }
+            .buttonStyle(.primary)
+        }
+        .padding()
+        .presentationDetents([.medium])
+        .presentationBackground(Theme.surface)
+    }
+}
+
+/// Stands in for a tab or screen a later step builds, with the website as the way through.
+struct ComingSoonScreen: View {
+    var title: String
+    var eyebrow: String?
+    var symbol: String
+    @EnvironmentObject var router: Router
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                PageHeader(eyebrow: eyebrow, title: title)
+                VStack(spacing: 14) {
+                    EmptyStateView(symbol: symbol, title: "Coming to the app soon",
+                                   message: "This screen is being rebuilt for iPhone. It's on the website in the meantime.")
+                    Button { router.sheet = .website } label: { Label("Open the website", systemImage: "safari") }
+                        .buttonStyle(.ghost)
+                }
+                .card()
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+        }
+        .paperBackground()
+    }
+}

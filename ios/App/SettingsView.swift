@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct SettingsView: View {
+    @Environment(\.dismiss) private var dismiss
     @EnvironmentObject var model: AppModel
     @AppStorage("startInDarkRoom", store: AppGroup.defaults) private var darkRoom = false
     @AppStorage("allowCellular", store: AppGroup.defaults) private var cellular = true
@@ -50,6 +51,14 @@ struct SettingsView: View {
                         .font(.footnote)
                 }
                 Section {
+                    Button {
+                        dismiss()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Router.shared.sheet = .website }
+                    } label: { Label("Open the website", systemImage: "safari") }
+                } footer: {
+                    Text("Everything on your CourseLoad site, for anything the app doesn't do yet.")
+                }
+                Section {
                     NavigationLink("Design gallery") { DesignGalleryView() }
                 } footer: {
                     Text("Every piece of the new look on one screen, with the palette and title font you use.")
@@ -66,6 +75,7 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
 }

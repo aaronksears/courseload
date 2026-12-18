@@ -14,12 +14,12 @@ final class AppModel: ObservableObject {
     @Published var recordings: [RecordingSummary] = []
     @Published var due: DueSnapshot? = SharedStore.dueSoon
     @Published var loadError: String?
-    @Published var tab: Tab = .record
+    @Published var tab: Tab = .home
     @Published var darkRoom = false
     /// The design-system gallery (courseload://gallery), for checking the look.
     @Published var galleryOpen = false
 
-    enum Tab: Hashable { case record, lectures, due, web, settings }
+    enum Tab: Hashable, CaseIterable { case home, week, day, record }
 
     static var startInDarkRoom: Bool {
         get { AppGroup.defaults.bool(forKey: "startInDarkRoom") }
