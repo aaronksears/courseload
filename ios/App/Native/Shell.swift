@@ -10,6 +10,8 @@ final class Router: ObservableObject {
     @Published var sheet: Sheet?
     /// The week the Week tab shows (its Sunday); nil = this week.
     @Published var weekStart: String?
+    /// The day the Day tab shows; nil = today.
+    @Published var day: String?
 
     enum Sheet: String, Identifiable {
         case recordings, settings, website, search, quickAdd
@@ -97,7 +99,7 @@ struct NativeShell: View {
                 Group {
                     switch tab {
                     case .home: HomeScreen()
-                    case .week: ComingSoonScreen(title: "Week", eyebrow: "Planner", symbol: "calendar")
+                    case .week: WeekScreen()
                     case .day: ComingSoonScreen(title: "Today", eyebrow: "Day planner", symbol: "calendar.badge.clock")
                     case .record: EmptyView()
                     }

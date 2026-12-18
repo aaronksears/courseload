@@ -226,11 +226,12 @@ struct PageHeader<Trailing: View>: View {
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
             }
+            // The heading is the title; buttons beside it stay their own.
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             trailing()
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -640,6 +641,15 @@ struct AssignmentRow<Trailing: View>: View {
         }
         .buttonStyle(PressableStyle(scale: 0.99))
         .accessibilityElement(children: .combine)
+        .accessibilityValue(data.status.label)
+        // The row reads as one element, so its status ring is reached as actions.
+        .accessibilityActions {
+            if let onStatus {
+                ForEach(WorkStatus.allCases.filter { $0 != data.status }) { s in
+                    Button("Mark \(s.label.lowercased())") { onStatus(s) }
+                }
+            }
+        }
     }
 
     @ViewBuilder private func meta(typeColor: Color) -> some View {

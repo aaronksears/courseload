@@ -80,7 +80,18 @@ Action button and controls working exactly as they do today.
       days, every 2 weeks, monthly, with a count of what it'll make) and "Save
       as template". On a class page quick add will start in that class once
       step 9 sets `Router.classOnScreen`. Shots: `shots/06-*.png`.
-- [ ] 7. Week planner: days of the week, move sheet, week switcher, swipe actions.
+- [x] 7. Week planner: days of the week, move sheet, week switcher, swipe actions.
+      Done: `App/Native/Week.swift`. Day buttons pinned at the top (dots for
+      what's planned), the chosen day's cards below, swipe sideways to change
+      day (and week at the ends), prev/Today/next, the week's progress, and
+      "Bring in from other weeks". Move a card with its calendar button
+      (MoveSheet) or hold it and drag it onto a day. The day strip also stays
+      pinned over the other weeks, so those can be dragged in too (the web's
+      can't). iPad shows a column per day. Week cards have no long-press menu,
+      since holding one picks it up. Rows now offer their status (and on the
+      week, "Move to another day") as VoiceOver actions, and page headers keep
+      their buttons separate for VoiceOver. "Plan hours" opens the Day tab
+      (step 8 reads `Router.day`). Shots: `shots/07-*.png`.
 - [ ] 8. Day planner: time blocks, add/edit block sheet, drag to reschedule.
 - [ ] 9. Class page: schedule, assignments, lectures, topics, study, edit class.
 - [ ] 10. Lectures and recordings: list, recording page (player, marks, photos,
