@@ -50,6 +50,7 @@ final class AppModel: ObservableObject {
         classes = []
         recordings = []
         due = nil
+        Store.shared.signedOut()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
@@ -74,6 +75,7 @@ final class AppModel: ObservableObject {
             loadError = error.localizedDescription
         }
         await refreshDue()
+        await Store.shared.load()
     }
 
     func refreshDue() async {

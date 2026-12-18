@@ -5,6 +5,7 @@ import SwiftUI
 /// Settings > Design gallery.
 struct DesignGalleryView: View {
     @EnvironmentObject var appearance: Appearance
+    @EnvironmentObject var store: Store
     @State private var segment = "week"
     @State private var status: WorkStatus = .inProgress
     @State private var rows = DesignGalleryView.sampleRows
@@ -19,6 +20,8 @@ struct DesignGalleryView: View {
                 }
 
                 palettes
+
+                data
 
                 VStack(alignment: .leading, spacing: 12) {
                     Eyebrow("This term")
@@ -115,6 +118,24 @@ struct DesignGalleryView: View {
         .paperBackground()
         .navigationTitle("Design gallery")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// The data layer, live: what's loaded and a few real rows to tap.
+    private var data: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            CardTitle(text: "Your data", symbol: "externaldrive")
+            Text("\(store.classes.count) classes · \(store.assignments.count) assignments · \(store.terms.count) terms · \(store.templates.count) templates")
+                .font(.subheadline).foregroundStyle(Theme.ink)
+            Text(store.offline ? "Offline: showing the copy saved on this iPhone"
+                 : store.loadedAt.map { "Loaded \($0.formatted(date: .omitted, time: .shortened))" } ?? "Not loaded yet")
+                .font(.caption).foregroundStyle(store.offline ? Theme.danger : Theme.muted)
+            ForEach(store.visibleAssignments.filter { !$0.isDone }.sorted { $0.due_date < $1.due_date }.prefix(3)) { a in
+                AssignmentRow(data: store.row(a), onStatus: { s in Task { await store.setStatus(a.id, s) } })
+            }
+            Button { Task { await store.load() } } label: { Label("Reload", systemImage: "arrow.clockwise") }
+                .buttonStyle(.ghost)
+        }
+        .card()
     }
 
     private var palettes: some View {

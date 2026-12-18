@@ -7,6 +7,7 @@ struct CourseLoadApp: App {
     @StateObject private var uploader = Uploader.shared
     @StateObject private var photos = PhotoUploader.shared
     @StateObject private var appearance = Appearance.shared
+    @StateObject private var store = Store.shared
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -27,6 +28,7 @@ struct CourseLoadApp: App {
                 .environmentObject(uploader)
                 .environmentObject(photos)
                 .environmentObject(appearance)
+                .environmentObject(store)
                 .tint(Theme.accent)
                 // A new palette or font redraws every screen with it.
                 .id(appearance.version)

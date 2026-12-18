@@ -29,9 +29,15 @@ Action button and controls working exactly as they do today.
       courseload://gallery. Body text is the system font (web: Work Sans); title
       fonts offered are Fraunces (bundled, OFL) plus the iPhone's New York,
       Rounded and System. Shots: `shots/01-gallery-*.png`.
-- [ ] 2. Data layer: full models (assignments with subtasks, files, planned date,
+- [x] 2. Data layer: full models (assignments with subtasks, files, planned date,
       blocks, terms, templates), one `Store` that loads, caches for offline, and
       saves changes optimistically with rollback.
+      Done: `App/Native/Store.swift` + `SchoolData.swift` (models, patches, day
+      helpers); ClassInfo/TermInfo in Shared gained the missing fields. Cache is
+      `native-cache.json` in the App Group. Checked: load, status change reaches
+      the server, offline shows the saved copy, a change made offline is undone.
+      Edits made offline are not queued yet (they fail and roll back with a
+      message). Demo data: `ios/tools/seed_demo.py`. Shots: `shots/02-data-*.png`.
 - [ ] 3. App shell: bottom tab bar like the web (Home, Week, big + button, Day,
       Record) with a slim top bar (search, recordings, term filter, settings).
       Record tab is the existing recorder, unchanged.

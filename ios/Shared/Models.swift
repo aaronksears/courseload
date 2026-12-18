@@ -11,11 +11,21 @@ struct ClassInfo: Codable, Identifiable, Hashable {
     var archived: Bool?
     var room: String?
     var location: String?
+    // The rest of the class, for the class page and its edit form.
+    var class_number: String?
+    var section: String?
+    var professor: String?
+    var credits: String?
+    var notes: String?
+    var site_url: String?
+    var nicknames: String?
+    var summary_instructions: String?
 }
 
 struct DayOff: Codable, Hashable {
     var start: String
     var end: String?
+    var label: String?
 }
 
 struct TermInfo: Codable, Hashable {
@@ -23,6 +33,11 @@ struct TermInfo: Codable, Hashable {
     var start_date: String?
     var end_date: String?
     var days_off: [DayOff]?
+    var finals_start: String?
+    var finals_end: String?
+    /// How many classes are in it, and whether they're all archived.
+    var classes: Int?
+    var archived: Bool?
 }
 
 struct AssignmentInfo: Codable, Identifiable, Hashable {

@@ -669,10 +669,11 @@ extension AssignmentRow where Trailing == EmptyView {
 struct CountdownPill: View {
     var countdown: AssignmentRowData.Countdown
     var body: some View {
+        // TONE_STYLE in lib/studyplan.js: red, amber, or quiet ink.
         let color: Color = switch countdown.tone {
         case .urgent: Theme.danger
         case .soon: Color(hex: "#B47F1C")
-        case .calm: Theme.accent
+        case .calm: Theme.ink.opacity(0.7)
         }
         Label(countdown.short, systemImage: "hourglass")
             .labelStyle(TightLabel())
@@ -680,7 +681,7 @@ struct CountdownPill: View {
             .foregroundStyle(color)
             .padding(.horizontal, 6)
             .frame(height: 18)
-            .background(color.opacity(0.14), in: Capsule())
+            .background((countdown.tone == .calm ? Theme.ink.opacity(0.06) : color.opacity(0.13)), in: Capsule())
     }
 }
 
