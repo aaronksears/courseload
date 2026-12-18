@@ -141,7 +141,10 @@ final class Recorder: ObservableObject {
         let session = AVAudioSession.sharedInstance()
         let journal = PartJournal(target: target, startedAt: Date())
         do {
-            try session.setCategory(.record, mode: .default, options: [])
+            // From the background iOS won't let a session that stops other audio start
+            // ('!int'), so mix with others there. Recording is the same either way.
+            let background = UIApplication.shared.applicationState != .active
+            try session.setCategory(.record, mode: .default, options: background ? [.mixWithOthers] : [])
             try session.setActive(true)
             let writer = try AACWriter(url: journal.audioURL)
             Uploader.shared.create(journal)
