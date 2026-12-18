@@ -129,6 +129,17 @@ final class Recorder: ObservableObject {
 
     // MARK: control
 
+    /// What each setup tried by the last start did, for the Action button's prompt.
+    static var startLog = ""
+
+    static func code(_ error: Error) -> String {
+        let ns = error as NSError
+        let c = UInt32(truncatingIfNeeded: ns.code)
+        let chars = [24, 16, 8, 0].map { UInt8((c >> $0) & 0xFF) }
+        if chars.allSatisfy({ $0 >= 32 && $0 < 127 }) { return "'" + String(decoding: chars, as: UTF8.self) + "'" }
+        return "\(ns.code)"
+    }
+
     func start(_ target: RecordTarget) async throws {
         guard state == .idle else { throw IntentFailure(message: "Already recording.") }
         let granted = await AVAudioApplication.requestRecordPermission()
@@ -140,20 +151,49 @@ final class Recorder: ObservableObject {
         live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", levels: [], marks: 0))
         let session = AVAudioSession.sharedInstance()
         let journal = PartJournal(target: target, startedAt: Date())
-        do {
-            // From the background iOS won't let a session that stops other audio start
-            // ('!int'), so mix with others there. Recording is the same either way.
-            let background = UIApplication.shared.applicationState != .active
-            try session.setCategory(.record, mode: .default, options: background ? [.mixWithOthers] : [])
-            try session.setActive(true)
-            let writer = try AACWriter(url: journal.audioURL)
-            Uploader.shared.create(journal)
-            sink.begin(writer)
-            try startEngine()
-        } catch {
-            live.endAll()
-            throw error
+        let writer: AACWriter
+        do { writer = try AACWriter(url: journal.audioURL) } catch { live.endAll(); throw error }
+        sink.begin(writer)
+        // In the foreground one plain setup works. From the Action button (in the
+        // background) iOS is pickier, so try a few setups in turn and keep a note of
+        // what failed, which the open-the-app prompt shows.
+        let background = UIApplication.shared.applicationState != .active
+        let setups: [(String, AVAudioSession.Category, AVAudioSession.CategoryOptions, UInt64)] = background ? [
+            ("A", .record, [], 0),
+            ("B", .record, [.mixWithOthers], 0),
+            ("C", .record, [.mixWithOthers], 400),
+            ("D", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 0),
+            ("E", .playAndRecord, [.mixWithOthers, .defaultToSpeaker], 800),
+        ] : [("A", .record, [], 0)]
+        var log: [String] = []
+        var started = false
+        for (name, category, options, waitMs) in setups {
+            do {
+                try session.setCategory(category, mode: .default, options: options)
+                try session.setActive(true)
+            } catch {
+                log.append("\(name) session \(Recorder.code(error))")
+                continue
+            }
+            if waitMs > 0 { try? await Task.sleep(nanoseconds: waitMs * 1_000_000) }
+            do {
+                try startEngine()
+                started = true
+                if background { log.append("\(name) ok") }
+                break
+            } catch {
+                log.append("\(name) engine \(Recorder.code(error))")
+                engine.stop()
+                engine.reset()
+            }
         }
+        Recorder.startLog = log.joined(separator: ", ")
+        guard started else {
+            _ = sink.end()
+            live.endAll()
+            throw NSError(domain: "CourseLoad.start", code: 1, userInfo: [NSLocalizedDescriptionKey: Recorder.startLog])
+        }
+        Uploader.shared.create(journal)
 
         activeJournalId = journal.id
         startedAt = journal.startedAt
