@@ -1,0 +1,56 @@
+# Native iPhone app: plan and progress
+
+Goal: replace the iPhone app's "Everything" web view with native SwiftUI screens
+that look like the web app's touch layout (`frontend/src/touch/`), talk to the
+same API, and keep the recorder, screen-off recording, Live Activity, widgets,
+Action button and controls working exactly as they do today.
+
+**Rules for every step**
+- One step = one or more small commits on `main`, each one builds (`xcodebuild`
+  for the iPhone simulator) and was looked at in the simulator before pushing.
+- Update the checklist below in the same commit that finishes a step, with a
+  one-line note of anything left over. If work stops partway, the next session
+  starts from the first unchecked box.
+- The web view stays as a "More > Open the website" fallback until the native
+  screens cover everything, so nothing is ever missing on the phone.
+- New Swift files go in `ios/App/Native/` (synchronized folder, no project edits).
+- Reference for look and behavior: `frontend/src/touch/*.jsx`, `frontend/src/lib/theme.jsx`,
+  `frontend/src/index.css`. Screenshots for each step go in `docs/iphone-native/shots/`.
+
+## Steps
+
+- [x] 0. Plan and progress doc (this file). Done 2026-12-18.
+- [ ] 1. Design system: palettes (7 presets + your custom ones synced from the
+      server), display font (Fraunces bundled, others selectable), paper/surface/
+      ink/line/wash/accent/bloom tokens, cards, eyebrow, page header, segmented
+      control, status ring, assignment row, round buttons. A debug gallery screen.
+- [ ] 2. Data layer: full models (assignments with subtasks, files, planned date,
+      blocks, terms, templates), one `Store` that loads, caches for offline, and
+      saves changes optimistically with rollback.
+- [ ] 3. App shell: bottom tab bar like the web (Home, Week, big + button, Day,
+      Record) with a slim top bar (search, recordings, term filter, settings).
+      Record tab is the existing recorder, unchanged.
+- [ ] 4. Home: greeting, current term, class carousel, upcoming tests, overdue,
+      this week (due/planned), workload heatmap, all assignments + calendar.
+- [ ] 5. Assignment: details sheet (quick view), full page, status picker,
+      progress, subtasks checklist, files, links, edit form, delete.
+- [ ] 6. Quick add (+): natural-language add like the web's, and the full form
+      with templates and repeats.
+- [ ] 7. Week planner: days of the week, move sheet, week switcher, swipe actions.
+- [ ] 8. Day planner: time blocks, add/edit block sheet, drag to reschedule.
+- [ ] 9. Class page: schedule, assignments, lectures, topics, study, edit class.
+- [ ] 10. Lectures and recordings: list, recording page (player, marks, photos,
+      transcript, summary), lecture page; joined up with the recorder.
+- [ ] 11. Study: upcoming tests, study plan, study guides (view and share).
+- [ ] 12. Settings: appearance, account, terms, notifications, server, recorder
+      options; semester setup.
+- [ ] 13. Widgets and Live Activity use the chosen palette; deep links open the
+      new screens.
+- [ ] 14. Updates: version check against the server and a SideStore source the
+      server publishes, so new builds install with one tap.
+- [ ] 15. Polish pass: haptics, pull to refresh, offline banner, dark mode,
+      larger text sizes, empty states, iPad layout; remove the web tab.
+- [ ] 16. Docs: `docs/iphone.md` updated, and a parity checklist so web, Mac and
+      iPhone stay aligned.
+
+## Notes
