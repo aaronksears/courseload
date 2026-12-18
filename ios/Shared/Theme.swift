@@ -1,29 +1,35 @@
 import SwiftUI
 import UIKit
 
-/// CourseLoad's colors, to match the web app: "Sage & rose" in light mode and
-/// "Night forest" in dark mode. Each one follows the phone's appearance, so text the
-/// system colors (titles, secondary text, fields) always reads against them.
+/// CourseLoad's colors, to match the web app. They come from the palettes picked
+/// in Settings > Appearance (Sage & rose in light mode and Night forest in dark
+/// mode until you choose), and follow the phone's appearance so text the system
+/// colors (titles, secondary text, fields) always reads against them.
 enum Theme {
-    static let paper = adaptive(0xF1EEE6, 0x1B221E)
-    static let surface = adaptive(0xFBFAF6, 0x242D28)
-    static let ink = adaptive(0x2C3328, 0xE8ECE3)
-    static let line = adaptive(0xDCD8CB, 0x3E4740)
-    static let accent = adaptive(0x56633A, 0xA8C58A)
+    static let paper = token(\.paper)
+    static let surface = token(\.surface)
+    static let ink = token(\.ink)
+    static let line = token(\.line)
+    /// The faint fill behind segmented controls, chips and empty slots.
+    static let wash = token(\.wash)
+    static let accent = token(\.accent)
     /// Text on an accent background.
-    static let accentInk = adaptive(0xFBFAF6, 0x1B221E)
-    static let bloom = adaptive(0xC98E82, 0xD98F6B)
-    static let danger = adaptive(0xA94A3C, 0xE88070)
+    static let accentInk = token(\.accentInk)
+    static let bloom = token(\.bloom)
+    static let danger = token(\.danger)
+    static let success = token(\.success)
+    static let shadow = token(\.shadow)
     /// The record button: the same deep red in both modes, so white text reads on it.
     static let record = Color(hex: "#A94A3C")
     /// Secondary text with enough contrast on paper and surface (the system's is too faint on cream).
-    static let muted = adaptive(0x5E6659, 0xA9B2A4)
+    static let muted = token(\.muted)
 
-    private static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
-        func ui(_ v: UInt32) -> UIColor {
-            UIColor(red: CGFloat((v >> 16) & 0xFF) / 255, green: CGFloat((v >> 8) & 0xFF) / 255, blue: CGFloat(v & 0xFF) / 255, alpha: 1)
-        }
-        return Color(UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
+    static func uiColor(_ key: KeyPath<Palette.Tokens, UIColor>) -> UIColor {
+        UIColor { PaletteStore.tokens(dark: $0.userInterfaceStyle == .dark)[keyPath: key] }
+    }
+
+    private static func token(_ key: KeyPath<Palette.Tokens, UIColor>) -> Color {
+        Color(uiColor: uiColor(key))
     }
 }
 

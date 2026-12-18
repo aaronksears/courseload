@@ -16,6 +16,8 @@ final class AppModel: ObservableObject {
     @Published var loadError: String?
     @Published var tab: Tab = .record
     @Published var darkRoom = false
+    /// The design-system gallery (courseload://gallery), for checking the look.
+    @Published var galleryOpen = false
 
     enum Tab: Hashable { case record, lectures, due, web, settings }
 

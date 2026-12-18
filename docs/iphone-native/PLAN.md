@@ -20,10 +20,15 @@ Action button and controls working exactly as they do today.
 ## Steps
 
 - [x] 0. Plan and progress doc (this file). Done 2026-12-18.
-- [ ] 1. Design system: palettes (7 presets + your custom ones synced from the
+- [x] 1. Design system: palettes (7 presets + your custom ones synced from the
       server), display font (Fraunces bundled, others selectable), paper/surface/
       ink/line/wash/accent/bloom tokens, cards, eyebrow, page header, segmented
       control, status ring, assignment row, round buttons. A debug gallery screen.
+      Done: `Shared/Palette.swift` (Theme now follows a light and a dark palette
+      choice), `App/Native/DesignSystem.swift`, `Appearance.swift`, gallery at
+      courseload://gallery. Body text is the system font (web: Work Sans); title
+      fonts offered are Fraunces (bundled, OFL) plus the iPhone's New York,
+      Rounded and System. Shots: `shots/01-gallery-*.png`.
 - [ ] 2. Data layer: full models (assignments with subtasks, files, planned date,
       blocks, terms, templates), one `Store` that loads, caches for offline, and
       saves changes optimistically with rollback.

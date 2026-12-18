@@ -1,0 +1,162 @@
+import Foundation
+import SwiftUI
+import UIKit
+
+/// A color palette, the same five colors the web app's Appearance settings use
+/// (frontend/src/lib/theme.jsx). Everything else (lines, washes, text on the
+/// accent) is derived from them the same way the web derives its CSS variables.
+struct Palette: Codable, Identifiable, Hashable {
+    struct Colors: Codable, Hashable {
+        var paper: String
+        var surface: String
+        var ink: String
+        var accent: String
+        var bloom: String
+    }
+
+    var id: String
+    var name: String
+    var colors: Colors
+
+    static let presets: [Palette] = [
+        Palette(id: "sage", name: "Sage & rose", colors: .init(paper: "#F1EEE6", surface: "#FBFAF6", ink: "#2C3328", accent: "#56633A", bloom: "#C98E82")),
+        Palette(id: "terracotta", name: "Terracotta", colors: .init(paper: "#F6EFE4", surface: "#FFFBF5", ink: "#3A2E28", accent: "#A84F2E", bloom: "#7E8F6E")),
+        Palette(id: "lagoon", name: "Lagoon", colors: .init(paper: "#ECEFEA", surface: "#F9FAF7", ink: "#22302F", accent: "#2D6E6A", bloom: "#D08A4E")),
+        Palette(id: "marigold", name: "Marigold", colors: .init(paper: "#F7F0DE", surface: "#FFFAEE", ink: "#3B3022", accent: "#B7791F", bloom: "#8C5A7A")),
+        Palette(id: "lavender", name: "Lavender field", colors: .init(paper: "#EFEDF3", surface: "#FAF9FC", ink: "#2E2A38", accent: "#6B5B95", bloom: "#C9A66B")),
+        Palette(id: "dusk", name: "Plum dusk", colors: .init(paper: "#231C22", surface: "#2E252C", ink: "#F1E7E3", accent: "#D9A07E", bloom: "#9FB08A")),
+        Palette(id: "forest", name: "Night forest", colors: .init(paper: "#1B221E", surface: "#242D28", ink: "#E8ECE3", accent: "#A8C58A", bloom: "#D98F6B")),
+    ]
+
+    static let defaultLight = presets[0]
+    static let defaultDark = presets[6]
+
+    var isDark: Bool { RGB(colors.paper).luminance < 0.2 }
+
+    /// Every color the screens use, worked out from the five.
+    var tokens: Tokens { Tokens(self) }
+
+    struct Tokens {
+        let paper, surface, ink, line, wash, accent, accentInk, bloom, danger, success, shadow, muted: UIColor
+
+        init(_ p: Palette) {
+            let paper = RGB(p.colors.paper), surface = RGB(p.colors.surface), ink = RGB(p.colors.ink)
+            let accent = RGB(p.colors.accent), bloom = RGB(p.colors.bloom)
+            let dark = paper.luminance < 0.2
+            // Text on the accent: whichever of surface or ink stands out more.
+            let accentInk = abs(accent.luminance - surface.luminance) > abs(accent.luminance - ink.luminance) ? surface : ink
+            self.paper = paper.ui
+            self.surface = surface.ui
+            self.ink = ink.ui
+            self.line = paper.mix(ink, dark ? 0.2 : 0.13).ui
+            self.wash = paper.mix(ink, dark ? 0.1 : 0.05).ui
+            self.accent = accent.ui
+            self.accentInk = accentInk.ui
+            self.bloom = bloom.ui
+            self.danger = dark ? RGB(0xE88070).ui : RGB(0xA94A3C).ui
+            self.success = dark ? RGB(0x9FBE80).ui : RGB(0x56703A).ui
+            self.shadow = dark ? UIColor.black : ink.mix(paper, 0.25).ui
+            // The web's text-ink/60 on paper, as a solid color so it stays readable on any card.
+            self.muted = ink.mix(paper, dark ? 0.38 : 0.4).ui
+        }
+    }
+}
+
+/// Which palettes the app uses: one for the phone's light appearance, one for dark,
+/// and whether to follow the phone or stay in one. Kept in the App Group so the
+/// widgets and Live Activity can match.
+enum PaletteStore {
+    enum Mode: String, CaseIterable, Identifiable {
+        case system, light, dark
+        var id: String { rawValue }
+        var label: String {
+            switch self {
+            case .system: return "Match iPhone"
+            case .light: return "Always light"
+            case .dark: return "Always dark"
+            }
+        }
+    }
+
+    private static var d: UserDefaults { AppGroup.defaults }
+
+    /// Your own palettes from the web app (GET /api/preferences/palettes).
+    static var custom: [Palette] {
+        get { SharedStore.load([Palette].self, key: "customPalettes") ?? [] }
+        set { SharedStore.save(newValue, as: "customPalettes"); reload() }
+    }
+
+    static var all: [Palette] { Palette.presets + custom }
+    static var lightChoices: [Palette] { all.filter { !$0.isDark } }
+    static var darkChoices: [Palette] { all.filter(\.isDark) }
+
+    static var lightId: String {
+        get { d.string(forKey: "paletteLight") ?? Palette.defaultLight.id }
+        set { d.set(newValue, forKey: "paletteLight"); reload() }
+    }
+    static var darkId: String {
+        get { d.string(forKey: "paletteDark") ?? Palette.defaultDark.id }
+        set { d.set(newValue, forKey: "paletteDark"); reload() }
+    }
+    static var mode: Mode {
+        get { Mode(rawValue: d.string(forKey: "paletteMode") ?? "") ?? .system }
+        set { d.set(newValue.rawValue, forKey: "paletteMode") }
+    }
+
+    /// Resolved once and kept, since every color on screen asks for it.
+    private static var cache: (light: Palette.Tokens, dark: Palette.Tokens)?
+    private static let lock = NSLock()
+
+    static func reload() {
+        lock.lock(); cache = nil; lock.unlock()
+    }
+
+    static func tokens(dark: Bool) -> Palette.Tokens {
+        lock.lock(); defer { lock.unlock() }
+        if cache == nil {
+            let palettes = all
+            let light = palettes.first { $0.id == lightId && !$0.isDark } ?? Palette.defaultLight
+            let darkP = palettes.first { $0.id == darkId && $0.isDark } ?? Palette.defaultDark
+            cache = (light.tokens, darkP.tokens)
+        }
+        return dark ? cache!.dark : cache!.light
+    }
+
+    static func palette(dark: Bool) -> Palette {
+        let id = dark ? darkId : lightId
+        return all.first { $0.id == id && $0.isDark == dark } ?? (dark ? Palette.defaultDark : Palette.defaultLight)
+    }
+}
+
+/// A color as 0...255 channels, with the web app's mixing and luminance math.
+struct RGB {
+    var r, g, b: Double
+
+    init(_ hex: String) {
+        var s = hex.trimmingCharacters(in: .whitespaces)
+        if s.hasPrefix("#") { s.removeFirst() }
+        if s.count == 3 { s = s.map { "\($0)\($0)" }.joined() }
+        let v = UInt32(s, radix: 16) ?? 0x808080
+        self.init(v)
+    }
+
+    init(_ v: UInt32) {
+        r = Double((v >> 16) & 0xFF); g = Double((v >> 8) & 0xFF); b = Double(v & 0xFF)
+    }
+
+    init(r: Double, g: Double, b: Double) { self.r = r; self.g = g; self.b = b }
+
+    func mix(_ o: RGB, _ t: Double) -> RGB {
+        RGB(r: (r + (o.r - r) * t).rounded(), g: (g + (o.g - g) * t).rounded(), b: (b + (o.b - b) * t).rounded())
+    }
+
+    var luminance: Double {
+        func f(_ c: Double) -> Double {
+            let c = c / 255
+            return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
+    }
+
+    var ui: UIColor { UIColor(red: r / 255, green: g / 255, blue: b / 255, alpha: 1) }
+}

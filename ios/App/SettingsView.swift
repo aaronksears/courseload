@@ -50,6 +50,11 @@ struct SettingsView: View {
                         .font(.footnote)
                 }
                 Section {
+                    NavigationLink("Design gallery") { DesignGalleryView() }
+                } footer: {
+                    Text("Every piece of the new look on one screen, with the palette and title font you use.")
+                }
+                Section {
                     Button("Sign out", role: .destructive) { confirmSignOut = true }
                         .confirmationDialog("Sign out of CourseLoad?", isPresented: $confirmSignOut, titleVisibility: .visible) {
                             Button("Sign out", role: .destructive) { model.signOut() }

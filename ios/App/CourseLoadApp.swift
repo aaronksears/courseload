@@ -6,12 +6,14 @@ struct CourseLoadApp: App {
     @StateObject private var recorder = Recorder.shared
     @StateObject private var uploader = Uploader.shared
     @StateObject private var photos = PhotoUploader.shared
+    @StateObject private var appearance = Appearance.shared
     @Environment(\.scenePhase) private var phase
 
     init() {
         // Intents can launch the app in the background (Action button, Live Activity),
         // so the handlers are installed before anything else.
         AppModel.shared.installIntentHandlers()
+        DisplayFont.registerBundled()
         Uploader.shared.recover(activeId: nil)
         if !Recorder.shared.isActive { LiveActivityController().endAll() }
         Uploader.shared.start()
@@ -24,12 +26,17 @@ struct CourseLoadApp: App {
                 .environmentObject(recorder)
                 .environmentObject(uploader)
                 .environmentObject(photos)
+                .environmentObject(appearance)
                 .tint(Theme.accent)
+                // A new palette or font redraws every screen with it.
+                .id(appearance.version)
+                .preferredColorScheme(appearance.colorScheme)
                 .onOpenURL { url in
                     switch url.host {
                     case "due": model.tab = .due
                     case "lectures": model.tab = .lectures
                     case "web": model.tab = .web
+                    case "gallery": model.galleryOpen = true
                     case "record-now":
                         // From the Start recording widget: open on Record and start (or mark).
                         model.tab = .record
@@ -41,7 +48,10 @@ struct CourseLoadApp: App {
         .onChange(of: phase) { _, now in
             if now == .active {
                 uploader.kick()
-                Task { await model.refresh() }
+                Task {
+                    await model.refresh()
+                    await appearance.syncCustomPalettes()
+                }
                 if model.signedIn { InstallExpiry.schedule() }
             }
         }
@@ -78,6 +88,9 @@ struct RootView: View {
         }
         .fullScreenCover(isPresented: Binding(get: { model.darkRoom && recorder.isActive }, set: { model.darkRoom = $0 })) {
             DarkRoomView()
+        }
+        .sheet(isPresented: $model.galleryOpen) {
+            NavigationStack { DesignGalleryView() }
         }
     }
 }
