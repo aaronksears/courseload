@@ -302,13 +302,19 @@ private struct DigestSettingsPage: View {
     @State private var phone = DigestScheduler.on
     @State private var msg: (ok: Bool, text: String)?
     @State private var busy = false
-    @State private var failed = false
+    @State private var failed: String?
+    /// The server answers the settings but not the week of digests (it's from
+    /// before 2026-12-18), so this iPhone can't set up its own notifications yet.
+    @State private var oldServer = false
 
     var body: some View {
         SettingsPage(title: "Morning digest") {
             VStack(alignment: .leading, spacing: 16) {
                 Blurb("One notification each morning with what you planned for today, what's due soon, your classes and the next test.")
-                if let d = data { settings(d) } else if failed { Note("Couldn't load the digest settings.", ok: false) } else { ProgressView() }
+                if oldServer {
+                    Note("Your CourseLoad server needs an update before this iPhone can show the digest. Update it, then come back here. Until then you can still turn the digest on and pick its time for your browsers and the Mac app.", ok: false)
+                }
+                if let d = data { settings(d) } else if let failed { Note(failed, ok: false) } else { ProgressView() }
                 if let msg { Note(msg.text, ok: msg.ok) }
             }
             .card(padding: 20)
@@ -349,6 +355,7 @@ private struct DigestSettingsPage: View {
                     Label("This iPhone", systemImage: "iphone").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 }
                 .tint(Theme.accent).padding(.horizontal, 12).frame(minHeight: 52)
+                .disabled(oldServer)
                 ForEach(d.devices) { dev in
                     Divider().overlay(Theme.line)
                     HStack {
@@ -386,10 +393,32 @@ private struct DigestSettingsPage: View {
         return String(format: "%02d:%02d", c.hour ?? 7, c.minute ?? 30)
     }
 
+    private struct OlderSettings: Decodable {
+        var enabled: Bool
+        var time: String
+        var timezone: String
+        var devices: [DigestScheduler.Upcoming.Device]
+    }
+
     private func load() async {
+        guard let api = APIClient.shared else { return }
         do {
-            data = try await APIClient.shared?.get("/digest/upcoming", query: ["days": "7"], as: DigestScheduler.Upcoming.self)
-        } catch { failed = true }
+            data = try await api.get("/digest/upcoming", query: ["days": "7"], as: DigestScheduler.Upcoming.self)
+            oldServer = false
+            failed = nil
+        } catch APIError.http(let code, _) where code == 404 || code == 405 {
+            // An older server: it has the settings, just not the digests for this iPhone.
+            do {
+                let s = try await api.get("/digest/settings", as: OlderSettings.self)
+                data = .init(enabled: s.enabled, time: s.time, timezone: s.timezone, devices: s.devices, digests: [])
+                oldServer = true
+                failed = nil
+            } catch {
+                failed = "Couldn't load the digest settings: " + ((error as? LocalizedError)?.errorDescription ?? "unknown error")
+            }
+        } catch {
+            failed = "Couldn't load the digest settings: " + ((error as? LocalizedError)?.errorDescription ?? "unknown error")
+        }
     }
 
     private func save(_ patch: [String: Any]) async {
