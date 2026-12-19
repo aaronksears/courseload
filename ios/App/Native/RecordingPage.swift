@@ -336,6 +336,9 @@ struct RecordingPage: View {
                     if !rec.marks.isEmpty { marks(rec) }
                     if !rec.livePhotos.isEmpty { photos(rec) }
                     SummarySection(recording: rec, onChange: set, onSeek: { player.seek($0) })
+                    if rec.hasLines || !(rec.summary_md ?? "").isEmpty {
+                        ExplanationsSection(recording: rec)
+                    }
                     if rec.hasLines {
                         TopicsSection(recording: rec, onSeek: { player.seek($0) })
                     }
