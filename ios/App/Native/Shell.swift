@@ -145,9 +145,7 @@ struct TopBar: View {
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 8) {
-                Image(systemName: "books.vertical.fill")
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(Theme.accent)
+                AppMark(size: 30)
                 Text("CourseLoad").displayFont(20, relativeTo: .headline).foregroundStyle(Theme.ink)
             }
             .accessibilityElement(children: .combine)
@@ -567,5 +565,20 @@ enum InAppLinks {
     /// For an OpenURLAction: handled in the app, or Safari for other sites.
     static func result(_ url: URL) -> OpenURLAction.Result {
         open(url) ? .handled : .systemAction
+    }
+}
+
+/// The app icon itself, small: the same artwork as the Home Screen icon, so the
+/// top bar's mark always matches it.
+struct AppMark: View {
+    var size: CGFloat = 30
+    var body: some View {
+        Image("AppMark")
+            .resizable()
+            .interpolation(.high)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
+            .accessibilityHidden(true)
     }
 }

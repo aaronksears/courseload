@@ -203,12 +203,24 @@ enum Space {
     static let subtitle: CGFloat = 6
     /// From a header's details to its row of buttons.
     static let actions: CGFloat = 16
+    /// Left and right margin inside a sheet.
+    static let sheetSide: CGFloat = 20
+    /// From the top of a sheet (under its grabber) to its first row, so a sheet's
+    /// header sits clear of the grabber and the rounded corner.
+    static let sheetTop: CGFloat = 34
+    /// Under the last thing in a sheet.
+    static let sheetBottom: CGFloat = 30
 }
 
 extension View {
     /// The standard page margins: sides and the gap under the top bar.
     func pageInsets() -> some View {
         padding(.horizontal, Space.side).padding(.top, Space.top)
+    }
+
+    /// The standard margins of a sheet that draws its own header (no nav bar).
+    func sheetInsets() -> some View {
+        padding(.horizontal, Space.sheetSide).padding(.top, Space.sheetTop).padding(.bottom, Space.sheetBottom)
     }
 }
 

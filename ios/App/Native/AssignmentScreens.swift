@@ -114,7 +114,7 @@ struct AssignmentQuickView: View {
                                 .frame(width: 44, height: 44).contentShape(Circle())
                         }
                         .buttonStyle(PressableStyle(scale: 0.9))
-                        .padding(.top, -10).padding(.trailing, -10)
+                        .padding(.vertical, -10).padding(.trailing, -10)
                         .accessibilityLabel("Close")
                     }
                     Text(a.title).displayFont(26, relativeTo: .title).foregroundStyle(Theme.ink)
@@ -156,9 +156,7 @@ struct AssignmentQuickView: View {
                 section("Description") { DescriptionView(assignment: a, compact: true) }
                 section("Files") { FilesView(assignmentId: a.id, compact: true) }
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 22)
-            .padding(.bottom, 30)
+            .sheetInsets()
         }
         .scrollDismissesKeyboard(.interactively)
         .sheet(isPresented: $moving) {

@@ -149,6 +149,9 @@ final class Uploader: ObservableObject {
             again = true
             return
         }
+        // Claim the run now, not when the task starts: two kicks in a row (launch
+        // and the network coming up) would otherwise both upload the same audio.
+        busy = true
         Task { await run() }
     }
 
@@ -187,18 +190,19 @@ final class Uploader: ObservableObject {
         if NetworkWatch.shared.expensive && !Uploader.allowCellular { status = "Waiting for Wi-Fi"; return }
         let recordingNow = Recorder.shared.activeJournalId
         status = "Uploading"
+        // One piece that won't upload must not hold up the others behind it.
+        var failure: String?
         for j in journals {
             if j.id == recordingNow && !Uploader.uploadDuringClass { continue }
             do {
                 try await upload(j.id, api: api)
             } catch {
                 update(j.id) { $0.lastError = error.localizedDescription }
-                status = error.localizedDescription
-                return
+                failure = failure ?? error.localizedDescription
             }
         }
         reload()
-        status = journals.contains(where: { $0.finished }) ? "Waiting to upload" : ""
+        status = failure ?? (journals.contains(where: { $0.finished }) ? "Waiting to upload" : "")
     }
 
     private func fileSize(_ url: URL) -> Int64 {
@@ -216,6 +220,17 @@ final class Uploader: ObservableObject {
 
     private func upload(_ id: String, api: APIClient) async throws {
         guard var j = journal(id) else { return }
+
+        // A recording that stopped before any audio was saved (say the microphone
+        // failed to start) has nothing to upload: drop it, and its empty part on
+        // the server, instead of retrying forever.
+        if j.finished && j.uploadedBytes == 0 && fileSize(j.audioURL) == 0 {
+            if let pid = j.partId { _ = try? await api.send("DELETE", "/parts/\(pid)") }
+            try? FileManager.default.removeItem(at: j.journalURL)
+            try? FileManager.default.removeItem(at: j.audioURL)
+            reload()
+            return
+        }
 
         // 1. The recording on the server.
         if j.recordingId == nil {

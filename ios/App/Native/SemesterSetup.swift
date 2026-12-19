@@ -144,7 +144,7 @@ struct SemesterSetupSheet: View {
                 VStack(alignment: .leading, spacing: Space.card) {
                     if let run { runView(run) } else { wizard }
                 }
-                .pageInsets().padding(.top, 16).padding(.bottom, 32)
+                .sheetInsets()
             }
             .scrollDismissesKeyboard(.interactively)
             .paperBackground()

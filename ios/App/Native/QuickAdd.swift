@@ -133,8 +133,8 @@ struct QuickAddSheet: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 18)
+        .padding(.horizontal, Space.sheetSide)
+        .padding(.top, Space.sheetTop)
         .presentationDetents([.medium, .large])
         .onAppear { focused = true }
     }

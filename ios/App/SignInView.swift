@@ -16,6 +16,7 @@ struct SignInView: View {
             Form {
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
+                        AppMark(size: 56).padding(.bottom, 6)
                         Text("CourseLoad").font(.system(.largeTitle, design: .serif, weight: .bold)).foregroundStyle(Theme.ink)
                         Text("Sign in with the same account you use on the web.").foregroundStyle(Theme.muted)
                     }

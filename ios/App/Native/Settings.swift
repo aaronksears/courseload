@@ -331,9 +331,7 @@ private struct DigestSettingsPage: View {
             VStack(alignment: .leading, spacing: 6) {
                 FieldLabel("Today it would say")
                 HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "books.vertical.fill").foregroundStyle(Theme.accentInk)
-                        .frame(width: 40, height: 40).background(Theme.accent, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .accessibilityHidden(true)
+                    AppMark(size: 40)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(first.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                         Text(first.body).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.7))
