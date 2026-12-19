@@ -1466,6 +1466,7 @@ private struct AboutAppPage: View {
 
     var body: some View {
         SettingsPage(title: "This app") {
+            AppUpdateCard()
             if let end = InstallExpiry.date {
                 VStack(alignment: .leading, spacing: 8) {
                     CardTitle(text: "This install", symbol: "hourglass")

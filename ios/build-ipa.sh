@@ -2,8 +2,17 @@
 # Builds an unsigned CourseLoad.ipa for SideStore, which signs it with your own
 # Apple ID when it installs. Needs Xcode (not just the Command Line Tools).
 #
-#   bash ios/build-ipa.sh        -> ios/build/CourseLoad.ipa
+#   bash ios/build-ipa.sh            -> ios/build/CourseLoad.ipa
+#   bash ios/build-ipa.sh --publish  -> also uploads it to your CourseLoad server, so
+#                                       the app offers the update and SideStore can
+#                                       install it from the server's source.
+#
+# --publish asks for your server's address and your CourseLoad sign-in (only the
+# server's owner can publish). Set COURSELOAD_SERVER to skip the first question,
+# and NOTES="what changed" to show a line with the update.
 set -euo pipefail
+PUBLISH=0
+[[ "${1:-}" == "--publish" ]] && PUBLISH=1
 IOS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD="$IOS/build"
 rm -rf "$BUILD"
@@ -35,5 +44,34 @@ mkdir -p "$BUILD/Payload"
 cp -R "$APP" "$BUILD/Payload/"
 (cd "$BUILD" && zip -qry CourseLoad.ipa Payload)
 rm -rf "$BUILD/Payload" "$BUILD/dd" "$BUILD"/*.entitlements
-echo "Built $BUILD/CourseLoad.ipa"
-echo "AirDrop it to your iPhone (or save it to iCloud Drive) and open it in SideStore."
+echo "Built $BUILD/CourseLoad.ipa (build $VERSION)"
+
+if [[ $PUBLISH == 0 ]]; then
+  echo "AirDrop it to your iPhone (or save it to iCloud Drive) and open it in SideStore,"
+  echo "or run this again with --publish to put it on your server."
+  exit 0
+fi
+
+SERVER="${COURSELOAD_SERVER:-}"
+[[ -n "$SERVER" ]] || read -r -p "Your CourseLoad server (like https://courseload.example.com): " SERVER
+SERVER="${SERVER%/}"
+read -r -p "CourseLoad username: " USERNAME
+read -r -s -p "Password: " PASSWORD; echo
+TOKEN="$(USERNAME="$USERNAME" PASSWORD="$PASSWORD" python3 -c '
+import json, os, sys, urllib.request
+req = urllib.request.Request(sys.argv[1] + "/api/auth/token", method="POST",
+    data=json.dumps({"username": os.environ["USERNAME"], "password": os.environ["PASSWORD"]}).encode(),
+    headers={"Content-Type": "application/json"})
+try:
+    print(json.load(urllib.request.urlopen(req))["token"])
+except Exception as e:
+    sys.exit(f"Sign-in failed: {e}")
+' "$SERVER")"
+unset PASSWORD
+echo "Uploading build $VERSION to $SERVER…"
+curl -fsS -H "Authorization: Bearer $TOKEN" \
+  -F "ipa=@$BUILD/CourseLoad.ipa;type=application/octet-stream" \
+  --form-string "build=$VERSION" --form-string "notes=${NOTES:-}" \
+  "$SERVER/api/ios/build" >/dev/null
+echo "Published. CourseLoad on your iPhone will offer build $VERSION in Settings > This app."
+echo "SideStore source: $SERVER/ios/source.json"

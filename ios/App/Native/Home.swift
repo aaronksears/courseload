@@ -21,6 +21,7 @@ struct HomeScreen: View {
                 if store.classes.isEmpty && store.loadedAt != nil {
                     noClasses
                 } else {
+                    AppUpdateBanner()
                     CurrentTermCard()
                     classesStrip
                     if showTests { UpcomingTestsStrip() }
@@ -33,7 +34,8 @@ struct HomeScreen: View {
             .pageInsets()
             .padding(.bottom, 32)
         }
-        .refreshable { await store.load() }
+        .refreshable { await store.load(); await AppUpdates.shared.check(force: true) }
+        .task { await AppUpdates.shared.check() }
         .paperBackground()
     }
 

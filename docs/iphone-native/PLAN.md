@@ -218,8 +218,16 @@ Action button and controls working exactly as they do today.
       `InAppLinks`. Not checked live: the simulator's microphone was waiting
       on a macOS permission pop-up, so a recording (and its Live Activity)
       could not run; check it on the phone.
-- [ ] 14. Updates: version check against the server and a SideStore source the
+- [x] 14. Updates: version check against the server and a SideStore source the
       server publishes, so new builds install with one tap.
+      Done: `backend/app/routers/iosapp.py` (owner-only `POST /api/ios/build`,
+      signed-in `GET /api/ios/latest`, public `/ios/source.json` and
+      `/ios/CourseLoad.ipa`; tests in `backend/tests/test_ios_updates.py`),
+      `bash ios/build-ipa.sh --publish`, and `App/Native/AppUpdates.swift`
+      (a "Build N is ready" card on Home that you can dismiss per build, and an
+      Updates card in Settings > This app with Install, Check now and Add
+      source). Install opens `sidestore://install?url=…`; with no SideStore the
+      app says so. Shots: `shots/14-*.png`.
 - [ ] 15. Polish pass: haptics, pull to refresh, offline banner, dark mode,
       larger text sizes, empty states, iPad layout; remove the web tab.
 - [ ] 16. Docs: `docs/iphone.md` updated, and a parity checklist so web, Mac and

@@ -109,9 +109,25 @@ if something here doesn't match.
 3. Connect LocalDevVPN, open SideStore > My Apps > **+**, and choose the .ipa.
 
 **From then on.** SideStore refreshes CourseLoad in the background when the VPN is
-connected. Open SideStore about once a week to be safe. To update CourseLoad
-after a change, run `build-ipa.sh` again and install the new .ipa the same way;
-your sign-in and recordings waiting on the phone are kept.
+connected. Open SideStore about once a week to be safe.
+
+**Updates in one tap.** Instead of AirDropping each new build, publish it to your
+CourseLoad server:
+
+```bash
+bash ios/build-ipa.sh --publish
+```
+
+It asks for your server's address and your CourseLoad sign-in (only the server's
+owner can publish; set `COURSELOAD_SERVER` to skip the address, and `NOTES="..."`
+to say what changed). CourseLoad on the iPhone then shows "Build N is ready" at
+the top of Home and in Settings > This app, with an **Install** button that opens
+SideStore on the new build. Tap **Add source** there once, too: it adds your
+server's `/ios/source.json` to SideStore, so SideStore lists new builds itself.
+Your sign-in and any recordings waiting on the phone are kept.
+
+The source and the .ipa are public (SideStore can't sign in), but the app is
+built from this public repository and holds none of your data.
 
 **Limits of a free Apple ID.** Three sideloaded apps at a time, counting SideStore
 itself, and ten app ids a week. CourseLoad uses two (the app and its widgets), so
