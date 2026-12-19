@@ -61,6 +61,7 @@ struct ExplanationsSection: View {
                          defaultModel: data?.model) {
                 Task { await load() }
             }
+            .presentationSizing(.page)
         }
         .confirmationDialog("Delete this explanation?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible) {
