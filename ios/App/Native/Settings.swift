@@ -331,7 +331,7 @@ private struct DigestSettingsPage: View {
             VStack(alignment: .leading, spacing: 6) {
                 FieldLabel("Today it would say")
                 HStack(alignment: .top, spacing: 12) {
-                    AppMark(size: 40)
+                    AppMark(size: 40, tile: true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(first.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                         Text(first.body).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.7))

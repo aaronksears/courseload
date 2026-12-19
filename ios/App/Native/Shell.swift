@@ -554,15 +554,34 @@ enum InAppLinks {
 
 /// The app icon itself, small: the same artwork as the Home Screen icon, so the
 /// top bar's mark always matches it.
+/// The app's mark: a stack of three books, drawn like the web's Logo component
+/// (frontend/src/components/Logo.jsx) in the chosen palette, with no tile behind
+/// it. `tile: true` shows the app icon itself (for a notification preview).
 struct AppMark: View {
     var size: CGFloat = 30
+    var tile = false
     var body: some View {
-        Image("AppMark")
-            .resizable()
-            .interpolation(.high)
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).strokeBorder(Theme.line, lineWidth: 0.5))
-            .accessibilityHidden(true)
+        Group {
+            if tile {
+                Image("AppMark").resizable().interpolation(.high)
+                    .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            } else {
+                Canvas { ctx, sz in
+                    let k = sz.width / 40
+                    func bar(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ r: CGFloat, _ c: Color) {
+                        let rect = CGRect(x: x * k, y: y * k, width: w * k, height: h * k)
+                        ctx.fill(Path(roundedRect: rect, cornerRadius: r * k, style: .continuous), with: .color(c))
+                    }
+                    bar(6, 27, 29, 8, 2.5, Theme.accent)
+                    bar(10, 29.75, 19, 2.5, 1.25, Theme.accentInk.opacity(0.55))
+                    bar(9, 17.5, 25, 8, 2.5, Theme.bloom)
+                    bar(27, 17.5, 3, 8, 0, Theme.ink.opacity(0.25))
+                    bar(4, 8, 27, 8, 2.5, Theme.ink)
+                    bar(8, 10.75, 15, 2.5, 1.25, Theme.paper.opacity(0.6))
+                }
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
