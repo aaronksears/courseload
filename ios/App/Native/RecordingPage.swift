@@ -552,7 +552,7 @@ struct RecordingPage: View {
     private func playerBar(_ rec: FullRecording) -> some View {
         if player.anyPlayable {
             VStack(spacing: 6) {
-                HStack(spacing: 6) {
+                HStack(spacing: 10) {
                     Text(timestamp(player.time)).font(.caption).monospacedDigit().foregroundStyle(Theme.ink.opacity(0.6))
                         .frame(width: 52, alignment: .trailing)
                     Scrubber(time: player.time, total: player.total, marks: rec.marks,
@@ -811,34 +811,39 @@ private struct Scrubber: View {
     var onSeek: (Double) -> Void
     @State private var dragging: Double?
 
+    /// The thumb's radius. The track runs between the thumb's centers at 0 and at
+    /// the end, so the thumb never pokes past the track onto the time labels.
+    private let r: CGFloat = 8
+
     var body: some View {
         GeometryReader { g in
-            let w = g.size.width
+            let w = max(1, g.size.width - r * 2)
             let frac = total > 0 ? min(1, (dragging ?? time) / total) : 0
+            let x = { (t: Double) -> CGFloat in r + w * CGFloat(t / max(total, 0.1)) }
             ZStack(alignment: .leading) {
-                Capsule().fill(Theme.ink.opacity(0.14)).frame(height: 6)
-                Capsule().fill(Theme.accent).frame(width: max(6, w * frac), height: 6)
+                Capsule().fill(Theme.ink.opacity(0.14)).frame(width: w, height: 6).offset(x: r)
+                Capsule().fill(Theme.accent).frame(width: max(6, w * frac), height: 6).offset(x: r)
                 ForEach(breaks, id: \.self) { b in
-                    Rectangle().fill(Theme.ink.opacity(0.4)).frame(width: 2, height: 10).offset(x: w * b / max(total, 0.1) - 1, y: -8)
+                    Rectangle().fill(Theme.ink.opacity(0.4)).frame(width: 2, height: 10).offset(x: x(b) - 1, y: -8)
                 }
                 ForEach(photos, id: \.self) { p in
                     RoundedRectangle(cornerRadius: 1).fill(Theme.ink.opacity(0.5)).frame(width: 5, height: 5)
-                        .offset(x: w * p / max(total, 0.1) - 2.5, y: -9)
+                        .offset(x: x(p) - 2.5, y: -9)
                 }
                 ForEach(marks, id: \.self) { m in
                     Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(Theme.accent)
-                        .offset(x: w * m / max(total, 0.1) - 4, y: -10)
+                        .offset(x: x(m) - 4, y: -10)
                 }
-                Circle().fill(Theme.accent).frame(width: 16, height: 16)
+                Circle().fill(Theme.accent).frame(width: r * 2, height: r * 2)
                     .shadow(color: Theme.shadow.opacity(0.25), radius: 3, y: 1)
-                    .offset(x: w * frac - 8)
+                    .offset(x: w * frac)
             }
             .frame(height: 32)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { v in dragging = max(0, min(1, v.location.x / w)) * total }
+                .onChanged { v in dragging = max(0, min(1, (v.location.x - r) / w)) * total }
                 .onEnded { v in
-                    onSeek(max(0, min(1, v.location.x / w)) * total)
+                    onSeek(max(0, min(1, (v.location.x - r) / w)) * total)
                     dragging = nil
                 })
         }

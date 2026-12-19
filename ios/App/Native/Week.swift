@@ -17,6 +17,9 @@ struct WeekScreen: View {
     @State private var moving: IdentifiedString?
     @State private var dropTarget: String?
     @State private var dragging = false
+    /// True while a finger swipes sideways between days, so lifting it on a card
+    /// changes the day and doesn't also open that card.
+    @State private var swipingDays = false
 
     private var today: String { Day.today }
     /// The Sunday of the week on screen (Router.weekStart, so Home's workload can pick it).
@@ -229,12 +232,22 @@ struct WeekScreen: View {
                 }
             }
         }
-        .frame(minHeight: 320, alignment: .top)
+        // No minimum height: on a light day, "Bring in from other weeks" follows
+        // right after the list instead of sitting far down behind the dock.
+        .frame(maxWidth: .infinity, alignment: .topLeading)
         .id(selected)
         .transition(.opacity)
         .contentShape(Rectangle())
         // Swipe sideways to go to the next or previous day.
-        .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded(swiped))
+        .simultaneousGesture(DragGesture(minimumDistance: 24)
+            .onChanged { g in
+                if abs(g.translation.width) >= 24, abs(g.translation.width) >= abs(g.translation.height) { swipingDays = true }
+            }
+            .onEnded { g in
+                swiped(g)
+                // Cleared after the card's button has seen the same lift.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { swipingDays = false }
+            })
     }
 
     // MARK: iPad
@@ -328,7 +341,7 @@ struct WeekScreen: View {
     private func card(_ a: Assignment, showDate: Bool = false) -> some View {
         AssignmentRow(data: store.row(a, dateField: \.plannedDate, showDate: showDate),
                       onStatus: { s in Task { await store.setStatus(a.id, s) } },
-                      onOpen: { router.openAssignment(a.id) }) {
+                      onOpen: { if !swipingDays { router.openAssignment(a.id) } }) {
             RoundIconButton(symbol: "calendar", label: "Move \(a.title) to another day") {
                 moving = IdentifiedString(id: a.id)
             }
