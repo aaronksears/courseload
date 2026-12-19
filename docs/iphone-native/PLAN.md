@@ -27,7 +27,7 @@ Action button and controls working exactly as they do today.
   /lectures/CLASS/DATE, /exams/ID/guide, /week, /day, /record, /settings and
   /setup open their screens; any other CourseLoad path opens Home. The
   "website" placeholder screen is gone, and semester setup is native.
-  `courseload://web` still opens the web view until step 15.
+  `courseload://web` was removed in step 15.
 - Spacing comes from `Space` in `DesignSystem.swift`, never a one-off number:
   `pageInsets()` for page margins (16 sides, 12 under the top bar), `Space.section`
   (24) between titled sections, `Space.card` (16) between stacked cards,
@@ -228,8 +228,18 @@ Action button and controls working exactly as they do today.
       Updates card in Settings > This app with Install, Check now and Add
       source). Install opens `sidestore://install?url=…`; with no SideStore the
       app says so. Shots: `shots/14-*.png`.
-- [ ] 15. Polish pass: haptics, pull to refresh, offline banner, dark mode,
+- [x] 15. Polish pass: haptics, pull to refresh, offline banner, dark mode,
       larger text sizes, empty states, iPad layout; remove the web tab.
+      Done: the web view is gone (WebAppView, WebsiteSheet, `courseload://web`)
+      along with the old Lectures, Settings and Due Soon screens; sign-out
+      still clears anything an older version's web view saved. Pull to refresh
+      now also on Week, Day and assignment pages. At the largest text sizes the
+      top bar, dock, pill switches, date switcher and timeline hours stop
+      growing at xxxLarge so their words stay whole (`Space.controlTextCap`);
+      page text keeps growing. Offline banner checked with the server stopped.
+      iPad: the app targets iPad and Week/Day use wide layouts, but I couldn't
+      open the iPad simulator this run (it needs your OK in the simulator panel),
+      so iPad is untested. Shots: `shots/15-*.png`.
 - [ ] 16. Docs: `docs/iphone.md` updated, and a parity checklist so web, Mac and
       iPhone stay aligned.
 

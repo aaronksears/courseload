@@ -73,6 +73,7 @@ struct WeekScreen: View {
             .pageInsets()
             .padding(.bottom, 24)
         }
+        .refreshable { await store.load() }
         .paperBackground()
         .onChange(of: days) { keepSelectionInWeek() }
         .onAppear(perform: keepSelectionInWeek)

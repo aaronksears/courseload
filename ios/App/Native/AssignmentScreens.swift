@@ -292,6 +292,7 @@ struct AssignmentPage: View {
             .pageInsets()
             .padding(.bottom, 32)
         }
+        .refreshable { await store.load() }
         .scrollDismissesKeyboard(.interactively)
         .sheet(isPresented: $editing) {
             AssignmentFormSheet(initial: a, onDelete: {

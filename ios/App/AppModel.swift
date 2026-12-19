@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WebKit
 import WidgetKit
 
 /// Sign-in state and the server data the screens show, cached for offline use.
@@ -46,7 +47,8 @@ final class AppModel: ObservableObject {
     }
 
     func signOut() {
-        WebApp.shared.signOut()
+        // Earlier versions showed the website in a web view; drop its sign-in too.
+        WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
         SharedStore.signOut()
         signedIn = false
         classes = []

@@ -198,6 +198,7 @@ struct DayScreen: View {
                 .pageInsets()
                 .padding(.bottom, 24)
             }
+            .refreshable { await store.load(); await load() }
             .paperBackground()
             .task(id: day) {
                 await load()
@@ -339,6 +340,7 @@ struct DayScreen: View {
                             .offset(y: -8)
                     }
                 }
+                .dynamicTypeSize(...DynamicTypeSize.large) // fixed hour rows: keep the labels whole
                 .accessibilityHidden(true)
 
                 GeometryReader { g in

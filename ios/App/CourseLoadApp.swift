@@ -37,7 +37,6 @@ struct CourseLoadApp: App {
                 .preferredColorScheme(appearance.colorScheme)
                 .onOpenURL { url in
                     switch url.host {
-                    case "web": Router.shared.sheet = .website
                     case "gallery": model.galleryOpen = true
                     case "record-now":
                         // From the Start recording widget: open on Record and start (or mark).

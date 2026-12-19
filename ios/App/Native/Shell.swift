@@ -14,7 +14,7 @@ final class Router: ObservableObject {
     @Published var day: String?
 
     enum Sheet: String, Identifiable {
-        case recordings, settings, website, search, quickAdd, semester
+        case recordings, settings, search, quickAdd, semester
         var id: String { rawValue }
     }
 
@@ -69,6 +69,7 @@ struct NativeShell: View {
         .overlay(alignment: .bottom) {
             // It stays at the bottom while typing; the keyboard covers it.
             TabDock(selection: $model.tab) { router.sheet = .quickAdd }
+                .dynamicTypeSize(...Space.controlTextCap)
                 .ignoresSafeArea(.keyboard, edges: .bottom)
         }
         .overlay(alignment: .bottom) { ToastHost().padding(.bottom, 96) }
@@ -79,7 +80,6 @@ struct NativeShell: View {
             switch sheet {
             case .recordings: RecordingsSheet()
             case .settings: SettingsScreen()
-            case .website: WebsiteSheet()
             case .search: SearchSheet()
             case .quickAdd: QuickAddSheet()
             case .semester: SemesterSetupSheet()
@@ -105,7 +105,7 @@ struct NativeShell: View {
                     }
                 }
                 .toolbar(.hidden, for: .navigationBar)
-                .safeAreaInset(edge: .top, spacing: 0) { TopBar() }
+                .safeAreaInset(edge: .top, spacing: 0) { TopBar().dynamicTypeSize(...Space.controlTextCap) }
                 .dockSpace()
                 .navigationDestination(for: NativeRoute.self) { $0.destination.dockSpace() }
                 .navigationDestination(for: LectureRoute.self) { RecordingPage(id: $0.id, at: $0.at) }
@@ -144,6 +144,7 @@ struct TopBar: View {
             HStack(spacing: 8) {
                 AppMark(size: 30)
                 Text("CourseLoad").displayFont(20, relativeTo: .headline).foregroundStyle(Theme.ink)
+                    .lineLimit(1).minimumScaleFactor(0.6)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 4)
@@ -408,20 +409,6 @@ struct ToastHost: View {
 }
 
 // MARK: sheets and placeholders
-
-/// The website, inside the app, for anything the native screens don't do yet.
-struct WebsiteSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    var body: some View {
-        NavigationStack {
-            WebAppView()
-                .ignoresSafeArea(edges: .bottom)
-                .navigationTitle("Website")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }
-    }
-}
 
 /// Finds assignments and classes by name, as you type.
 struct SearchSheet: View {

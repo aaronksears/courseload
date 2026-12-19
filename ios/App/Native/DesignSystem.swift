@@ -210,6 +210,10 @@ enum Space {
     static let sheetTop: CGFloat = 34
     /// Under the last thing in a sheet.
     static let sheetBottom: CGFloat = 30
+    /// The largest text size for compact controls (the top bar, dock, pill
+    /// switches, date switcher, timeline labels). Page text keeps growing past it;
+    /// these would otherwise cut their words off.
+    static let controlTextCap = DynamicTypeSize.xxxLarge
 }
 
 extension View {
@@ -335,6 +339,7 @@ struct PillSegmented<Value: Hashable>: View {
         .background(Theme.wash.opacity(0.7), in: Capsule())
         .overlay(Capsule().strokeBorder(Theme.line))
         .sensoryFeedback(.selection, trigger: selection)
+        .dynamicTypeSize(...Space.controlTextCap)
     }
 }
 
@@ -519,6 +524,7 @@ struct DateSwitcher: View {
         .background(Theme.surface, in: Capsule())
         .overlay(Capsule().strokeBorder(Theme.line))
         .shadow(color: Theme.shadow.opacity(0.08), radius: 6, y: 2)
+        .dynamicTypeSize(...Space.controlTextCap)
     }
 }
 
