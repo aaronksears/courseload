@@ -102,6 +102,7 @@ struct EmphasisDots: View {
 struct ExamBadge: View {
     var body: some View {
         Text("On a test").font(.caption2.weight(.semibold)).foregroundStyle(Theme.danger)
+            .lineLimit(1).fixedSize()
             .padding(.horizontal, 8).padding(.vertical, 2)
             .background(Theme.danger.opacity(0.1), in: Capsule())
     }
@@ -245,18 +246,28 @@ struct TopicDetail: View {
             }
 
             if !related.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 8) {
                     FieldLabel("Connected to")
-                    FlowRow(spacing: 6, lineSpacing: 6) {
+                    // Names with how they connect, which often runs to two lines: a
+                    // roomy rounded box, the name above the reason, not a tight pill.
+                    FlowRow(spacing: 8, lineSpacing: 8) {
                         ForEach(related, id: \.other.id) { r in
                             Button { onSelect(r.other.id) } label: {
-                                (Text(r.other.name).foregroundStyle(Theme.ink.opacity(0.8))
-                                 + Text(r.how.isEmpty ? "" : " · \(r.how)").foregroundStyle(Theme.ink.opacity(0.45)))
-                                    .font(.caption)
-                                    .padding(.horizontal, 10).frame(minHeight: 30)
-                                    .overlay(Capsule().strokeBorder(Theme.line))
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(r.other.name).font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Theme.ink.opacity(0.85))
+                                    if !r.how.isEmpty {
+                                        Text(r.how).font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
+                                    }
+                                }
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.horizontal, 14).padding(.vertical, 10)
+                                .background(Theme.wash.opacity(0.5), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
                             }
-                            .buttonStyle(PressableStyle(scale: 0.95))
+                            .buttonStyle(PressableStyle(scale: 0.97))
+                            .accessibilityLabel(r.how.isEmpty ? r.other.name : "\(r.other.name), \(r.how)")
                         }
                     }
                 }
