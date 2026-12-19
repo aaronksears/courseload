@@ -671,18 +671,35 @@ struct ConceptMapView: View {
         fit(size)
     }
 
-    /// Scale and center so every dot shows, with room for labels.
+    /// Scale and center so every dot and every topic's name shows, with room for
+    /// the note at the top and the zoom buttons.
     private func fit(_ size: CGSize) {
         guard !graph.nodes.isEmpty, size.width > 0 else { return }
         fittedFor = size
-        let xs = graph.nodes.map(\.x), ys = graph.nodes.map(\.y)
-        // Room for labels at the sides, the note at the top and the zoom buttons.
-        let padX: CGFloat = 34, top: CGFloat = 56, right: CGFloat = 40
-        let w = (xs.max()! - xs.min()!), h = (ys.max()! - ys.min()!)
-        let availW = max(80, size.width - padX * 2 - right / 2), availH = max(80, size.height - top - 40)
-        scale = min(availW / max(w, 1), availH / max(h, 1), 2.2)
-        let cx = (xs.max()! + xs.min()!) / 2, cy = (ys.max()! + ys.min()!) / 2
-        offset = CGSize(width: -cx * scale - right / 4, height: -cy * scale + (top - 40) / 2)
+        let side: CGFloat = 12, right: CGFloat = 20, top: CGFloat = 56, bottom: CGFloat = 30
+        // Half of each name's width at 11.5 pt (about 6.3 pt a character), or the dot.
+        let half = graph.nodes.map { n -> CGFloat in
+            n.kind == .topic ? max(n.r + 4, CGFloat(min(n.label.count, 33)) * 3.15) : n.r + 4
+        }
+        func bounds(_ s: CGFloat) -> (minX: CGFloat, maxX: CGFloat, minY: CGFloat, maxY: CGFloat) {
+            var b = (minX: CGFloat.infinity, maxX: -CGFloat.infinity, minY: CGFloat.infinity, maxY: -CGFloat.infinity)
+            for (i, n) in graph.nodes.enumerated() {
+                b.minX = min(b.minX, n.x * s - half[i]); b.maxX = max(b.maxX, n.x * s + half[i])
+                b.minY = min(b.minY, n.y * s - n.r); b.maxY = max(b.maxY, n.y * s + n.r + 18)
+            }
+            return b
+        }
+        let availW = max(80, size.width - side * 2 - right), availH = max(80, size.height - top - bottom)
+        // The biggest scale (up to 2.2) at which everything fits.
+        var lo: CGFloat = 0.05, hi: CGFloat = 2.2
+        for _ in 0..<30 {
+            let mid = (lo + hi) / 2, b = bounds(mid)
+            if b.maxX - b.minX <= availW && b.maxY - b.minY <= availH { lo = mid } else { hi = mid }
+        }
+        scale = lo
+        let b = bounds(lo)
+        offset = CGSize(width: side + availW / 2 - size.width / 2 - (b.minX + b.maxX) / 2,
+                        height: top + availH / 2 - size.height / 2 - (b.minY + b.maxY) / 2)
     }
 
     private func screen(_ n: TopicGraph.Node, _ size: CGSize) -> CGPoint {
