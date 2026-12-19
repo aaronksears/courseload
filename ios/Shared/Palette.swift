@@ -24,12 +24,23 @@ struct Palette: Codable, Identifiable, Hashable {
         Palette(id: "lagoon", name: "Lagoon", colors: .init(paper: "#ECEFEA", surface: "#F9FAF7", ink: "#22302F", accent: "#2D6E6A", bloom: "#D08A4E")),
         Palette(id: "marigold", name: "Marigold", colors: .init(paper: "#F7F0DE", surface: "#FFFAEE", ink: "#3B3022", accent: "#B7791F", bloom: "#8C5A7A")),
         Palette(id: "lavender", name: "Lavender field", colors: .init(paper: "#EFEDF3", surface: "#FAF9FC", ink: "#2E2A38", accent: "#6B5B95", bloom: "#C9A66B")),
+        Palette(id: "rose", name: "Rose quartz", colors: .init(paper: "#F6ECEB", surface: "#FFF9F8", ink: "#3A2A2C", accent: "#A44C66", bloom: "#5F877C")),
+        Palette(id: "sky", name: "Clear sky", colors: .init(paper: "#EAF0F5", surface: "#F8FBFD", ink: "#23303D", accent: "#2D6296", bloom: "#C97B4E")),
+        Palette(id: "mint", name: "Fresh mint", colors: .init(paper: "#E8F1EB", surface: "#F7FBF8", ink: "#21312A", accent: "#2B7450", bloom: "#C06684")),
+        Palette(id: "citrus", name: "Citrus grove", colors: .init(paper: "#F4F2E2", surface: "#FDFCF3", ink: "#2F3122", accent: "#677719", bloom: "#C9692F")),
+        Palette(id: "paperink", name: "Paper & ink", colors: .init(paper: "#F2F0EC", surface: "#FCFBF9", ink: "#26272A", accent: "#33507A", bloom: "#B8864A")),
         Palette(id: "dusk", name: "Plum dusk", colors: .init(paper: "#231C22", surface: "#2E252C", ink: "#F1E7E3", accent: "#D9A07E", bloom: "#9FB08A")),
         Palette(id: "forest", name: "Night forest", colors: .init(paper: "#1B221E", surface: "#242D28", ink: "#E8ECE3", accent: "#A8C58A", bloom: "#D98F6B")),
+        Palette(id: "midnight", name: "Midnight blue", colors: .init(paper: "#161B26", surface: "#1F2533", ink: "#E6E9F1", accent: "#8FB4EA", bloom: "#E5B06A")),
+        Palette(id: "espresso", name: "Espresso", colors: .init(paper: "#1E1814", surface: "#29211C", ink: "#F1E7DB", accent: "#DDA85E", bloom: "#93B3A5")),
+        Palette(id: "deepsea", name: "Deep sea", colors: .init(paper: "#122020", surface: "#1A2B2A", ink: "#DCEBE7", accent: "#6CC6B5", bloom: "#E5937D")),
+        Palette(id: "ember", name: "Ember", colors: .init(paper: "#1B1A19", surface: "#262423", ink: "#EEE9E4", accent: "#F5A47C", bloom: "#B5A7DC")),
+        Palette(id: "twilight", name: "Violet hour", colors: .init(paper: "#1B1926", surface: "#252232", ink: "#ECE8F5", accent: "#B9A4EC", bloom: "#E8B57C")),
+        Palette(id: "graphite", name: "Graphite", colors: .init(paper: "#17181A", surface: "#212225", ink: "#E8E9EB", accent: "#9DC3DC", bloom: "#DDA3B6")),
     ]
 
-    static let defaultLight = presets[0]
-    static let defaultDark = presets[6]
+    static let defaultLight = presets.first { $0.id == "sage" }!
+    static let defaultDark = presets.first { $0.id == "forest" }!
 
     var isDark: Bool { RGB(colors.paper).luminance < 0.2 }
 

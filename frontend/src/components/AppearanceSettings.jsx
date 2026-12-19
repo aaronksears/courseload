@@ -8,6 +8,7 @@ import {
   BACKGROUNDS,
   ALL_FONT_QUERIES,
   allPalettes,
+  isDark,
   loadFonts,
   useAppearance,
 } from "../lib/theme";
@@ -151,22 +152,30 @@ export default function AppearanceSettings() {
           {prefs.customPalettes.some((p) => p.id === current.id) ? "Edit this palette" : "Customize a copy"}
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {palettes.map((p) => (
-          <Choice
-            key={p.id}
-            active={prefs.theme === p.id}
-            onClick={() => {
-              update({ theme: p.id });
-              if (editingId && editingId !== p.id) setEditingId(null);
-            }}
-            className="flex flex-col items-start gap-2.5 p-3"
-          >
-            <Swatches colors={p.colors} />
-            <span className="pr-5 text-xs font-semibold text-ink">{p.name}</span>
-          </Choice>
-        ))}
-      </div>
+      {[
+        { label: "Light", list: palettes.filter((p) => !isDark(p.colors)) },
+        { label: "Dark", list: palettes.filter((p) => isDark(p.colors)) },
+      ].map(({ label, list }) => (
+        <div key={label} className={label === "Dark" ? "mt-4" : ""}>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink/50">{label}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {list.map((p) => (
+              <Choice
+                key={p.id}
+                active={prefs.theme === p.id}
+                onClick={() => {
+                  update({ theme: p.id });
+                  if (editingId && editingId !== p.id) setEditingId(null);
+                }}
+                className="flex flex-col items-start gap-2.5 p-3"
+              >
+                <Swatches colors={p.colors} />
+                <span className="pr-5 text-xs font-semibold text-ink">{p.name}</span>
+              </Choice>
+            ))}
+          </div>
+        </div>
+      ))}
       {editing && (
         <PaletteEditor
           palette={editing}
