@@ -60,6 +60,7 @@ final class AppModel: ObservableObject {
 
     func refresh() async {
         guard let api = APIClient.shared, SharedStore.signedIn else { return }
+        Task { await Store.shared.probe() }
         do {
             async let c = api.get("/classes", as: [ClassInfo].self)
             async let t = api.get("/terms", as: [TermInfo].self)

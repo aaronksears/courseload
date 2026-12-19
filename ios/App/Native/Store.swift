@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import SwiftUI
 
 /// Everything the native screens show, loaded from the server, kept on the phone
@@ -41,7 +42,53 @@ final class Store: ObservableObject {
 
     init() {
         restoreCache()
+        watchNetwork()
     }
+
+    // MARK: reachability
+
+    private let pathMonitor = NWPathMonitor()
+    private var hadPath = true
+
+    /// No Wi-Fi or cellular at all shows the offline banner at once, and coming
+    /// back online reloads.
+    private func watchNetwork() {
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let up = path.status == .satisfied
+            Task { @MainActor in
+                guard let self else { return }
+                defer { self.hadPath = up }
+                if !up { self.offline = true }
+                else if !self.hadPath { await self.load() }
+            }
+        }
+        pathMonitor.start(queue: DispatchQueue(label: "courseload.path"))
+    }
+
+    /// A quick look at whether the server answers (3 seconds at most), so an
+    /// unreachable server shows the offline banner right away instead of after
+    /// the slower full load gives up. Any answer at all counts as reachable.
+    func probe() async {
+        guard let api, SharedStore.signedIn else { return }
+        var req = api.makeRequest("GET", "/terms")
+        req.timeoutInterval = 3
+        do {
+            _ = try await Self.probeSession.data(for: req)
+        } catch {
+            offline = true
+        }
+    }
+
+    /// Its own connections, so the probe doesn't wait behind the app's other
+    /// requests to a server that isn't answering.
+    private static let probeSession: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 3
+        c.timeoutIntervalForResource = 4
+        c.waitsForConnectivity = false
+        c.httpCookieAcceptPolicy = .never
+        return URLSession(configuration: c)
+    }()
 
     // MARK: what the screens read
 
@@ -104,6 +151,7 @@ final class Store: ObservableObject {
 
     func load() async {
         guard let api, SharedStore.signedIn else { return }
+        Task { await probe() }
         loading = true
         defer { loading = false }
         do {
