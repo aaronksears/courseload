@@ -179,6 +179,9 @@ struct ClassPage: View {
                 }
                 .padding(.top, Space.section - Space.card)
 
+                ClassTopicsSection(klass: klass)
+                    .id("topics")
+
                 VStack(alignment: .leading, spacing: Space.heading) {
                     Text("Recordings").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
                         .accessibilityAddTraits(.isHeader)

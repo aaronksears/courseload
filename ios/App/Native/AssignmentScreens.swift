@@ -263,6 +263,8 @@ struct AssignmentPage: View {
                     StudyGuideCard(exam: a)
                 }
 
+                LectureLinksCard(assignment: a)
+
                 VStack(alignment: .leading, spacing: 12) {
                     CardTitle(text: "Checklist")
                     ChecklistView(assignment: a)

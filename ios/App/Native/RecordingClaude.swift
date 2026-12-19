@@ -502,13 +502,20 @@ struct TopicsSection: View {
                         row(t)
                     }
                 }
-                if s?.has_key == true {
-                    Button { Task { await tag() } } label: {
-                        Label("Tag again\(cost.map { " · about \(ClaudeSettings.money($0))" } ?? "")", systemImage: "arrow.clockwise")
+                VStack(alignment: .leading, spacing: 12) {
+                    if let cid = recording.class_id {
+                        NavigationLink(value: NativeRoute.klass(cid)) {
+                            Label("All of this class's topics", systemImage: "point.3.connected.trianglepath.dotted")
+                        }
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
-                    .disabled(busy)
+                    if s?.has_key == true {
+                        Button { Task { await tag() } } label: {
+                            Label("Tag again\(cost.map { " · about \(ClaudeSettings.money($0))" } ?? "")", systemImage: "arrow.clockwise")
+                        }
+                        .disabled(busy)
+                    }
                 }
+                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
             }
         }
         .card(padding: 20)
