@@ -240,7 +240,10 @@ Action button and controls working exactly as they do today.
       iPad: the app targets iPad and Week/Day use wide layouts, but I couldn't
       open the iPad simulator this run (it needs your OK in the simulator panel),
       so iPad is untested. Shots: `shots/15-*.png`.
-- [ ] 16. Docs: `docs/iphone.md` updated, and a parity checklist so web, Mac and
+- [x] 16. Docs: `docs/iphone.md` updated, and a parity checklist so web, Mac and
       iPhone stay aligned.
+      Done: the guide describes the native app, updates from your server and
+      the widgets' links; `PARITY.md` lists each feature across the three apps
+      and what to check when one changes.
 
 ## Notes

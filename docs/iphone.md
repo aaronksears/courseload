@@ -1,9 +1,11 @@
 # CourseLoad for iPhone
 
-A native app for recording lectures on your phone. It keeps recording with the
-screen off, shows a Live Activity on the lock screen, starts from the Action
-button, and adds a Due Soon widget. Everything else (transcripts, summaries,
-search) stays in CourseLoad on your server, as before.
+CourseLoad on your phone, built natively for iPhone. It's all of CourseLoad
+(planner, assignments, classes, lectures, study guides, Settings) in the same
+style as the website's phone layout, and it records lectures: with the screen
+off, with a Live Activity on the lock screen, from the Action button. It talks
+to your CourseLoad server, keeps a copy of your data for when you're offline,
+and opens every CourseLoad link inside the app.
 
 ## What it does
 
@@ -37,11 +39,19 @@ search) stays in CourseLoad on your server, as before.
   each one is pinned to the moment it was taken. On the lecture page in CourseLoad
   they appear as a strip above the summary and as ticks on the player; click one
   to see it, caption it, or play from that moment.
-- **Everything else.** The **Everything** tab is the full CourseLoad site (planner,
-  assignments, classes, study guides, Settings), already signed in. Pull down to
-  reload; files you download from it open in the share sheet.
+- **The rest of CourseLoad.** The tabs along the bottom are Home, Week, **+**
+  (quick add, typed the way you'd say it: "essay for Writing due Friday"), Day
+  and Record. The top bar has search, your recordings, the term filter and
+  Settings. Tap a class for its page (schedule, assignments, lectures, topics,
+  study), an assignment for a quick view (open it for the full page), and a test
+  for its study plan and study guides. Settings covers terms and semester setup,
+  syncing Canvas and Learning Suite, importing a spreadsheet, appearance (the
+  same palettes and fonts as the website), templates, the morning digest,
+  recording, Claude, your account and server health. Pull down on any page to
+  reload. Without a connection you see what's saved on the phone, and changes
+  go to the server when you're back.
 - **Due Soon widget.** Home Screen (small, medium, large) and Lock Screen
-  (rectangular, inline, circular). Tap it to open the app's Due Soon list. The Mac
+  (rectangular, inline, circular). Tap an assignment to open it. The Mac
   app's menu bar shows the same list, with a count of what's due today.
 
 ## How it stores things
