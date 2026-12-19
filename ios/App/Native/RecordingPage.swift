@@ -335,12 +335,13 @@ struct RecordingPage: View {
                     }
                     if !rec.marks.isEmpty { marks(rec) }
                     if !rec.livePhotos.isEmpty { photos(rec) }
+                    // Same order as the web: summary, then topics right under it.
                     SummarySection(recording: rec, onChange: set, onSeek: { player.seek($0) })
-                    if rec.hasLines || !(rec.summary_md ?? "").isEmpty {
-                        ExplanationsSection(recording: rec)
-                    }
                     if rec.hasLines {
                         TopicsSection(recording: rec, onSeek: { player.seek($0) })
+                    }
+                    if rec.hasLines || !(rec.summary_md ?? "").isEmpty {
+                        ExplanationsSection(recording: rec)
                     }
                     transcript(rec)
                 }
