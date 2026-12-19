@@ -32,10 +32,12 @@ struct UpNextProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (UpNextEntry) -> Void) {
+        PaletteStore.reload()
         completion(entry(at: .now))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<UpNextEntry>) -> Void) {
+        PaletteStore.reload()
         // A new entry whenever "now" or "next" changes: 15 minutes before each
         // meeting starts and 15 minutes after it ends, over the next day.
         let start = Date()

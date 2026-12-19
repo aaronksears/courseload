@@ -14,6 +14,7 @@ struct DueProvider: TimelineProvider {
     }
 
     func getSnapshot(in context: Context, completion: @escaping (DueEntry) -> Void) {
+        PaletteStore.reload()
         if context.isPreview && SharedStore.dueSoon == nil {
             completion(placeholder(in: context))
         } else {
@@ -22,6 +23,8 @@ struct DueProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<DueEntry>) -> Void) {
+        // The widget process can outlive a palette change in the app; read it fresh.
+        PaletteStore.reload()
         Task {
             var stale = false
             var snap: DueSnapshot?
@@ -134,6 +137,9 @@ private struct HomeDueList: View {
                 Spacer()
             } else {
                 ForEach(entry.items.prefix(limit)) { item in
+                    // Medium and large widgets open each assignment's page in the app;
+                    // the small one opens the Home tab (widgets that small take one link).
+                    Link(destination: URL(string: "courseload://assignments/\(item.id)")!) {
                     HStack(spacing: 7) {
                         RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: item.colorHex)).frame(width: 3)
                         VStack(alignment: .leading, spacing: 0) {
@@ -144,6 +150,8 @@ private struct HomeDueList: View {
                         }
                     }
                     .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .disabled(compact)
                 }
                 Spacer(minLength: 0)
             }

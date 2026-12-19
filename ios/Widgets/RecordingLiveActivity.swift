@@ -3,12 +3,27 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+/// The Live Activity sits on the dark Lock Screen, so it uses your dark palette
+/// (Settings > Appearance): its paper behind, its ink for text, its accent for Mark.
+/// Recording itself stays red everywhere, like the record button.
+private enum LivePalette {
+    static var tokens: Palette.Tokens {
+        PaletteStore.reload()
+        return PaletteStore.tokens(dark: true)
+    }
+    static var paper: Color { Color(uiColor: tokens.paper) }
+    static var ink: Color { Color(uiColor: tokens.ink) }
+    static var accent: Color { Color(uiColor: tokens.accent) }
+    static var accentInk: Color { Color(uiColor: tokens.accentInk) }
+    static var muted: Color { Color(uiColor: tokens.muted) }
+}
+
 struct RecordingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RecordingActivityAttributes.self) { context in
             LockScreenRecording(context: context)
-                .activityBackgroundTint(Color.black.opacity(0.82))
-                .activitySystemActionForegroundColor(.white)
+                .activityBackgroundTint(LivePalette.paper.opacity(0.92))
+                .activitySystemActionForegroundColor(LivePalette.ink)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -41,12 +56,12 @@ struct RecordingLiveActivity: Widget {
             } minimal: {
                 StatusDot(status: context.state.status)
             }
-            .keylineTint(.red)
+            .keylineTint(Theme.record)
         }
     }
 }
 
-private func barColor(_ status: String) -> Color { status == "recording" ? .red : .gray }
+private func barColor(_ status: String) -> Color { status == "recording" ? .red : LivePalette.muted }
 
 private struct LockScreenRecording: View {
     let context: ActivityViewContext<RecordingActivityAttributes>
@@ -56,13 +71,13 @@ private struct LockScreenRecording: View {
             HStack(alignment: .center, spacing: 10) {
                 RoundedRectangle(cornerRadius: 2).fill(Color(hex: context.attributes.colorHex)).frame(width: 4, height: 34)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(context.attributes.className).font(.headline).foregroundStyle(.white).lineLimit(1)
-                    Text(statusLine).font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                    Text(context.attributes.className).font(.headline).foregroundStyle(LivePalette.ink).lineLimit(1)
+                    Text(statusLine).font(.caption).foregroundStyle(LivePalette.muted).lineLimit(1)
                 }
                 Spacer()
                 TimerText(state: context.state)
                     .font(.system(.title, design: .rounded).monospacedDigit().weight(.semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(LivePalette.ink)
             }
             HStack(spacing: 12) {
                 LevelBars(levels: context.state.levels, color: barColor(context.state.status), spacing: 3)
@@ -95,12 +110,14 @@ private struct Controls: View {
                     Image(systemName: state.status == "recording" ? "pause.fill" : "play.fill")
                         .frame(width: 22, height: 22)
                 }
-                .tint(.white.opacity(0.25))
+                .tint(LivePalette.ink.opacity(0.2))
+                .foregroundStyle(LivePalette.ink)
                 Button(intent: MarkImportantIntent()) {
                     Label(state.marks > 0 ? "Mark (\(state.marks))" : "Mark", systemImage: "star.fill")
                         .font(.footnote.weight(.semibold))
+                        .foregroundStyle(LivePalette.accentInk)
                 }
-                .tint(.orange)
+                .tint(LivePalette.accent)
             }
             .buttonStyle(.borderedProminent)
             .buttonBorderShape(.capsule)
@@ -112,7 +129,7 @@ private struct StatusDot: View {
     let status: String
     var body: some View {
         Image(systemName: status == "recording" ? "record.circle.fill" : status == "stopped" ? "checkmark.circle.fill" : "pause.circle.fill")
-            .foregroundStyle(status == "recording" ? .red : status == "stopped" ? .green : .orange)
+            .foregroundStyle(status == "recording" ? .red : status == "stopped" ? LivePalette.accent : .orange)
     }
 }
 

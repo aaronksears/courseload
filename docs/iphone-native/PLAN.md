@@ -207,8 +207,17 @@ Action button and controls working exactly as they do today.
       refresh. Tapping one opens the Day tab. Downloads stream to a file and
       open the share sheet. Left over: the web Settings' layout card is not
       needed on the phone. Shots: `shots/12-*.png`.
-- [ ] 13. Widgets and Live Activity use the chosen palette; deep links open the
+- [x] 13. Widgets and Live Activity use the chosen palette; deep links open the
       new screens.
+      Done: the Due Soon and Start recording widgets reload the palette on
+      every timeline (the app already reloads them when you change it). Each
+      item in a medium or large Due Soon widget opens that assignment's page
+      (`courseload://assignments/ID`); the small one opens Home. The Live
+      Activity uses your dark palette (paper behind, ink text, accent Mark
+      button); recording stays red. Every `courseload://` link goes through
+      `InAppLinks`. Not checked live: the simulator's microphone was waiting
+      on a macOS permission pop-up, so a recording (and its Live Activity)
+      could not run; check it on the phone.
 - [ ] 14. Updates: version check against the server and a SideStore source the
       server publishes, so new builds install with one tap.
 - [ ] 15. Polish pass: haptics, pull to refresh, offline banner, dark mode,
