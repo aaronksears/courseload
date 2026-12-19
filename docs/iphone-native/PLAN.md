@@ -21,6 +21,13 @@ Action button and controls working exactly as they do today.
   results, notification and widget taps. Only links to other sites (a course
   site, the Anthropic Console) open in Safari. Any web fallback left from steps
   3 to 11 is routed to its native screen by step 15 at the latest.
+  Done: `InAppLinks` in `Shell.swift` handles every link (the shell's
+  `openURL`, summary and guide links, `courseload://` deep links and
+  notification taps): /assignments/ID, /classes/ID, /recordings/ID,
+  /lectures/CLASS/DATE, /exams/ID/guide, /week, /day, /record, /settings and
+  /setup open their screens; any other CourseLoad path opens Home. The
+  "website" placeholder screen is gone, and semester setup is native.
+  `courseload://web` still opens the web view until step 15.
 - Spacing comes from `Space` in `DesignSystem.swift`, never a one-off number:
   `pageInsets()` for page margins (16 sides, 12 under the top bar), `Space.section`
   (24) between titled sections, `Space.card` (16) between stacked cards,

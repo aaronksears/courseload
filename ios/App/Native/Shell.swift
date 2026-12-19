@@ -86,6 +86,8 @@ struct NativeShell: View {
             }
         }
         .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id) }
+        // Links to your CourseLoad server open screens here, not the website.
+        .environment(\.openURL, OpenURLAction { InAppLinks.result($0) })
         // Outside the sheets, so what they show can reach the router too.
         .environmentObject(router)
     }
@@ -489,31 +491,6 @@ struct SearchSheet: View {
     }
 }
 
-/// Stands in for a tab or screen a later step builds, with the website as the way through.
-struct ComingSoonScreen: View {
-    var title: String
-    var eyebrow: String?
-    var symbol: String
-    @EnvironmentObject var router: Router
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                PageHeader(eyebrow: eyebrow, title: title)
-                VStack(spacing: 14) {
-                    EmptyStateView(symbol: symbol, title: "Coming to the app soon",
-                                   message: "This screen is being rebuilt for iPhone. It's on the website in the meantime.")
-                    Button { router.sheet = .website } label: { Label("Open the website", systemImage: "safari") }
-                        .buttonStyle(.ghost)
-                }
-                .card()
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-        }
-        .paperBackground()
-    }
-}
 
 /// A string id for `.sheet(item:)`.
 struct IdentifiedString: Identifiable, Hashable { let id: String }
@@ -522,5 +499,73 @@ extension View {
     /// Keeps a screen's content clear of the dock at the bottom.
     func dockSpace() -> some View {
         safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 66) }
+    }
+}
+
+/// Every link in the app goes through here. A link to your CourseLoad server (or a
+/// bare path like "/assignments/…") opens the matching screen in the app; only links
+/// to other sites, like a course site, open in Safari.
+@MainActor
+enum InAppLinks {
+    static func isCourseLoad(_ url: URL) -> Bool {
+        if url.scheme == "courseload" { return true }
+        if url.scheme == nil || (url.host == nil && url.path.hasPrefix("/")) { return true }
+        guard let host = url.host?.lowercased() else { return false }
+        if let server = SharedStore.serverURL?.host?.lowercased(), host == server { return true }
+        if let base = APIClient.shared?.base.host?.lowercased(), host == base { return true }
+        return false
+    }
+
+    /// Opens a CourseLoad link in the app. Returns false for other sites.
+    @discardableResult
+    static func open(_ url: URL) -> Bool {
+        guard isCourseLoad(url) else { return false }
+        let router = Router.shared, model = AppModel.shared
+        // courseload://assignments/ID keeps the first part in the host.
+        var parts = url.pathComponents.filter { $0 != "/" }
+        if url.scheme == "courseload", let h = url.host { parts.insert(h, at: 0) }
+        if parts.first == "api" { parts.removeFirst() }
+        let query = Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? [])
+            .compactMap { q in q.value.map { (q.name, $0) } })
+        router.sheet = nil
+        switch (parts.first ?? "", parts.count) {
+        case ("assignments", 2...):
+            model.tab = .home
+            router.push(NativeRoute.assignment(parts[1]), on: .home)
+        case ("classes", 2...):
+            model.tab = .home
+            router.push(NativeRoute.klass(parts[1]), on: .home)
+        case ("recordings", 2...):
+            model.tab = .home
+            router.push(LectureRoute(id: parts[1], at: query["t"].flatMap(Double.init)), on: .home)
+        case ("recordings", _), ("lectures", 1):
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { router.sheet = .recordings }
+        case ("lectures", 3...):
+            model.tab = .home
+            router.push(MissedLectureRoute(classId: parts[1], date: parts[2]), on: .home)
+        case ("exams", 2...):
+            model.tab = .home
+            router.push(StudyGuideRoute(examId: parts[1]), on: .home)
+        case ("week", _):
+            router.weekStart = query["start"]
+            model.tab = .week
+        case ("day", _):
+            router.day = query["date"]
+            model.tab = .day
+        case ("record", _), ("record-now", _):
+            model.tab = .record
+        case ("settings", _):
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { router.sheet = .settings }
+        case ("setup", _):
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { router.sheet = .semester }
+        default:
+            model.tab = .home
+        }
+        return true
+    }
+
+    /// For an OpenURLAction: handled in the app, or Safari for other sites.
+    static func result(_ url: URL) -> OpenURLAction.Result {
+        open(url) ? .handled : .systemAction
     }
 }

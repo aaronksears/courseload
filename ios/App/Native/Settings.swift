@@ -1508,13 +1508,10 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        let path = response.notification.request.content.userInfo["path"] as? String ?? ""
+        let path = response.notification.request.content.userInfo["path"] as? String ?? "/"
         await MainActor.run {
-            switch path {
-            case "/day": AppModel.shared.tab = .day
-            case "/week": AppModel.shared.tab = .week
-            default: AppModel.shared.tab = .home
-            }
+            if let url = URL(string: path), InAppLinks.open(url) { return }
+            AppModel.shared.tab = .home
         }
     }
 }

@@ -617,7 +617,7 @@ struct StudyGuidePage: View {
                 VStack(alignment: .leading, spacing: 8) {
                     MarkdownText(text: citeLinks(g.content_md, g.lectures), font: .callout)
                         .environment(\.openURL, OpenURLAction { url in
-                            guard url.host == "lecture.courseload.invalid" else { return .systemAction }
+                            guard url.host == "lecture.courseload.invalid" else { return InAppLinks.result(url) }
                             let parts = url.pathComponents.filter { $0 != "/" }
                             if let id = parts.first, let lec = g.lectures[id] {
                                 router.push(LectureRoute(id: lec.recording_id, at: parts.count > 1 ? Double(parts[1]) : nil))

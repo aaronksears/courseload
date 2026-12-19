@@ -37,18 +37,16 @@ struct CourseLoadApp: App {
                 .preferredColorScheme(appearance.colorScheme)
                 .onOpenURL { url in
                     switch url.host {
-                    case "due", "home": model.tab = .home
-                    case "week": model.tab = .week
-                    case "day": model.tab = .day
-                    case "lectures": Router.shared.sheet = .recordings
                     case "web": Router.shared.sheet = .website
-                    case "settings": Router.shared.sheet = .settings
                     case "gallery": model.galleryOpen = true
                     case "record-now":
                         // From the Start recording widget: open on Record and start (or mark).
                         model.tab = .record
                         Task { _ = try? await IntentBridge.recordOrMark?() }
-                    default: model.tab = .record
+                    case nil, "", "record": model.tab = .record
+                    // Everything else (due, week, day, lectures, assignments/ID, classes/ID…)
+                    // opens its screen in the app.
+                    default: InAppLinks.open(url)
                     }
                 }
         }

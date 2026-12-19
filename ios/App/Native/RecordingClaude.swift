@@ -145,7 +145,7 @@ struct SummarySection: View {
                             onSeek(s)
                             return .handled
                         }
-                        return .systemAction
+                        return InAppLinks.result(url)
                     })
                 if recording.summary_edited == true {
                     Text("Edited by you.").font(.caption).foregroundStyle(Theme.ink.opacity(0.45))
