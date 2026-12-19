@@ -14,7 +14,7 @@ final class Router: ObservableObject {
     @Published var day: String?
 
     enum Sheet: String, Identifiable {
-        case recordings, settings, website, search, quickAdd
+        case recordings, settings, website, search, quickAdd, semester
         var id: String { rawValue }
     }
 
@@ -82,6 +82,7 @@ struct NativeShell: View {
             case .website: WebsiteSheet()
             case .search: SearchSheet()
             case .quickAdd: QuickAddSheet()
+            case .semester: SemesterSetupSheet()
             }
         }
         .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id) }

@@ -62,7 +62,7 @@ struct HomeScreen: View {
             Text("No classes yet").displayFont(24).foregroundStyle(Theme.ink)
             Text("Add your first class to start tracking readings, homework and exams for it.")
                 .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            Button { router.sheet = .website } label: { Label("Set up a semester", systemImage: "sparkles") }
+            Button { router.sheet = .semester } label: { Label("Set up a semester", systemImage: "sparkles") }
                 .buttonStyle(.primary(fullWidth: true)).padding(.top, 6)
         }
         .padding(.vertical, 28)

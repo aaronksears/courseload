@@ -364,7 +364,8 @@ final class Store: ObservableObject {
 
     /// Imports a CSV or XML file of assignments into one class (the class page's
     /// "Import file"), then reloads. Returns the server's summary, or its error.
-    func importFile(classId: String, filename: String, data: Data) async -> Result<[String: Any], Error> {
+    /// With no class, a CSV whose "class" column names each row's class (Settings > Import).
+    func importFile(classId: String?, filename: String, data: Data) async -> Result<[String: Any], Error> {
         guard let api else { return .failure(APIError.offline) }
         let isCsv = ["csv", "tsv", "txt"].contains((filename as NSString).pathExtension.lowercased())
         let boundary = "CourseLoad-\(UUID().uuidString)"
@@ -376,7 +377,8 @@ final class Store: ObservableObject {
         body.append(data)
         body.append("\r\n--\(boundary)--\r\n".data(using: .utf8)!)
         do {
-            let r = try await api.send("POST", "/import/class/\(classId)/\(isCsv ? "csv" : "xml")", body: body,
+            let path = classId.map { "/import/class/\($0)/\(isCsv ? "csv" : "xml")" } ?? "/import/csv"
+            let r = try await api.send("POST", path, body: body,
                                        contentType: "multipart/form-data; boundary=\(boundary)")
             guard r.ok else { throw APIError.http(r.status, r.detail) }
             await load()

@@ -67,7 +67,7 @@ Action button and controls working exactly as they do today.
       and a native term editor: rename with merge, dates, finals, days off, which
       classes are in it). Long-press a row: status, plan for today/tomorrow.
       Tapping a row or class opens a placeholder until steps 5 and 9; "Set up a
-      semester" opens the website until step 12. Shots: `shots/04-home-*.png`.
+      semester" opened the website until step 12; it now opens the native setup. Shots: `shots/04-home-*.png`.
 - [x] 5. Assignment: details sheet (quick view), full page, status picker,
       progress, subtasks checklist, files, links, edit form, delete.
       Done: `App/Native/AssignmentScreens.swift` (sheet, page, delete choices
@@ -185,8 +185,21 @@ Action button and controls working exactly as they do today.
       plan, ticking a session moves the exam to 25%, a backdated session
       rescheduled to today. Not checked: adding files (same importer as the
       upload sheet), a real Claude build. Shots: `shots/11-*.png`.
-- [ ] 12. Settings: appearance, account, terms, notifications, server, recorder
+- [x] 12. Settings: appearance, account, terms, notifications, server, recorder
       options; semester setup.
+      Done: `App/Native/Settings.swift` (one list of pages: terms, morning
+      digest, templates with starter ideas, appearance, recording and storage,
+      Claude key/model/instructions/usage/top-ups, account and password, server
+      health, this app) and `App/Native/SemesterSetup.swift` (the four-step new
+      semester sheet from Settings, Home and quick add; Canvas and Learning
+      Suite feeds with per-course switches and class pickers; spreadsheet import
+      and template; per-term zip download and photo delete). The morning digest
+      reaches this iPhone as local notifications: new `GET /api/digest/upcoming`
+      (test in `backend/tests/test_digest_health_semester.py`) gives the next
+      week's digests, which the app schedules at the digest time on each
+      refresh. Tapping one opens the Day tab. Downloads stream to a file and
+      open the share sheet. Left over: the web Settings' layout card is not
+      needed on the phone. Shots: `shots/12-*.png`.
 - [ ] 13. Widgets and Live Activity use the chosen palette; deep links open the
       new screens.
 - [ ] 14. Updates: version check against the server and a SideStore source the

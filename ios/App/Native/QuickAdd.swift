@@ -142,10 +142,10 @@ struct QuickAddSheet: View {
     private var noClasses: some View {
         VStack(spacing: 16) {
             EmptyStateView(symbol: "books.vertical", title: "Add a class first",
-                           message: "Quick add puts each assignment in a class. Add your classes on the website, then come back.")
-            Button("Open the website") {
+                           message: "Quick add puts each assignment in a class. Set up your semester's classes first.")
+            Button("Set up a semester") {
                 dismiss()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Router.shared.sheet = .website }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Router.shared.sheet = .semester }
             }
             .buttonStyle(.primary)
         }

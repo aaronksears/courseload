@@ -5,7 +5,7 @@ import UserNotifications
 // its own page off one short list, instead of one very long scroll.
 
 enum SettingsRoute: Hashable {
-    case terms, digest, appearance, templates, recording, claude, account, server, about
+    case terms, digest, appearance, templates, recording, claude, account, server, about, sync, importWrapUp
 }
 
 struct SettingsScreen: View {
@@ -13,6 +13,7 @@ struct SettingsScreen: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var store: Store
     @State private var me: Me?
+    @State private var settingUp = false
 
     struct Me: Decodable { var name: String; var username: String }
 
@@ -22,10 +23,16 @@ struct SettingsScreen: View {
                 VStack(alignment: .leading, spacing: Space.card) {
                     PageHeader(title: "Settings")
                     profile
+                    Button { settingUp = true } label: {
+                        Label("Set up a new semester", systemImage: "sparkles")
+                    }
+                    .buttonStyle(.primary(fullWidth: true))
                     group([
                         row(.terms, "calendar", "Terms", "\(store.terms.count) \(store.terms.count == 1 ? "term" : "terms")"),
                         row(.digest, "sunrise", "Morning digest", nil),
                         row(.templates, "square.on.square", "Assignment templates", store.templates.isEmpty ? nil : "\(store.templates.count)"),
+                        row(.sync, "link", "Canvas and Learning Suite", nil),
+                        row(.importWrapUp, "tablecells", "Import and wrap up", nil),
                     ])
                     group([
                         row(.appearance, "paintpalette", "Appearance", nil),
@@ -53,9 +60,12 @@ struct SettingsScreen: View {
                 case .account: AccountSettingsPage()
                 case .server: ServerHealthPage()
                 case .about: AboutAppPage()
+                case .sync: SchoolSyncPage()
+                case .importWrapUp: ImportWrapUpPage()
                 }
             }
             .task { me = try? await APIClient.shared?.get("/auth/me", as: Me.self) }
+            .sheet(isPresented: $settingUp) { SemesterSetupSheet() }
         }
         .presentationBackground(Theme.paper)
     }
@@ -108,7 +118,7 @@ struct SettingsScreen: View {
 }
 
 /// A settings page: a titled scroll of cards on the paper background.
-private struct SettingsPage<Content: View>: View {
+struct SettingsPage<Content: View>: View {
     var title: String
     @ViewBuilder var content: Content
     var body: some View {
@@ -124,7 +134,7 @@ private struct SettingsPage<Content: View>: View {
     }
 }
 
-private struct Note: View {
+struct Note: View {
     var text: String
     var ok = true
     init(_ text: String, ok: Bool = true) { self.text = text; self.ok = ok }
@@ -135,7 +145,7 @@ private struct Note: View {
     }
 }
 
-private struct Blurb: View {
+struct Blurb: View {
     var text: String
     init(_ text: String) { self.text = text }
     var body: some View {
@@ -143,7 +153,7 @@ private struct Blurb: View {
     }
 }
 
-private struct SettingToggle: View {
+struct SettingToggle: View {
     var label: String
     var hint: String?
     @Binding var isOn: Bool
@@ -159,8 +169,8 @@ private struct SettingToggle: View {
     }
 }
 
-private func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
-private func errorText(_ e: Error) -> String { (e as? LocalizedError)?.errorDescription ?? e.localizedDescription }
+func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+func errorText(_ e: Error) -> String { (e as? LocalizedError)?.errorDescription ?? e.localizedDescription }
 
 // MARK: terms
 
@@ -829,12 +839,14 @@ private struct RecordingSettingsPage: View {
                 Button { Task { await download(r) } } label: {
                     HStack(spacing: 6) {
                         if downloading == r.term { ProgressView() } else { Image(systemName: "arrow.down.circle") }
-                        Text("Download audio")
+                        Text("Download")
                     }
+                    .lineLimit(1)
                 }
                 .buttonStyle(.ghost(fullWidth: true))
                 .disabled(r.parts == 0 || downloading != nil)
-                Button { confirming = r } label: { Label("Delete audio", systemImage: "trash") }
+                Button { confirming = r } label: { Label("Audio", systemImage: "trash").lineLimit(1) }
+                    .accessibilityLabel("Delete audio from \(r.term)")
                     .buttonStyle(.danger(fullWidth: true))
                     .disabled(r.parts == 0)
             }
