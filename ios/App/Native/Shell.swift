@@ -78,11 +78,11 @@ struct NativeShell: View {
         .onAppear { if recorder.isActive { model.tab = .record } }
         .sheet(item: $router.sheet) { sheet in
             switch sheet {
-            case .recordings: RecordingsSheet()
-            case .settings: SettingsScreen()
-            case .search: SearchSheet()
+            case .recordings: RecordingsSheet().presentationSizing(.page)
+            case .settings: SettingsScreen().presentationSizing(.page)
+            case .search: SearchSheet().presentationSizing(.page)
             case .quickAdd: QuickAddSheet()
-            case .semester: SemesterSetupSheet()
+            case .semester: SemesterSetupSheet().presentationSizing(.page)
             }
         }
         .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id) }
