@@ -124,23 +124,27 @@ struct PhotoMatchView: View {
         NavigationStack {
             Group {
                 if access == .denied || access == .restricted {
-                    ContentUnavailableView {
-                        Label("Photos access is off", systemImage: "photo.badge.exclamationmark")
-                    } description: {
-                        Text("CourseLoad looks for photos taken during class. Turn on access in Settings > Apps > CourseLoad > Photos.")
-                    } actions: {
+                    VStack(spacing: Space.card) {
+                        EmptyStateView(symbol: "photo.badge.exclamationmark", title: "Photos access is off",
+                                       message: "CourseLoad looks for photos taken during class. Turn on access in Settings > Apps > CourseLoad > Photos.")
                         Button("Open Settings") { openURL(URL(string: UIApplication.openSettingsURLString)!) }
+                            .buttonStyle(.ghost)
                     }
+                    .padding(Space.sheetSide)
+                    .frame(maxHeight: .infinity)
                 } else if !loaded {
-                    ProgressView("Looking for photos from class…")
+                    ProgressView("Looking for photos from class…").tint(Theme.accent).foregroundStyle(Theme.muted)
+                        .frame(maxHeight: .infinity)
                 } else if assets.isEmpty {
-                    ContentUnavailableView("No photos from this class",
-                                           systemImage: "camera",
-                                           description: Text(emptyText))
+                    EmptyStateView(symbol: "camera", title: "No photos from this class", message: emptyText)
+                        .padding(Space.sheetSide)
+                        .frame(maxHeight: .infinity)
                 } else {
                     ScrollView {
                         Text("Photos taken during \(className.isEmpty ? "this recording" : className). Tap to choose. Each is pinned to the moment it was taken.")
-                            .font(.footnote).foregroundStyle(.secondary).padding(.horizontal)
+                            .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, Space.sheetSide).padding(.vertical, Space.heading)
                         LazyVGrid(columns: columns, spacing: 4) {
                             ForEach(assets, id: \.localIdentifier) { a in
                                 AssetCell(asset: a, at: timelineSeconds(a.creationDate),
@@ -155,11 +159,12 @@ struct PhotoMatchView: View {
                         .padding(4)
                         if access == .limited {
                             Text("CourseLoad can only see the photos you've allowed. To pick more, change it in Settings > Apps > CourseLoad > Photos.")
-                                .font(.footnote).foregroundStyle(.secondary).padding()
+                                .font(.footnote).foregroundStyle(Theme.muted).padding(Space.sheetSide)
                         }
                     }
                 }
             }
+            .paperBackground()
             .navigationTitle("Add photos")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -177,6 +182,8 @@ struct PhotoMatchView: View {
                 if let error { Text(error).font(.footnote).foregroundStyle(Theme.danger).padding() }
             }
         }
+        .presentationBackground(Theme.paper)
+        .tint(Theme.accent)
         .task { await load() }
     }
 

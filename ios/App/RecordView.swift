@@ -6,23 +6,23 @@ struct RecordView: View {
     @EnvironmentObject var uploader: Uploader
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    if recorder.isActive {
-                        RecordingPanel()
-                    } else {
-                        if let done = recorder.justFinished { SavedCard(journal: done) }
-                        StartCard()
-                    }
-                    UploadStatusRow()
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.card) {
+                PageHeader(eyebrow: Date().formatted(.dateTime.weekday(.wide).month(.wide).day()),
+                           title: recorder.isActive ? "Recording" : "Record")
+                if recorder.isActive {
+                    RecordingPanel()
+                } else {
+                    if let done = recorder.justFinished { SavedCard(journal: done) }
+                    StartCard()
                 }
-                .padding()
+                UploadStatusRow()
             }
-            .background(Theme.paper.ignoresSafeArea())
-            .navigationTitle(recorder.isActive ? "Recording" : "Record")
-            .refreshable { await model.refresh() }
+            .pageInsets()
+            .padding(.bottom, Space.section)
         }
+        .paperBackground()
+        .refreshable { await model.refresh() }
     }
 }
 
@@ -38,6 +38,7 @@ private struct StartCard: View {
     @State private var busy = false
     @State private var error: String?
     @State private var guessed = false
+    @FocusState private var titleFocused: Bool
 
     private var klass: ClassInfo? { model.classInfo(classId.isEmpty ? nil : classId) }
     private var today: String { ServerDate.dayString(Date()) }
@@ -46,61 +47,69 @@ private struct StartCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.heading + 4) {
+            CardTitle(text: "New recording", symbol: "mic")
             if let now = Schedule.classMeeting(at: Date(), in: model.activeClasses) {
                 HStack(spacing: 8) {
-                    Circle().fill(Color(hex: now.color)).frame(width: 10, height: 10)
+                    Circle().fill(Color(hex: now.color)).frame(width: 8, height: 8)
                     Text("Meeting now: **\(now.name)** · \(Schedule.timeRange(now))")
-                        .font(.subheadline)
+                        .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.8))
+                }
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(Theme.wash, in: Capsule())
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Class")
+                MenuField(label: klass?.name ?? "No class", dot: klass?.color) {
+                    Picker("Class", selection: $classId) {
+                        Text("No class").tag("")
+                        ForEach(model.activeClasses) { c in Text(c.name).tag(c.id) }
+                    }
                 }
             }
-            Picker("Class", selection: $classId) {
-                Text("No class").tag("")
-                ForEach(model.activeClasses) { c in Text(c.name).tag(c.id) }
-            }
-            .pickerStyle(.menu)
-            .frame(maxWidth: .infinity, alignment: .leading)
 
-            Picker("Kind", selection: $kind) {
-                Text("Lecture").tag("lecture")
-                Text("Review").tag("review")
-                Text("Other").tag("other")
+            VStack(alignment: .leading, spacing: 6) {
+                FieldLabel("Kind")
+                PillSegmented(selection: $kind, options: [("lecture", "Lecture"), ("review", "Review"), ("other", "Other")])
             }
-            .pickerStyle(.segmented)
 
             if !sameDay.isEmpty {
-                Picker("Save to", selection: $addTo) {
-                    Text("A new recording").tag("new")
-                    ForEach(sameDay) { r in Text("Add to today's \(r.title)").tag(r.id) }
+                VStack(alignment: .leading, spacing: 6) {
+                    FieldLabel("Save to")
+                    MenuField(label: addTo == "new" ? "A new recording" : "Add to today's \(sameDay.first { $0.id == addTo }?.title ?? "recording")", dot: nil) {
+                        Picker("Save to", selection: $addTo) {
+                            Text("A new recording").tag("new")
+                            ForEach(sameDay) { r in Text("Add to today's \(r.title)").tag(r.id) }
+                        }
+                    }
                 }
-                .pickerStyle(.menu)
             }
             if addTo == "new" {
-                TextField("Title", text: $title, onEditingChanged: { if $0 { titleTouched = true } })
-                    .textFieldStyle(.roundedBorder)
+                VStack(alignment: .leading, spacing: 6) {
+                    FieldLabel("Title")
+                    TextField("", text: $title, prompt: Text("Title").foregroundStyle(Theme.ink.opacity(0.35)))
+                        .focused($titleFocused)
+                        .modifier(InputFieldStyle(focused: titleFocused))
+                        .onChange(of: titleFocused) { _, editing in if editing { titleTouched = true } }
+                }
             }
             if let error { Text(error).font(.footnote).foregroundStyle(Theme.danger) }
 
             Button {
                 Task { await start() }
             } label: {
-                HStack {
-                    Image(systemName: "record.circle.fill")
-                    Text(busy ? "Starting…" : "Start recording").bold()
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 14)
-                .background(Theme.record, in: Capsule())
-                .foregroundStyle(.white)
+                Label(busy ? "Starting…" : "Start recording", systemImage: "record.circle.fill")
             }
+            .buttonStyle(RecordButtonStyle())
             .disabled(busy)
+            .padding(.top, 4)
 
             Text("Recording keeps going with the screen off, and saves on your phone first, so it works with no signal.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding()
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+        .card(padding: 20)
         .onAppear(perform: guess)
         .onChange(of: model.classes) { _, _ in guess() }
         .onChange(of: model.recordClass) { _, _ in takeHint() }
@@ -160,22 +169,29 @@ struct RecordingPanel: View {
     @State private var confirmStop = false
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Space.heading + 6) {
             if let t = recorder.target {
-                VStack(spacing: 4) {
+                VStack(spacing: Space.eyebrow) {
                     HStack(spacing: 6) {
-                        Circle().fill(Color(hex: t.colorHex)).frame(width: 10, height: 10)
-                        Text(t.className).font(.headline)
+                        Circle().fill(Color(hex: t.colorHex)).frame(width: 8, height: 8)
+                        Text(t.className.uppercased())
+                            .font(.caption.weight(.semibold)).tracking(1.2)
+                            .foregroundStyle(Theme.ink.opacity(0.68))
                     }
-                    Text(t.title).font(.subheadline).foregroundStyle(.secondary)
+                    Text(t.title).displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
+                        .multilineTextAlignment(.center).lineLimit(2)
                 }
+                .frame(maxWidth: .infinity)
             }
+            StatePill(state: recorder.state)
             Text(Clock.format(recorder.elapsed))
                 .font(.system(size: 64, weight: .semibold, design: .rounded).monospacedDigit())
-                .foregroundStyle(recorder.state == .recording ? Theme.ink : .secondary)
-            LevelBars(levels: recorder.levels, color: recorder.state == .recording ? Theme.danger : .gray)
+                .foregroundStyle(recorder.state == .recording ? Theme.ink : Theme.muted)
+                .contentTransition(.numericText())
+            LevelBars(levels: recorder.levels, color: recorder.state == .recording ? Theme.record : Theme.muted.opacity(0.6))
                 .frame(height: 44)
-            Text(statusText).font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Text(statusText).font(.footnote).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             if let notice = recorder.notice {
                 Text(notice).font(.footnote).foregroundStyle(Theme.danger).multilineTextAlignment(.center)
             }
@@ -184,34 +200,32 @@ struct RecordingPanel: View {
                 recorder.mark()
             } label: {
                 Label(recorder.marks.isEmpty ? "Mark important" : "Mark important (\(recorder.marks.count))", systemImage: "star.fill")
-                    .bold().frame(maxWidth: .infinity).padding(.vertical, 14)
-                    .background(Theme.accent, in: Capsule()).foregroundStyle(Theme.accentInk)
             }
+            .buttonStyle(.primary(fullWidth: true))
+            .sensoryFeedback(.impact, trigger: recorder.marks.count)
 
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 Button {
                     recorder.state == .recording ? recorder.pause() : recorder.resume()
                 } label: {
                     Label(recorder.state == .recording ? "Pause" : "Resume",
                           systemImage: recorder.state == .recording ? "pause.fill" : "play.fill")
-                        .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .background(Theme.surface, in: Capsule()).overlay(Capsule().stroke(Theme.line))
                 }
+                .buttonStyle(.ghost(fullWidth: true))
                 Button {
                     model.darkRoom = true
                 } label: {
                     Label("Dark room", systemImage: "moon.fill")
-                        .frame(maxWidth: .infinity).padding(.vertical, 12)
-                        .background(Theme.surface, in: Capsule()).overlay(Capsule().stroke(Theme.line))
                 }
+                .buttonStyle(.ghost(fullWidth: true))
             }
-            .foregroundStyle(Theme.ink)
 
-            Button(role: .destructive) {
+            Button {
                 confirmStop = true
             } label: {
-                Label("Stop", systemImage: "stop.fill").frame(maxWidth: .infinity).padding(.vertical, 12)
+                Label("Stop and save", systemImage: "stop.fill")
             }
+            .buttonStyle(.danger(fullWidth: true))
             .confirmationDialog("Stop recording?", isPresented: $confirmStop, titleVisibility: .visible) {
                 Button("Stop and save", role: .destructive) { recorder.stop() }
                 Button("Keep recording", role: .cancel) {}
@@ -219,9 +233,7 @@ struct RecordingPanel: View {
                 Text("It uploads to CourseLoad when you have a connection. You can add whiteboard photos after class.")
             }
         }
-        .padding()
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+        .card(padding: 20)
     }
 
     private var statusText: String {
@@ -247,37 +259,48 @@ private struct SavedCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.accent)
-                Text("Saved \(Clock.format(journal.durationSec)) of \(journal.target.className)").bold()
-                Spacer()
-                Button { recorder.justFinished = nil } label: { Image(systemName: "xmark").foregroundStyle(.secondary) }
+        VStack(alignment: .leading, spacing: Space.heading) {
+            HStack(alignment: .top) {
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.success)
+                    Text("Saved \(Clock.format(journal.durationSec)) of \(journal.target.className)")
+                        .displayFont(20, relativeTo: .title3).foregroundStyle(Theme.ink)
+                }
+                Spacer(minLength: 8)
+                Button { recorder.justFinished = nil } label: {
+                    Image(systemName: "xmark").font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.muted)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .padding(.vertical, -12).padding(.trailing, -12)
+                .accessibilityLabel("Dismiss")
             }
             Text("Took whiteboard photos with the Camera? Add them now and they'll line up with the recording.")
-                .font(.footnote).foregroundStyle(.secondary)
-            Button {
-                showPhotos = true
-            } label: {
-                Label("Add photos from this class", systemImage: "photo.on.rectangle.angled")
-            }
-            .disabled(recordingId == nil)
-            if let rid = recordingId {
+                .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
+                .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 10) {
                 Button {
-                    recorder.justFinished = nil
-                    model.tab = .home
-                    Router.shared.push(LectureRoute(id: rid), on: .home)
+                    showPhotos = true
                 } label: {
-                    Label("Open the recording", systemImage: "waveform")
+                    Label("Add photos", systemImage: "photo.on.rectangle.angled").lineLimit(1)
+                }
+                .buttonStyle(.primary(fullWidth: true))
+                .disabled(recordingId == nil)
+                if let rid = recordingId {
+                    Button {
+                        recorder.justFinished = nil
+                        model.tab = .home
+                        Router.shared.push(LectureRoute(id: rid), on: .home)
+                    } label: {
+                        Label("Open it", systemImage: "waveform").lineLimit(1)
+                    }
+                    .buttonStyle(.ghost(fullWidth: true))
                 }
             }
             if recordingId == nil {
-                Text("Available once the recording reaches your server.").font(.caption).foregroundStyle(.secondary)
+                Text("Photos can be added once the recording reaches your server.").font(.caption).foregroundStyle(Theme.muted)
             }
         }
-        .padding()
-        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Theme.line))
+        .card(padding: 20)
         .sheet(isPresented: $showPhotos) {
             if let rid = recordingId {
                 PhotoMatchView(recordingId: rid, title: journal.target.title, className: journal.target.className)
@@ -291,19 +314,78 @@ struct UploadStatusRow: View {
 
     var body: some View {
         if !uploader.journals.isEmpty {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Image(systemName: "icloud.and.arrow.up")
+                    .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.accent)
+                    .frame(width: 36, height: 36)
+                    .background(Theme.accent.opacity(0.14), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("\(uploader.journals.count) recording piece\(uploader.journals.count == 1 ? "" : "s") on this phone")
-                        .font(.subheadline)
+                    Text(uploader.journals.count == 1 ? "1 recording to upload" : "\(uploader.journals.count) recordings to upload")
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                        .lineLimit(1).minimumScaleFactor(0.85)
                     Text(uploader.status.isEmpty ? ByteCountFormatter.string(fromByteCount: uploader.pendingBytes, countStyle: .file) + " to send" : uploader.status)
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
                 }
-                Spacer()
-                Button("Retry") { uploader.kick() }.font(.footnote)
+                Spacer(minLength: 8)
+                Button("Retry") { uploader.kick() }
+                    .buttonStyle(.ghost)
             }
-            .padding()
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16))
+            .card(padding: Space.card)
         }
+    }
+}
+
+/// "Recording" with a red dot, or "Paused".
+private struct StatePill: View {
+    var state: Recorder.State
+    var body: some View {
+        let on = state == .recording
+        HStack(spacing: 6) {
+            Circle().fill(on ? Theme.record : Theme.muted).frame(width: 8, height: 8)
+            Text(on ? "Recording" : state == .interrupted ? "Paused by another app" : "Paused")
+                .font(.caption.weight(.semibold)).textCase(.uppercase).tracking(0.8)
+        }
+        .foregroundStyle(on ? Theme.record : Theme.muted)
+        .padding(.horizontal, 12).frame(height: 28)
+        .background((on ? Theme.record : Theme.muted).opacity(0.14), in: Capsule())
+    }
+}
+
+/// A menu that looks like the app's text fields, with a chevron.
+struct MenuField<Content: View>: View {
+    var label: String
+    var dot: String?
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        Menu {
+            content()
+        } label: {
+            HStack(spacing: 8) {
+                if let dot { Circle().fill(Color(hex: dot)).frame(width: 10, height: 10) }
+                Text(label).foregroundStyle(Theme.ink).lineLimit(1)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
+            }
+            .modifier(InputFieldStyle(focused: false))
+            .contentShape(Rectangle())
+        }
+    }
+}
+
+/// The red record button: the same deep red in both modes, so white text reads on it.
+struct RecordButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background {
+                Capsule().fill(Theme.record.opacity(configuration.isPressed ? 0.88 : 1))
+                    .shadow(color: Theme.record.opacity(0.35), radius: 10, y: 4)
+            }
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+            .opacity(enabled ? 1 : 0.6)
     }
 }

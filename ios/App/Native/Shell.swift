@@ -94,9 +94,6 @@ struct NativeShell: View {
 
     @ViewBuilder private func tabContent(_ tab: AppModel.Tab) -> some View {
         switch tab {
-        case .record:
-            // The recorder is unchanged: its own screen, Live Activity and all.
-            RecordView().dockSpace()
         default:
             NavigationStack(path: router.path(tab)) {
                 Group {
@@ -104,7 +101,7 @@ struct NativeShell: View {
                     case .home: HomeScreen()
                     case .week: WeekScreen()
                     case .day: DayScreen()
-                    case .record: EmptyView()
+                    case .record: RecordView()
                     }
                 }
                 .toolbar(.hidden, for: .navigationBar)
