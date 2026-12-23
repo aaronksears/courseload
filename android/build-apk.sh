@@ -82,7 +82,7 @@ except Exception as e:
     sys.exit(f"Sign-in failed: {e}")
 ' "$SERVER")"
 unset PASSWORD
-echo "Uploading build $COURSELOAD_BUILD to $SERVER…"
+echo "Uploading build $COURSELOAD_BUILD to ${SERVER}…"
 RESULT="$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $TOKEN" \
   -F "apk=@$APK;type=application/octet-stream" \
   --form-string "build=$COURSELOAD_BUILD" --form-string "notes=${NOTES:-}" "$SERVER/api/android/build")"
