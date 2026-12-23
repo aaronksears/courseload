@@ -241,6 +241,7 @@ struct MissedLecturePage: View {
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .card(padding: 20)
+                    LectureNoteCard(classId: route.classId, date: route.date)
                 }
                 .pageInsets()
             } else {

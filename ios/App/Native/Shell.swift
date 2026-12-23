@@ -120,6 +120,9 @@ struct NativeShell: View {
 enum NativeRoute: Hashable {
     case assignment(String)
     case klass(String)
+    case notes
+    case note(String)
+    case newNote(String)
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -127,6 +130,9 @@ enum NativeRoute: Hashable {
             AssignmentPage(id: id)
         case .klass(let id):
             ClassPage(id: id)
+        case .notes: NotesPage()
+        case .note(let id): NotePage(id: id).id(id)
+        case .newNote(let id): NotePage(id: id, fresh: true).id(id)
         }
     }
 }
@@ -151,6 +157,7 @@ struct TopBar: View {
             HStack(spacing: 2) {
                 barButton("magnifyingglass", "Search") { router.sheet = .search }
                 barButton("waveform", "Recordings") { router.sheet = .recordings }
+                barButton("square.and.pencil", "Notes") { router.push(NativeRoute.notes) }
                 SemesterMenu()
                 barButton("gearshape", "Settings") { router.sheet = .settings }
             }
@@ -416,7 +423,7 @@ struct ToastHost: View {
 
 // MARK: sheets and placeholders
 
-/// Finds assignments and classes by name, as you type.
+/// Finds assignments and classes by name, and notes by their text, as you type.
 struct SearchSheet: View {
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
@@ -442,6 +449,21 @@ struct SearchSheet: View {
                         }
                     }
                     let found = store.assignments.filter { $0.title.lowercased().contains(q) }.sorted { $0.due_date > $1.due_date }.prefix(40)
+                    let notes = NoteStore.shared.all.filter { ($0.name + " " + $0.title + " " + NoteStore.shared.text($0.id)).lowercased().contains(q) }
+                        .sorted { $0.date > $1.date }.prefix(20)
+                    if !notes.isEmpty {
+                        Section("Notes") {
+                            ForEach(Array(notes)) { n in
+                                Button { close { Router.shared.push(NativeRoute.note(n.id)) } } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(n.name).foregroundStyle(Theme.ink).lineLimit(1)
+                                        Text([store.klass(n.class_id)?.name ?? "General", n.preview].filter { !$0.isEmpty }.joined(separator: " · "))
+                                            .font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                                    }
+                                }
+                            }
+                        }
+                    }
                     Section("Assignments") {
                         if found.isEmpty { Text("Nothing matches “\(query)”").foregroundStyle(Theme.muted) }
                         ForEach(Array(found)) { a in
@@ -456,7 +478,7 @@ struct SearchSheet: View {
             }
             .scrollContentBackground(.hidden)
             .paperBackground()
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Assignments and classes")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Assignments, classes and notes")
             .searchFocused($searching)
             .onAppear { searching = true }
             .navigationTitle("Search")
@@ -531,6 +553,12 @@ enum InAppLinks {
         case ("lectures", 3...):
             model.tab = .home
             router.push(MissedLectureRoute(classId: parts[1], date: parts[2]), on: .home)
+        case ("notes", 2...):
+            model.tab = .home
+            router.push(NativeRoute.note(parts[1]), on: .home)
+        case ("notes", _):
+            model.tab = .home
+            router.push(NativeRoute.notes, on: .home)
         case ("exams", 2...):
             model.tab = .home
             router.push(StudyGuideRoute(examId: parts[1]), on: .home)

@@ -179,6 +179,8 @@ struct ClassPage: View {
                 }
                 .padding(.top, Space.section - Space.card)
 
+                ClassNotesSection(klass: klass)
+
                 ClassTopicsSection(klass: klass)
                     .id("topics")
 

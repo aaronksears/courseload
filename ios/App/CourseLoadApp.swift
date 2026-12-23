@@ -50,8 +50,10 @@ struct CourseLoadApp: App {
                 }
         }
         .onChange(of: phase) { _, now in
+            if now == .background { NoteStore.shared.flushInBackground() }
             if now == .active {
                 uploader.kick()
+                if model.signedIn { Task { await NoteStore.shared.refresh() } }
                 Task {
                     await model.refresh()
                     await appearance.syncCustomPalettes()

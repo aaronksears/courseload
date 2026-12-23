@@ -1,0 +1,645 @@
+import SwiftUI
+import UIKit
+
+// Your notes (the web's pages/Notes.jsx, pages/Note.jsx and components/NoteList.jsx): every
+// note by class, one note with its editor, and the cards on class and lecture pages.
+// Saving, offline copies and clashes are in NoteStore.swift.
+
+private struct AppNoteServer: NoteServer {
+    func call(_ method: String, _ path: String, query: [String: String], json: Data?) async throws -> (status: Int, data: Data) {
+        guard let api = APIClient.shared, SharedStore.signedIn else { throw APIError.notSignedIn }
+        do {
+            let r = try await api.send(method, path, query: query, body: json, contentType: json == nil ? nil : "application/json")
+            return (r.status, r.data)
+        } catch APIError.http(let code, _) where code == 401 {
+            return (401, Data())
+        }
+    }
+}
+
+extension NoteStore {
+    static let shared = NoteStore(server: AppNoteServer(), folder: AppGroup.folder, client: clientName)
+
+    /// This phone's name for its saves, so the server can tell a save sent twice from a clash.
+    private static var clientName: String {
+        if let s = AppGroup.defaults.string(forKey: "noteClient") { return s }
+        let s = "ios-" + UUID().uuidString.lowercased()
+        AppGroup.defaults.set(s, forKey: "noteClient")
+        return s
+    }
+
+    /// The app is going to the background: send what's typed, with the little time iOS gives.
+    func flushInBackground() {
+        guard !drafts.isEmpty else { return }
+        var task = UIBackgroundTaskIdentifier.invalid
+        let end = {
+            if task != .invalid { UIApplication.shared.endBackgroundTask(task); task = .invalid }
+        }
+        task = UIApplication.shared.beginBackgroundTask(withName: "notes") { end() }
+        Task { await flush(); end() }
+    }
+}
+
+// MARK: lists
+
+private struct NoteRow: View {
+    var note: NoteItem
+    var next: String?
+    @EnvironmentObject var router: Router
+
+    var body: some View {
+        let lecture = note.kind == "lecture"
+        let about = [lecture ? "" : note.folder,
+                     lecture && !note.scheduled ? "Not on the schedule" : "",
+                     note.date == next && !note.written ? (note.date == Day.today ? "Today" : "Next class") : "",
+                     note.preview].filter { !$0.isEmpty }.joined(separator: " · ")
+        Button { router.push(NativeRoute.note(note.id)) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: lecture ? "calendar" : "doc.text")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(note.written ? Theme.accent : Theme.ink.opacity(0.3))
+                    .frame(width: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(note.name).font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.ink.opacity(note.written ? 1 : 0.55)).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(Day.format(note.date, "MMMd")).font(.caption).monospacedDigit().foregroundStyle(Theme.ink.opacity(0.5))
+                    }
+                    Text(about.isEmpty ? "Blank" : about).font(.caption)
+                        .foregroundStyle(Theme.ink.opacity(about.isEmpty ? 0.4 : 0.55)).lineLimit(1)
+                }
+            }
+            .padding(.vertical, 8)
+            .frame(minHeight: 52)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One class's notes (or a semester's General ones): your own, then one per lecture.
+private struct NoteListView: View {
+    var notes: [NoteItem]
+    @State private var all = false
+
+    var body: some View {
+        let g = NoteGroups(notes, today: Day.today, showAll: all)
+        VStack(alignment: .leading, spacing: 12) {
+            if notes.isEmpty {
+                Text("No notes yet.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
+            }
+            if !g.own.isEmpty { rows(g.own, nil) }
+            if !g.lectures.isEmpty || g.blank > 0 {
+                VStack(alignment: .leading, spacing: 2) {
+                    FieldLabel("Lecture notes")
+                    rows(g.lectures, g.next)
+                    if g.blank > 0 {
+                        Button(all ? "Hide blank ones" : "Show \(g.blank) blank one\(g.blank == 1 ? "" : "s")") { all.toggle() }
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                            .frame(minHeight: 44)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func rows(_ list: [NoteItem], _ next: String?) -> some View {
+        LazyVStack(spacing: 0) {
+            ForEach(Array(list.enumerated()), id: \.element.id) { i, n in
+                NoteRow(note: n, next: next)
+                if i < list.count - 1 { Divider().overlay(Theme.line.opacity(0.7)) }
+            }
+        }
+    }
+}
+
+/// Makes a note and opens it.
+@MainActor private func newNote(classId: String?, term: String) {
+    guard let id = NoteStore.shared.create(classId: classId, term: term, today: Day.today) else {
+        Store.shared.say("Couldn't make a note. Check your connection.", error: true)
+        return
+    }
+    Router.shared.push(NativeRoute.newNote(id))
+}
+
+/// The Notes part of a class page.
+struct ClassNotesSection: View {
+    var klass: ClassInfo
+    @ObservedObject private var notes = NoteStore.shared
+
+    var body: some View {
+        if !notes.unsupported {
+            VStack(alignment: .leading, spacing: Space.heading) {
+                HStack {
+                    Text("Notes").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button { newNote(classId: klass.id, term: klass.term ?? "") } label: { Label("New note", systemImage: "plus") }
+                        .buttonStyle(.ghost)
+                        .disabled(!notes.loaded)
+                }
+                Group {
+                    if notes.loaded { NoteListView(notes: notes.inClass(klass.id)) } else { LoadingNotes() }
+                }
+                .card(padding: 20)
+            }
+            .padding(.top, Space.section - Space.card)
+            .task(id: klass.id) { await notes.refresh() }
+        }
+    }
+}
+
+private struct LoadingNotes: View {
+    @ObservedObject private var notes = NoteStore.shared
+    var body: some View {
+        if notes.unreachable {
+            Text("Couldn't load your notes. Check your connection.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            ProgressView().frame(maxWidth: .infinity).padding(.vertical, 12)
+        }
+    }
+}
+
+/// Your notes for one lecture, on that lecture's page. Nothing is made until you ask for it.
+struct LectureNoteCard: View {
+    var classId: String
+    var date: String
+    @EnvironmentObject var router: Router
+    @ObservedObject private var notes = NoteStore.shared
+    @State private var busy = false
+
+    var body: some View {
+        if !notes.unsupported {
+            let note = notes.lecture(classId, date)
+            let text = note.map { NoteMarkdown.forReading(notes.text($0.id)).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
+            VStack(alignment: .leading, spacing: 12) {
+                CardTitle(text: "My notes", symbol: "square.and.pencil")
+                if !text.isEmpty {
+                    MarkdownText(text: text.count > 700 ? String(text.prefix(700)) + "…" : text)
+                }
+                Button(action: open) {
+                    Label(text.isEmpty ? "Write notes for this lecture" : "Open note", systemImage: "pencil")
+                }
+                .buttonStyle(.ghost)
+                .disabled(busy)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(padding: 20)
+            .task(id: date) { await notes.refresh(names: false) }
+        }
+    }
+
+    private func open() {
+        busy = true
+        Task {
+            defer { busy = false }
+            do {
+                let id = try await notes.openLecture(classId, date)
+                router.push(NativeRoute.note(id))
+            } catch { Store.shared.say(error.localizedDescription, error: true) }
+        }
+    }
+}
+
+/// Every note, one semester at a time.
+struct NotesPage: View {
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var router: Router
+    @ObservedObject private var notes = NoteStore.shared
+    @State private var picked: String?
+    @State private var deleted: [NoteItem]?
+
+    private var term: String { picked ?? notes.currentTerm }
+    private var terms: [String] {
+        Array(Set(notes.folders.filter { $0.kind == "term" }.map(\.term) + [term]))
+            .sorted { (termSortKey($0), $0) > (termSortKey($1), $1) }
+    }
+
+    var body: some View {
+        let here = notes.all.filter { $0.term == term }
+        let classes = Array(Set(here.compactMap(\.class_id))).sorted { (store.klass($0)?.name ?? "") < (store.klass($1)?.name ?? "") }
+        let general = here.filter { $0.class_id == nil }
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.card) {
+                HStack(spacing: 10) {
+                    Text("Notes").displayFont(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button { newNote(classId: nil, term: term) } label: { Label("New note", systemImage: "plus") }
+                        .buttonStyle(.primary)
+                        .disabled(!notes.loaded)
+                }
+                if terms.count > 1 {
+                    Menu {
+                        Picker("Semester", selection: Binding(get: { term }, set: { picked = $0 })) {
+                            ForEach(terms, id: \.self) { Text($0.isEmpty ? "No semester" : $0).tag($0) }
+                        }
+                    } label: {
+                        Label(term.isEmpty ? "No semester" : term, systemImage: "chevron.up.chevron.down")
+                            .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).frame(minHeight: 36)
+                    }
+                }
+                if notes.unsupported {
+                    EmptyStateView(symbol: "square.and.pencil", title: "Your server needs an update",
+                                   message: "Press Update now in Settings, Server, and notes will show up here.").card()
+                } else if !notes.loaded {
+                    LoadingNotes().card(padding: 20)
+                } else if here.isEmpty {
+                    EmptyStateView(symbol: "square.and.pencil", title: "No notes yet",
+                                   message: "Add a class with its meeting days, and set the semester's dates, to get a note for each lecture.").card()
+                }
+                ForEach(classes, id: \.self) { id in
+                    section(store.klass(id)?.name ?? "Class", store.klass(id).map { Color(hex: $0.color) }, here.filter { $0.class_id == id }, id)
+                }
+                if !general.isEmpty { section("General", nil, general, nil) }
+                if notes.loaded { recentlyDeleted }
+            }
+            .pageInsets()
+            .padding(.bottom, 32)
+        }
+        .paperBackground()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .task { await notes.refresh() }
+        .refreshable { await notes.refresh() }
+    }
+
+    private func section(_ name: String, _ color: Color?, _ list: [NoteItem], _ classId: String?) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Rectangle().fill(color ?? Theme.ink.opacity(0.15)).frame(height: 6)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Button { if let classId { router.push(NativeRoute.klass(classId)) } } label: {
+                        Text(name).displayFont(20, relativeTo: .title3).foregroundStyle(Theme.ink).lineLimit(1)
+                    }
+                    .buttonStyle(.plain)
+                    .allowsHitTesting(classId != nil)
+                    Spacer()
+                    Button { newNote(classId: classId, term: term) } label: {
+                        Image(systemName: "plus").font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.ink.opacity(0.65))
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("New note in \(name)")
+                }
+                NoteListView(notes: list)
+            }
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
+        }
+        .background(Theme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .card(padding: 0)
+    }
+
+    @ViewBuilder private var recentlyDeleted: some View {
+        Button {
+            if deleted != nil { deleted = nil; return }
+            Task {
+                do { deleted = try await notes.recentlyDeleted() } catch { store.say(error.localizedDescription, error: true) }
+            }
+        } label: {
+            Label(deleted == nil ? "Recently deleted" : "Hide recently deleted", systemImage: "trash")
+                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink.opacity(0.55)).frame(minHeight: 44)
+        }
+        if let deleted {
+            VStack(alignment: .leading, spacing: 0) {
+                if deleted.isEmpty {
+                    Text("Nothing deleted in the last 30 days.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
+                }
+                ForEach(deleted) { n in
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(n.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            Text([store.klass(n.class_id)?.name ?? "General", n.preview].filter { !$0.isEmpty }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(Theme.ink.opacity(0.55)).lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        Button("Restore") {
+                            Task {
+                                do {
+                                    try await notes.restore(n.id)
+                                    self.deleted?.removeAll { $0.id == n.id }
+                                } catch { store.say(error.localizedDescription, error: true) }
+                            }
+                        }
+                        .buttonStyle(.ghost)
+                    }
+                    .frame(minHeight: 56)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(padding: 20)
+        }
+    }
+}
+
+// MARK: one note
+
+struct NotePage: View {
+    /// The note being shown. After a clash this moves to the copy you're typing in.
+    @State private var id: String
+    var fresh: Bool
+    @EnvironmentObject var store: Store
+    @EnvironmentObject var router: Router
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var notes = NoteStore.shared
+    @StateObject private var editor = NoteTextController()
+    @State private var reading = false
+    @State private var other: String?  // the version from somewhere else, after a clash
+    @State private var renaming = false
+    @State private var newName = ""
+    @State private var deleting = false
+    @State private var opened = false
+    @State private var typing = false
+
+    init(id: String, fresh: Bool = false) {
+        _id = State(initialValue: id)
+        self.fresh = fresh
+    }
+
+    var body: some View {
+        Group {
+            if let note = notes.notes[id] {
+                page(note)
+            } else if notes.loaded {
+                ScrollView {
+                    EmptyStateView(symbol: "square.and.pencil", title: "Note not found",
+                                   message: "It may have been deleted. Look under Recently deleted on the Notes page.").card().padding(16)
+                }
+            } else {
+                LoadingNotes().padding(20)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .paperBackground()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .task {
+            // Changes from Obsidian or another device show up while the note is open.
+            while !Task.isCancelled {
+                await notes.refresh(names: false)
+                start()
+                try? await Task.sleep(for: .seconds(10))
+            }
+        }
+        .onAppear(perform: start)
+        .onDisappear { Task { await notes.flush() } }
+        .onChange(of: notes.moved[id]) { _, copy in
+            guard let copy else { return }
+            other = id
+            id = copy
+        }
+    }
+
+    /// A note with writing in it opens to read; a blank one is there to be written in.
+    private func start() {
+        guard !opened, notes.notes[id] != nil else { return }
+        opened = true
+        reading = !fresh && !notes.text(id).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if fresh { newName = ""; renaming = true }
+    }
+
+    private func page(_ note: NoteItem) -> some View {
+        let klass = store.klass(note.class_id)
+        let color = klass.map { Color(hex: $0.color) } ?? Theme.accent
+        let lecture = note.kind == "lecture" && note.class_id != nil
+        return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Eyebrow([klass?.name ?? "General", lecture ? (note.number.map { "Lecture \($0)" } ?? "Not on the schedule") : note.term]
+                    .filter { !$0.isEmpty }.joined(separator: " · "), color: color)
+                Text(note.title).displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink).lineLimit(2)
+                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 14) {
+                    Text(Day.format(note.date, "EEEMMMd"))
+                    if lecture, let c = note.class_id {
+                        Button { router.push(MissedLectureRoute(classId: c, date: note.date, number: note.number)) } label: {
+                            Label("Lecture page", systemImage: "waveform").labelStyle(TightLabel()).fontWeight(.semibold)
+                        }
+                        .foregroundStyle(Theme.accent)
+                    }
+                    Spacer()
+                    status
+                }
+                .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
+            }
+            if note.deleted_at != nil {
+                banner("This note was deleted. Writing in it brings it back.", "Restore") {
+                    Task { do { try await notes.restore(id) } catch { store.say(error.localizedDescription, error: true) } }
+                }
+            }
+            if let other {
+                banner("This note was also changed somewhere else. Your version is this one, \(note.title).", "See the other") {
+                    router.push(NativeRoute.note(other))
+                }
+            }
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    if !reading {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 0) {
+                                tool(.bold, "bold", "Bold"); tool(.italic, "italic", "Italic"); tool(.heading, "textformat.size", "Heading")
+                                tool(.bullet, "list.bullet", "Bulleted list"); tool(.number, "list.number", "Numbered list"); tool(.task, "checklist", "Checklist")
+                            }
+                        }
+                    }
+                    Spacer(minLength: 6)
+                    Button {
+                        if reading { reading = false; editor.focusSoon() } else { editor.endEditing(); reading = true }
+                    } label: {
+                        Label(reading ? "Edit" : "Read", systemImage: reading ? "pencil" : "book").font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent).padding(.horizontal, 10).frame(minHeight: 44)
+                    }
+                }
+                .padding(.horizontal, 6)
+                .background(Theme.wash.opacity(0.6))
+                Divider().overlay(Theme.line)
+                if reading {
+                    ScrollView {
+                        let text = NoteMarkdown.forReading(notes.text(id))
+                        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text("Nothing written yet.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.45))
+                                .frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                        } else {
+                            MarkdownText(text: text, font: .callout).textSelection(.enabled).padding(16)
+                        }
+                    }
+                } else {
+                    NoteTextView(noteId: id, text: notes.text(id), controller: editor) { notes.type(id, $0) }
+                }
+            }
+            .background(Theme.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.line))
+        }
+        .pageInsets()
+        // The room kept for the dock isn't needed while the keyboard covers it.
+        .padding(.bottom, typing ? -58 : 8)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button { newName = note.title; renaming = true } label: { Label("Rename", systemImage: "pencil") }
+                    if !lecture {
+                        Picker(selection: Binding(get: { note.class_id ?? "" }, set: { move(note, $0) })) {
+                            Text("General").tag("")
+                            ForEach(store.classes.filter { $0.id == note.class_id || $0.term == note.term || $0.archived != true }) { Text($0.name).tag($0.id) }
+                        } label: { Label("Kept in", systemImage: "folder") }
+                        .pickerStyle(.menu)
+                    }
+                    Button(role: .destructive) { deleting = true } label: { Label("Delete", systemImage: "trash") }
+                } label: { Image(systemName: "ellipsis.circle").foregroundStyle(Theme.ink.opacity(0.75)) }
+                .accessibilityLabel("Note options")
+            }
+        }
+        .alert(fresh && newName.isEmpty ? "Name this note" : "Rename note", isPresented: $renaming) {
+            TextField("Exam 1 ideas", text: $newName)
+            Button("Save") {
+                let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !name.isEmpty, name != note.title {
+                    Task { do { try await notes.rename(id, name) } catch { store.say(error.localizedDescription, error: true) } }
+                }
+                if !reading { editor.focusSoon() }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Delete this note?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                editor.endEditing()
+                Task {
+                    do {
+                        try await notes.delete(id)
+                        dismiss()
+                    } catch { store.say(error.localizedDescription, error: true) }
+                }
+            }
+        } message: { Text("It's deleted here and in Obsidian. You can get it back for 30 days.") }
+    }
+
+    private func move(_ note: NoteItem, _ classId: String) {
+        let klass = store.klass(classId)
+        Task {
+            do { try await notes.move(id, classId: klass?.id, term: klass?.term ?? note.term) } catch { store.say(error.localizedDescription, error: true) }
+        }
+    }
+
+    @ViewBuilder private var status: some View {
+        switch notes.state(id) {
+        case .saved: Text("Saved").font(.caption).foregroundStyle(Theme.ink.opacity(0.45))
+        case .saving: Text("Saving").font(.caption).foregroundStyle(Theme.ink.opacity(0.45))
+        case .waiting: Label("Kept on this \(Device.name)", systemImage: "icloud.slash").font(.caption).foregroundStyle(Theme.danger)
+        case .refused(let why): Label(why, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.danger).lineLimit(3)
+        }
+    }
+
+    private func banner(_ text: String, _ button: String, action: @escaping () -> Void) -> some View {
+        HStack(spacing: 10) {
+            Text(text).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.8))
+            Spacer(minLength: 4)
+            Button(button, action: action).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+        }
+        .padding(12)
+        .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+
+    private func tool(_ t: NoteMarkdown.Tool, _ symbol: String, _ label: String) -> some View {
+        Button { editor.apply(t) } label: {
+            Image(systemName: symbol).font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink.opacity(0.65))
+                .frame(width: 42, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+// MARK: the text
+
+/// Lets the buttons above the text reach the text view.
+@MainActor
+final class NoteTextController: ObservableObject {
+    fileprivate weak var view: UITextView?
+
+    func apply(_ tool: NoteMarkdown.Tool) {
+        guard let v = view else { return }
+        let r = NoteMarkdown.format(v.text, v.selectedRange, tool)
+        v.replaceAll(with: r.text, selection: r.selection)
+        v.becomeFirstResponder()
+    }
+    func endEditing() { view?.resignFirstResponder() }
+    /// Once the text view is on screen.
+    func focusSoon() { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.view?.becomeFirstResponder() } }
+}
+
+private extension UITextView {
+    /// Changes the text as one step you can undo, touching only the part that's different.
+    func replaceAll(with new: String, selection: NSRange) {
+        let a = text as NSString, b = new as NSString
+        var head = 0
+        while head < min(a.length, b.length), a.character(at: head) == b.character(at: head) { head += 1 }
+        var tail = 0
+        while tail < min(a.length, b.length) - head, a.character(at: a.length - 1 - tail) == b.character(at: b.length - 1 - tail) { tail += 1 }
+        // Never split an emoji's two halves.
+        if head > 0, UTF16.isLeadSurrogate(a.character(at: head - 1)) { head -= 1 }
+        if tail > 0, UTF16.isTrailSurrogate(a.character(at: a.length - tail)) { tail -= 1 }
+        if let from = position(from: beginningOfDocument, offset: head), let to = position(from: beginningOfDocument, offset: a.length - tail),
+           let range = textRange(from: from, to: to) {
+            replace(range, withText: b.substring(with: NSRange(location: head, length: b.length - tail - head)))
+        }
+        if text != new { text = new }
+        selectedRange = selection
+        delegate?.textViewDidChange?(self)
+    }
+}
+
+private struct NoteTextView: UIViewRepresentable {
+    var noteId: String
+    var text: String
+    var controller: NoteTextController
+    var onChange: (String) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UITextView {
+        let v = UITextView()
+        v.delegate = context.coordinator
+        v.font = .preferredFont(forTextStyle: .body)
+        v.adjustsFontForContentSizeCategory = true
+        v.backgroundColor = .clear
+        v.textColor = UIColor(Theme.ink)
+        v.tintColor = UIColor(Theme.accent)
+        v.textContainerInset = UIEdgeInsets(top: 14, left: 12, bottom: 24, right: 12)
+        v.alwaysBounceVertical = true
+        v.keyboardDismissMode = .interactive
+        // Curly quotes and long dashes would change what Markdown and Obsidian see.
+        v.smartQuotesType = .no
+        v.smartDashesType = .no
+        v.accessibilityLabel = "Note"
+        v.text = text
+        controller.view = v
+        return v
+    }
+
+    func updateUIView(_ v: UITextView, context: Context) {
+        context.coordinator.parent = self
+        // Not in the middle of composing a character (Japanese, accents, dictation).
+        guard v.text != text, v.markedTextRange == nil else { return }
+        let sel = v.selectedRange, old = v.text ?? ""
+        let start = NoteMarkdown.moveCursor(old, text, sel.location), end = NoteMarkdown.moveCursor(old, text, NSMaxRange(sel))
+        v.text = text
+        v.selectedRange = NSRange(location: start, length: max(0, end - start))
+    }
+
+    final class Coordinator: NSObject, UITextViewDelegate {
+        var parent: NoteTextView
+        init(_ p: NoteTextView) { parent = p }
+
+        func textViewDidChange(_ v: UITextView) { parent.onChange(v.text) }
+
+        func textView(_ v: UITextView, shouldChangeTextIn range: NSRange, replacementText s: String) -> Bool {
+            guard s == "\n", range.length == 0, v.markedTextRange == nil,
+                  let r = NoteMarkdown.continueList(v.text, at: range.location) else { return true }
+            v.replaceAll(with: r.text, selection: NSRange(location: r.at, length: 0))
+            return false
+        }
+    }
+}

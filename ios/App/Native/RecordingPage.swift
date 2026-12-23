@@ -335,6 +335,7 @@ struct RecordingPage: View {
                     }
                     if !rec.marks.isEmpty { marks(rec) }
                     if !rec.livePhotos.isEmpty { photos(rec) }
+                    if let c = rec.class_id, rec.kind != "other" { LectureNoteCard(classId: c, date: rec.date) }
                     // Same order as the web: summary, then topics right under it.
                     SummarySection(recording: rec, onChange: set, onSeek: { player.seek($0) })
                     if rec.hasLines {

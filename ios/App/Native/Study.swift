@@ -410,6 +410,7 @@ private struct StudyGuide: Decodable {
     var source: String
     var recording_ids: [String]
     var material_ids: [String]
+    var note_ids: [String]?
     var instructions: String
     var default_instructions: String
     var status: String
@@ -463,8 +464,24 @@ struct ClassStudyData: Decodable {
             return (summary_words, true)
         }
     }
+    /// One of your notes with writing in it.
+    struct Note: Decodable, Identifiable {
+        let id: String
+        var title: String
+        var date: String
+        var kind: String
+        var number: Int?
+        var words: Int
+        var chars: Int
+
+        var name: String {
+            guard kind == "lecture", title.hasPrefix(date) else { return title }
+            return number.map { "Lecture \($0)" } ?? "Lecture notes"
+        }
+    }
     var exams: [ExamRow]
     var materials: [Material]
+    var notes: [Note]?  // nil from an older server
     var lectures: [Lecture]
     var kinds: [String: String]
 
@@ -486,6 +503,9 @@ struct StudyGuidePage: View {
     @State private var mode: String?
     @State private var recordingIds: [String] = []
     @State private var materialIds: [String] = []
+    @State private var noteIds: [String] = []
+    @State private var notesPicked = false
+    @State private var showOtherNotes = false
     @State private var source = "summaries"
     @State private var instructions = ""
     @State private var rewriting = false
@@ -566,6 +586,7 @@ struct StudyGuidePage: View {
                                 .labelStyle(TightLabel())
                         }
                         Text("\(recordingIds.count == 1 ? "1 lecture" : "\(recordingIds.count) lectures")"
+                             + (pickedNotes.isEmpty ? "" : " · \(pickedNotes.count) note\(pickedNotes.count == 1 ? "" : "s")")
                              + (materialIds.isEmpty ? "" : " · \(materialIds.count) material\(materialIds.count == 1 ? "" : "s")"))
                         if let b = g.built_at {
                             Text("Written \(Day.format(String(b.prefix(10)), "MMMd"))\(g.edited ? ", edited by you" : "")")
@@ -699,6 +720,8 @@ struct StudyGuidePage: View {
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
             }
 
+            if let notes = study?.notes { notePicker(notes, g) }
+
             VStack(alignment: .leading, spacing: 8) {
                 FieldLabel("Class materials")
                 if materials.isEmpty {
@@ -756,7 +779,7 @@ struct StudyGuidePage: View {
                         }
                     }
                     .buttonStyle(.primary(fullWidth: true))
-                    .disabled(busy || recordingIds.isEmpty || settings == nil)
+                    .disabled(busy || (recordingIds.isEmpty && pickedNotes.isEmpty) || study == nil || settings == nil)
                     HStack(spacing: 14) {
                         Text(costLine).font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
                         Spacer()
@@ -769,6 +792,62 @@ struct StudyGuidePage: View {
             if let error { Text(error).font(.subheadline).foregroundStyle(Theme.danger) }
         }
         .card(padding: 20)
+    }
+
+    private var pickedNotes: [ClassStudyData.Note] { (study?.notes ?? []).filter { noteIds.contains($0.id) } }
+
+    private func setNotes(_ ids: [String]) {
+        noteIds = ids
+        notesPicked = true
+        savePicks()
+    }
+
+    private func notePicker(_ notes: [ClassStudyData.Note], _ g: StudyGuide) -> some View {
+        let inside = notes.filter { inRange($0.date, g.default_start, g.default_end) }
+        let outside = notes.filter { !inRange($0.date, g.default_start, g.default_end) }
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                FieldLabel("My notes")
+                Spacer()
+                if !notes.isEmpty {
+                    Menu("Choose") {
+                        Button("Since the last exam") { setNotes(inside.map(\.id)) }
+                        Button("All") { setNotes(notes.map(\.id)) }
+                        Button("None") { setNotes([]) }
+                    }
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                }
+            }
+            if notes.isEmpty {
+                Text("Notes you write for this class, here or in Obsidian, can go into the guide too.")
+                    .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.wash.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            } else {
+                VStack(spacing: 0) {
+                    if inside.isEmpty {
+                        Text("No notes written since the last exam.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
+                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    ForEach(inside) { noteRow($0) }
+                    if !outside.isEmpty {
+                        Button { showOtherNotes.toggle() } label: {
+                            Text("\(showOtherNotes ? "Hide" : "Show") \(outside.count) other note\(outside.count == 1 ? "" : "s") in this class")
+                                .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.horizontal, 12)
+                        }
+                    }
+                    if showOtherNotes { ForEach(outside) { noteRow($0) } }
+                }
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line))
+            }
+        }
+    }
+
+    private func noteRow(_ n: ClassStudyData.Note) -> some View {
+        checkRow(on: noteIds.contains(n.id), title: n.name, detail: "\(Day.format(n.date, "EEEMMMd")) · \(n.words.formatted()) words") {
+            setNotes(noteIds.contains(n.id) ? noteIds.filter { $0 != n.id } : noteIds + [n.id])
+        }
     }
 
     private func lectureRow(_ l: ClassStudyData.Lecture) -> some View {
@@ -807,10 +886,12 @@ struct StudyGuidePage: View {
         let picked = Set(recordingIds), mats = Set(materialIds)
         let lw = (study?.lectures ?? []).filter { picked.contains($0.id) }.reduce(0) { $0 + $1.words(source).0 }
         let mw = (study?.materials ?? []).filter { $0.usable && mats.contains($0.id) }.reduce(0) { $0 + $1.words }
-        guard let base = settings?.guide_estimate else { return (Int(Double(lw + mw) * 2.2) + 1500, 12000, lw + mw) }  // older server
+        let nw = pickedNotes.reduce(0) { $0 + $1.words }
+        guard let base = settings?.guide_estimate else { return (Int(Double(lw + mw + nw) * 2.2) + 1500, 12000, lw + mw + nw) }  // older server
         let lc = (study?.lectures ?? []).filter { picked.contains($0.id) }.reduce(0) { $0 + (($1.words(source).1 ? $1.summary_chars : $1.transcript_chars) ?? 0) }
         let mc = (study?.materials ?? []).filter { $0.usable && mats.contains($0.id) }.reduce(0) { $0 + ($1.chars ?? 0) }
-        return (base.input_tokens + Int(Double(lc + mc) / base.chars_per_token), base.output_tokens, lw + mw)
+        let nc = pickedNotes.reduce(0) { $0 + $1.chars }
+        return (base.input_tokens + Int(Double(lc + mc + nc) / base.chars_per_token), base.output_tokens, lw + mw + nw)
     }
 
     private var costLine: String {
@@ -857,7 +938,9 @@ struct StudyGuidePage: View {
     private func savePicks() {
         saveTask?.cancel()
         guard let id = guide?.id else { return }
-        let body: [String: Any] = ["recording_ids": recordingIds, "material_ids": materialIds, "source": source, "instructions": instructions]
+        var body: [String: Any] = ["recording_ids": recordingIds, "material_ids": materialIds, "source": source, "instructions": instructions]
+        // Only once you've changed which are picked: until then, new ones join in by themselves.
+        if notesPicked { body["note_ids"] = noteIds }
         saveTask = Task {
             try? await Task.sleep(for: .milliseconds(700))
             guard !Task.isCancelled else { return }
@@ -872,6 +955,7 @@ struct StudyGuidePage: View {
             guide = g
             recordingIds = g.recording_ids
             materialIds = g.material_ids
+            noteIds = g.note_ids ?? []
             source = g.source
             instructions = g.instructions.isEmpty ? g.default_instructions : g.instructions
             study = try? await api.get("/classes/\(g.class_id)/study", as: ClassStudyData.self)
@@ -899,8 +983,10 @@ struct StudyGuidePage: View {
         saveTask?.cancel()
         defer { busy = false }
         do {
-            try await api.ok("PATCH", "/study-guides/\(g.id)", json: ["recording_ids": recordingIds, "material_ids": materialIds,
-                                                                    "source": source, "instructions": instructions])
+            var picks: [String: Any] = ["recording_ids": recordingIds, "material_ids": materialIds, "source": source, "instructions": instructions]
+            // Exactly the notes shown and priced above, and no others.
+            if study?.notes != nil { picks["note_ids"] = pickedNotes.map(\.id) }
+            try await api.ok("PATCH", "/study-guides/\(g.id)", json: picks)
             guide = try await api.ok("POST", "/study-guides/\(g.id)/build", json: ["model": model as Any, "mode": mode as Any]).decode(StudyGuide.self)
             rewriting = false
             lastJob = (mode, "queued", nil)
