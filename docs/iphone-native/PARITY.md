@@ -56,4 +56,5 @@ and updates are native (see [android.md](../android.md)).
 4. A new server route the iPhone uses needs a test in `backend/tests`.
 5. The class guess, lecture numbers and upload steps also exist in Kotlin
    (`Schedule.kt` and `Upload.kt` in `android/`). Change them together with
-   `ios/Shared/Schedule.swift`, `ios/App/Uploader.swift` and `frontend/src/lib/lectures.js`.
+   `ios/Shared/Schedule.swift`, `ios/App/PartUpload.swift` and `frontend/src/lib/lectures.js`.
+   After changing the upload steps, run `ios/tools/upload-tests/run.sh`.

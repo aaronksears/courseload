@@ -68,7 +68,7 @@ except Exception as e:
     sys.exit(f"Sign-in failed: {e}")
 ' "$SERVER")"
 unset PASSWORD
-echo "Uploading build $VERSION to $SERVER…"
+echo "Uploading build $VERSION to ${SERVER}…"
 curl -fsS -H "Authorization: Bearer $TOKEN" \
   -F "ipa=@$BUILD/CourseLoad.ipa;type=application/octet-stream" \
   --form-string "build=$VERSION" --form-string "notes=${NOTES:-}" \
