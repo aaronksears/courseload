@@ -62,7 +62,7 @@ export default function Settings() {
   const submit = async (e) => {
     e.preventDefault();
     setMsg(null);
-    if (next.length < 6) return setMsg({ ok: false, text: "New password must be at least 6 characters." });
+    if (next.length < 8) return setMsg({ ok: false, text: "New password must be at least 8 characters." });
     if (next !== confirmPw) return setMsg({ ok: false, text: "New passwords don't match." });
     setBusy(true);
     try {

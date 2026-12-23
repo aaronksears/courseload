@@ -58,3 +58,30 @@ def test_setting_opens_registration(fresh, monkeypatch, value, allowed):
     monkeypatch.setenv("ALLOW_REGISTRATION", value)
     assert _open(fresh) is allowed
     assert fresh.post("/api/auth/register", json=BEN).status_code == (200 if allowed else 403)
+
+
+@pytest.mark.parametrize("path", ["login", "register"])
+@pytest.mark.parametrize("proto,secure", [(None, False), ("http", False), ("https", True)])
+def test_cookie_is_secure_only_over_https(fresh, monkeypatch, path, proto, secure):
+    monkeypatch.setenv("ALLOW_REGISTRATION", "true")
+    fresh.post("/api/auth/register", json=ANA)
+    headers = {"X-Forwarded-Proto": proto} if proto else {}
+    r = fresh.post(f"/api/auth/{path}", json=ANA if path == "login" else BEN, headers=headers)
+    assert r.status_code == 200
+    assert ("secure" in r.headers["set-cookie"].lower()) is secure
+
+
+def test_new_passwords_need_eight_characters(fresh):
+    assert fresh.post("/api/auth/register", json={**ANA, "password": "seven77"}).status_code == 400
+    assert fresh.post("/api/auth/register", json=ANA).status_code == 200
+    change = {"current_password": ANA["password"], "new_password": "seven77"}
+    assert fresh.post("/api/auth/change-password", json=change).status_code == 400
+    assert fresh.post("/api/auth/change-password", json={**change, "new_password": "eight888"}).status_code == 200
+
+
+def test_short_passwords_made_earlier_still_sign_in(fresh):
+    from app import auth, models
+    db = next(app.dependency_overrides[get_db]())
+    db.add(models.User(username="old", name="Old", password_hash=auth.hash_password("sixsix")))
+    db.commit()
+    assert fresh.post("/api/auth/login", json={"username": "old", "password": "sixsix"}).status_code == 200

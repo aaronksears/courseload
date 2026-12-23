@@ -59,7 +59,7 @@ export default function Register() {
             </div>
             <div>
               <label className="label">Password</label>
-              <input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />
+              <input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
             </div>
             {error && <p className="alert-error">{error}</p>}
             <button type="submit" disabled={busy} className="btn-primary w-full justify-center">

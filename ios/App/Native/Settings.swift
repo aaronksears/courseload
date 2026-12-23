@@ -1293,7 +1293,7 @@ private struct AccountSettingsPage: View {
 
     private func change() async {
         msg = nil
-        guard next.count >= 6 else { msg = (false, "New password must be at least 6 characters."); return }
+        guard next.count >= 8 else { msg = (false, "New password must be at least 8 characters."); return }
         guard next == confirm else { msg = (false, "New passwords don't match."); return }
         guard let api = APIClient.shared else { return }
         busy = true
