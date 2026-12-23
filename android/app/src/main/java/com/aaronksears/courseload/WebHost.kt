@@ -1,6 +1,7 @@
 package com.aaronksears.courseload
 
 import android.annotation.SuppressLint
+import android.app.PendingIntent
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
@@ -12,6 +13,7 @@ import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.app.NotificationCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.URLUtilCompat
@@ -155,17 +157,29 @@ class WebHost(private val activity: MainActivity, private val onMessage: (type: 
         if (!ours(u)) return
         val name = disposition?.let { URLUtilCompat.getFilenameFromContentDisposition(it) } ?: URLUtilCompat.guessFileName(url, null, mime)
         val cookie = CookieManager.getInstance().getCookie(url) ?: ""
+        val note = nextDownload++
         toast("Downloading $name")
         // Not DownloadManager: since Android 17 it can't reach a server on the home network.
         activity.lifecycleScope.launch(Dispatchers.IO + NonCancellable) {
-            val text = try { save(url, cookie, name, mime); "Saved $name in Downloads" } catch (e: Exception) { "$name couldn't be downloaded." }
-            withContext(Dispatchers.Main) { toast(text) }
+            val app = App.instance
+            fun note(text: String) = NotificationCompat.Builder(app, App.CH_DOWNLOADS).setSmallIcon(R.drawable.ic_download).setContentTitle(name).setContentText(text)
+            RecorderService.notify(app, note, note("Downloading").setProgress(0, 0, true).setOngoing(true).build())
+            try {
+                val file = save(url, cookie, name, mime)
+                val open = Intent(Intent.ACTION_VIEW).setDataAndType(file, app.contentResolver.getType(file)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                RecorderService.notify(app, note, note("Saved to Downloads. Tap to open.").setAutoCancel(true)
+                    .setContentIntent(PendingIntent.getActivity(app, note, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
+                withContext(Dispatchers.Main) { toast("Saved to Downloads") }
+            } catch (e: Exception) {
+                RecorderService.notify(app, note, note("Couldn't be downloaded. Check your connection and try again.").setAutoCancel(true).build())
+                withContext(Dispatchers.Main) { toast("$name couldn't be downloaded.") }
+            }
         }
     }
 
     private fun toast(text: String) = Toast.makeText(activity.applicationContext, text, Toast.LENGTH_SHORT).show()
 
-    private fun save(url: String, cookie: String, name: String, mime: String?) {
+    private fun save(url: String, cookie: String, name: String, mime: String?): Uri {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000
         c.readTimeout = 60_000
@@ -184,6 +198,7 @@ class WebHost(private val activity: MainActivity, private val onMessage: (type: 
             val copied = files.openOutputStream(item)!!.use { out -> c.inputStream.use { it.copyTo(out) } }
             if (c.contentLengthLong >= 0 && copied != c.contentLengthLong) throw IOException("Cut short")
             files.update(item, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+            return item
         } catch (e: Exception) {
             item?.let { files.delete(it, null, null) }
             throw e
@@ -193,6 +208,7 @@ class WebHost(private val activity: MainActivity, private val onMessage: (type: 
     }
 
     companion object {
+        private var nextDownload = 100 // notification numbers
         private const val NAME = "courseloadAndroid"
         private const val COOKIE = "hwt_session"
     }

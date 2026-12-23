@@ -14,6 +14,7 @@ class App : Application() {
         nm.createNotificationChannel(NotificationChannel(CH_DIGEST, "Morning digest", NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(CH_ALERTS, "Recording problems", NotificationManager.IMPORTANCE_HIGH)
             .apply { description = "If a recording stops or the microphone is taken away" })
+        nm.createNotificationChannel(NotificationChannel(CH_DOWNLOADS, "Downloads", NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) })
         Uploader.start()
         Digest.schedule()
     }
@@ -23,5 +24,6 @@ class App : Application() {
         const val CH_RECORDING = "recording"
         const val CH_DIGEST = "digest"
         const val CH_ALERTS = "alerts"
+        const val CH_DOWNLOADS = "downloads"
     }
 }

@@ -9,8 +9,8 @@ The app shows your server's website, with its own tab bar (Home, Week, +, Day,
 ## Put it on a phone
 
 1. On the phone, open your CourseLoad address in Chrome and sign in.
-2. Go to **Settings > CourseLoad for Android** and tap **Download the Android app**.
-   (The card appears once the server's owner has published the app, see below.)
+2. Go to **Settings > Install on your phone** and tap **Download the Android app**.
+   (The button appears once the server's owner has published the app, see below.)
 3. Open the downloaded file. Android asks you to allow installs from Chrome the
    first time.
    - **Samsung:** if a message says Auto Blocker stopped it, turn that off in the
