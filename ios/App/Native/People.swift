@@ -54,7 +54,7 @@ struct PeopleSettingsPage: View {
         SettingsPage(title: "Family") {
             if let error { Note(error, ok: false) }
             if let requests { requestsCard(requests) }
-            if let family { familyCard(family) } else if error == nil { ProgressView().frame(maxWidth: .infinity).padding(40) }
+            if let family { familyCard(family); SharingSwitches() } else if error == nil { ProgressView().frame(maxWidth: .infinity).padding(40) }
         }
         .task { await load() }
         .refreshable { await load() }
@@ -102,7 +102,7 @@ struct PeopleSettingsPage: View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle(text: "Family", symbol: "person.2")
             if f.can_invite {
-                Blurb("People here use your Claude key, which they never see, and your Mac transcribes their recordings. Classes, assignments and recordings stay private to each of you. You see the titles of recordings your Mac is working on.")
+                Blurb("People here use your Claude key, which they never see, and your Mac transcribes their recordings. Everything else stays private to each of you, except the schedules you choose to share. You see the titles of recordings your Mac is working on.")
             } else if f.membership == nil {
                 Blurb("You're not in a family. The owner of this CourseLoad can invite you to share their Claude key and Mac.")
             }
@@ -175,6 +175,7 @@ struct PeopleSettingsPage: View {
             // Both before showing either, so the page never settles on half of it.
             let waiting = f.can_invite ? try await api.get("/auth/requests", as: [AccountRequest].self) : nil
             (family, requests) = (f, waiting)
+            await Schedules.shared.loadPeople()
         } catch APIError.http(let status, "") where status == 403 || status == 404 { // an older server answers with a web page
             error = "Your server needs an update first. Press Update now in Settings > Server on the website."
         } catch { self.error = errorText(error) }

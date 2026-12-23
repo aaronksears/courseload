@@ -20,6 +20,7 @@ struct WeekScreen: View {
     /// True while a finger swipes sideways between days, so lifting it on a card
     /// changes the day and doesn't also open that card.
     @State private var swipingDays = false
+    @ObservedObject private var schedules = Schedules.shared
 
     private var today: String { Day.today }
     /// The Sunday of the week on screen (Router.weekStart, so Home's workload can pick it).
@@ -58,8 +59,11 @@ struct WeekScreen: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.section, pinnedViews: [.sectionHeaders]) {
                 header
-                progressCard(map)
-                if wide {
+                PersonPicker(schedules: schedules)
+                if schedules.who == "me" { progressCard(map) }
+                if schedules.who != "me" {
+                    SharedWeekView(ids: schedules.ids, days: days)
+                } else if wide {
                     columns(map)
                     otherWeeksCard
                 } else {
@@ -76,8 +80,9 @@ struct WeekScreen: View {
             .pageInsets()
             .padding(.bottom, 24)
         }
-        .refreshable { await store.load() }
+        .refreshable { await store.load(); await loadSchedules() }
         .paperBackground()
+        .task(id: days) { await loadSchedules() }
         .onChange(of: days) { keepSelectionInWeek() }
         .onAppear(perform: keepSelectionInWeek)
         .sheet(item: $moving) { item in
@@ -85,6 +90,11 @@ struct WeekScreen: View {
                 .presentationDetents([.medium, .large])
                 .presentationBackground(Theme.surface)
         }
+    }
+
+    private func loadSchedules() async {
+        await schedules.loadPeople()
+        await schedules.loadEvents(from: days.first!, to: days.last!)
     }
 
     // MARK: header
@@ -218,6 +228,7 @@ struct WeekScreen: View {
                 }
                 .buttonStyle(.ghost)
             }
+            if let events = schedules.events[selected], !events.isEmpty { EventList(events: events) }
             if items.isEmpty {
                 Text("Nothing planned. Tap the calendar button on any assignment, or hold one and drag it onto a day.")
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
@@ -278,6 +289,7 @@ struct WeekScreen: View {
                 RoundIconButton(symbol: "calendar.badge.clock", label: "Plan the hours of \(Day.format(iso, "EEEE"))") { planHours(iso) }
             }
             .padding(.horizontal, 6)
+            if let events = schedules.events[iso], !events.isEmpty { EventList(events: events) }
             if items.isEmpty {
                 Text("Nothing planned")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.45))

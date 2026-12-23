@@ -11,6 +11,8 @@ struct HomeScreen: View {
     @AppStorage("home.weekOpen", store: AppGroup.defaults) private var weekOpen = true
     @AppStorage("home.weekDateMode", store: AppGroup.defaults) private var dateMode = "due_date"
     @State private var allView = "open"
+    @ObservedObject private var schedules = Schedules.shared
+    @Environment(\.scenePhase) private var phase
 
     private var today: String { Day.today }
 
@@ -18,6 +20,8 @@ struct HomeScreen: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.section, pinnedViews: []) {
                 header
+                // Left out entirely on a day without events, so there is no gap.
+                if let events = schedules.events[Day.today], !events.isEmpty { TodayEventsCard(events: events) }
                 if store.classes.isEmpty && store.loadedAt != nil {
                     noClasses
                 } else {
@@ -34,8 +38,9 @@ struct HomeScreen: View {
             .pageInsets()
             .padding(.bottom, 32)
         }
-        .refreshable { await store.load(); await AppUpdates.shared.check(force: true) }
+        .refreshable { await store.load(); await schedules.loadEvents(from: Day.today, to: Day.today); await AppUpdates.shared.check(force: true) }
         .task { await AppUpdates.shared.check() }
+        .task(id: phase) { if phase == .active { await schedules.loadEvents(from: Day.today, to: Day.today) } }
         .paperBackground()
     }
 

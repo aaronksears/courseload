@@ -85,6 +85,7 @@ struct DayScreen: View {
     @State private var sheet: BlockTarget?
     @State private var now = Date()
     @State private var loadError: String?
+    @ObservedObject private var schedules = Schedules.shared
 
     /// One hour is 72 points, as on the web.
     static let perMinute: CGFloat = 72 / 60
@@ -141,8 +142,13 @@ struct DayScreen: View {
         return t.dayOff(on: day) == nil
     }
 
+    /// Your calendar's events with a time today; all-day ones sit above the timeline.
+    private var timedEvents: [ScheduleMath.Item] {
+        ScheduleMath.items(DaySchedule(date: day, meetings: [], events: schedules.events[day] ?? [], blocks: [], work: []))
+    }
+
     private var span: (start: Int, end: Int) {
-        let times = blocks.compactMap { b in BlockTime.minutes(b.start).map { ($0, $0 + b.minutes) } } + meetings.map { ($0.start, $0.end) }
+        let times = blocks.compactMap { b in BlockTime.minutes(b.start).map { ($0, $0 + b.minutes) } } + meetings.map { ($0.start, $0.end) } + timedEvents.map { ($0.start, $0.end) }
         let start = min(7 * 60, times.map { $0.0 / 60 * 60 }.min() ?? 7 * 60)
         let end = min(24 * 60, max(23 * 60, times.map { Int((Double($0.1) / 60).rounded(.up)) * 60 }.max() ?? 0))
         return (start, end)
@@ -162,6 +168,8 @@ struct DayScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.section) {
                     header
+                    PersonPicker(schedules: schedules)
+                    if schedules.who != "me" { SharedDayView(ids: schedules.ids, day: day) } else {
                     summary(total: total, count: list.count, withTime: withTime)
                     if let loadError {
                         Label(loadError, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Theme.danger)
@@ -194,15 +202,16 @@ struct DayScreen: View {
                         }
                         if tab == "timeline" { timeline } else { listPanel }
                     }
+                    }
                 }
                 .pageInsets()
                 .padding(.bottom, 24)
             }
-            .refreshable { await store.load(); await load() }
+            .refreshable { await store.load(); await load(); await schedules.loadPeople() }
             .paperBackground()
             .task(id: day) {
                 await load()
-                if isToday && (tab == "timeline" || wide) {
+                if isToday && schedules.who == "me" && (tab == "timeline" || wide) {
                     try? await Task.sleep(for: .milliseconds(150))
                     withAnimation { proxy.scrollTo("now", anchor: .center) }
                 }
@@ -229,6 +238,8 @@ struct DayScreen: View {
 
     private func load() async {
         loadError = nil
+        let shown = day
+        Task { await schedules.loadPeople(); await schedules.loadEvents(from: shown, to: shown) }
         let before = store.blocks(on: day).count
         await store.loadBlocks(from: day, to: day)
         if store.offline && before == 0 { loadError = "Couldn't load this day's blocks." }
@@ -321,13 +332,19 @@ struct DayScreen: View {
     // MARK: timeline
 
     private var timeline: some View {
+        // One copy of the day for the positions and the drawing: the drawing can run later,
+        // after more has loaded, and would ask for positions that aren't there.
+        let meetings = self.meetings, blocks = self.blocks, timedEvents = self.timedEvents
         let (start, end) = span
         let pm = Self.perMinute
         let items: [(start: Int, end: Int)] = meetings.map { ($0.start, $0.end) }
             + blocks.map { b in let s = BlockTime.minutes(b.start) ?? 0; return (s, s + b.minutes) }
+            + timedEvents.map { ($0.start, $0.end) }
         let lanes = BlockTime.lanes(items)
         let hours = Array(stride(from: start / 60, to: end / 60, by: 1))
+        let allDay = (schedules.events[day] ?? []).filter(\.all_day)
         return VStack(spacing: 12) {
+            if !allDay.isEmpty { EventList(events: allDay) }
             HStack(alignment: .top, spacing: 0) {
                 // Hour labels
                 VStack(spacing: 0) {
@@ -364,6 +381,13 @@ struct DayScreen: View {
                                 .frame(width: w * CGFloat(1) / CGFloat(l.lanes) - 6,
                                        height: max(26, CGFloat(m.end - m.start) * pm - 2))
                                 .offset(x: w * CGFloat(l.lane) / CGFloat(l.lanes) + 3, y: CGFloat(m.start - start) * pm)
+                        }
+                        ForEach(Array(timedEvents.enumerated()), id: \.element.id) { k, x in
+                            let l = lanes[meetings.count + blocks.count + k]
+                            TimelineItem(item: x, height: max(26, CGFloat(x.end - x.start) * pm - 2))
+                                .frame(width: w / CGFloat(l.lanes) - 6)
+                                .offset(x: w * CGFloat(l.lane) / CGFloat(l.lanes) + 3, y: CGFloat(x.start - start) * pm)
+                                .allowsHitTesting(false)
                         }
                         ForEach(Array(blocks.enumerated()), id: \.element.id) { j, b in
                             let l = lanes[meetings.count + j]
@@ -427,7 +451,7 @@ struct DayScreen: View {
     private func freeSlot(_ minutes: Int) -> Int {
         let (start, _) = span
         var s = isToday ? max(start, BlockTime.snap((nowMinute ?? 0) + 7)) : 9 * 60
-        let taken = blocks.compactMap { b in BlockTime.minutes(b.start).map { ($0, $0 + b.minutes) } } + meetings.map { ($0.start, $0.end) }
+        let taken = blocks.compactMap { b in BlockTime.minutes(b.start).map { ($0, $0 + b.minutes) } } + meetings.map { ($0.start, $0.end) } + timedEvents.filter(\.busy).map { ($0.start, $0.end) }
         for _ in 0..<96 {
             guard let clash = taken.first(where: { s < $0.1 && s + minutes > $0.0 }) else { break }
             s = Int((Double(clash.1) / 15).rounded(.up)) * 15

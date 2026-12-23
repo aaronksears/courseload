@@ -5,7 +5,7 @@ import UserNotifications
 // its own page off one short list, instead of one very long scroll.
 
 enum SettingsRoute: Hashable {
-    case terms, digest, appearance, templates, recording, claude, account, server, about, sync, importWrapUp, people
+    case terms, digest, appearance, templates, recording, claude, account, server, about, sync, importWrapUp, people, calendars
 }
 
 struct SettingsScreen: View {
@@ -32,6 +32,7 @@ struct SettingsScreen: View {
                         row(.digest, "sunrise", "Morning digest", nil),
                         row(.templates, "square.on.square", "Assignment templates", store.templates.isEmpty ? nil : "\(store.templates.count)"),
                         row(.sync, "link", "Canvas and Learning Suite", nil),
+                        row(.calendars, "calendar.badge.plus", "Google Calendar", nil),
                         row(.importWrapUp, "tablecells", "Import and wrap up", nil),
                     ])
                     group([
@@ -61,6 +62,7 @@ struct SettingsScreen: View {
                 case .claude: ClaudeSettingsPage()
                 case .account: AccountSettingsPage()
                 case .people: PeopleSettingsPage()
+                case .calendars: CalendarsSettingsPage()
                 case .server: ServerHealthPage()
                 case .about: AboutAppPage()
                 case .sync: SchoolSyncPage()
