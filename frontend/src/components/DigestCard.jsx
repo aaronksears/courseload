@@ -3,6 +3,7 @@ import { Sunrise, Smartphone, Laptop, Trash2, Send, Loader2, BellRing } from "lu
 import api from "../lib/api";
 import { macRequest, useMacState } from "../lib/macApp";
 import { currentEndpoint, enablePush, pushSupport, removeDevice } from "../lib/push";
+import { androidRequest, useAndroidState } from "../lib/androidApp";
 
 const errText = (e) => e?.response?.data?.detail || e?.message || String(e);
 
@@ -15,6 +16,7 @@ export default function DigestCard() {
   const [busy, setBusy] = useState(null);
   const [msg, setMsg] = useState(null);
   const mac = useMacState();
+  const android = useAndroidState();
   const support = pushSupport();
 
   useEffect(() => {
@@ -29,6 +31,7 @@ export default function DigestCard() {
     const r = await api.put("/digest/settings", patch);
     setS(r.data);
     if (mac.available) macRequest("digest.refresh").catch(() => {});
+    if (android.available) androidRequest("digest.refresh").catch(() => {});
   };
 
   const run = async (key, fn) => {
@@ -53,6 +56,10 @@ export default function DigestCard() {
     let shown = 0;
     if (mac.available && mac.state?.digest?.enabled) {
       await macRequest("digest.test");
+      shown += 1;
+    }
+    if (android.available && android.state?.digest) {
+      await androidRequest("digest.test");
       shown += 1;
     }
     const { data } = await api.post("/digest/test");
@@ -127,6 +134,20 @@ export default function DigestCard() {
                   />
                 </label>
               )}
+              {android.available && (
+                <label className="flex items-center gap-3 px-4 py-3 text-sm">
+                  <Smartphone size={16} className="text-ink/55" />
+                  <span className="flex-1 font-semibold text-ink">This phone</span>
+                  <input
+                    type="checkbox"
+                    checked={!!android.state?.digest}
+                    onChange={(e) => {
+                      const digest = e.target.checked;
+                      run("android", () => android.set({ digest }));
+                    }}
+                  />
+                </label>
+              )}
               {devices.map((d) => (
                 <div key={d.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                   <Smartphone size={16} className="text-ink/55" />
@@ -143,7 +164,7 @@ export default function DigestCard() {
                   </button>
                 </div>
               ))}
-              {!mac.available && devices.length === 0 && (
+              {!mac.available && !android.available && devices.length === 0 && (
                 <p className="px-4 py-3 text-sm text-ink/50">No devices yet.</p>
               )}
             </div>

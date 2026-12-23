@@ -69,6 +69,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request, DATA));
     return;
   }
+  if (/^\/(android|ios)\//.test(url.pathname)) return; // app downloads
   if (request.mode === "navigate") {
     // Every page is the same index.html; keep the newest copy for offline starts.
     event.respondWith(

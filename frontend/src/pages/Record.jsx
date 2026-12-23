@@ -306,9 +306,9 @@ function NotInApp() {
     <div className="page page-narrow space-y-6 py-8">
       <PageHeader eyebrow="Lecture recorder" title="Record" />
       <div className="card space-y-4 p-6">
-        <p className="flex items-center gap-2 font-semibold text-ink"><Laptop size={18} /> Recording happens in the CourseLoad Mac app</p>
+        <p className="flex items-center gap-2 font-semibold text-ink"><Laptop size={18} /> Recording happens in the CourseLoad apps</p>
         <p className="text-sm text-ink/65">
-          Open CourseLoad on your MacBook to record. On this device you can record with Voice Memos and upload the file.
+          Record with the CourseLoad app on a Mac, iPhone or Android phone. On this device you can record with another app and upload the file.
         </p>
         <button className="btn-primary" onClick={() => setOpen(true)}><Upload size={16} /> Upload a recording</button>
       </div>

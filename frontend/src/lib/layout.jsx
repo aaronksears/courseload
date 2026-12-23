@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { inAndroidApp } from "./androidApp";
 
 // Which layout this device gets. Phones and tablets (a touch screen with no
 // mouse) get the touch layout in src/touch/; everything else gets the desktop
@@ -30,7 +31,8 @@ export function LayoutProvider({ children }) {
     return () => mq.removeEventListener("change", on);
   }, []);
 
-  const touch = choice === "touch" || (choice === "auto" && autoTouch);
+  // The Android app always uses the touch layout: its tab bar drives those screens.
+  const touch = inAndroidApp() || choice === "touch" || (choice === "auto" && autoTouch);
 
   // index.css scopes its touch-only rules to html[data-layout="touch"].
   useEffect(() => {

@@ -8,6 +8,7 @@ import SearchBox from "../components/SearchBox";
 import { openQuickAdd } from "../components/QuickAdd";
 import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
+import { inAndroidApp } from "../lib/androidApp";
 
 const tabs = [
   { to: "/", label: "Home", icon: Home, end: true },
@@ -21,6 +22,7 @@ const tabs = [
 // shows once you scroll), with a strip of the same color above it so a
 // bounce at the top of the page never shows a gap.
 function TopBar() {
+  const waiting = useAuth().user?.account_requests > 0; // someone wants an account
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 4);
@@ -52,6 +54,18 @@ function TopBar() {
             <AudioLines size={17} />
           </NavLink>
           <SemesterFilter />
+          {inAndroidApp() && ( // the app's own tab bar has Record where Settings would be
+            <NavLink
+              to="/settings"
+              aria-label="Settings"
+              className={({ isActive }) =>
+                `relative inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-ink/60"}`
+              }
+            >
+              <Settings size={17} />
+              {waiting && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" />}
+            </NavLink>
+          )}
         </div>
       </div>
     </header>
@@ -113,10 +127,10 @@ export default function TouchShell({ children }) {
   return (
     <div className="min-h-[100dvh]">
       <TopBar />
-      <main key={pathname} className="pb-[calc(6rem+env(safe-area-inset-bottom))]">
+      <main key={pathname} className={inAndroidApp() ? "pb-8" : "pb-[calc(6rem+env(safe-area-inset-bottom))]"}>
         {children}
       </main>
-      <TabBar />
+      {!inAndroidApp() && <TabBar />}
     </div>
   );
 }

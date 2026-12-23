@@ -4,6 +4,7 @@ import Logo from "../components/Logo";
 import api from "../lib/api";
 import { APP_NAME } from "../lib/constants";
 import { useAuth } from "../context/AuthContext";
+import { androidSend, inAndroidApp } from "../lib/androidApp";
 
 export default function Login() {
   const { login } = useAuth();
@@ -19,6 +20,9 @@ export default function Login() {
     api.get("/auth/registration").then((r) => setCanRegister(r.data.open === true)).catch(() => {});
   }, []);
 
+  // The Android app has its own sign-in screen, which also signs in the recorder.
+  useEffect(() => { androidSend("needSignIn"); }, []);
+
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true);
@@ -32,6 +36,8 @@ export default function Login() {
       setBusy(false);
     }
   };
+
+  if (inAndroidApp()) return null;
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">

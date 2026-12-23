@@ -1,5 +1,6 @@
 import api from "./api";
 import { inMacApp } from "./macApp";
+import { inAndroidApp } from "./androidApp";
 
 // Web Push: lets the server send notifications (the morning digest) to this
 // browser or home-screen app, even when CourseLoad is closed.
@@ -12,9 +13,10 @@ export const isIOS = () =>
 export const isStandalone = () =>
   window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
 
-// "ready", "install-first" (iOS Safari tab), "mac-app" (the Mac app shows its own), or "unsupported".
+// "ready", "install-first" (iOS Safari tab), "mac-app" or "android-app" (they show their own), or "unsupported".
 export function pushSupport() {
   if (inMacApp()) return "mac-app";
+  if (inAndroidApp()) return "android-app";
   const has = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   if (has) return "ready";
   if (isIOS() && !isStandalone()) return "install-first";

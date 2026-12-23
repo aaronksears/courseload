@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Clock, MapPin, Mic, Upload } from "lucide-react";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
-import { inMacApp } from "../lib/macApp";
+import { canRecord, openRecorder } from "../lib/androidApp";
 import { lectureDates } from "../lib/lectures";
 import { useTerms } from "../lib/terms";
 import { formatTime } from "../lib/dates";
@@ -44,7 +44,7 @@ export default function Lecture() {
   const isToday = date === today;
   const future = date > today;
 
-  const mac = inMacApp();
+  const mac = canRecord();
   return (
     <div className="page page-narrow space-y-6 py-8">
       <button
@@ -72,7 +72,7 @@ export default function Lecture() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {isToday && mac && (
-              <button className="btn-primary" onClick={() => navigate(`/record?class=${klass.id}&title=${encodeURIComponent(title)}`)}>
+              <button className="btn-primary" onClick={() => openRecorder(navigate, { classId: klass.id, title })}>
                 <Mic size={15} /> Record
               </button>
             )}
@@ -87,9 +87,9 @@ export default function Lecture() {
 
       <div className="card p-6 text-sm text-ink/60">
         {future
-          ? "This lecture hasn't happened yet. On the day, you can record it here in the Mac app."
+          ? "This lecture hasn't happened yet. On the day, you can record it here in the Mac or Android app."
           : isToday
-            ? (mac ? "Press Record when class starts, or upload audio afterwards. The transcript and summary will appear here." : "Record it in the CourseLoad Mac app, or upload audio afterwards. The transcript and summary will appear here.")
+            ? (mac ? "Press Record when class starts, or upload audio afterwards. The transcript and summary will appear here." : "Record it in the CourseLoad app on a Mac, iPhone or Android phone, or upload audio afterwards. The transcript and summary will appear here.")
             : "This lecture wasn't recorded. If you have audio from it (a Voice Memo, a classmate's recording), upload it and the transcript and summary will appear here."}
       </div>
 

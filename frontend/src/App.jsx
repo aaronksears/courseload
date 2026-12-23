@@ -25,6 +25,7 @@ import StudyGuide from "./pages/StudyGuide";
 import TouchApp from "./touch/TouchApp";
 import { useLayout } from "./lib/layout";
 import { useMacWindowColor } from "./lib/macApp";
+import AndroidBridge from "./components/AndroidBridge";
 
 function Shell({ children }) {
   return (
@@ -48,7 +49,7 @@ export default function App() {
   // Phones and tablets get their own screens (src/touch/); desktop is unchanged.
   const { touch } = useLayout();
   useMacWindowColor();
-  if (touch) return <TouchApp />;
+  if (touch) return <><AndroidBridge /><TouchApp /></>;
   return (
     <Routes>
       <Route path="/login" element={<Login />} />

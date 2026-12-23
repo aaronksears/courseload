@@ -14,7 +14,7 @@ import Tabs from "../components/Tabs";
 import UploadRecording from "../components/UploadRecording";
 import LectureSchedule from "../components/LectureSchedule";
 import ClassStudy from "../components/ClassStudy";
-import { inMacApp } from "../lib/macApp";
+import { canRecord, openRecorder } from "../lib/androidApp";
 import ClassTopics from "../components/ClassTopics";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
@@ -217,12 +217,12 @@ export default function ClassDetail() {
             onUploaded={(id) => { setReloadKey((k) => k + 1); navigate(`/recordings/${id}`); }}
             actions={
               <div className="flex flex-wrap gap-2">
-                {inMacApp() && (
-                  <button onClick={() => navigate(`/record?class=${klass.id}`)} className="btn-primary">
+                {canRecord() && (
+                  <button onClick={() => openRecorder(navigate, { classId: klass.id })} className="btn-primary">
                     <Mic size={16} /> Record
                   </button>
                 )}
-                <button onClick={() => setUploadOpen(true)} className={inMacApp() ? "btn-ghost" : "btn-primary"} title="Upload a recording for any day">
+                <button onClick={() => setUploadOpen(true)} className={canRecord() ? "btn-ghost" : "btn-primary"} title="Upload a recording for any day">
                   <Upload size={16} /> Upload recording
                 </button>
               </div>

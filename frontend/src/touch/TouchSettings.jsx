@@ -7,6 +7,8 @@ import SpreadsheetImport from "../components/SpreadsheetImport";
 import SchoolSync from "../components/SchoolSync";
 import AppearanceSettings from "../components/AppearanceSettings";
 import UpdateCard from "../components/UpdateCard";
+import AndroidAppCard from "../components/AndroidAppCard";
+import { inAndroidApp } from "../lib/androidApp";
 import InstallCard from "../components/InstallCard";
 import TemplatesCard from "../components/TemplatesCard";
 import LayoutCard from "../components/LayoutCard";
@@ -77,10 +79,11 @@ export default function TouchSettings() {
       <PeopleCard />
       <TermsCard />
       <DigestCard />
-      <LayoutCard />
+      <AndroidAppCard />
+      {!inAndroidApp() && <LayoutCard />}
       <AppearanceSettings />
       <TemplatesCard />
-      <InstallCard />
+      {!inAndroidApp() && <InstallCard />}
       <SchoolSync />
       <SpreadsheetImport />
       <RecordingStorageCard />

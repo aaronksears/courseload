@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Upload, Search, Mic } from "lucide-react";
-import { inMacApp } from "../lib/macApp";
+import { canRecord, openRecorder } from "../lib/androidApp";
 import { useData } from "../context/DataContext";
 import RecordingList from "../components/RecordingList";
 import UploadRecording from "../components/UploadRecording";
@@ -27,12 +27,12 @@ export default function Recordings() {
   return (
     <div className="page page-narrow space-y-6 py-8">
       <PageHeader eyebrow="Lectures and sessions" title="Recordings">
-        {inMacApp() && (
-          <button className="btn-primary" onClick={() => navigate("/record")}>
+        {canRecord() && (
+          <button className="btn-primary" onClick={() => openRecorder(navigate)}>
             <Mic size={16} /> Record
           </button>
         )}
-        <button className={inMacApp() ? "btn-ghost" : "btn-primary"} onClick={() => setUploadOpen(true)}>
+        <button className={canRecord() ? "btn-ghost" : "btn-primary"} onClick={() => setUploadOpen(true)}>
           <Upload size={16} /> Upload recording
         </button>
       </PageHeader>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
 import { AlertTriangle, ArrowLeft, Download, GraduationCap, Loader2, Pencil, Printer, RefreshCw, Share2, Sparkles } from "lucide-react";
+import { androidSend, inAndroidApp } from "../lib/androidApp";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
 import { Markdown } from "../lib/markdown";
@@ -187,7 +188,7 @@ export default function StudyGuide() {
               <button className="btn-ghost" onClick={() => { setEditing(true); setBuilding(false); }}><Pencil size={15} /> Edit</button>
               <button className="btn-ghost" onClick={() => setBuilding((v) => !v)} disabled={noKey}><RefreshCw size={15} /> Rewrite</button>
               <a className="btn-ghost" href={`/api/study-guides/${guide.id}/download`}><Download size={15} /> .md</a>
-              <button className="btn-ghost" onClick={() => window.print()}><Printer size={15} /> Print</button>
+              <button className="btn-ghost" onClick={() => (inAndroidApp() ? androidSend("print") : window.print())}><Printer size={15} /> Print</button>
             </div>
           )}
         </div>

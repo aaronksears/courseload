@@ -12,7 +12,7 @@ import LecturePlayer from "../components/LecturePlayer";
 import TranscriptView from "../components/TranscriptView";
 import UploadRecording from "../components/UploadRecording";
 import { StatusPill } from "../components/RecordingList";
-import { inMacApp } from "../lib/macApp";
+import { canRecord, openRecorder } from "../lib/androidApp";
 import SummaryCard from "../components/SummaryCard";
 import LectureTopics from "../components/LectureTopics";
 import ExplainSelection from "../components/ExplainSelection";
@@ -91,7 +91,7 @@ function DownloadMenu({ recording }) {
         <Download size={16} /> Download <ChevronDown size={14} />
       </button>
       {open && (
-        <div className="absolute right-0 z-40 mt-2 w-64 rounded-xl border border-line bg-surface p-1.5 shadow-lift" onClick={() => setOpen(false)}>
+        <div className="absolute left-0 z-40 mt-2 w-64 sm:left-auto sm:right-0 rounded-xl border border-line bg-surface p-1.5 shadow-lift" onClick={() => setOpen(false)}>
           {audioParts.map((p, i) => (
             <a key={p.id} className={item} href={`/api/parts/${p.id}/audio?download=1`}>
               Audio{audioParts.length > 1 ? `, part ${i + 1}` : ""} <span className="ml-auto text-xs text-ink/45">{p.ext} · {formatBytes(p.size)}</span>
@@ -288,10 +288,10 @@ export default function RecordingDetail() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {inMacApp() && (
-              <Link className="btn-ghost" to={`/record?recording=${rec.id}${rec.class_id ? `&class=${rec.class_id}` : ""}`} title="Record another part of this recording">
+            {canRecord() && (
+              <button className="btn-ghost" onClick={() => openRecorder(navigate, { recordingId: rec.id, classId: rec.class_id, title: rec.title })} title="Record another part of this recording">
                 <Mic size={15} /> Record more
-              </Link>
+              </button>
             )}
             <button className="btn-ghost" onClick={() => setAddOpen(true)} title="Upload another file as the next part of this recording">
               <Plus size={16} /> Add audio
