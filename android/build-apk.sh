@@ -88,7 +88,7 @@ RESULT="$(curl -sS -w '\n%{http_code}' -H "Authorization: Bearer $TOKEN" \
   --form-string "build=$COURSELOAD_BUILD" --form-string "notes=${NOTES:-}" "$SERVER/api/android/build")"
 case "${RESULT##*$'\n'}" in
   200) echo "Published. Phones with the app offer build $COURSELOAD_BUILD the next time it's opened."
-       echo "New phones: open $SERVER in Chrome, then Settings > CourseLoad for Android." ;;
+       echo "New phones: open $SERVER in Chrome, then Settings > Install on your phone." ;;
   404|405) echo "Your server doesn't know about the Android app yet. Press Update now in Settings > Server, then run this again."; exit 1 ;;
   *) echo "The server refused it: ${RESULT%$'\n'*}"; exit 1 ;;
 esac

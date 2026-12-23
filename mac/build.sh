@@ -19,7 +19,7 @@ DEST="$HOME/Applications/CourseLoad.app"
 VERSION="$(git -C "$REPO" log -1 --format=%h -- mac 2>/dev/null || echo dev)"
 [[ -n "$(git -C "$REPO" status --porcelain -- mac 2>/dev/null)" ]] && VERSION="$VERSION+local"
 
-echo "Building CourseLoad $VERSION…"
+echo "Building CourseLoad ${VERSION}…"
 cd "$MAC_DIR"
 swift build -c release --arch arm64
 BIN="$(swift build -c release --arch arm64 --show-bin-path)/CourseLoad"
