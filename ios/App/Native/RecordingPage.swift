@@ -765,9 +765,9 @@ struct RecordingPage: View {
             if s == "empty" || s == "recording" {
                 Text("The audio is still uploading. The transcript appears here once it's transcribed.")
             } else if let busy = rec.parts.first(where: { $0.status == "transcribing" }) {
-                Label("Transcribing on your Mac… \(busy.progress.map { "\($0)%" } ?? "")", systemImage: "hourglass")
+                Label("Transcribing on \(MacOwner.mac)… \(busy.progress.map { "\($0)%" } ?? "")", systemImage: "hourglass")
             } else if s == "waiting" {
-                Label("Waiting for your Mac. It's transcribed the next time the CourseLoad app is open on your MacBook and it's plugged in or above 40% battery.",
+                Label("Waiting for \(MacOwner.mac). It's transcribed the next time the CourseLoad app is open there and the Mac is plugged in or above 40% battery.",
                       systemImage: "laptopcomputer")
             } else if s == "failed" {
                 Label("Transcription failed. Use the retry button above to try again.", systemImage: "exclamationmark.triangle")

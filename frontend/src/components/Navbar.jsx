@@ -62,16 +62,17 @@ export default function Navbar() {
           <SemesterFilter />
           <span className="hidden whitespace-nowrap px-3 font-semibold text-ink sm:inline">{user?.name}</span>
           <NavLink
-            to="/settings"
-            aria-label="Settings"
-            title="Settings"
+            to={user?.account_requests ? "/settings#people" : "/settings"}
+            aria-label={user?.account_requests ? "Settings, someone wants an account" : "Settings"}
+            title={user?.account_requests ? "Someone wants an account" : "Settings"}
             className={({ isActive }) =>
-              `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${
+              `relative inline-flex h-8 w-8 items-center justify-center rounded-full transition ${
                 isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
               }`
             }
           >
             <Settings size={16} />
+            {user?.account_requests > 0 && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-accent" />}
           </NavLink>
           <button
             onClick={handleLogout}

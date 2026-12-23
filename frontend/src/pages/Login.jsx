@@ -13,7 +13,7 @@ export default function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const [canRegister, setCanRegister] = useState(false);
+  const [canRegister, setCanRegister] = useState(null); // null until the server says
 
   useEffect(() => {
     api.get("/auth/registration").then((r) => setCanRegister(r.data.open === true)).catch(() => {});
@@ -57,13 +57,13 @@ export default function Login() {
           </button>
         </form>
 
-        {canRegister && (
-          <p className="mt-5 text-center text-sm text-ink/50">
-            New here?{" "}
-            <Link to="/register" className="font-semibold text-accent hover:underline">
-              Create an account
+        {canRegister !== null && (
+          <div className="mt-6 space-y-2 text-center">
+            <p className="text-sm text-ink/50">New here?</p>
+            <Link to="/register" className="btn-ghost w-full justify-center">
+              {canRegister ? "Create an account" : "Request an account"}
             </Link>
-          </p>
+          </div>
         )}
       </div>
     </div>

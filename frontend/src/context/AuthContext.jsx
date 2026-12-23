@@ -23,6 +23,24 @@ export function AuthProvider({ children }) {
     refresh();
   }, [refresh]);
 
+  // The owner's window can stay open for days, so look for new account requests when it comes back to the front.
+  const isAdmin = user?.is_admin;
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    let last = Date.now();
+    const check = () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 60_000) return;
+      last = Date.now();
+      api.get("/auth/me").then((r) => setUser(r.data)).catch(() => {});
+    };
+    window.addEventListener("focus", check);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [isAdmin]);
+
   const login = async (username, password) => {
     const res = await api.post("/auth/login", { username, password });
     setUser(res.data);

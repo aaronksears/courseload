@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from .. import auth, models, share_page, study_guides, summaries
+from .. import auth, family, models, share_page, study_guides, summaries
 from ..database import get_db
 from .classes import get_owned_class
 from .claude import _job_out
@@ -301,9 +301,9 @@ def check_guide(guide_id: str, current_user: models.User = Depends(auth.get_curr
     g = _owned(models.StudyGuide, guide_id, db, current_user, "Study guide")
     job = db.query(models.SummaryJob).filter(models.SummaryJob.study_guide_id == g.id,
                                              models.SummaryJob.status == "queued").first()
-    if job and job.batch_id and (current_user.anthropic_api_key or "").strip():
+    if job and job.batch_id and family.job_key(job, db):
         try:
-            summaries.check_job(job, current_user, db)
+            summaries.check_job(job, db)
         except Exception:
             pass
     db.refresh(g)

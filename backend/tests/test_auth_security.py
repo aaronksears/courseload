@@ -42,7 +42,7 @@ def test_only_the_first_account_can_sign_up_by_default(fresh):
     assert _open(fresh) is False
     r = fresh.post("/api/auth/register", json=BEN)
     assert r.status_code == 403
-    assert "new accounts" in r.json()["detail"]
+    assert "approval" in r.json()["detail"]
     # The same answer for a taken name, so usernames can't be probed.
     assert fresh.post("/api/auth/register", json=ANA).json() == r.json()
     # The existing account still signs in both ways; the refused one doesn't exist.

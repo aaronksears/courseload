@@ -25,7 +25,7 @@ struct ClassRecording: Decodable, Identifiable, Hashable {
                          duration_sec: duration_sec ?? 0, status: status, parts_count: parts_count ?? 0)
     }
 
-    static let statusLabels = ["empty": "No audio yet", "recording": "Uploading", "waiting": "Waiting for your Mac",
+    static let statusLabels = ["empty": "No audio yet", "recording": "Uploading", "waiting": "Waiting for Mac",
                                "transcribing": "Transcribing", "transcribed": "Ready", "failed": "Failed"]
 }
 

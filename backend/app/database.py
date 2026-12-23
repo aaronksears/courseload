@@ -73,6 +73,9 @@ def run_light_migrations():
                 conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN kind VARCHAR DEFAULT 'summary'"))
             if "input_chars" not in job_cols:
                 conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN input_chars INTEGER DEFAULT 0"))
+            if "billed_to" not in job_cols:
+                conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN billed_to VARCHAR"))
+                conn.execute(text("CREATE INDEX IF NOT EXISTS ix_summary_jobs_billed_to ON summary_jobs (billed_to)"))
             if "study_guide_id" not in job_cols:
                 conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN study_guide_id VARCHAR"))
                 conn.execute(text("CREATE INDEX IF NOT EXISTS ix_summary_jobs_study_guide_id ON summary_jobs (study_guide_id)"))
@@ -83,6 +86,10 @@ def run_light_migrations():
                 conn.execute(text("ALTER TABLE recordings ADD COLUMN summary_edited BOOLEAN DEFAULT 0"))
             if "topics_status" not in rec_cols:
                 conn.execute(text("ALTER TABLE recordings ADD COLUMN topics_status VARCHAR DEFAULT 'none'"))
+    if "recording_parts" in insp.get_table_names():
+        if "claimed_by" not in {c["name"] for c in insp.get_columns("recording_parts")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE recording_parts ADD COLUMN claimed_by VARCHAR"))
     if "explanations" in insp.get_table_names():
         if "source" not in {c["name"] for c in insp.get_columns("explanations")}:
             with engine.begin() as conn:

@@ -10,7 +10,7 @@ export const KINDS = [
 export const STATUS_LABELS = {
   empty: "No audio yet",
   recording: "Uploading",
-  waiting: "Waiting for your Mac",
+  waiting: "Waiting for Mac",
   transcribing: "Transcribing",
   transcribed: "Ready",
   failed: "Failed",

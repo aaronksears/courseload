@@ -19,7 +19,7 @@ import re
 
 from sqlalchemy.orm import Session
 
-from . import estimates, models, summaries
+from . import estimates, family, models, summaries
 from .database import DATA_DIR
 
 MATERIAL_DIR = os.path.join(DATA_DIR, "materials")
@@ -289,13 +289,13 @@ def start(guide: models.StudyGuide, user: models.User, db: Session, model: str |
         model, mode = summaries.choice_for(user, model, mode)
     except summaries.SummaryError as e:
         raise GuideError(str(e))
-    if not (user.anthropic_api_key or "").strip():
+    if not family.api_key(user, db):
         raise GuideError("Add your Anthropic API key in Settings > Claude first.")
     if guide.status == "queued":
         raise GuideError("This study guide is already being written.")
     prompt, mapping = build_prompt(guide, user, db)
     exam = db.get(models.Assignment, guide.exam_id) if guide.exam_id else None
-    job = models.SummaryJob(owner_id=user.id, study_guide_id=guide.id,
+    job = models.SummaryJob(owner_id=user.id, billed_to=family.payer(user, db).id, study_guide_id=guide.id,
                             recording_title=f"Study guide: {exam.title if exam else guide.title or 'exam'}",
                             model=model, mode=mode, instructions=instructions_for(guide))
     db.add(job)
@@ -309,7 +309,7 @@ def start(guide: models.StudyGuide, user: models.User, db: Session, model: str |
     job.input_chars = estimates.chars(params)
     if mode == "batch":
         try:
-            batch = summaries._client(user.anthropic_api_key).messages.batches.create(
+            batch = summaries._client(family.api_key(user, db)).messages.batches.create(
                 requests=[{"custom_id": job.id, "params": params}])
         except Exception as e:
             db.rollback()
@@ -319,7 +319,7 @@ def start(guide: models.StudyGuide, user: models.User, db: Session, model: str |
     guide.lecture_map = json.dumps(mapping)
     db.commit()
     if mode == "standard":
-        summaries._spawn(job.id, user.anthropic_api_key, params)
+        summaries._spawn(job.id, family.api_key(user, db), params)
     return job
 
 

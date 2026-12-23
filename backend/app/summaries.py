@@ -18,7 +18,7 @@ import threading
 
 from sqlalchemy.orm import Session
 
-from . import estimates, models, topics
+from . import estimates, family, models, topics
 from .transcript_export import clock, part_offsets, speaker_label
 
 log = logging.getLogger("homework_tracker.summaries")
@@ -207,7 +207,7 @@ def start(rec: models.Recording, user: models.User, db: Session, custom_instruct
     """Summarize a recording. With topics on (the account default), the same request
     also tags the lecture's topics, as a second request in the same batch."""
     model, mode = choice_for(user, model, mode)
-    if not (user.anthropic_api_key or "").strip():
+    if not family.api_key(user, db):
         raise SummaryError("Add your Anthropic API key in Settings > Claude first.")
     if not any(p.lines for p in rec.parts):
         raise SummaryError("This recording has no transcript yet.")
@@ -217,7 +217,7 @@ def start(rec: models.Recording, user: models.User, db: Session, custom_instruct
         with_topics = user.auto_topics is not False
     with_topics = with_topics and rec.topics_status != "queued"
     instructions = instructions_for(rec, user, db, custom_instructions)
-    job = models.SummaryJob(owner_id=user.id, recording_id=rec.id, recording_title=rec.title, model=model,
+    job = models.SummaryJob(owner_id=user.id, billed_to=family.payer(user, db).id, recording_id=rec.id, recording_title=rec.title, model=model,
                             mode=mode, instructions=instructions, kind="summary")
     db.add(job)
     db.flush()
@@ -231,12 +231,12 @@ def start(rec: models.Recording, user: models.User, db: Session, custom_instruct
     db.commit()
     if mode == "standard":
         for j, params in requests:
-            _spawn(j.id, user.anthropic_api_key, params)
+            _spawn(j.id, family.api_key(user, db), params)
     return job
 
 
 def _topics_job(rec: models.Recording, user: models.User, model: str, mode: str, db: Session) -> models.SummaryJob:
-    job = models.SummaryJob(owner_id=user.id, recording_id=rec.id, recording_title=rec.title, model=model,
+    job = models.SummaryJob(owner_id=user.id, billed_to=family.payer(user, db).id, recording_id=rec.id, recording_title=rec.title, model=model,
                             mode=mode, kind="topics")
     db.add(job)
     db.flush()
@@ -251,7 +251,7 @@ def _send(requests: list, user: models.User, mode: str, db: Session) -> None:
     if mode != "batch":
         return
     try:
-        batch = _client(user.anthropic_api_key).messages.batches.create(
+        batch = _client(family.api_key(user, db)).messages.batches.create(
             requests=[{"custom_id": j.id, "params": p} for j, p in requests])
     except Exception as e:
         db.rollback()
@@ -264,7 +264,7 @@ def start_topics(recs: list[models.Recording], user: models.User, db: Session, m
                  mode: str | None = None) -> list[models.SummaryJob]:
     """Tag the topics of one or more recordings (a whole class goes in one batch)."""
     model, mode = choice_for(user, model, mode)
-    if not (user.anthropic_api_key or "").strip():
+    if not family.api_key(user, db):
         raise SummaryError("Add your Anthropic API key in Settings > Claude first.")
     recs = [r for r in recs if any(p.lines for p in r.parts) and r.topics_status != "queued"]
     if not recs:
@@ -277,7 +277,7 @@ def start_topics(recs: list[models.Recording], user: models.User, db: Session, m
     db.commit()
     if mode == "standard":
         for j, params in requests:
-            _spawn(j.id, user.anthropic_api_key, params)
+            _spawn(j.id, family.api_key(user, db), params)
     return [j for j, _ in requests]
 
 
@@ -293,16 +293,16 @@ def topics_estimate(recs: list[models.Recording], sizes: dict) -> dict:
 def ask_now(user: models.User, params: dict, kind: str, title: str, recording_id: str | None, db: Session):
     """One standard request that waits for the answer (explanations and matching).
     Logged on the usage page like summaries. Returns (text, job)."""
-    if not (user.anthropic_api_key or "").strip():
+    if not family.api_key(user, db):
         raise SummaryError("Add your Anthropic API key in Settings > Claude first.")
     if params["model"] not in MODELS:
         raise SummaryError("Pick one of the listed models.")
-    job = models.SummaryJob(owner_id=user.id, recording_id=recording_id, recording_title=title[:200],
+    job = models.SummaryJob(owner_id=user.id, billed_to=family.payer(user, db).id, recording_id=recording_id, recording_title=title[:200],
                             model=params["model"], mode="standard", kind=kind, input_chars=estimates.chars(params))
     db.add(job)
     db.flush()
     try:
-        msg = _client(user.anthropic_api_key).messages.create(**params)
+        msg = _client(family.api_key(user, db)).messages.create(**params)
     except Exception as e:
         job.status, job.error, job.ended_at = "failed", _friendly(e), datetime.datetime.utcnow()
         db.commit()
@@ -438,9 +438,9 @@ def _finish_topics(job: models.SummaryJob, rec, text: str | None, error: str | N
             rec.topics_status = "done" if rec.topic_tags else "failed"
 
 
-def check_job(job: models.SummaryJob, user: models.User, db: Session) -> None:
+def check_job(job: models.SummaryJob, db: Session) -> None:
     """Look at one queued job's batch and save the result if it has ended."""
-    client = _client(user.anthropic_api_key)
+    client = _client(family.job_key(job, db))
     batch = client.messages.batches.retrieve(job.batch_id)
     if batch.processing_status != "ended":
         return
@@ -472,11 +472,11 @@ def check_all(db: Session) -> int:
                 waiting += 1
             continue
         user = db.get(models.User, job.owner_id)
-        if not user or not job.batch_id or not (user.anthropic_api_key or "").strip():
+        if not user or not job.batch_id or not family.job_key(job, db):
             _finish(job, db, error="The API key was removed before Claude finished.")
             continue
         try:
-            check_job(job, user, db)
+            check_job(job, db)
         except Exception:
             log.exception("Checking summary batch %s failed", job.batch_id)
         if job.status == "queued":

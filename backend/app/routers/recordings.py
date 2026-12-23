@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import auth, models, schemas
+from .. import auth, family, models, schemas
 from ..database import DATA_DIR, get_db
 from ..recording_files import audio_path, recordings_dir, remove_audio
 from ..transcript_export import to_srt, to_text
@@ -432,7 +432,12 @@ _RANGE = re.compile(r"bytes=(\d*)-(\d*)$")
 @router.get("/parts/{part_id}/audio")
 def part_audio(part_id: str, request: Request, download: bool = False,
                current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
-    part = get_owned_part(part_id, db, current_user)
+    part = db.get(models.RecordingPart, part_id)
+    if part and part.owner_id != current_user.id:
+        # A family member's audio is available only while this person's Mac is transcribing it.
+        part = _queue_part(part_id, db, current_user, ("transcribing",))
+    else:
+        part = get_owned_part(part_id, db, current_user)
     if part.audio_deleted_at:
         raise HTTPException(status_code=410, detail="This audio was deleted")
     path = audio_path(part)
@@ -476,13 +481,18 @@ def part_audio(part_id: str, request: Request, download: bool = False,
 
 # ---------- transcription queue (the Mac app's engine) ----------
 
+def _queue_owners(db: Session, user: models.User) -> list[str]:
+    """Whose recordings this person's Mac transcribes: theirs and their family's."""
+    return [user.id, *family.member_ids(user, db)]
+
+
 def _reset_stale(db: Session, user: models.User) -> None:
     cutoff = _now() - STALE_CLAIM
     for p in db.query(models.RecordingPart).filter(
-        models.RecordingPart.owner_id == user.id, models.RecordingPart.status == "transcribing"
+        models.RecordingPart.owner_id.in_(_queue_owners(db, user)), models.RecordingPart.status == "transcribing"
     ):
         if (p.progress_at or p.claimed_at or cutoff) <= cutoff:
-            p.status, p.progress = "waiting", 0
+            p.status, p.progress, p.claimed_by = "waiting", 0, None
     db.commit()
 
 
@@ -490,7 +500,7 @@ def _reset_stale(db: Session, user: models.User) -> None:
 def engine_queue(current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     _reset_stale(db, current_user)
     parts = db.query(models.RecordingPart).filter(
-        models.RecordingPart.owner_id == current_user.id,
+        models.RecordingPart.owner_id.in_(_queue_owners(db, current_user)),
         models.RecordingPart.status.in_(["waiting", "transcribing"]),
         models.RecordingPart.audio_deleted_at.is_(None),
     ).order_by(models.RecordingPart.created_at).all()
@@ -499,12 +509,20 @@ def engine_queue(current_user: models.User = Depends(auth.get_current_user), db:
         rec = p.recording
         klass = db.get(models.ClassModel, rec.class_id) if rec.class_id else None
         out.append({**_part_out(p), "recording_title": rec.title, "recording_date": rec.date,
-                    "class_name": klass.name if klass else "", "class_id": rec.class_id})
+                    "class_name": klass.name if klass else "", "class_id": rec.class_id,
+                    # Set for a family member's recording, which this person can't open.
+                    "owner_name": "" if p.owner_id == current_user.id else db.get(models.User, p.owner_id).name})
     return out
 
 
 def _queue_part(part_id: str, db: Session, user: models.User, allowed: tuple) -> models.RecordingPart:
-    part = get_owned_part(part_id, db, user)
+    part = db.query(models.RecordingPart).filter(
+        models.RecordingPart.id == part_id, models.RecordingPart.owner_id.in_(_queue_owners(db, user))).first()
+    if not part:
+        raise HTTPException(status_code=404, detail="Recording part not found")
+    # For a family member's recording, a Mac may only take it from the line and work on what it took.
+    if part.owner_id != user.id and part.status != "waiting" and part.claimed_by != user.id:
+        raise HTTPException(status_code=404, detail="Recording part not found")
     if part.status not in allowed:
         raise HTTPException(status_code=409, detail=f"Part is {part.status}")
     return part
@@ -513,9 +531,15 @@ def _queue_part(part_id: str, db: Session, user: models.User, allowed: tuple) ->
 @router.post("/parts/{part_id}/claim")
 def claim_part(part_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     part = _queue_part(part_id, db, current_user, ("waiting",))
-    part.status, part.progress, part.error = "transcribing", 0, ""
-    part.claimed_at = part.progress_at = _now()
+    # Only if it's still waiting, so two Macs asking at once can't both get it.
+    took = db.query(models.RecordingPart).filter(
+        models.RecordingPart.id == part.id, models.RecordingPart.status == "waiting",
+    ).update({"status": "transcribing", "progress": 0, "error": "", "claimed_at": _now(), "progress_at": _now(),
+              "claimed_by": current_user.id}, synchronize_session=False)
     db.commit()
+    if not took:
+        raise HTTPException(status_code=409, detail="Part is transcribing")
+    db.refresh(part)
     return _part_out(part)
 
 
@@ -554,6 +578,8 @@ def post_transcript(part_id: str, payload: schemas.TranscriptIn, current_user: m
 def fail_part(part_id: str, payload: schemas.FailIn, current_user: models.User = Depends(auth.get_current_user),
               db: Session = Depends(get_db)):
     part = _queue_part(part_id, db, current_user, ("transcribing", "waiting"))
+    if part.owner_id != current_user.id and part.status == "waiting":
+        raise HTTPException(status_code=409, detail="Part is waiting")
     part.status, part.error = "failed", (payload.error or "Transcription failed")[:2000]
     db.commit()
     return _part_out(part)
@@ -563,13 +589,14 @@ def fail_part(part_id: str, payload: schemas.FailIn, current_user: models.User =
 def release_part(part_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     """The Mac stopped transcribing before finishing (unplugged, quitting): put the part back in line."""
     part = _queue_part(part_id, db, current_user, ("transcribing",))
-    part.status, part.progress, part.claimed_at = "waiting", 0, None
+    part.status, part.progress, part.claimed_at, part.claimed_by = "waiting", 0, None, None
     db.commit()
     return _part_out(part)
 
 
 @router.post("/parts/{part_id}/retry")
 def retry_part(part_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    get_owned_part(part_id, db, current_user)  # only the recording's own owner can redo it
     part = _queue_part(part_id, db, current_user, ("failed", "transcribed"))
     if part.audio_deleted_at:
         raise HTTPException(status_code=410, detail="This audio was deleted, so it can't be transcribed again")

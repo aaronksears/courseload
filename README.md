@@ -147,7 +147,7 @@ Settings go in `.env`, one per line. Run the start command again after changing 
 | `SECRET_KEY` | An insecure placeholder | Signs logins. Always set your own. |
 | `APP_TIMEZONE` | `America/Denver` | Time zone for Canvas due times |
 | `SYNC_INTERVAL_HOURS` | `4` | Hours between automatic syncs; `0` turns them off |
-| `ALLOW_REGISTRATION` | `false` | Whether people can create accounts. The first account always works. |
+| `ALLOW_REGISTRATION` | `false` | `true` lets anyone create an account. Otherwise they can only request one, and you approve it in Settings. The first account always works. |
 | `UPDATE_ADMINS` | The first account created | Usernames allowed to update the app, separated by commas |
 | `TUNNEL_TOKEN` | None | Token for the optional [Cloudflare Tunnel](docs/deployment.md#put-it-on-your-own-web-address) |
 

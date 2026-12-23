@@ -148,6 +148,7 @@ function ClassInstructionsCard({ settings }) {
 function KeyCard({ settings, onSaved }) {
   const [key, setKey] = useState("");
   const [msg, setMsg] = useState(null);
+  const ownKey = settings.has_key && !settings.shared_key_from;
   const save = async (value) => {
     setMsg(null);
     try {
@@ -162,18 +163,24 @@ function KeyCard({ settings, onSaved }) {
   return (
     <div id="claude" className="card scroll-mt-24 space-y-3 p-6">
       <h2 className="flex items-center gap-2 font-display text-xl text-ink"><KeyRound size={17} /> Anthropic API key</h2>
+      {settings.shared_key_from && (
+        <p className="rounded-xl bg-accent/10 px-4 py-3 text-sm text-ink/80">
+          You're using {settings.shared_key_from}'s key, so your summaries are billed to {settings.shared_key_from}. There's
+          nothing to set up. To pay for your own instead, save a key here.
+        </p>
+      )}
       <p className="text-sm text-ink/60">
-        Summaries are billed to your own Anthropic account, using the model you pick below. Make a key at{" "}
+        {settings.shared_key_from ? "With a key of your own, summaries" : "Summaries"} are billed to your own Anthropic account, using the model you pick below. Make a key at{" "}
         <a className="font-semibold text-accent hover:underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
           console.anthropic.com <ExternalLink size={11} className="inline" />
         </a>
         . It's stored on your CourseLoad server and never shown again.
       </p>
-      {settings.has_key && <p className="text-sm text-ink">Key saved, ending in <span className="font-mono">{settings.key_hint.replace("…", "")}</span>.</p>}
+      {ownKey && <p className="text-sm text-ink">Key saved, ending in <span className="font-mono">{settings.key_hint.replace("…", "")}</span>.</p>}
       <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (key.trim()) save(key.trim()); }}>
         <input className="input min-w-[14rem] flex-1 font-mono text-sm" type="password" autoComplete="off" placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} />
-        <button className="btn-primary" disabled={!key.trim()}>{settings.has_key ? "Replace" : "Save"}</button>
-        {settings.has_key && <button type="button" className="btn-ghost" onClick={() => save("")}>Remove</button>}
+        <button className="btn-primary" disabled={!key.trim()}>{ownKey ? "Replace" : "Save"}</button>
+        {ownKey && <button type="button" className="btn-ghost" onClick={() => save("")}>Remove</button>}
       </form>
       {msg && <p className={msg.ok ? "text-sm text-success" : "alert-error"}>{msg.text}</p>}
     </div>
@@ -247,14 +254,20 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
       )}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Credit left (estimate)" value={usage.remaining_usd === null ? "—" : formatCost(usage.remaining_usd)}
-          sub={usage.remaining_usd === null ? "Add your top-ups below" : left !== null ? `About ${left} more summaries` : `of ${formatCost(usage.added_usd)} added`} />
+        {usage.shared_key_from ? <Stat label="Paid for by" value={usage.shared_key_from} sub="With their key" /> : <Stat label="Credit left (estimate)" value={usage.remaining_usd === null ? "—" : formatCost(usage.remaining_usd)}
+          sub={usage.remaining_usd === null ? "Add your top-ups below" : left !== null ? `About ${left} more summaries` : `of ${formatCost(usage.added_usd)} added`} />}
         <Stat label="Spent on summaries" value={formatCost(usage.spent_usd)} sub={`${usage.jobs.filter((j) => j.status === "done").length} summaries`} />
         <Stat label="Tokens" value={formatTokens(usage.input_tokens + usage.output_tokens)}
           sub={`${formatTokens(usage.input_tokens)} in · ${formatTokens(usage.output_tokens)} out`} />
       </div>
 
-      {usage.remaining_usd !== null && (
+      {usage.family?.length > 0 && (
+        <p className="text-sm text-ink/60">
+          Includes {usage.family.map((f) => `${f.name}: ${formatCost(f.spent_usd)} for ${f.requests} ${f.requests === 1 ? "request" : "requests"}`).join(", ")}.
+        </p>
+      )}
+
+      {usage.remaining_usd !== null && !usage.shared_key_from && (
         <div>
           <div className="h-2.5 overflow-hidden rounded-full bg-wash" title={`${formatCost(usage.remaining_usd)} of ${formatCost(usage.added_usd)} left`}>
             <div className={`h-full rounded-full ${usage.low ? "bg-danger" : "bg-accent"}`} style={{ width: `${share * 100}%` }} />
@@ -318,7 +331,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
         </div>
       )}
 
-      <div className="space-y-3 border-t border-line/70 pt-4">
+      <div className={`space-y-3 border-t border-line/70 pt-4 ${usage.shared_key_from ? "hidden" : ""}`}>
         <p className="text-sm font-semibold text-ink">Credit you've added</p>
         <form className="flex flex-wrap items-end gap-2" onSubmit={addTopUp}>
           <label className="w-28"><span className="label">Amount ($)</span>

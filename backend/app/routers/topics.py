@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from .. import auth, explain, models, summaries, topics, vault
+from .. import auth, explain, family, models, summaries, topics, vault
 from ..database import get_db
 from ..estimates import Estimator
 from .recordings import _attachment, get_owned_recording
@@ -50,16 +50,16 @@ def _last_error(db: Session, rec_ids: list[str]) -> str:
     return j.error if j and j.status == "failed" else ""
 
 
-def _check_queued(db: Session, user: models.User, rec_ids: list[str]) -> None:
+def _check_queued(db: Session, rec_ids: list[str]) -> None:
     """Look at Claude's batches now instead of waiting for the background check."""
-    if not rec_ids or not (user.anthropic_api_key or "").strip():
+    if not rec_ids:
         return
     jobs = db.query(models.SummaryJob).filter(models.SummaryJob.recording_id.in_(rec_ids),
                                               models.SummaryJob.status == "queued").all()
     for job in jobs:
-        if (job.mode or "batch") == "batch" and job.batch_id:
+        if (job.mode or "batch") == "batch" and job.batch_id and family.job_key(job, db):
             try:
-                summaries.check_job(job, user, db)
+                summaries.check_job(job, db)
             except Exception:
                 pass
 
@@ -100,7 +100,7 @@ def tag_recording(recording_id: str, payload: ChoiceIn, current_user: models.Use
 def check_recording_topics(recording_id: str, current_user: models.User = Depends(auth.get_current_user),
                            db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
-    _check_queued(db, current_user, [rec.id])
+    _check_queued(db, [rec.id])
     db.refresh(rec)
     return _recording_topics(rec, db)
 
@@ -174,7 +174,7 @@ def check_class_topics(class_id: str, current_user: models.User = Depends(auth.g
                        db: Session = Depends(get_db)):
     _owned_class(class_id, db, current_user)
     recs = _class_recordings(db, current_user, class_id)
-    _check_queued(db, current_user, [r.id for r in recs if r.topics_status == "queued"])
+    _check_queued(db, [r.id for r in recs if r.topics_status == "queued"])
     return _class_out(db, current_user, class_id)
 
 

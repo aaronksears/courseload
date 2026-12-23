@@ -401,7 +401,7 @@ struct UploadAudioSheet: View {
                     }
                     .buttonStyle(.primary(fullWidth: true))
                     .disabled(file == nil || busy)
-                    Text("It's transcribed on your Mac the next time the CourseLoad app is open there.")
+                    Text("It's transcribed on \(MacOwner.mac) the next time the CourseLoad app is open there.")
                         .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
                 }
                 .padding(16)

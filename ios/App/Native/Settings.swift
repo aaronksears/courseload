@@ -5,7 +5,7 @@ import UserNotifications
 // its own page off one short list, instead of one very long scroll.
 
 enum SettingsRoute: Hashable {
-    case terms, digest, appearance, templates, recording, claude, account, server, about, sync, importWrapUp
+    case terms, digest, appearance, templates, recording, claude, account, server, about, sync, importWrapUp, people
 }
 
 struct SettingsScreen: View {
@@ -15,7 +15,7 @@ struct SettingsScreen: View {
     @State private var me: Me?
     @State private var settingUp = false
 
-    struct Me: Decodable { var name: String; var username: String }
+    struct Me: Decodable { var name: String; var username: String; var is_admin: Bool?; var account_requests: Int? }
 
     var body: some View {
         NavigationStack {
@@ -41,6 +41,8 @@ struct SettingsScreen: View {
                     ])
                     group([
                         row(.account, "person.crop.circle", "Account and password", nil),
+                        row(.people, "person.2", me?.is_admin == true ? "Family and account requests" : "Family",
+                            (me?.account_requests ?? 0) > 0 ? "\(me?.account_requests ?? 0) waiting" : nil),
                         row(.server, "server.rack", "Server health", nil),
                         row(.about, "info.circle", "This app", nil),
                     ])
@@ -58,6 +60,7 @@ struct SettingsScreen: View {
                 case .recording: RecordingSettingsPage()
                 case .claude: ClaudeSettingsPage()
                 case .account: AccountSettingsPage()
+                case .people: PeopleSettingsPage()
                 case .server: ServerHealthPage()
                 case .about: AboutAppPage()
                 case .sync: SchoolSyncPage()
@@ -914,6 +917,8 @@ private struct RecordingSettingsPage: View {
 
 private struct ClaudeFullSettings: Decodable {
     var has_key: Bool
+    var shared_key_from: String?
+    var ownKey: Bool { has_key && (shared_key_from ?? "").isEmpty }
     var key_hint: String
     var summary_instructions: String
     var default_instructions: String
@@ -941,6 +946,10 @@ private struct ClaudeUsage: Decodable {
         var cost_usd: Double?
     }
     struct TopUp: Decodable, Identifiable { let id: String; var amount_usd: Double; var date: String }
+    struct Person: Decodable { var name: String; var spent_usd: Double; var requests: Int }
+    var shared_key_from: String?
+    var family: [Person]?
+    var sharing: Bool { !(shared_key_from ?? "").isEmpty }
     struct Month: Decodable { var month: String; var cost_usd: Double; var summaries: Int }
     var jobs: [Job]
     var topups: [TopUp]
@@ -995,8 +1004,14 @@ private struct ClaudeSettingsPage: View {
     private func keyCard(_ s: ClaudeFullSettings) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle(text: "Anthropic API key", symbol: "key")
-            Blurb("Summaries and study guides are billed to your own Anthropic account. Make a key at console.anthropic.com. It's stored on your CourseLoad server and never shown again.")
-            if s.has_key {
+            if let from = s.shared_key_from, !from.isEmpty {
+                Text("You're using \(from)'s key, so your summaries are billed to \(from). There's nothing to set up. To pay for your own instead, save a key here.")
+                    .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.8))
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            Blurb("\(s.ownKey || !s.has_key ? "Summaries" : "With a key of your own, summaries") and study guides are billed to your own Anthropic account. Make a key at console.anthropic.com. It's stored on your CourseLoad server and never shown again.")
+            if s.ownKey {
                 Text("Key saved, ending in \(s.key_hint.replacingOccurrences(of: "…", with: "")).").font(.subheadline).foregroundStyle(Theme.ink)
             }
             SecureField("", text: $key, prompt: Text("sk-ant-…").foregroundStyle(Theme.ink.opacity(0.35)))
@@ -1006,10 +1021,10 @@ private struct ClaudeSettingsPage: View {
                 .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
             HStack(spacing: 8) {
-                Button(s.has_key ? "Replace key" : "Save key") { Task { await put(["api_key": key.trimmingCharacters(in: .whitespaces)], done: "Key saved.") ; key = "" } }
+                Button(s.ownKey ? "Replace key" : "Save key") { Task { await put(["api_key": key.trimmingCharacters(in: .whitespaces)], done: "Key saved.") ; key = "" } }
                     .buttonStyle(.primary(fullWidth: true))
                     .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
-                if s.has_key {
+                if s.ownKey {
                     Button("Remove") { Task { await put(["api_key": ""], done: "Key removed.") } }
                         .buttonStyle(.ghost(fullWidth: true))
                 }
@@ -1138,9 +1153,11 @@ private struct ClaudeSettingsPage: View {
                     .background(Theme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
             let left = u.remaining_usd.flatMap { r in u.average_cost_usd.flatMap { $0 > 0 ? Int(r / $0) : nil } }
+            if u.sharing { stat("Paid for by", u.shared_key_from ?? "", "With their key") } else {
             stat("Credit left (estimate)", u.remaining_usd.map { ClaudeSettings.money($0) } ?? "—",
                  u.remaining_usd == nil ? "Add your top-ups below" : left.map { "About \($0) more summaries" } ?? "of \(ClaudeSettings.money(u.added_usd)) added")
-            if let r = u.remaining_usd, u.added_usd > 0 {
+            }
+            if let r = u.remaining_usd, u.added_usd > 0, !u.sharing {
                 GeometryReader { g in
                     Capsule().fill(Theme.wash).overlay(alignment: .leading) {
                         Capsule().fill(u.low ? Theme.danger : Theme.accent).frame(width: g.size.width * max(0, min(1, r / u.added_usd)))
@@ -1151,6 +1168,9 @@ private struct ClaudeSettingsPage: View {
             }
             stat("Spent", ClaudeSettings.money(u.spent_usd), "\(u.jobs.filter { $0.status == "done" }.count) requests")
             stat("Tokens", tokens(u.input_tokens + u.output_tokens), "\(tokens(u.input_tokens)) in · \(tokens(u.output_tokens)) out")
+            if let family = u.family, !family.isEmpty {
+                Blurb("Includes " + family.map { "\($0.name): \(ClaudeSettings.money($0.spent_usd)) for \($0.requests) \($0.requests == 1 ? "request" : "requests")" }.joined(separator: ", ") + ".")
+            }
             if !u.by_month.isEmpty {
                 FieldLabel("Cost by month")
                 ForEach(u.by_month, id: \.month) { m in
@@ -1176,6 +1196,13 @@ private struct ClaudeSettingsPage: View {
                     }
                 }
             }
+            if !u.sharing { creditAdded(u) }
+        }
+        .card(padding: 20)
+    }
+
+    private func creditAdded(_ u: ClaudeUsage) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
             Divider().overlay(Theme.line)
             FieldLabel("Credit you've added")
             ForEach(u.topups) { t in
@@ -1212,7 +1239,6 @@ private struct ClaudeSettingsPage: View {
             Text("Anthropic doesn't share your balance with apps, so this is the top-ups you've entered minus what CourseLoad has spent.")
                 .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
         }
-        .card(padding: 20)
     }
 
     private func stat(_ label: String, _ value: String, _ sub: String) -> some View {

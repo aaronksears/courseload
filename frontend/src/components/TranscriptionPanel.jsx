@@ -10,16 +10,18 @@ import { useData } from "../context/DataContext";
 function QueueItem({ item, strong = false }) {
   const { allClasses } = useData();
   const klass = allClasses.find((c) => c.id === item.class_id);
+  // A family member's recording: this Mac transcribes it, but only they can open it.
+  const Row = item.owner_name ? "div" : Link;
   return (
-    <Link to={`/recordings/${item.recording_id}`} className="group block min-w-0">
+    <Row {...(item.owner_name ? {} : { to: `/recordings/${item.recording_id}` })} className={`block min-w-0 ${item.owner_name ? "" : "group"}`}>
       <span className="block truncate text-[11px] font-bold uppercase tracking-wide" style={{ color: klass?.color || "rgb(var(--ink) / 0.5)" }}>
-        {item.class_name || "No class"}
+        {item.owner_name && `${item.owner_name} · `}{item.class_name || "No class"}
       </span>
       <span className={`block truncate text-ink group-hover:text-accent ${strong ? "font-display text-lg" : "text-sm font-semibold"}`}>
         {item.recording_title || "Recording"}
         {item.recording_date && <span className="font-sans text-xs font-normal text-ink/50"> · {formatShortDate(item.recording_date)}</span>}
       </span>
-    </Link>
+    </Row>
   );
 }
 

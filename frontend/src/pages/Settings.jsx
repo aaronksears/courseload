@@ -20,6 +20,7 @@ import TermsCard from "../components/TermsCard";
 import ClaudeSettings from "../components/ClaudeSettings";
 import ObsidianCard from "../components/ObsidianCard";
 import PageHeader from "../components/PageHeader";
+import PeopleCard from "../components/PeopleCard";
 import DigestCard from "../components/DigestCard";
 import ServerHealthCard from "../components/ServerHealthCard";
 import SemesterExportCard from "../components/SemesterExportCard";
@@ -33,7 +34,7 @@ export const SETTINGS_TABS = [
   { id: "server", label: "Server", icon: Server },
 ];
 // Older links point at a card (/settings#shortcuts); open the tab that holds it.
-const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "account", obsidian: "recordings", updates: "server", "mac-updates": "server", digest: "account", "semester-export": "account", "claude-model": "claude", "claude-instructions": "claude" };
+const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "account", obsidian: "recordings", updates: "server", "mac-updates": "server", digest: "account", people: "account", "semester-export": "account", "claude-model": "claude", "claude-instructions": "claude" };
 const tabFromHash = (hash) => {
   const id = (hash || "").slice(1);
   return SETTINGS_TABS.some((t) => t.id === id) ? id : CARD_TAB[id] || "appearance";
@@ -139,6 +140,7 @@ export default function Settings() {
           </span>
           <ArrowRight size={18} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5" />
         </Link>
+          <PeopleCard />
           <TermsCard />
           <DigestCard />
           <SemesterExportCard />

@@ -7,6 +7,7 @@ import SemesterFilter from "../components/SemesterFilter";
 import SearchBox from "../components/SearchBox";
 import { openQuickAdd } from "../components/QuickAdd";
 import { useData } from "../context/DataContext";
+import { useAuth } from "../context/AuthContext";
 
 const tabs = [
   { to: "/", label: "Home", icon: Home, end: true },
@@ -59,6 +60,7 @@ function TopBar() {
 
 function TabBar() {
   const { classes } = useData();
+  const waiting = useAuth().user?.account_requests > 0; // someone wants an account
   return (
     <nav
       aria-label="Main"
@@ -77,8 +79,9 @@ function TabBar() {
             >
               {({ isActive }) => (
                 <>
-                  <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : ""}`}>
+                  <span className={`relative flex h-8 w-14 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : ""}`}>
                     <t.icon size={19} strokeWidth={isActive ? 2.1 : 1.8} />
+                    {waiting && t.to === "/settings" && <span className="absolute right-3 top-1 h-2 w-2 rounded-full bg-accent" />}
                   </span>
                   {t.label}
                 </>

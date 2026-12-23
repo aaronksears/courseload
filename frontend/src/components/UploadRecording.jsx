@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { FileAudio, Upload } from "lucide-react";
 import Modal from "./Modal";
 import api from "../lib/api";
+import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import { KINDS, formatDuration, guessClassForTime, localISODate } from "../lib/recordings";
 import { readDuration, uploadAudioFile } from "../lib/recordingApi";
@@ -15,6 +16,7 @@ const ACCEPT = "audio/*,video/*,.m4a,.mp3,.wav,.aac,.mov,.mp4,.caf,.ogg,.opus,.w
 // page (`recordingId`: adds another part to that recording).
 // `defaultDate` (with defaultClassId) is for uploading one scheduled lecture: no guessing.
 export default function UploadRecording({ open, onClose, recordingId, defaultClassId, defaultDate, defaultTitle, onDone }) {
+  const macOwner = useAuth().user?.mac_owner;
   const { allClasses } = useData();
   const terms = useTerms();
   const activeClasses = useMemo(() => allClasses.filter((c) => !c.archived || c.id === defaultClassId), [allClasses, defaultClassId]);
@@ -191,7 +193,7 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
             <Upload size={16} /> {error && resume.current ? "Try again" : "Upload"}
           </button>
         </div>
-        <p className="text-xs text-ink/50">It's transcribed on your Mac the next time the CourseLoad app is open there.</p>
+        <p className="text-xs text-ink/50">It's transcribed on {macOwner ? `${macOwner}'s Mac` : "your Mac"} the next time the CourseLoad app is open there.</p>
       </form>
     </Modal>
   );

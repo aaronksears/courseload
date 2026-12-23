@@ -13,6 +13,7 @@ import LayoutCard from "../components/LayoutCard";
 import RecordingStorageCard from "../components/RecordingStorageCard";
 import ClaudeSettings from "../components/ClaudeSettings";
 import TermsCard from "../components/TermsCard";
+import PeopleCard from "../components/PeopleCard";
 import DigestCard from "../components/DigestCard";
 import ServerHealthCard from "../components/ServerHealthCard";
 import SemesterExportCard from "../components/SemesterExportCard";
@@ -73,6 +74,7 @@ export default function TouchSettings() {
         <ChevronRight size={18} className="flex-shrink-0 text-ink/45" />
       </Link>
 
+      <PeopleCard />
       <TermsCard />
       <DigestCard />
       <LayoutCard />

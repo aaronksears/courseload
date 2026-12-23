@@ -14,10 +14,11 @@ export default function Register() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  const [closed, setClosed] = useState(false);
+  const [needsApproval, setNeedsApproval] = useState(false);
+  const [sent, setSent] = useState(false);
 
   useEffect(() => {
-    api.get("/auth/registration").then((r) => setClosed(r.data.open === false)).catch(() => {});
+    api.get("/auth/registration").then((r) => setNeedsApproval(r.data.open === false)).catch(() => {});
   }, []);
 
   const submit = async (e) => {
@@ -25,10 +26,15 @@ export default function Register() {
     setBusy(true);
     setError("");
     try {
-      await register(username, name, password);
-      navigate("/");
+      if (needsApproval) {
+        await api.post("/auth/request", { username, name, password });
+        setSent(true);
+      } else {
+        await register(username, name, password);
+        navigate("/");
+      }
     } catch (err) {
-      setError(err?.response?.data?.detail || "Could not create account.");
+      setError(err?.response?.data?.detail || needsApproval ? "Could not send the request." : "Could not create account.");
     } finally {
       setBusy(false);
     }
@@ -40,12 +46,13 @@ export default function Register() {
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <Logo size={64} />
           <p className="eyebrow">{APP_NAME}</p>
-          <h1 className="font-display text-4xl text-ink">Create your account</h1>
+          <h1 className="font-display text-4xl text-ink">{sent ? "Request sent" : needsApproval ? "Request an account" : "Create your account"}</h1>
         </div>
 
-        {closed ? (
-          <div className="card sheen p-6 text-center text-sm text-ink/70 sm:p-7">
-            This server isn't taking new accounts. Ask its owner to add you.
+        {sent ? (
+          <div className="card sheen space-y-2 p-6 text-center text-sm text-ink/70 sm:p-7">
+            <p>The owner of this CourseLoad has to approve your account first.</p>
+            <p>After that, log in as <strong className="font-semibold text-ink">{username.trim().toLowerCase()}</strong> with the password you just chose.</p>
           </div>
         ) : (
           <form onSubmit={submit} className="card sheen space-y-4 p-6 sm:p-7">
@@ -61,9 +68,10 @@ export default function Register() {
               <label className="label">Password</label>
               <input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
             </div>
+            {needsApproval && <p className="text-sm text-ink/60">The owner of this CourseLoad approves each new account.</p>}
             {error && <p className="alert-error">{error}</p>}
             <button type="submit" disabled={busy} className="btn-primary w-full justify-center">
-              {busy ? "Creating…" : "Create account"}
+              {needsApproval ? (busy ? "Sending…" : "Send request") : busy ? "Creating…" : "Create account"}
             </button>
           </form>
         )}

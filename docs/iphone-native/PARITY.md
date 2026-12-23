@@ -11,7 +11,9 @@ beside the topic's detail, big sheets page-sized).
 | Feature | Web | iPhone | Mac app |
 |---|---|---|---|
 | Sign in | Login | Sign-in screen (one-year token) | Its own sign-in |
-| Create an account (first account, or when `ALLOW_REGISTRATION` is on) | Register | — (make it on the web) | — |
+| Create or request an account | Register | — (ask on the web) | — |
+| Approve or decline account requests (owner) | Settings > Account and app, dot on the Settings button | Settings > Family and account requests | Web window |
+| Family group: share the Claude key and the Mac | Settings > Account and app | Settings > Family | Transcribes members' recordings |
 | Home: greeting, term, classes, tests, overdue, this week, heatmap | Dashboard | Home | Web window |
 | Assignment quick view and full page, subtasks, files, links | AssignmentDetail | Quick view sheet, assignment page | Web window |
 | Quick add (typed) and full form, templates, repeats | + button | + button | Web window |

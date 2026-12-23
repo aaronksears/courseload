@@ -81,14 +81,30 @@ docker compose start
 
 ## Add another person
 
-Once the first account exists, nobody else can sign up. To add someone:
+1. Have them open the app and click **Request an account**.
+2. In **Settings > Account and app** (**Settings > Family and account requests** on the
+   iPhone), click **Approve**. A dot on the Settings button shows when someone is waiting,
+   and browsers you've turned notifications on for get one.
+3. They log in with the username and password they chose.
 
-1. In `.env`, add the line `ALLOW_REGISTRATION=true` (or change it if it's there).
-2. Run `docker compose up -d homework-tracker`.
-3. Have them open the app and click **Create an account**.
-4. Change the line to `ALLOW_REGISTRATION=false` and run the command from step 2 again.
+Requests can't see or do anything until you approve them, and at most 10 can wait at once.
+To let people create accounts without asking, set `ALLOW_REGISTRATION=true` in `.env` and
+run `docker compose up -d homework-tracker`.
 
-Existing accounts aren't affected, and nobody is signed out.
+### Share your Claude key and Mac with family
+
+Tick **Add to my family** when you approve someone, or invite an existing account from the
+**Family** card. An invited person has to accept.
+
+- **Claude:** their requests use your key and come off your credit, unless they save their
+  own key. They never see yours. Settings > Claude shows what each person has cost.
+- **Transcription:** your Mac app transcribes their recordings along with yours, oldest
+  first. You stay signed in as yourself. It downloads the audio, sends the transcript to
+  their account and deletes its copy.
+- **Privacy:** everything else stays separate. You see the titles of recordings in your
+  Mac's line, but can't open them in the app.
+
+Either of you can end it from the same card. Anything already sent to Claude still finishes.
 
 ## Reset a password
 

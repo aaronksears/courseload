@@ -5,6 +5,7 @@ import {
   Mic,
 } from "lucide-react";
 import api from "../lib/api";
+import { useAuth } from "../context/AuthContext";
 import { useData } from "../context/DataContext";
 import Modal from "../components/Modal";
 import LecturePlayer from "../components/LecturePlayer";
@@ -139,6 +140,9 @@ function PartStatus({ part, index, count, onRetry, onDelete }) {
 }
 
 function TranscriptPlaceholder({ recording }) {
+  // In a family group, the owner's Mac does it.
+  const owner = useAuth().user?.mac_owner;
+  const mac = owner ? `${owner}'s Mac` : "your Mac";
   const s = recording.status;
   const busy = recording.parts.find((p) => p.status === "transcribing");
   if (s === "empty" || s === "recording") {
@@ -147,7 +151,7 @@ function TranscriptPlaceholder({ recording }) {
   if (busy) {
     return (
       <p className="flex items-center gap-2 text-sm text-ink/60">
-        <Loader2 size={16} className="animate-spin" /> Transcribing on your Mac… {busy.progress ? `${busy.progress}%` : ""}
+        <Loader2 size={16} className="animate-spin" /> Transcribing on {mac}… {busy.progress ? `${busy.progress}%` : ""}
       </p>
     );
   }
@@ -155,7 +159,7 @@ function TranscriptPlaceholder({ recording }) {
     return (
       <p className="flex items-start gap-2 text-sm text-ink/60">
         <Laptop size={16} className="mt-0.5 flex-shrink-0" />
-        Waiting for your Mac. It's transcribed the next time the CourseLoad app is open on your MacBook and it's plugged in or above 40% battery.
+        Waiting for {mac}. It's transcribed the next time the CourseLoad app is open there and the Mac is plugged in or above 40% battery.
       </p>
     );
   }

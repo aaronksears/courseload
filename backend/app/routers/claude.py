@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from .. import auth, models, study_guides, summaries
+from .. import auth, family, models, study_guides, summaries
 from ..database import get_db
 from ..estimates import Estimator
 from .recordings import _recording_out, get_owned_recording
@@ -32,8 +32,11 @@ def _key_hint(key: str) -> str:
 
 
 def _settings_out(user: models.User, db: Session) -> dict:
+    payer = family.payer(user, db)
     return {
-        "has_key": bool((user.anthropic_api_key or "").strip()),
+        "has_key": payer is not None,
+        # The name of the family member whose key is used. The key itself, even its ending, stays theirs.
+        "shared_key_from": payer.name if payer and payer.id != user.id else "",
         "key_hint": _key_hint(user.anthropic_api_key),
         "summary_instructions": user.summary_instructions or "",
         "default_instructions": summaries.DEFAULT_INSTRUCTIONS,
@@ -59,10 +62,10 @@ NEW_MODELS_EVERY = 12 * 3600
 
 
 @router.get("/claude/new-models")
-def new_models(current_user: models.User = Depends(auth.get_current_user)):
+def new_models(current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     """Models Anthropic has released that this version of CourseLoad doesn't have. Asks for
     Anthropic's model list with the user's key: it's free and sends nothing of theirs."""
-    key = (current_user.anthropic_api_key or "").strip()
+    key = family.api_key(current_user, db)
     if not key:
         return {"models": []}
     saved = _new_models.get(current_user.id)
@@ -148,10 +151,10 @@ def check_summary(recording_id: str, current_user: models.User = Depends(auth.ge
     jobs = db.query(models.SummaryJob).filter(models.SummaryJob.recording_id == rec.id,
                                               models.SummaryJob.status == "queued").all()
     for job in jobs:
-        if (job.mode or "batch") != "batch" or not (current_user.anthropic_api_key or "").strip():
+        if (job.mode or "batch") != "batch" or not family.job_key(job, db):
             continue
         try:
-            summaries.check_job(job, current_user, db)
+            summaries.check_job(job, db)
         except Exception:
             pass
     db.refresh(rec)
@@ -192,10 +195,22 @@ def usage(current_user: models.User = Depends(auth.get_current_user), db: Sessio
         .order_by(models.SummaryJob.created_at.desc()).all()
     topups = db.query(models.CreditTopUp).filter(models.CreditTopUp.owner_id == current_user.id) \
         .order_by(models.CreditTopUp.date.desc(), models.CreditTopUp.created_at.desc()).all()
-    spent = round(sum(j.cost_usd or 0 for j in jobs), 6)
+    # On your own key, "spent" is everything it paid for, your family's requests included.
+    # On someone else's, it's what your own requests cost them, and your credit isn't touched.
+    billed = db.query(models.SummaryJob).filter(family.billed_to(current_user)).all()
+    payer = family.payer(current_user, db)
+    shared = payer is not None and payer.id != current_user.id
+    counted = jobs if shared else billed
+    spent = round(sum(j.cost_usd or 0 for j in counted), 6)
+    by_person = defaultdict(lambda: {"spent_usd": 0.0, "requests": 0})
+    for j in billed:
+        if j.owner_id != current_user.id:
+            by_person[j.owner_id]["spent_usd"] += j.cost_usd or 0
+            by_person[j.owner_id]["requests"] += 1
+    people = {u.id: u.name for u in db.query(models.User).filter(models.User.id.in_(list(by_person)))} if by_person else {}
     added = round(sum(t.amount_usd for t in topups), 2)
     by_month = defaultdict(lambda: {"cost_usd": 0.0, "input_tokens": 0, "output_tokens": 0, "summaries": 0})
-    for j in jobs:
+    for j in counted:
         if j.status != "done" and not j.cost_usd:
             continue
         m = by_month[(j.created_at or datetime.datetime.utcnow()).strftime("%Y-%m")]
@@ -204,19 +219,23 @@ def usage(current_user: models.User = Depends(auth.get_current_user), db: Sessio
         m["output_tokens"] += j.output_tokens or 0
         m["summaries"] += 1
     warn_below = current_user.credit_warn_below if current_user.credit_warn_below is not None else 2.0
-    remaining = round(added - spent, 4) if topups else None
+    remaining = round(added - sum(j.cost_usd or 0 for j in billed), 4) if topups else None
     done = [j for j in jobs if j.status == "done" and (j.kind or "summary") == "summary" and not j.study_guide_id]
     return {
         "jobs": [_job_out(j) for j in jobs],
         "topups": [{"id": t.id, "amount_usd": t.amount_usd, "date": t.date, "note": t.note or ""} for t in topups],
         "spent_usd": spent,
+        "shared_key_from": payer.name if shared else "",
+        # Totals only: what they asked about stays private to them.
+        "family": [{"name": people.get(k, "Someone"), **v, "spent_usd": round(v["spent_usd"], 6)}
+                   for k, v in by_person.items()],
         "added_usd": added,
         "remaining_usd": remaining,
         "warn_below": warn_below,
         "low": remaining is not None and remaining < warn_below,
         "average_cost_usd": round(sum(j.cost_usd for j in done) / len(done), 6) if done else None,
-        "input_tokens": sum(j.input_tokens or 0 for j in jobs),
-        "output_tokens": sum(j.output_tokens or 0 for j in jobs),
+        "input_tokens": sum(j.input_tokens or 0 for j in counted),
+        "output_tokens": sum(j.output_tokens or 0 for j in counted),
         "by_month": [{"month": k, **v} for k, v in sorted(by_month.items())],
     }
 

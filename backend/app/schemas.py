@@ -27,6 +27,9 @@ class UserOut(BaseModel):
     id: str
     username: str
     name: str
+    is_admin: bool = False
+    mac_owner: str = ""  # the family owner's name, when their Mac transcribes this person's recordings
+    account_requests: int = 0  # people waiting for approval; only counted for the app's owner
 
     class Config:
         from_attributes = True

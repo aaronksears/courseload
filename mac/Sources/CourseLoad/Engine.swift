@@ -163,10 +163,12 @@ final class Engine: ObservableObject {
             body["processing_sec"] = Date().timeIntervalSince(began)
             try await api.ok("POST", "/parts/\(pid)/transcript", json: body)
             lastError = nil
-            Notifier.post(title: "Transcript ready",
+            // A family member's recording: say whose it is, and don't link to a page this account can't open.
+            let owner = (part["owner_name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            Notifier.post(title: owner.map { "Transcript ready for \($0)" } ?? "Transcript ready",
                           body: [part["class_name"] as? String, part["recording_title"] as? String]
                               .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "),
-                          path: "/recordings/\(part["recording_id"] as? String ?? "")")
+                          path: owner == nil ? "/recordings/\(part["recording_id"] as? String ?? "")" : "/settings#recordings")
             AppModel.shared.emit("transcribed", ["partId": pid, "recordingId": part["recording_id"] as Any])
         } catch {
             lastError = error.localizedDescription

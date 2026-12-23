@@ -258,6 +258,7 @@ class RecordingPart(Base):
     progress = Column(Integer, default=0)
     error = Column(Text, default="")
     claimed_at = Column(DateTime, nullable=True)
+    claimed_by = Column(String, nullable=True)  # whose Mac app is transcribing it
     progress_at = Column(DateTime, nullable=True)
     processing_sec = Column(Float, nullable=True)
     words = Column(Integer, nullable=True)
@@ -301,6 +302,7 @@ class SummaryJob(Base):
     model = Column(String, default="")
     mode = Column(String, default="batch")  # batch (half price) or standard
     kind = Column(String, default="summary")  # summary, topics, explain, match
+    billed_to = Column(String, nullable=True, index=True)  # whose key it used; empty = the owner's own (family.py)
     status = Column(String, default="queued")  # queued, done, failed
     error = Column(Text, default="")
     instructions = Column(Text, default="")
@@ -513,3 +515,25 @@ class RecordingPhoto(Base):
 
     recording = relationship("Recording", backref=backref(
         "photos", cascade="all, delete-orphan", order_by="RecordingPhoto.at_sec"))
+
+
+class AccountRequest(Base):
+    """Someone who asked for an account. It becomes a User only when the app's owner approves it."""
+    __tablename__ = "account_requests"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    username = Column(String, nullable=False, index=True)  # not unique: a repeat must not replace the first
+    name = Column(String, nullable=False)
+    password_hash = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+class FamilyMember(Base):
+    """Someone who shares the owner's Claude key and Mac (see family.py)."""
+    __tablename__ = "family_members"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    member_id = Column(String, ForeignKey("users.id"), nullable=False, unique=True)  # one family each
+    status = Column(String, default="invited")  # invited, joined
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)

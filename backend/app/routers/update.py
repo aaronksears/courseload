@@ -38,9 +38,18 @@ def _admin_usernames(db: Session) -> set:
     return {first.username.lower()} if first else set()
 
 
+def is_admin(user: models.User, db: Session) -> bool:
+    return user.username.lower() in _admin_usernames(db)
+
+
+def admins(db: Session) -> list[models.User]:
+    names = _admin_usernames(db)
+    return [u for u in db.query(models.User).all() if u.username.lower() in names]
+
+
 def require_admin(user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)) -> models.User:
-    if user.username.lower() not in _admin_usernames(db):
-        raise HTTPException(status_code=403, detail="Only the app's owner can update it.")
+    if not is_admin(user, db):
+        raise HTTPException(status_code=403, detail="Only the app's owner can do that.")
     return user
 
 

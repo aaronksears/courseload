@@ -172,6 +172,7 @@ final class Store: ObservableObject {
             offline = false
             saveCache()
             shareWithRecorder()
+            Task { await MacOwner.refresh() }
             if DigestScheduler.on { Task { await DigestScheduler.refresh() } }
         } catch APIError.offline {
             offline = true
@@ -206,6 +207,7 @@ final class Store: ObservableObject {
     }
 
     func signedOut() {
+        MacOwner.name = ""
         classes = []; assignments = []; templates = []; terms = []; blocks = [:]
         loadedAt = nil
         try? FileManager.default.removeItem(at: cacheURL)
