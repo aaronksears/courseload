@@ -1,3 +1,5 @@
+import os
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
@@ -7,6 +9,14 @@ from ..database import get_db
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 COOKIE_MAX_AGE = 60 * 60 * 24 * 30  # 30 days
+
+
+def registration_open(db: Session) -> bool:
+    """Whether a new account can be made. Off unless ALLOW_REGISTRATION is on, except
+    that a new install can always make its first account."""
+    if os.environ.get("ALLOW_REGISTRATION", "").strip().lower() in ("1", "true", "yes", "on"):
+        return True
+    return db.query(models.User.id).first() is None
 
 
 def set_session_cookie(response: Response, user_id: str):
@@ -21,8 +31,17 @@ def set_session_cookie(response: Response, user_id: str):
     )
 
 
+@router.get("/registration")
+def registration_status(db: Session = Depends(get_db)):
+    """Public: lets the sign-in page show or hide "Create an account"."""
+    return {"open": registration_open(db)}
+
+
 @router.post("/register", response_model=schemas.UserOut)
 def register(payload: schemas.RegisterIn, response: Response, db: Session = Depends(get_db)):
+    # Checked first, so a closed server doesn't reveal which usernames exist.
+    if not registration_open(db):
+        raise HTTPException(status_code=403, detail="This server isn't taking new accounts. Ask its owner to add you.")
     username = payload.username.strip().lower()
     if not username or not payload.password or not payload.name.strip():
         raise HTTPException(status_code=400, detail="Username, name, and password are required")

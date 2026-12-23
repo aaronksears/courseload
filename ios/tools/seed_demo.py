@@ -36,7 +36,7 @@ def call(method, path, body=None, ok=(200,)):
 today = dt.date.today()
 day = lambda n: (today + dt.timedelta(days=n)).isoformat()
 
-call("POST", "/auth/register", {"username": USER, "name": "Demo Student", "password": PASSWORD}, ok=(400,))
+call("POST", "/auth/register", {"username": USER, "name": "Demo Student", "password": PASSWORD}, ok=(400, 403))  # already signed up
 TOKEN = call("POST", "/auth/token", {"username": USER, "password": PASSWORD})["token"]
 
 if call("GET", "/classes"):

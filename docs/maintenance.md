@@ -6,6 +6,7 @@
 - [Back up](#back-up)
 - [Move to a new machine](#move-to-a-new-machine)
 - [Stop and start](#stop-and-start)
+- [Add another person](#add-another-person)
 - [Reset a password](#reset-a-password)
 - [Troubleshooting](#troubleshooting)
 
@@ -71,6 +72,17 @@ copy `SECRET_KEY` from the old `.env`.
 docker compose stop
 docker compose start
 ```
+
+## Add another person
+
+Once the first account exists, nobody else can sign up. To add someone:
+
+1. In `.env`, add the line `ALLOW_REGISTRATION=true` (or change it if it's there).
+2. Run `docker compose up -d homework-tracker`.
+3. Have them open the app and click **Create an account**.
+4. Change the line to `ALLOW_REGISTRATION=false` and run the command from step 2 again.
+
+Existing accounts aren't affected, and nobody is signed out.
 
 ## Reset a password
 

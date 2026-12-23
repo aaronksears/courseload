@@ -125,8 +125,9 @@ machine, stop the app there first, so visitors aren't sent to both copies.
 
 ### Limit who can reach it
 
-Anyone who finds the address can create an account. To prevent that, add a Cloudflare
-Access policy:
+Only the first account can be created freely; after that, sign-ups are closed (see
+[Add another person](maintenance.md#add-another-person)). The sign-in page itself is still
+public. To keep strangers away from that too, add a Cloudflare Access policy:
 
 1. In Cloudflare's **Zero Trust** dashboard, go to **Access > Applications** and add a
    **Self-hosted** application.

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
+import api from "../lib/api";
 import { APP_NAME } from "../lib/constants";
 import { useAuth } from "../context/AuthContext";
 
@@ -11,6 +12,12 @@ export default function Login() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const [canRegister, setCanRegister] = useState(false);
+
+  useEffect(() => {
+    api.get("/auth/registration").then((r) => setCanRegister(r.data.open === true)).catch(() => {});
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -50,12 +57,14 @@ export default function Login() {
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-ink/50">
-          New here?{" "}
-          <Link to="/register" className="font-semibold text-accent hover:underline">
-            Create an account
-          </Link>
-        </p>
+        {canRegister && (
+          <p className="mt-5 text-center text-sm text-ink/50">
+            New here?{" "}
+            <Link to="/register" className="font-semibold text-accent hover:underline">
+              Create an account
+            </Link>
+          </p>
+        )}
       </div>
     </div>
   );

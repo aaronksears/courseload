@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Logo from "../components/Logo";
+import api from "../lib/api";
 import { APP_NAME } from "../lib/constants";
 import { useAuth } from "../context/AuthContext";
 
@@ -12,6 +13,12 @@ export default function Register() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  const [closed, setClosed] = useState(false);
+
+  useEffect(() => {
+    api.get("/auth/registration").then((r) => setClosed(r.data.open === false)).catch(() => {});
+  }, []);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -36,24 +43,30 @@ export default function Register() {
           <h1 className="font-display text-4xl text-ink">Create your account</h1>
         </div>
 
-        <form onSubmit={submit} className="card sheen space-y-4 p-6 sm:p-7">
-          <div>
-            <label className="label">Your name</label>
-            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Aaron Sears" autoFocus />
+        {closed ? (
+          <div className="card sheen p-6 text-center text-sm text-ink/70 sm:p-7">
+            This server isn't taking new accounts. Ask its owner to add you.
           </div>
-          <div>
-            <label className="label">Username</label>
-            <input className="input" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="aaron" />
-          </div>
-          <div>
-            <label className="label">Password</label>
-            <input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />
-          </div>
-          {error && <p className="alert-error">{error}</p>}
-          <button type="submit" disabled={busy} className="btn-primary w-full justify-center">
-            {busy ? "Creating…" : "Create account"}
-          </button>
-        </form>
+        ) : (
+          <form onSubmit={submit} className="card sheen space-y-4 p-6 sm:p-7">
+            <div>
+              <label className="label">Your name</label>
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Aaron Sears" autoFocus />
+            </div>
+            <div>
+              <label className="label">Username</label>
+              <input className="input" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="aaron" />
+            </div>
+            <div>
+              <label className="label">Password</label>
+              <input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 6 characters" />
+            </div>
+            {error && <p className="alert-error">{error}</p>}
+            <button type="submit" disabled={busy} className="btn-primary w-full justify-center">
+              {busy ? "Creating…" : "Create account"}
+            </button>
+          </form>
+        )}
 
         <p className="mt-5 text-center text-sm text-ink/50">
           Already have one?{" "}
