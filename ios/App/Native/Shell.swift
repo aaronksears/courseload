@@ -260,6 +260,7 @@ struct TabDock: View {
     var onAdd: () -> Void
     @EnvironmentObject var store: Store
     @EnvironmentObject var recorder: Recorder
+    @Environment(\.horizontalSizeClass) private var sizeClass
 
     private let left: [AppModel.Tab] = [.home, .week]
     private let right: [AppModel.Tab] = [.day, .record]
@@ -274,9 +275,14 @@ struct TabDock: View {
         }
         .padding(.horizontal, 6)
         .frame(height: 64)
+        // On an iPad (a regular-width window) a full-width bar with five buttons looks
+        // empty, so it's a compact dock centered at the bottom, like the iPadOS dock.
+        // Slide Over and narrow Split View windows are compact and keep the full bar.
+        .frame(maxWidth: sizeClass == .regular ? 440 : .infinity)
         .modifier(DockBackground())
         .overlay { addButton }
         .padding(.horizontal, 14)
+        .frame(maxWidth: .infinity)
         .padding(.bottom, 2)
         .sensoryFeedback(.selection, trigger: selection)
     }
