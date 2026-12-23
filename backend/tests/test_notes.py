@@ -293,6 +293,8 @@ def test_files_from_the_mac(client, new_class):
     # A file for a lecture that has a blank note fills it in.
     filled = add(cls, "Lecture notes/2027-01-06 Biology 210.md", "typed").json()
     assert filled["copy"] is None and filled["note"]["id"] == on(client, "2027-01-06")["id"]
+    second = add(cls, "Lecture notes/2027-01-06 Biology 210.md", "another file").json()
+    assert (second["note"]["body"], second["copy"]["body"]) == ("typed", "another file")
     moved = client.patch(f"/api/notes/{n['id']}", json={"folder_id": top, "path": "General/What now?.md"}).json()["note"]
     assert (moved["class_id"], moved["path"]) == (None, "General/What now?.md")
 

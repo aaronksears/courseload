@@ -59,6 +59,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         let rec = m.recorder
         switch type {
         case "state":
+            await VaultSync.shared.findAccount()
             return [
                 "version": m.version,
                 "recorder": rec.snapshot(),
@@ -66,6 +67,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
                 "uploads": uploadsSnapshot(),
                 "reminders": ["enabled": ClassReminders.enabled, "minutesBefore": ClassReminders.minutesBefore],
                 "obsidian": ObsidianSync.shared.snapshot(),
+                "vaults": VaultSync.shared.snapshot(),
                 "digest": ["enabled": MorningDigest.enabled],
             ]
         case "devices":
@@ -124,6 +126,21 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "obsidian.syncNow":
             Task { await ObsidianSync.shared.sync(force: true) }
             return ObsidianSync.shared.snapshot()
+        case "vaults.choose":
+            try await VaultSync.shared.choose()
+            return VaultSync.shared.snapshot()
+        case "vaults.set":
+            try await VaultSync.shared.set(enabled: p["enabled"] as? Bool, transcripts: p["transcripts"] as? Bool)
+            return VaultSync.shared.snapshot()
+        case "vaults.syncNow":
+            Task { await VaultSync.shared.sync(asked: true) }
+            return VaultSync.shared.snapshot()
+        case "vaults.resume":
+            try await VaultSync.shared.resume(p["choice"] as? String ?? "")
+            return VaultSync.shared.snapshot()
+        case "vaults.reveal":
+            VaultSync.shared.reveal()
+            return true
         case "digest.refresh":
             MorningDigest.shared.refresh()
             return true

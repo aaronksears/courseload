@@ -401,15 +401,15 @@ def _save_copy(db: Session, n: models.Note, body: str, client: str, rev: int) ->
     return c
 
 
-def _write(db: Session, n: models.Note, body: str, base: int | None, client: str, rev: int) -> models.Note | None:
-    """Save new text, unless the note's text changed after `base`. Then it's saved as another copy, which is returned."""
+def _write(db: Session, n: models.Note, body: str, base: int, client: str, rev: int) -> models.Note | None:
+    """Save new text, unless the note's text changed after `base` (-1: written without having seen the note). Then it's saved as another copy, which is returned."""
     if body == n.body:
         return None
-    resent = bool(client) and n.last_client == client and n.last_base == base
-    if base is not None and (n.body_rev or 0) > base and not resent and not is_blank(n):
+    resent = bool(client) and n.last_client == client and n.last_base == base and base >= 0
+    if (n.body_rev or 0) > base and not resent and not is_blank(n):
         # Nothing to keep if this side is blank.
         return _save_copy(db, n, body, client, rev) if body.strip() else None
-    n.body, n.last_client, n.last_base = body, client, base or 0
+    n.body, n.last_client, n.last_base = body, client, base
     _touch(n, rev, body=True)
     return None
 
@@ -495,7 +495,7 @@ def save(db: Session, user_id: str, note_id: str, *, body: str | None = None, ba
             if not body.strip():
                 return n, None
             _revive(db, n, rev)
-        copy = _write(db, n, body, base, client, rev)
+        copy = _write(db, n, body, -1 if base is None else base, client, rev)
     before = (n.folder_id, n.path)
     if path is not None:
         folder = _get_folder(db, user_id, folder_id or n.folder_id)

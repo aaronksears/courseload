@@ -67,7 +67,7 @@ def changes(since: int = 0, current_user: models.User = Depends(auth.get_current
         models.Note.owner_id == current_user.id, models.Note.rev > since).order_by(models.Note.rev).all()
     if since == 0 and not reset:  # a new device has nothing to delete
         rows = [n for n in rows if not n.deleted_at]
-    return {"rev": rev, "reset": reset, "full": since == 0, "folders": notes.layout(db, current_user.id),
+    return {"user": current_user.id, "rev": rev, "reset": reset, "full": since == 0, "folders": notes.layout(db, current_user.id),
             "notes": notes.out(db, current_user.id, rows, body=True)}
 
 
