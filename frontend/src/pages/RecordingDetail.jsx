@@ -14,6 +14,7 @@ import UploadRecording from "../components/UploadRecording";
 import { StatusPill } from "../components/RecordingList";
 import { canRecord, openRecorder } from "../lib/androidApp";
 import SummaryCard from "../components/SummaryCard";
+import LectureNote from "../components/LectureNote";
 import LectureTopics from "../components/LectureTopics";
 import ExplainSelection from "../components/ExplainSelection";
 import LecturePhotos from "../components/LecturePhotos";
@@ -355,6 +356,8 @@ export default function RecordingDetail() {
       <LecturePhotos recording={rec} currentTime={time} onSeek={(t) => player.current?.seek(t)} onChange={setRec} />
 
       <SummaryCard recording={rec} hasLines={hasLines} onChange={setRec} onSeek={(t) => player.current?.seek(t)} />
+
+      {rec.class_id && <LectureNote key={`${rec.class_id}${rec.date}`} classId={rec.class_id} date={rec.date} />}
 
       <LectureTopics recording={rec} hasLines={hasLines} onSeek={(t) => player.current?.seek(t)} />
 

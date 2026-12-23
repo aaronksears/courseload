@@ -10,16 +10,19 @@ export function lectureWords(lecture, source) {
 
 // Matches the server's estimate in study_guides.py. `base` is guide_estimate from the Claude
 // settings: the tokens before any lecture is added, the length of a guide, and the size of a token.
-export function guideTokens({ lectures, recordingIds, source, materials, materialIds, base }) {
+export function guideTokens({ lectures, recordingIds, source, materials, materialIds, notes = [], noteIds = [], base }) {
   const pickedLectures = new Set(recordingIds);
   const pickedMaterials = new Set(materialIds);
   const used = lectures.filter((l) => pickedLectures.has(l.id)).map((l) => lectureWords(l, source));
   const usedMaterials = materials.filter((m) => m.usable && pickedMaterials.has(m.id));
+  const pickedNotes = new Set(noteIds);
+  const usedNotes = notes.filter((n) => pickedNotes.has(n.id));
   const sum = (list, key) => list.reduce((n, x) => n + (x[key] || 0), 0);
-  const chars = sum(used, "chars") + sum(usedMaterials, "chars");
+  const chars = sum(used, "chars") + sum(usedMaterials, "chars") + sum(usedNotes, "chars");
   return {
     lectureWords: sum(used, "words"),
     materialWords: sum(usedMaterials, "words"),
+    noteWords: sum(usedNotes, "words"),
     tokensIn: base.input_tokens + Math.round(chars / base.chars_per_token),
     tokensOut: base.output_tokens,
   };

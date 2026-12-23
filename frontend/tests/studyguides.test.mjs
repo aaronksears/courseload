@@ -31,3 +31,11 @@ test("status labels", () => {
   assert.equal(guideStatusLabel(null), null);
   assert.equal(guideStatusLabel({ status: "done" }).label, "Ready");
 });
+
+test("notes count toward the cost", () => {
+  const base = { input_tokens: 0, output_tokens: 0, chars_per_token: 3 };
+  const notes = [{ id: "n", words: 100, chars: 600 }, { id: "o", words: 50, chars: 300 }];
+  const t = guideTokens({ lectures, recordingIds: [], source: "summaries", materials: [], materialIds: [], notes, noteIds: ["n"], base });
+  assert.equal(t.tokensIn, 200);
+  assert.equal(t.noteWords, 100);
+});

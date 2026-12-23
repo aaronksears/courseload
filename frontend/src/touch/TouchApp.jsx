@@ -22,6 +22,9 @@ import RecordingDetail from "../pages/RecordingDetail";
 import Record from "../pages/Record";
 import Lecture from "../pages/Lecture";
 import StudyGuide from "../pages/StudyGuide";
+import Notes from "../pages/Notes";
+import Note from "../pages/Note";
+import NoteDrafts from "../components/NoteDrafts";
 
 // The phone and tablet app. Same data, API and routes as the desktop app in
 // src/App.jsx, but its own screens, so changes here never touch the desktop.
@@ -38,6 +41,7 @@ function Shell({ children }) {
           </TouchShell>
           <GlobalCreate />
           <QuickAdd />
+          <NoteDrafts />
           <ShortcutGuide />
           <Celebrations />
         </TouchQuickViewProvider>
@@ -63,6 +67,8 @@ export default function TouchApp() {
       <Route path="/record" element={<Shell><Record /></Shell>} />
       <Route path="/lectures/:classId/:date" element={<Shell><Lecture /></Shell>} />
       <Route path="/exams/:examId/guide" element={<Shell><StudyGuide /></Shell>} />
+      <Route path="/notes" element={<Shell><Notes /></Shell>} />
+      <Route path="/notes/:noteId" element={<Shell><Note /></Shell>} />
     </Routes>
   );
 }

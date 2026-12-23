@@ -10,6 +10,7 @@ import { formatTime } from "../lib/dates";
 import { formatLongDate } from "../lib/recordingDates";
 import { localISODate } from "../lib/recordings";
 import UploadRecording from "../components/UploadRecording";
+import LectureNote from "../components/LectureNote";
 
 // One class meeting. If it has a recording this is that recording's page;
 // otherwise it's a page to record or upload it.
@@ -92,6 +93,8 @@ export default function Lecture() {
             ? (mac ? "Press Record when class starts, or upload audio afterwards. The transcript and summary will appear here." : "Record it in the CourseLoad app on a Mac, iPhone or Android phone, or upload audio afterwards. The transcript and summary will appear here.")
             : "This lecture wasn't recorded. If you have audio from it (a Voice Memo, a classmate's recording), upload it and the transcript and summary will appear here."}
       </div>
+
+      <LectureNote classId={klass.id} date={date} />
 
       <UploadRecording
         open={uploadOpen}

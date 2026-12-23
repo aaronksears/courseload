@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Plus, MapPin, User, Clock, Hash, Globe, AudioLines } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
@@ -12,6 +12,7 @@ import { siteHref } from "../lib/links";
 import { TouchRow, Segmented } from "./ui";
 import LectureSchedule from "../components/LectureSchedule";
 import UploadRecording from "../components/UploadRecording";
+import ClassNotes from "../components/ClassNotes";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -30,6 +31,11 @@ export default function TouchClass() {
   const [importing, setImporting] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  // Coming back from a note lands on the notes, not at the top.
+  const [params] = useSearchParams();
+  const notesRef = useRef(null);
+  const toNotes = params.get("tab") === "notes" && classes.length > 0;
+  useEffect(() => { if (toNotes) notesRef.current?.scrollIntoView(); }, [toNotes]);
 
   const klass = classes.find((c) => c.id === classId);
   const mine = useMemo(() => sortAssignments(assignments.filter((a) => a.class_id === classId), "due_date", "asc"), [assignments, classId]);
@@ -145,6 +151,8 @@ export default function TouchClass() {
           </div>
         )}
       </section>
+
+      <div ref={notesRef} className="scroll-mt-20 pt-2"><ClassNotes klass={klass} /></div>
 
       <section className="pt-2">
         <div className="mb-3 flex items-center justify-between gap-3">

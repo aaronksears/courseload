@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines, Mic, Tags, GraduationCap } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines, Mic, Tags, GraduationCap, NotebookPen } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -16,6 +16,7 @@ import LectureSchedule from "../components/LectureSchedule";
 import ClassStudy from "../components/ClassStudy";
 import { canRecord, openRecorder } from "../lib/androidApp";
 import ClassTopics from "../components/ClassTopics";
+import ClassNotes from "../components/ClassNotes";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -33,7 +34,7 @@ export default function ClassDetail() {
   const [sortKey, setSortKey] = useState("due_date");
   const [sortDir, setSortDir] = useState("asc");
   const [params, setParams] = useSearchParams();
-  const tab = ["recordings", "topics", "study"].includes(params.get("tab")) ? params.get("tab") : "assignments";
+  const tab = ["recordings", "notes", "topics", "study"].includes(params.get("tab")) ? params.get("tab") : "assignments";
   const setTab = (t) => setParams(t === "assignments" ? {} : { tab: t }, { replace: true });
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -140,6 +141,7 @@ export default function ClassDetail() {
         tabs={[
           { id: "assignments", label: "Assignments", icon: ClipboardList, count: classAssignments.length },
           { id: "recordings", label: "Recordings", icon: AudioLines },
+          { id: "notes", label: "Notes", icon: NotebookPen },
           { id: "topics", label: "Topics", icon: Tags },
           { id: "study", label: "Study", icon: GraduationCap },
         ]}
@@ -237,6 +239,7 @@ export default function ClassDetail() {
         </section>
       )}
 
+      {tab === "notes" && <ClassNotes klass={klass} />}
       {tab === "topics" && <ClassTopics klass={klass} />}
       {tab === "study" && <ClassStudy klass={klass} />}
 

@@ -8,13 +8,14 @@ import { useData } from "../context/DataContext";
 import { Markdown } from "../lib/markdown";
 import { formatEstimate, summaryCost } from "../lib/usage";
 import { guideTokens, inRange, lectureWords } from "../lib/studyGuides";
+import { noteTitle } from "../lib/notes";
 import ModelPicker from "../components/ModelPicker";
 import SummaryEditor from "../components/SummaryEditor";
 import ShareLinks from "../components/ShareLinks";
 
 const day = (iso, f = "EEE MMM d") => (iso ? format(parseISO(iso), f) : "");
 
-// One exam's study guide: pick the lectures and materials, see the cost, have
+// One exam's study guide: pick the lectures, notes and materials, see the cost, have
 // Claude write it, then read, edit, print or share it.
 export default function StudyGuide() {
   const { examId } = useParams();
@@ -24,11 +25,12 @@ export default function StudyGuide() {
   const [study, setStudy] = useState(null); // the class's lectures and materials
   const [settings, setSettings] = useState(null);
   const [choice, setChoice] = useState(null);
-  const [pick, setPick] = useState(null); // { recording_ids, material_ids, source, instructions }
+  const [pick, setPick] = useState(null); // { recording_ids, note_ids, material_ids, source, instructions }
   const [building, setBuilding] = useState(false);
   const [editing, setEditing] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [showOthers, setShowOthers] = useState(false);
+  const [showOtherNotes, setShowOtherNotes] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
   const [showPicker, setShowPicker] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,7 +44,7 @@ export default function StudyGuide() {
       const r = await api.get(`/exams/${examId}/guide`);
       setGuide(r.data);
       setPick((p) => p || {
-        recording_ids: r.data.recording_ids, material_ids: r.data.material_ids,
+        recording_ids: r.data.recording_ids, note_ids: r.data.note_ids || [], material_ids: r.data.material_ids,
         source: r.data.source, instructions: r.data.instructions || r.data.default_instructions,
       });
       const s = await api.get(`/classes/${r.data.class_id}/study`);
@@ -77,12 +79,15 @@ export default function StudyGuide() {
   }, [status, guide?.id, lastJob?.mode]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Keep the picks on the server so they're there next time.
+  // Notes go up only once you've changed which are picked: until then, new ones join in by themselves.
+  const notesPicked = useRef(false);
   const update = (patch) => {
+    if (patch.note_ids) notesPicked.current = true;
     setPick((p) => {
       const next = { ...p, ...patch };
       clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
-        if (guide) api.patch(`/study-guides/${guide.id}`, next).catch(() => {});
+        if (guide) api.patch(`/study-guides/${guide.id}`, notesPicked.current ? next : { ...next, note_ids: undefined }).catch(() => {});
       }, 700);
       return next;
     });
@@ -91,15 +96,19 @@ export default function StudyGuide() {
   const klass = allClasses.find((c) => c.id === guide?.class_id);
   const lectures = study?.lectures || [];
   const materials = (study?.materials || []).filter((m) => m.usable);
+  const notes = study?.notes || [];
   const start = guide?.default_start;
   const end = guide?.default_end;
   const inside = lectures.filter((l) => inRange(l, start, end));
   const outside = lectures.filter((l) => !inRange(l, start, end));
+  const notesInside = notes.filter((n) => inRange(n, start, end));
+  const notesOutside = notes.filter((n) => !inRange(n, start, end));
   const picked = new Set(pick?.recording_ids || []);
+  const noteCount = pick ? notes.filter((n) => pick.note_ids.includes(n.id)).length : 0;
   const tokens = useMemo(() => (pick && settings?.guide_estimate ? guideTokens({
     lectures, recordingIds: pick.recording_ids, source: pick.source, materials, materialIds: pick.material_ids,
-    base: settings.guide_estimate,
-  }) : null), [lectures, materials, pick, settings]);
+    notes, noteIds: pick.note_ids, base: settings.guide_estimate,
+  }) : null), [lectures, materials, notes, pick, settings]);
 
   const chosenModel = settings?.models?.find((m) => m.id === choice?.model);
   const chosenMode = settings?.modes?.find((m) => m.id === choice?.mode);
@@ -176,7 +185,7 @@ export default function StudyGuide() {
                   {exam.window_start && ` – ${day(exam.due_date, "MMM d")}`}
                 </span>
               )}
-              <span>{pick.recording_ids.length === 1 ? "1 lecture" : `${pick.recording_ids.length} lectures`}{pick.material_ids.length ? ` · ${pick.material_ids.length} material${pick.material_ids.length === 1 ? "" : "s"}` : ""}</span>
+              <span>{pick.recording_ids.length === 1 ? "1 lecture" : `${pick.recording_ids.length} lectures`}{noteCount ? ` · ${noteCount} note${noteCount === 1 ? "" : "s"}` : ""}{pick.material_ids.length ? ` · ${pick.material_ids.length} material${pick.material_ids.length === 1 ? "" : "s"}` : ""}</span>
               {guide.built_at && <span>Written {day(guide.built_at.slice(0, 10), "MMM d")}{guide.edited ? ", edited by you" : ""}</span>}
             </div>
           </div>
@@ -268,6 +277,37 @@ export default function StudyGuide() {
           </div>
 
           <div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="label !mb-0">My notes</h3>
+              {notes.length > 0 && (
+                <div className="flex gap-3 text-sm font-semibold text-accent">
+                  <button type="button" className="hover:underline" onClick={() => update({ note_ids: notesInside.map((n) => n.id) })}>Since last exam</button>
+                  <button type="button" className="hover:underline" onClick={() => update({ note_ids: notes.map((n) => n.id) })}>All</button>
+                  <button type="button" className="hover:underline" onClick={() => update({ note_ids: [] })}>None</button>
+                </div>
+              )}
+            </div>
+            {notes.length === 0 ? (
+              <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-ink/60">
+                Notes you write for {klass?.name || "this class"}, here or in Obsidian, can go into the guide too. Blank ones are left out.
+              </p>
+            ) : (
+              <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line">
+                {notesInside.map((n) => <NoteRow key={n.id} note={n} checked={pick.note_ids.includes(n.id)} onChange={() => toggle("note_ids", n.id)} />)}
+                {notesInside.length === 0 && <li className="px-4 py-3 text-sm text-ink/55">No notes written since the last exam.</li>}
+                {notesOutside.length > 0 && (
+                  <li>
+                    <button type="button" className="w-full px-4 py-2.5 text-left text-sm font-semibold text-accent hover:bg-wash/60" onClick={() => setShowOtherNotes((v) => !v)}>
+                      {showOtherNotes ? "Hide" : "Show"} {notesOutside.length} other note{notesOutside.length === 1 ? "" : "s"} in this class
+                    </button>
+                  </li>
+                )}
+                {showOtherNotes && notesOutside.map((n) => <NoteRow key={n.id} note={n} checked={pick.note_ids.includes(n.id)} onChange={() => toggle("note_ids", n.id)} />)}
+              </ul>
+            )}
+          </div>
+
+          <div>
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="label !mb-0">Class materials</h3>
               <Link to={`/classes/${guide.class_id}?tab=study#materials`} className="text-sm font-semibold text-accent hover:underline">Add materials</Link>
@@ -326,11 +366,11 @@ export default function StudyGuide() {
                   onChange={(model, mode) => setChoice({ model, mode })}
                   tokensIn={tokens.tokensIn}
                   tokensOut={tokens.tokensOut}
-                  note={`Estimates for about ${(tokens.lectureWords + tokens.materialWords).toLocaleString()} words of lectures and materials (about ${Math.round(tokens.tokensIn / 1000)}k tokens in, ${Math.round(tokens.tokensOut / 1000)}k out). The real cost shows under Settings → Claude afterwards.`}
+                  note={`Estimates for about ${(tokens.lectureWords + tokens.materialWords + tokens.noteWords).toLocaleString()} words of lectures, notes and materials (about ${Math.round(tokens.tokensIn / 1000)}k tokens in, ${Math.round(tokens.tokensOut / 1000)}k out). The real cost shows under Settings → Claude afterwards.`}
                 />
               )}
               <div className="flex flex-wrap items-center gap-3">
-                <button className="btn-primary" onClick={build} disabled={busy || !pick.recording_ids.length || !settings}>
+                <button className="btn-primary" onClick={build} disabled={busy || !study || (!pick.recording_ids.length && !noteCount) || !settings}>
                   {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
                   {hasGuide ? "Rewrite study guide" : "Write study guide"}
                 </button>
@@ -362,6 +402,20 @@ export default function StudyGuide() {
         </section>
       )}
     </div>
+  );
+}
+
+function NoteRow({ note, checked, onChange }) {
+  return (
+    <li>
+      <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-wash/50">
+        <input type="checkbox" className="h-4 w-4 accent-accent" checked={checked} onChange={onChange} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-ink">{noteTitle(note)}</span>
+          <span className="block text-xs text-ink/55">{day(note.date)} · {note.words.toLocaleString()} word{note.words === 1 ? "" : "s"}</span>
+        </span>
+      </label>
+    </li>
   );
 }
 

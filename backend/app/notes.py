@@ -125,6 +125,7 @@ def is_blank(n: models.Note) -> bool:
 def preview(body: str | None, size: int = 160) -> str:
     s = re.sub(r"!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]", r"\1", plain(body)[:2000])
     s = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"^>[ \t]*\[!\w+\][-+]?", "", s, flags=re.M)
     s = re.sub(r"^[ \t]*(?:#{1,6}|>|[-*+]|\d+[.)])[ \t]+(?:\[.\][ \t]+)?", "", s, flags=re.M)
     s = " ".join(re.sub(r"[*`~=]{1,3}", "", s).split())
     return s if len(s) <= size else s[:size].rsplit(" ", 1)[0] + "…"

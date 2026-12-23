@@ -105,8 +105,10 @@ def class_study(class_id: str, current_user: models.User = Depends(auth.get_curr
     materials = db.query(models.ClassMaterial).filter(
         models.ClassMaterial.owner_id == current_user.id, models.ClassMaterial.class_id == klass.id,
     ).order_by(models.ClassMaterial.created_at.desc()).all()
+    numbered = notes.numbers(db, current_user.id)
     return {"exams": exams, "materials": [study_guides.material_out(m) for m in materials],
             "notes": [{"id": n.id, "title": notes.title_of(n.path), "date": n.date, "kind": n.kind,
+                       "number": numbered.get((n.class_id, n.date)),
                        "words": len((t := notes.plain(n.body)).split()), "chars": len(t)}
                       for n in notes.for_class(db, current_user.id, klass.id)],
             "lectures": [_lecture_out(r) for r in lectures], "kinds": study_guides.MATERIAL_KINDS}

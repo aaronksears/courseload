@@ -37,13 +37,15 @@ def _saved(db: Session, user: models.User, n: models.Note, copy: Optional[models
 
 
 @router.get("")
-def list_notes(class_id: Optional[str] = None, deleted: bool = False,
+def list_notes(class_id: Optional[str] = None, date: Optional[datetime.date] = None, deleted: bool = False,
                current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     """Every note without its text, or the ones deleted in the last 30 days."""
     n = models.Note
     q = db.query(n).filter(n.owner_id == current_user.id)
     if class_id:
         q = q.filter(n.class_id == class_id)
+    if date:
+        q = q.filter(n.date == date)
     if deleted:
         since = datetime.datetime.utcnow() - datetime.timedelta(days=notes.KEEP_DAYS)
         rows = [x for x in q.filter(n.deleted_at >= since).order_by(n.deleted_at.desc()) if not notes.is_blank(x)]

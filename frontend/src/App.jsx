@@ -22,6 +22,9 @@ import RecordingDetail from "./pages/RecordingDetail";
 import Record from "./pages/Record";
 import Lecture from "./pages/Lecture";
 import StudyGuide from "./pages/StudyGuide";
+import Notes from "./pages/Notes";
+import Note from "./pages/Note";
+import NoteDrafts from "./components/NoteDrafts";
 import TouchApp from "./touch/TouchApp";
 import { useLayout } from "./lib/layout";
 import { useMacWindowColor } from "./lib/macApp";
@@ -37,6 +40,7 @@ function Shell({ children }) {
       {children}
       <GlobalCreate />
       <QuickAdd />
+      <NoteDrafts />
       <ShortcutGuide />
       <Celebrations />
       </QuickViewProvider>
@@ -66,6 +70,8 @@ export default function App() {
       <Route path="/record" element={<Shell><Record /></Shell>} />
       <Route path="/lectures/:classId/:date" element={<Shell><Lecture /></Shell>} />
       <Route path="/exams/:examId/guide" element={<Shell><StudyGuide /></Shell>} />
+      <Route path="/notes" element={<Shell><Notes /></Shell>} />
+      <Route path="/notes/:noteId" element={<Shell><Note /></Shell>} />
     </Routes>
   );
 }

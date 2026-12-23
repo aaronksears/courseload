@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, CalendarDays, CalendarClock, Settings, LogOut, AudioLines, Mic } from "lucide-react";
+import { LayoutDashboard, CalendarDays, CalendarClock, Settings, LogOut, AudioLines, Mic, NotebookPen } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { APP_NAME } from "../lib/constants";
 import Logo from "./Logo";
@@ -14,6 +14,7 @@ const links = [
   { to: "/week", label: "Weekly planner", icon: CalendarDays },
   { to: "/day", label: "Daily planner", icon: CalendarClock },
   { to: "/recordings", label: "Recordings", icon: AudioLines },
+  { to: "/notes", label: "Notes", icon: NotebookPen },
 ];
 // Only the Mac app can record.
 const macLinks = [{ to: "/record", label: "Record", icon: Mic }];
@@ -34,7 +35,7 @@ export default function Navbar() {
       <div className="page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
         <NavLink to="/" className="flex items-center gap-2.5 justify-self-start text-ink">
           <Logo />
-          <span className="hidden font-display text-[1.35rem] leading-none lg:inline">{APP_NAME}</span>
+          <span className="hidden font-display text-[1.35rem] leading-none min-[1440px]:inline">{APP_NAME}</span>
         </NavLink>
 
         <nav className="segmented text-sm">
@@ -42,15 +43,16 @@ export default function Navbar() {
             <NavLink
               key={to}
               to={to}
+              title={label}
               end={end}
               className={({ isActive }) =>
-                `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-4 py-1.5 font-semibold transition ${
+                `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 min-[1440px]:px-4 font-semibold transition ${
                   isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
                 }`
               }
             >
               <Icon size={16} />
-              <span className="hidden md:inline">{label}</span>
+              <span className="hidden min-[1180px]:inline">{label}</span>
             </NavLink>
           ))}
         </nav>

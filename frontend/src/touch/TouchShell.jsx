@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Home, CalendarDays, CalendarClock, Settings, Plus, AudioLines } from "lucide-react";
+import { Home, CalendarDays, CalendarClock, Settings, Plus, AudioLines, NotebookPen } from "lucide-react";
 import { APP_NAME } from "../lib/constants";
 import Logo from "../components/Logo";
 import SemesterFilter from "../components/SemesterFilter";
@@ -52,6 +52,15 @@ function TopBar() {
             }
           >
             <AudioLines size={17} />
+          </NavLink>
+          <NavLink
+            to="/notes"
+            aria-label="Notes"
+            className={({ isActive }) =>
+              `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-ink/60"}`
+            }
+          >
+            <NotebookPen size={17} />
           </NavLink>
           <SemesterFilter />
           {inAndroidApp() && ( // the app's own tab bar has Record where Settings would be
