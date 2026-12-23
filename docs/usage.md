@@ -168,6 +168,9 @@ connection.
 Phones and tablets get a layout made for touch, with its own screens. The desktop
 layout doesn't change.
 
+- **Settings:** a short menu, where each row opens its own page: Semesters, Assignments,
+  Recordings, Claude, Appearance, Morning digest, Install on your phone, Family, Password
+  and, for the owner, Server.
 - **Tab bar:** Home, Week, Day and Settings sit at the bottom, with a round **+** in the
   middle for quick add.
 - **Details:** tapping an assignment slides its details up from the bottom. Drag the

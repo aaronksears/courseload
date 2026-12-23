@@ -248,6 +248,15 @@ body::after {
 [data-layout="touch"] [role="status"].fixed {
   bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
+/* Rows you swipe sideways don't need a scrollbar under them. */
+[data-layout="touch"] .overflow-x-auto,
+[data-layout="touch"] .touch-hscroll {
+  scrollbar-width: none;
+}
+[data-layout="touch"] .overflow-x-auto::-webkit-scrollbar,
+[data-layout="touch"] .touch-hscroll::-webkit-scrollbar {
+  display: none;
+}
 /* Sideways strips (upcoming tests, the heatmap) run to the screen edge. */
 .touch-hscroll {
   margin-left: -1rem;
