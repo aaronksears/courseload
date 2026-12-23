@@ -349,7 +349,7 @@ def create_part(recording_id: str, payload: schemas.PartIn, current_user: models
     rec = get_owned_recording(recording_id, db, current_user)
     ext = _ext_for(payload.original_name, payload.content_type)
     part = models.RecordingPart(
-        recording_id=rec.id, owner_id=current_user.id, source=payload.source if payload.source in ("upload", "mac", "iphone") else "upload",
+        recording_id=rec.id, owner_id=current_user.id, source=payload.source if payload.source in ("upload", "mac", "iphone", "android") else "upload",
         original_name=os.path.basename(payload.original_name or "")[:200], ext=ext,
         content_type=EXT_TO_TYPE.get(ext, "application/octet-stream"),
         started_at=payload.started_at or _now(), status="recording",

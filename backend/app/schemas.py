@@ -424,7 +424,7 @@ class RecordingUpdate(BaseModel):
 
 
 class PartIn(BaseModel):
-    source: str = "upload"  # upload, mac, iphone
+    source: str = "upload"  # upload, mac, iphone, android
     original_name: str = ""
     content_type: str = ""
     started_at: Optional[datetime.datetime] = None
