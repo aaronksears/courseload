@@ -106,4 +106,20 @@ final class AACWriter {
             0xFC,
         ]
     }
+
+    /// Length of an ADTS file in seconds, by counting its frames (for a recording
+    /// that was cut off by a crash or a dead battery).
+    static func duration(of url: URL) -> Double {
+        guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else { return 0 }
+        var i = 0, frames = 0
+        let n = data.count
+        while i + 7 <= n {
+            guard data[i] == 0xFF, data[i + 1] & 0xF0 == 0xF0 else { break }
+            let len = (Int(data[i + 3] & 0x03) << 11) | (Int(data[i + 4]) << 3) | (Int(data[i + 5] & 0xE0) >> 5)
+            if len < 7 || i + len > n { break }
+            frames += 1
+            i += len
+        }
+        return Double(frames * 1024) / sampleRate
+    }
 }

@@ -130,8 +130,9 @@ final class Recorder: ObservableObject {
         guard let pid = part["id"] as? String else { throw APIError.http(500, "The server didn't create the part") }
 
         let journal = UploadJournal(partId: pid, recordingId: recordingId)
-        journal.save()
-        let writer = try AACWriter(url: journal.audioURL)
+        let store = AppModel.shared.uploader.store
+        store.save(journal)
+        let writer = try AACWriter(url: store.audio(pid))
 
         let s = AVCaptureSession()
         let input = try AVCaptureDeviceInput(device: device)
@@ -219,23 +220,15 @@ final class Recorder: ObservableObject {
         AppModel.shared.emit("recorder", snapshot().merging(["stoppedRecordingId": rid as Any]) { $1 })
     }
 
-    /// Mark an important moment at the current spot. Works offline: the mark waits in the journal.
+    /// Mark an important moment at the current spot. Saved on this Mac, then sent.
     func mark() async -> Double? {
         guard state != .idle, let rid = recordingId, let pid = partId else { return nil }
         let t = (offset + elapsed).rounded(toPlaces: 1)
-        do {
-            try await Recorder.addMarks(api: api, recordingId: rid, marks: [t])
-        } catch {
-            AppModel.shared.uploader.update(pid) { $0.pendingMarks.append(t) }
-        }
+        // Saved first and sent by the uploader, so marks made close together can't undo each other.
+        AppModel.shared.uploader.update(pid) { $0.pendingMarks.append(t) }
+        AppModel.shared.uploader.kick()
         AppModel.shared.emit("mark", ["recordingId": rid, "at": t])
         return t
-    }
-
-    static func addMarks(api: API, recordingId: String, marks: [Double]) async throws {
-        let rec = try await api.ok("GET", "/recordings/\(recordingId)").dict
-        let existing = rec["marks"] as? [Double] ?? []
-        try await api.ok("PATCH", "/recordings/\(recordingId)", json: ["marks": existing + marks])
     }
 
     /// The mic went away (a USB mic unplugged). Close this part and carry on in a new one

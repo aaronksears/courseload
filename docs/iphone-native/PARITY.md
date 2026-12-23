@@ -58,3 +58,5 @@ and updates are native (see [android.md](../android.md)).
    (`Schedule.kt` and `Upload.kt` in `android/`). Change them together with
    `ios/Shared/Schedule.swift`, `ios/App/PartUpload.swift` and `frontend/src/lib/lectures.js`.
    After changing the upload steps, run `ios/tools/upload-tests/run.sh`.
+   The Mac app has its own copy in `mac/Sources/CourseLoad/PartUpload.swift`, tested by
+   `mac/tools/upload-tests/run.sh`.
