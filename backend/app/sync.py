@@ -481,6 +481,9 @@ def run_source(db: Session, src: models.SyncSource) -> dict:
     src.last_status = "OK: " + ", ".join(parts)
     src.last_synced_at = datetime.datetime.utcnow()
     db.commit()
+    if finder.created:
+        from . import notes
+        notes.reconcile(db, src.owner_id)
     return {"ok": True, "added": up.added, "updated": up.updated, "skipped": skipped,
             "classes_created": finder.created, "new_courses": gate.new_courses}
 

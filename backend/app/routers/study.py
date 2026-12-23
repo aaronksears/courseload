@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
-from .. import auth, family, models, share_page, study_guides, summaries
+from .. import auth, family, models, notes, share_page, study_guides, summaries
 from ..database import get_db
 from .classes import get_owned_class
 from .claude import _job_out
@@ -75,7 +75,10 @@ def _guide_out(g: models.StudyGuide, db: Session, user: models.User) -> dict:
     return {
         "id": g.id, "class_id": g.class_id, "exam": _exam_out(exam) if exam else None, "title": g.title,
         "source": g.source or "summaries", "recording_ids": study_guides._ids(g.recording_ids),
-        "material_ids": study_guides._ids(g.material_ids), "instructions": g.instructions or "",
+        "material_ids": study_guides._ids(g.material_ids),
+        # Until some are picked, the ones from the days the exam covers. The app sends its picks before building.
+        "note_ids": study_guides._ids(g.note_ids) if g.note_ids is not None else study_guides.default_notes(g, db, user),
+        "instructions": g.instructions or "",
         "default_instructions": study_guides.DEFAULT_INSTRUCTIONS, "status": g.status or "none",
         "content_md": g.content_md or "", "edited": bool(g.edited), "built_at": g.built_at,
         "updated_at": g.updated_at, "lectures": study_guides.lecture_links(g, db),
@@ -103,6 +106,9 @@ def class_study(class_id: str, current_user: models.User = Depends(auth.get_curr
         models.ClassMaterial.owner_id == current_user.id, models.ClassMaterial.class_id == klass.id,
     ).order_by(models.ClassMaterial.created_at.desc()).all()
     return {"exams": exams, "materials": [study_guides.material_out(m) for m in materials],
+            "notes": [{"id": n.id, "title": notes.title_of(n.path), "date": n.date, "kind": n.kind,
+                       "words": len((t := notes.plain(n.body)).split()), "chars": len(t)}
+                      for n in notes.for_class(db, current_user.id, klass.id)],
             "lectures": [_lecture_out(r) for r in lectures], "kinds": study_guides.MATERIAL_KINDS}
 
 
@@ -240,6 +246,7 @@ class GuidePatch(BaseModel):
     source: Optional[str] = None
     recording_ids: Optional[list[str]] = None
     material_ids: Optional[list[str]] = None
+    note_ids: Optional[list[str]] = None
     instructions: Optional[str] = Field(default=None, max_length=20000)
     content_md: Optional[str] = Field(default=None, max_length=1_000_000)
 
@@ -259,6 +266,9 @@ def update_guide(guide_id: str, payload: GuidePatch, current_user: models.User =
         mine = {m.id for m in db.query(models.ClassMaterial.id).filter(
             models.ClassMaterial.owner_id == current_user.id, models.ClassMaterial.class_id == g.class_id)}
         g.material_ids = json.dumps([i for i in dict.fromkeys(payload.material_ids) if i in mine])
+    if payload.note_ids is not None:
+        mine = {n.id for n in notes.for_class(db, current_user.id, g.class_id)}
+        g.note_ids = json.dumps([i for i in dict.fromkeys(payload.note_ids) if i in mine])
     if payload.instructions is not None:
         text = payload.instructions.strip()
         g.instructions = "" if text == study_guides.DEFAULT_INSTRUCTIONS.strip() else text

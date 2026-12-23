@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import auth, models, recording_files
+from .. import auth, models, notes, recording_files
 from ..database import DATA_DIR, get_db
 from ..transcript_export import to_text
 from .files import _disk_path as file_path
@@ -168,8 +168,22 @@ def build_zip(db: Session, user: models.User, term: str, include_audio: bool, zi
                 z.write(src, arcname=unique(f"{root}/{path}"), compress_type=zipfile.ZIP_STORED)
                 count += 1
 
+        folders = [f for f in notes.layout(db, user.id) if f["term"] == ("" if term == NO_TERM else term)]
+        written = {}
+        for n in db.query(models.Note).filter(models.Note.owner_id == user.id, models.Note.deleted_at.is_(None)):
+            if not notes.is_blank(n):
+                written.setdefault(n.folder_id, []).append(n)
+        for f in folders:
+            if f["kind"] == "term":  # General, and any folders you made beside it
+                for n in written.get(f["id"], []):
+                    text(f"Notes/{n.path}", n.body)
+
         for c in classes:
             folder = _safe(c.name, "Class")
+            for f in folders:
+                if f["class_id"] == c.id:
+                    for n in written.get(f["id"], []):
+                        text(f"{folder}/Notes/{n.path}", n.body)
             text(f"{folder}/Class info.md", _class_info(c))
             assignments = sorted(c.assignments, key=lambda a: (a.due_date, a.title.lower()))
             if assignments:

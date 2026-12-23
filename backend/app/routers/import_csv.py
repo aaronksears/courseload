@@ -20,7 +20,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
-from .. import models, auth
+from .. import models, auth, notes
 from ..database import get_db
 from .classes import get_owned_class
 
@@ -273,6 +273,8 @@ async def import_class_csv(
         if a is not None:
             _add_if_new(db, a, seen, created, skipped)
     db.commit()
+    if classes_created:
+        notes.reconcile(db, current_user.id)
     return {"created": len(created), "titles": created, "duplicates_skipped": len(skipped),
             "errors": errors, "classes_created": []}
 

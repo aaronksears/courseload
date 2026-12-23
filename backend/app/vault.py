@@ -44,8 +44,10 @@ def _tag(name: str) -> str:
 
 
 class Vault:
-    def __init__(self, base_url: str, transcripts: bool):
+    def __init__(self, base_url: str, transcripts: bool, roots: dict[str, str] | None = None):
         self.base = base_url.rstrip("/")
+        self.roots = roots  # {class id: folder}, for notes that go inside a class's own folder
+        self.meetings: dict[str, list[dict]] = {}  # {class id: its lecture notes}, with roots
         self.transcripts = transcripts
         self.files: dict[str, str] = {}
 
@@ -53,13 +55,14 @@ class Vault:
         return f"[{clock(sec)}]({self.base}/recordings/{rec_id}?t={int(sec)})" if self.base else f"[{clock(sec)}]"
 
     def add_class(self, db: Session, owner_id: str, klass: models.ClassModel | None) -> None:
-        folder = f"{ROOT}/{safe(klass.name) if klass else NO_CLASS}"
+        folder = self.roots[klass.id] if self.roots else f"{ROOT}/{safe(klass.name) if klass else NO_CLASS}"
         cname = safe(klass.name) if klass else NO_CLASS
         q = db.query(models.Recording).filter(models.Recording.owner_id == owner_id,
                                               models.Recording.class_id == (klass.id if klass else None))
         recs = sorted(q.all(), key=lambda r: (r.date, r.created_at))
         recs = [r for r in recs if (r.summary_md or "").strip() or r.topic_tags or any(p.lines for p in r.parts)]
-        if not recs:
+        mine = self.meetings.get(klass.id, []) if klass else []
+        if not recs and not mine:
             return
         ov = topics.overview(db, owner_id, klass.id if klass else None)
         tnames = {t["id"]: safe(t["name"]) for t in ov["topics"]}
@@ -84,7 +87,10 @@ class Vault:
             if tags:
                 fm.append("tags: [" + ", ".join(_tag(g.topic.name) for g in tags) + "]")
             fm.append("---")
+            my_note = next((m for m in mine if m["date"] == r.date), None)
             body = [f"# {r.title or 'Untitled'}", "", f"Class: [[{folder}/{cname}|{cname}]] · {r.date.strftime('%A, %B %-d, %Y')}", ""]
+            if my_note:
+                body += [f"My notes: [[{my_note['link']}|{my_note['title']}]]", ""]
             if tags:
                 body += ["## Topics", ""]
                 for g in tags:
@@ -142,7 +148,12 @@ class Vault:
             for t in ov["topics"]:
                 body.append(f"- {tlink(t['id'])} · {t['level']}/100" + (" · on a test" if t["exam"] else ""))
             body.append("")
-        body += ["## Lectures", ""] + [f"- {llink(r.id)}" for r in recs] + [""]
+        if recs or not self.roots:
+            body += ["## Lectures", ""] + [f"- {llink(r.id)}" for r in recs] + [""]
+        if mine:
+            body += ["## My lecture notes", ""]
+            body += [f"- {'Lecture ' + str(m['number']) if m['number'] else 'Not on the schedule'}: [[{m['link']}|{m['title']}]]"
+                     for m in mine] + [""]
         self.files[f"{folder}/{cname}.md"] = "\n".join(body)
 
     def zip_bytes(self) -> bytes:
@@ -158,4 +169,24 @@ def build(db: Session, user: models.User, class_ids: list[str | None], base_url:
     for cid in class_ids:
         klass = db.get(models.ClassModel, cid) if cid else None
         v.add_class(db, user.id, klass)
+    return v
+
+
+def build_folders(db: Session, user: models.User, folders: list[dict], base_url: str, transcripts: bool) -> Vault:
+    """The same notes, but inside each class's own folder (notes.layout), next to the notes you write."""
+    from . import notes
+
+    v = Vault(base_url, transcripts, {f["class_id"]: f"{f['path']}/{ROOT}" for f in folders})
+    paths = {f["id"]: f["path"] for f in folders}
+    numbered = notes.numbers(db, user.id)
+    for n in db.query(models.Note).filter(models.Note.owner_id == user.id, models.Note.kind == "lecture",
+                                          models.Note.deleted_at.is_(None)).order_by(models.Note.date, models.Note.path):
+        if n.folder_id in paths and n.class_id:
+            v.meetings.setdefault(n.class_id, []).append({
+                "date": n.date, "number": numbered.get((n.class_id, n.date)), "title": notes.title_of(n.path),
+                "link": f"{paths[n.folder_id]}/{n.path[:-3]}"})
+    for f in folders:
+        klass = db.get(models.ClassModel, f["class_id"])
+        if klass:
+            v.add_class(db, user.id, klass)
     return v

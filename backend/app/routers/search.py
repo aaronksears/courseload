@@ -1,4 +1,4 @@
-"""One search box for assignments and lecture transcripts."""
+"""One search box for assignments, notes and lecture transcripts."""
 import json
 import re
 
@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
 
-from .. import auth, models
+from .. import auth, models, notes
 from ..database import get_db
 from ..transcript_export import part_offsets, speaker_label
 
@@ -28,10 +28,27 @@ def fts_query(q: str) -> str:
     return " ".join(quoted)
 
 
+def _notes(q: str, user: models.User, db: Session) -> list[dict]:
+    """Notes with every word of the search in their name or text, newest first."""
+    words = [w for w in q.split() if w][:12]
+    n = models.Note
+    rows = db.query(n).filter(n.owner_id == user.id, n.deleted_at.is_(None))
+    for w in words:
+        rows = rows.filter(or_(n.path.icontains(w, autoescape=True), n.body.icontains(w, autoescape=True)))
+    found = []
+    for x in rows.order_by(n.date.desc()).limit(LIMIT):
+        body = " ".join(notes.plain(x.body).split())
+        at = min((i for i in (body.lower().find(w.lower()) for w in words) if i >= 0), default=0)
+        start = max(0, at - 40)
+        found.append({"id": x.id, "title": notes.title_of(x.path), "class_id": x.class_id, "date": x.date, "kind": x.kind,
+                      "snippet": ("…" if start else "") + body[start:start + 120]})
+    return found
+
+
 @router.get("/search")
 def search(q: str = "", current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     q = (q or "").strip()
-    out = {"assignments": [], "lectures": []}
+    out = {"assignments": [], "lectures": [], "notes": []}
     if not q:
         return out
 
@@ -42,6 +59,8 @@ def search(q: str = "", current_user: models.User = Depends(auth.get_current_use
     ).order_by(models.Assignment.due_date.desc()).limit(LIMIT):
         out["assignments"].append({"id": a.id, "title": a.title, "class_id": a.class_id,
                                    "due_date": a.due_date, "type": a.type, "status": a.status})
+
+    out["notes"] = _notes(q, current_user, db)
 
     match = fts_query(q)
     if not match:

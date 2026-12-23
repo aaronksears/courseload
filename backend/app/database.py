@@ -46,6 +46,7 @@ def run_light_migrations():
                 "share_classes": "BOOLEAN DEFAULT 0",
                 "share_week": "BOOLEAN DEFAULT 0",
                 "share_day": "BOOLEAN DEFAULT 0",
+                "notes_rev": "INTEGER DEFAULT 0",
             }.items():
                 if col not in user_cols:
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {ddl}"))
@@ -82,6 +83,10 @@ def run_light_migrations():
             if "study_guide_id" not in job_cols:
                 conn.execute(text("ALTER TABLE summary_jobs ADD COLUMN study_guide_id VARCHAR"))
                 conn.execute(text("CREATE INDEX IF NOT EXISTS ix_summary_jobs_study_guide_id ON summary_jobs (study_guide_id)"))
+    if "study_guides" in insp.get_table_names():
+        if "note_ids" not in {c["name"] for c in insp.get_columns("study_guides")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE study_guides ADD COLUMN note_ids TEXT"))
     if "recordings" in insp.get_table_names():
         rec_cols = {c["name"] for c in insp.get_columns("recordings")}
         with engine.begin() as conn:

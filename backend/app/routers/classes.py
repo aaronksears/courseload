@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from .. import models, schemas, auth, study_guides
+from .. import models, notes, schemas, auth, study_guides
 from ..database import get_db
 
 router = APIRouter(prefix="/api/classes", tags=["classes"])
@@ -34,6 +34,7 @@ def create_class(
                               archived=bool(payload.archived), summary_instructions=payload.summary_instructions or "")
     db.add(klass)
     db.commit()
+    notes.reconcile(db, current_user.id)  # a note for each lecture
     db.refresh(klass)
     return klass
 
@@ -56,6 +57,7 @@ def archive_term(
     for c in rows:
         c.archived = payload.archived
     db.commit()
+    notes.reconcile(db, current_user.id)
     return {"updated": len(rows)}
 
 
@@ -77,6 +79,7 @@ def update_class(
             continue
         setattr(klass, key, value)
     db.commit()
+    notes.reconcile(db, current_user.id)
     db.refresh(klass)
     return klass
 
@@ -95,6 +98,7 @@ def delete_class(class_id: str, current_user: models.User = Depends(auth.get_cur
     if ids:
         db.query(models.AssignmentTopic).filter(models.AssignmentTopic.assignment_id.in_(ids)).delete()
     study_guides.delete_for_class(db, klass.id)
+    notes.class_deleted(db, klass)
     db.delete(klass)
     db.commit()
     return {"ok": True}

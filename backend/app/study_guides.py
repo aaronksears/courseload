@@ -19,7 +19,7 @@ import re
 
 from sqlalchemy.orm import Session
 
-from . import estimates, family, models, summaries
+from . import estimates, family, models, notes, summaries
 from .database import DATA_DIR
 
 MATERIAL_DIR = os.path.join(DATA_DIR, "materials")
@@ -46,6 +46,11 @@ SYSTEM = """You write exam study guides for a university student from their own 
 Lecture transcripts were made automatically, so expect some misheard words; fix obvious ones from context. Lecture summaries were written earlier from those transcripts.
 Use only what's in the lectures and materials provided. Don't add topics or facts that aren't there; if something seems to be missing, you may say so briefly.
 Each lecture has an id like L3. Times inside a lecture are [m:ss] or [h:mm:ss] from the start of its recording. When you cite a lecture moment, write the id and the time together in square brackets, like [L3 12:34] or [L3 1:02:05]. To cite a whole lecture, write [L3]."""
+
+
+# Added when notes are sent.
+NOTES_SYSTEM = """
+My own class notes are included too, and count as class material. They may be brief or have mistakes: where they disagree with a lecture, go with the lecture. When a point comes from my notes, cite the note's name in parentheses."""
 
 
 class GuideError(Exception):
@@ -88,7 +93,7 @@ def class_lectures(db: Session, user: models.User, class_id: str) -> list[models
     return [r for r in recs if (r.summary_md or "").strip() or has_transcript(r)]
 
 
-def in_range(rec: models.Recording, start: datetime.date | None, end: datetime.date) -> bool:
+def in_range(rec: models.Recording | models.Note, start: datetime.date | None, end: datetime.date) -> bool:
     return (start is None or rec.date >= start) and rec.date < end
 
 
@@ -208,6 +213,21 @@ def picked_materials(guide: models.StudyGuide, db: Session, user: models.User) -
     return sorted([m for m in rows if (m.text or "").strip()], key=lambda m: order.get(m.id, 0))
 
 
+def default_notes(guide: models.StudyGuide, db: Session, user: models.User) -> list[str]:
+    """The class's notes from the days this exam covers."""
+    exam = db.get(models.Assignment, guide.exam_id) if guide.exam_id else None
+    if exam is None:
+        return []
+    start, end = default_range(db, user, exam)
+    return [n.id for n in notes.for_class(db, user.id, guide.class_id) if in_range(n, start, end)]
+
+
+def picked_notes(guide: models.StudyGuide, db: Session, user: models.User) -> list[models.Note]:
+    """Only notes that were picked: an app from before notes doesn't show them, so it mustn't send them."""
+    want = set(_ids(guide.note_ids))
+    return [n for n in notes.for_class(db, user.id, guide.class_id) if n.id in want] if want else []
+
+
 def instructions_for(guide: models.StudyGuide) -> str:
     return (guide.instructions or "").strip() or DEFAULT_INSTRUCTIONS
 
@@ -231,8 +251,9 @@ def build_prompt(guide: models.StudyGuide, user: models.User, db: Session) -> tu
         if (exam.description or "").strip():
             about.append(f"What I know about the exam: {exam.description.strip()[:4000]}")
     lectures = picked_lectures(guide, db, user)
-    if not lectures:
-        raise GuideError("Pick at least one lecture with a summary or transcript.")
+    mine = picked_notes(guide, db, user)
+    if not lectures and not mine:
+        raise GuideError("Pick at least one lecture with a summary or transcript, or a note.")
     mapping, blocks = {}, []
     for i, rec in enumerate(lectures, 1):
         lid = f"L{i}"
@@ -254,7 +275,13 @@ def build_prompt(guide: models.StudyGuide, user: models.User, db: Session) -> tu
     for m in picked_materials(guide, db, user):
         mats.append(f'<material kind="{MATERIAL_KINDS.get(m.kind, "Other")}" name="{_attr(m.title or m.filename)}">\n'
                     f"{m.text.strip()}\n</material>")
-    prompt = "<about>\n" + "\n".join(about) + "\n</about>\n\n<lectures>\n" + "\n\n".join(blocks) + "\n</lectures>\n\n"
+    prompt = "<about>\n" + "\n".join(about) + "\n</about>\n\n"
+    if blocks:
+        prompt += "<lectures>\n" + "\n\n".join(blocks) + "\n</lectures>\n\n"
+    if mine:
+        prompt += "<notes>\n" + "\n\n".join(
+            f'<note name="{_attr(notes.title_of(n.path))}" date="{n.date.isoformat()}">\n{notes.plain(n.body)}\n</note>'
+            for n in mine) + "\n</notes>\n\n"
     if mats:
         prompt += "<materials>\n" + "\n\n".join(mats) + "\n</materials>\n\n"
     prompt += "<instructions>\n" + instructions_for(guide) + "\n</instructions>"
@@ -274,10 +301,13 @@ def estimate(guide: models.StudyGuide, db: Session, user: models.User, model: st
     material_words = sum(m.words or 0 for m in picked_materials(guide, db, user))
     size = (sum(lecture_chars(r, guide.source) for r in picked_lectures(guide, db, user))
             + sum(len(m.text or "") for m in picked_materials(guide, db, user)))
+    mine = [notes.plain(n.body) for n in picked_notes(guide, db, user)]
+    size += sum(len(t) for t in mine)
     tokens_in, tokens_out = base["input_tokens"] + est.tokens(size), base["output_tokens"]
     return {
         "input_tokens": tokens_in, "output_tokens": tokens_out,
         "lecture_words": lecture_words_total, "material_words": material_words,
+        "note_words": sum(len(t.split()) for t in mine),
         "cost_usd": summaries.cost_usd(model, tokens_in, tokens_out, mode),
     }
 
@@ -303,7 +333,7 @@ def start(guide: models.StudyGuide, user: models.User, db: Session, model: str |
     params = {
         "model": model,
         "max_tokens": MAX_TOKENS,
-        "system": SYSTEM,
+        "system": SYSTEM + (NOTES_SYSTEM if picked_notes(guide, db, user) else ""),
         "messages": [{"role": "user", "content": prompt}],
     }
     job.input_chars = estimates.chars(params)

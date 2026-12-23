@@ -36,6 +36,7 @@ class User(Base):
     share_week = Column(Boolean, default=False)
     share_day = Column(Boolean, default=False)
     digest_sent_on = Column(Date, nullable=True)  # the last day a digest went out to push devices
+    notes_rev = Column(Integer, default=0)  # goes up with every change to this person's notes (notes.py)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     classes = relationship("ClassModel", back_populates="owner", cascade="all, delete-orphan")
@@ -455,6 +456,7 @@ class StudyGuide(Base):
     source = Column(String, default="summaries")  # summaries (transcript when there's none) or transcripts
     recording_ids = Column(Text, default="[]")  # JSON list of the lectures picked, oldest first
     material_ids = Column(Text, default="[]")  # JSON list of class materials picked
+    note_ids = Column(Text, nullable=True)  # JSON list of notes picked; none = not picked yet
     lecture_map = Column(Text, default="{}")  # JSON {"L1": recording id} from the last build, for [L1 12:34] links
     instructions = Column(Text, default="")  # empty = the default
     status = Column(String, default="none")  # none, queued, done, failed
@@ -463,6 +465,46 @@ class StudyGuide(Base):
     built_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+
+class NoteFolder(Base):
+    """A semester's or a class's folder of notes. The id stays the same when the folder is
+    renamed or moved, so the Mac app can move the folder in the vault instead of remaking it."""
+    __tablename__ = "note_folders"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    kind = Column(String, nullable=False)  # term, class
+    term = Column(String, default="")  # the semester's name; for a class, the semester it's in
+    class_id = Column(String, ForeignKey("classes.id"), nullable=True, index=True)
+    name = Column(String, nullable=False)  # the folder's name on disk
+
+
+class Note(Base):
+    """A Markdown note, for one class meeting (kind lecture) or anything else (kind note).
+    It's a file at <folder>/<path> in the Obsidian vault. Deleted notes stay as a marker so
+    every Mac hears about it; their text is kept for 30 days."""
+    __tablename__ = "notes"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    folder_id = Column(String, ForeignKey("note_folders.id"), nullable=False, index=True)
+    class_id = Column(String, ForeignKey("classes.id"), nullable=True, index=True)  # none = General
+    kind = Column(String, default="note")  # lecture, note
+    date = Column(Date, nullable=False)  # the class meeting, or the day it was made
+    path = Column(String, nullable=False)  # inside its folder, "Lecture notes/2027-01-06 Biology 210.md"
+    auto_named = Column(Boolean, default=False)  # CourseLoad chose the file name and nobody has changed it
+    body = Column(Text, default="")
+    rev = Column(Integer, default=0, index=True)  # User.notes_rev when anything about it last changed
+    body_rev = Column(Integer, default=0)  # User.notes_rev when the text last changed
+    # The last save's sender and what it started from, so a save sent twice isn't taken for a clash.
+    last_client = Column(String, default="")
+    last_base = Column(Integer, default=0)
+    copy_of = Column(String, nullable=True)  # the note this is the other copy of
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow)
+    deleted_at = Column(DateTime, nullable=True)
+    off_schedule = Column(Boolean, default=False)  # deleted by a schedule change, not by a person
 
 
 class ShareLink(Base):
