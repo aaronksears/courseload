@@ -19,11 +19,20 @@ const links = [
 // Only the Mac app can record.
 const macLinks = [{ to: "/record", label: "Record", icon: Mic }];
 
+// How wide the window has to be for the words and the app's name to fit. The Mac app has one more
+// link, and a timer while it records.
+const ROOM = {
+  web: { label: "hidden min-[1180px]:inline", name: "min-[1440px]:inline", pad: "min-[1440px]:px-4" },
+  mac: { label: "hidden min-[1360px]:inline", name: "min-[1560px]:inline", pad: "min-[1560px]:px-4" },
+};
+
 // Three equal columns so the nav pill is truly centered; the left and right
 // groups sit flush with the page content edges.
 export default function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const mac = inMacApp();
+  const room = mac ? ROOM.mac : ROOM.web;
 
   const handleLogout = async () => {
     await logout();
@@ -35,24 +44,24 @@ export default function Navbar() {
       <div className="page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
         <NavLink to="/" className="flex items-center gap-2.5 justify-self-start text-ink">
           <Logo />
-          <span className="hidden font-display text-[1.35rem] leading-none min-[1440px]:inline">{APP_NAME}</span>
+          <span className={`hidden font-display text-[1.35rem] leading-none ${room.name}`}>{APP_NAME}</span>
         </NavLink>
 
         <nav className="segmented text-sm">
-          {(inMacApp() ? [...links, ...macLinks] : links).map(({ to, label, icon: Icon, end }) => (
+          {(mac ? [...links, ...macLinks] : links).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               title={label}
               end={end}
               className={({ isActive }) =>
-                `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 min-[1440px]:px-4 font-semibold transition ${
+                `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 ${room.pad} font-semibold transition ${
                   isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
                 }`
               }
             >
               <Icon size={16} />
-              <span className="hidden min-[1180px]:inline">{label}</span>
+              <span className={room.label}>{label}</span>
             </NavLink>
           ))}
         </nav>

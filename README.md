@@ -73,11 +73,13 @@ own computer or server, and each person gets their own account.
   topics, matched by its words, picked by you, or picked by Claude.
 - **Explain it simpler:** select any text in a summary for a plainer explanation, an analogy
   or a worked example.
+- **Notes:** a blank note for every lecture, plus your own, on the web and phone, even with no
+  signal. The Mac app keeps them in step both ways with an Obsidian vault.
 - **Obsidian export:** download lectures as a vault of linked notes, one per lecture and one
   per topic, so Obsidian's graph view shows the same web. The Mac app can keep your vault up to
   date automatically.
 - **Exam study guides:** Claude writes a guide for each exam from the lectures since the
-  last one, plus slides, readings and old exams you add to the class, with the cost shown
+  last one, plus your notes, slides, readings and old exams you add to the class, with the cost shown
   first. Share a guide with a classmate by a read-only link that needs no login, and turn
   it off any time.
 - **Usage and credit:** see what each summary cost, monthly totals, and roughly how

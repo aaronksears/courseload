@@ -17,6 +17,7 @@
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Install on your phone](#install-on-your-phone)
 - [Record lectures](#record-lectures)
+- [Notes and Obsidian](#notes-and-obsidian)
 - [Change the look](#change-the-look)
 
 ## Classes and semesters
@@ -307,7 +308,42 @@ half-price batch. Topics keep one name across the semester, so later lectures ad
   instead to keep it up to date automatically: every 15 minutes while the app is open, it writes
   only the notes that changed into a CourseLoad folder in your vault. Notes you've edited in
   Obsidian are kept (delete one to get CourseLoad's version back), and notes for deleted
-  lectures go to the Trash.
+  lectures go to the Trash. To write your own notes in Obsidian too, see
+  [Notes and Obsidian](#notes-and-obsidian).
+
+## Notes and Obsidian
+
+Each class gets a blank note for every lecture, made from its meeting days and the semester's
+dates. Find them in the class's **Notes** tab, on each lecture's page, or under **Notes** at
+the top. **New note** makes one of your own, in a class or in the semester's General.
+
+- **Writing:** plain text with buttons for bold, headings and lists. **Read** shows it formatted.
+  It saves as you type. With no signal it's kept on that device and sent later.
+- **When dates change:** blank lecture notes are added and removed to match. Anything you wrote
+  in stays, on its own date.
+- **Study guides:** notes since the last exam start out ticked, and count in the price shown.
+- **Deleted notes** can be restored for 30 days, from the bottom of the Notes page.
+
+**Set up Obsidian (Mac app):**
+
+1. In **Settings > Recordings > Obsidian**, under **Your notes, both ways**, press **Choose your
+   vault**. Pick a vault you have, or make a new folder.
+2. If it's a new folder, open it in Obsidian once with **Open folder as vault**.
+3. CourseLoad makes a folder for each semester, with a folder for each class inside.
+
+After that, something you write in Obsidian reaches CourseLoad a few seconds after you stop
+typing, and notes from the website or a phone reach Obsidian within about 15 seconds. The Mac app
+has to be open. If the Mac is off, your phone still has every note, and the vault catches up later.
+
+- **What syncs:** text notes (`.md`, up to 1 MB) in the semester folders. Images and PDFs stay in
+  Obsidian. Nothing else in the vault is read or changed.
+- **The CourseLoad folder in each class** holds summaries and topics. It's written one way; ones
+  you edit are left alone. With this on you don't need **Lectures only, one way**.
+- **Changed in two places at once:** both are kept, the second as "(other copy)".
+- **Folder names** follow your classes and semesters, so rename them in CourseLoad. Notes and
+  your own subfolders can be renamed and moved in either place.
+- **If many notes or a whole folder disappear**, syncing pauses and asks what you meant.
+
 ## Exam study guides
 
 Each class page has a **Study** tab with every exam and quiz in the class. Open one to
@@ -317,11 +353,13 @@ have Claude write a study guide for it.
   any others (for a final, press **All**). Pick **Summaries** (cheaper; a lecture with no
   summary uses its transcript) or **Full transcripts** (every detail, several times the
   cost).
+- **My notes:** notes you've written since the exam before are ticked too. Blank ones are never
+  sent.
 - **Class materials:** on the Study tab, add slides, readings, old exams and notes with
   **Add files** (PDF, PowerPoint .pptx, Word .docx or text) or **Paste text**, then tick
   them on the guide. Old exams help Claude write practice questions in the same style.
   Scanned PDFs and photos are kept but can't be read yet.
-- **Cost first:** the price for the lectures and materials you picked shows next to
+- **Cost first:** the price for the lectures, notes and materials you picked shows next to
   **Write study guide**, and **Change model** compares every model, batch and standard,
   like summaries. The real cost is listed in **Settings > Claude**.
 - **Reading it:** lecture references like **Lecture 3 · 12:34** open that lecture at that

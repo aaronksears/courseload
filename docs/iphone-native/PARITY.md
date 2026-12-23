@@ -44,7 +44,9 @@ and updates are native (see [android.md](../android.md)).
 | Server health and updates | Settings | Settings > Server health | Updater | Web page |
 | Due soon at a glance | Dashboard | Due Soon widget | Menu bar list | — |
 | App updates | — | Settings > This app, Home banner (SideStore) | Updater | Settings > This app, bar above the tabs |
-| Obsidian notes sync | — | — | ObsidianSync | — |
+| Obsidian sync of summaries and topics, one way | — | — | ObsidianSync | — |
+| Notes: per lecture and your own, offline typing, clashes | Notes, Note, class Notes tab, lecture page | Notes button in the top bar, class page, lecture page, search | Web window | Web page |
+| Notes both ways with an Obsidian vault | Settings card (in the Mac app) | — | VaultSync, VaultEngine | — |
 | Keyboard shortcuts | Yes | — | Hotkeys | — |
 
 ## Checking a change
@@ -62,3 +64,6 @@ and updates are native (see [android.md](../android.md)).
    After changing the upload steps, run `ios/tools/upload-tests/run.sh`.
    The Mac app has its own copy in `mac/Sources/CourseLoad/PartUpload.swift`, tested by
    `mac/tools/upload-tests/run.sh`.
+6. Saving notes exists three times: `frontend/src/lib/notes.js`, `ios/App/Native/NoteStore.swift`
+   and `mac/Sources/CourseLoad/VaultEngine.swift`. After a change, run `npm test`,
+   `ios/tools/note-tests/run.sh` and `mac/tools/vault-tests/run.sh`.
