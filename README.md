@@ -29,6 +29,9 @@ own computer or server, and each person gets their own account.
 - **Dashboard:** see every class in one list and calendar.
 - **Canvas and Learning Suite sync:** new and changed assignments come in
   automatically, and you choose which courses to include.
+- **Google Calendar:** see campus events and appointments in your day, week and dashboard.
+- **Shared schedules:** family members can choose to share their classes, week or day,
+  side by side with the times you're both free.
 - **Spreadsheet import:** add a whole semester from a CSV file.
 - **Assignment details:** track progress, write formatted notes and attach files.
 - **Semesters:** filter by term and archive classes when they're over.
@@ -150,6 +153,7 @@ Settings go in `.env`, one per line. Run the start command again after changing 
 | `SECRET_KEY` | An insecure placeholder | Signs logins. Always set your own. |
 | `APP_TIMEZONE` | `America/Denver` | Time zone for Canvas due times |
 | `SYNC_INTERVAL_HOURS` | `4` | Hours between automatic syncs; `0` turns them off |
+| `CALENDAR_REFRESH_MINUTES` | `30` | Minutes between checks of Google Calendar links; `0` turns them off |
 | `ALLOW_REGISTRATION` | `false` | `true` lets anyone create an account. Otherwise they can only request one, and you approve it in Settings. The first account always works. |
 | `UPDATE_ADMINS` | The first account created | Usernames allowed to update the app, separated by commas |
 | `TUNNEL_TOKEN` | None | Token for the optional [Cloudflare Tunnel](docs/deployment.md#put-it-on-your-own-web-address) |

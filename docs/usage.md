@@ -8,6 +8,8 @@
 - [Import a spreadsheet](#import-a-spreadsheet)
 - [Plan your week](#plan-your-week)
 - [Plan your day](#plan-your-day)
+- [Google Calendar](#google-calendar)
+- [Share schedules with family](#share-schedules-with-family)
 - [Recurring assignments](#recurring-assignments)
 - [Templates](#templates)
 - [Start a new semester](#start-a-new-semester)
@@ -96,6 +98,43 @@ Click an empty spot to add a block that isn't an assignment, like a work shift. 
 class meeting times show as striped blocks. Click a date in the weekly planner to open
 that day.
 
+## Google Calendar
+
+Events from a Google calendar show in the daily and weekly planners, on the dashboard
+and in the morning digest, apart from your homework. CourseLoad only reads the calendar.
+
+1. On a computer, open [Google Calendar](https://calendar.google.com).
+2. Point at the calendar's name on the left, click the three dots, then **Settings and
+   sharing**.
+3. Under **Integrate calendar**, copy **Secret address in iCal format**.
+4. In CourseLoad, go to **Settings > Assignments > Google Calendar** (on a phone,
+   **Settings > Google Calendar**), click **Add a calendar** and paste it.
+
+Anyone with that address can read the calendar, so keep it private. CourseLoad never
+shows it again after you add it. Some school and work accounts don't offer it.
+
+CourseLoad checks for changes every 30 minutes, but Google can take a few hours to pass
+them on. The refresh button checks right away.
+
+## Share schedules with family
+
+People in the same family group can see each other's schedules. Nothing is shared until
+you turn it on in **Settings**, under **Family**, and leaving the family turns it off.
+
+| Switch | What they see |
+| --- | --- |
+| Class schedule | Your classes with their days, times and rooms |
+| Week | Classes, calendar events, and the names of work planned or due each day |
+| Day | Classes, calendar events, planned times and that day's work |
+
+A choice then appears above the planners: **Me**, the other person's name, or **Both**.
+Both puts the days side by side and marks the times you're both free, between 8 AM and
+10 PM. That needs the other person to share their day. Nobody can change anyone else's
+schedule, and notes, points, files and recordings are never shared.
+
+To keep a calendar to yourself, turn off its **Family can see it** switch. You may then
+look free during its events. Events marked private in Google show only as "Busy".
+
 ## Recurring assignments
 
 In the new-assignment form, set **Repeats** to daily, weekly (pick the days), every two
@@ -169,7 +208,7 @@ Phones and tablets get a layout made for touch, with its own screens. The deskto
 layout doesn't change.
 
 - **Settings:** a short menu, where each row opens its own page: Semesters, Assignments,
-  Recordings, Claude, Appearance, Morning digest, Install on your phone, Family, Password
+  Google Calendar, Recordings, Claude, Appearance, Morning digest, Install on your phone, Family, Password
   and, for the owner, Server.
 - **Tab bar:** Home, Week, Day and Settings sit at the bottom, with a round **+** in the
   middle for quick add.
