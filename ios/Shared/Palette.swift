@@ -80,9 +80,9 @@ enum PaletteStore {
     enum Mode: String, CaseIterable, Identifiable {
         case system, light, dark
         var id: String { rawValue }
-        var label: String {
+        @MainActor var label: String {
             switch self {
-            case .system: return "Match iPhone"
+            case .system: return "Match \(Device.name)"
             case .light: return "Always light"
             case .dark: return "Always dark"
             }

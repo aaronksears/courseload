@@ -312,7 +312,7 @@ private struct DigestSettingsPage: View {
             VStack(alignment: .leading, spacing: 16) {
                 Blurb("One notification each morning with what you planned for today, what's due soon, your classes and the next test.")
                 if oldServer {
-                    Note("Your CourseLoad server needs an update before this iPhone can show the digest. Update it, then come back here. Until then you can still turn the digest on and pick its time for your browsers and the Mac app.", ok: false)
+                    Note("Your CourseLoad server needs an update before this \(Device.name) can show the digest. Update it, then come back here. Until then you can still turn the digest on and pick its time for your browsers and the Mac app.", ok: false)
                 }
                 if let d = data { settings(d) } else if let failed { Note(failed, ok: false) } else { ProgressView() }
                 if let msg { Note(msg.text, ok: msg.ok) }
@@ -352,7 +352,7 @@ private struct DigestSettingsPage: View {
             FieldLabel("Where it shows up")
             VStack(spacing: 0) {
                 Toggle(isOn: Binding(get: { phone }, set: { v in Task { await setPhone(v) } })) {
-                    Label("This iPhone", systemImage: "iphone").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
+                    Label("This \(Device.name)", systemImage: Device.symbol).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 }
                 .tint(Theme.accent).padding(.horizontal, 12).frame(minHeight: 52)
                 .disabled(oldServer)
@@ -369,7 +369,7 @@ private struct DigestSettingsPage: View {
                 }
             }
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line))
-            Text("On this iPhone the next week's digests are set up whenever the app refreshes, so they're as current as the last time you opened it. Browsers and the Mac app are turned on from the website.")
+            Text("On this \(Device.name) the next week's digests are set up whenever the app refreshes, so they're as current as the last time you opened it. Browsers and the Mac app are turned on from the website.")
                 .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
         }
         HStack {
@@ -439,7 +439,7 @@ private struct DigestSettingsPage: View {
         phone = on
         DigestScheduler.on = on
         await DigestScheduler.refresh(data)
-        msg = on ? (true, "This iPhone will get the digest. Send a test to see it.") : nil
+        msg = on ? (true, "This \(Device.name) will get the digest. Send a test to see it.") : nil
     }
 
     private func remove(_ d: DigestScheduler.Upcoming.Device) async {
@@ -459,7 +459,7 @@ private struct DigestSettingsPage: View {
                 shown += 1
             }
             msg = shown > 0 ? (true, "Sent to \(shown) device\(shown == 1 ? "" : "s").")
-                : (false, "No devices get the digest yet. Turn it on for this iPhone first.")
+                : (false, "No devices get the digest yet. Turn it on for this \(Device.name) first.")
         } catch { msg = (false, errorText(error)) }
     }
 }
@@ -813,13 +813,13 @@ private struct RecordingSettingsPage: View {
     var body: some View {
         SettingsPage(title: "Recording") {
             VStack(alignment: .leading, spacing: 4) {
-                CardTitle(text: "On this iPhone", symbol: "mic")
+                CardTitle(text: "On this \(Device.name)", symbol: "mic")
                 SettingToggle(label: "Start in dark-room mode", hint: "The screen goes dark while recording, to save battery.", isOn: $darkRoom)
                 Divider().overlay(Theme.line)
                 SettingToggle(label: "Upload while recording", hint: nil, isOn: $duringClass)
                 Divider().overlay(Theme.line)
                 SettingToggle(label: "Use cellular data for uploads", hint: nil, isOn: $cellular)
-                Text("Audio is always saved on the phone first, so a lecture is never lost to a bad connection. Turning off uploads while recording saves a little battery; it all goes up after you stop. Photos are only sent after class, when you add them.")
+                Text("Audio is always saved on the \(Device.name) first, so a lecture is never lost to a bad connection. Turning off uploads while recording saves a little battery; it all goes up after you stop. Photos are only sent after class, when you add them.")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.55)).padding(.top, 6)
             }
             .card(padding: 20)
@@ -1275,7 +1275,7 @@ private struct AccountSettingsPage: View {
                 .confirmationDialog("Sign out of CourseLoad?", isPresented: $signingOut, titleVisibility: .visible) {
                     Button("Sign out", role: .destructive) { model.signOut() }
                 } message: {
-                    Text("Recordings waiting on this phone stay here and upload after you sign in again.")
+                    Text("Recordings waiting on this \(Device.name) stay here and upload after you sign in again.")
                 }
         }
     }
@@ -1519,7 +1519,7 @@ private struct AboutAppPage: View {
                     .buttonStyle(.ghost(fullWidth: true))
             }
             .card(padding: 20)
-            Text("CourseLoad for iPhone \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
+            Text("CourseLoad for \(Device.name) \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (\(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
                 .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
                 .frame(maxWidth: .infinity)
         }

@@ -60,13 +60,13 @@ final class AppUpdates: ObservableObject {
     /// Opens SideStore to install the newest build from your server.
     func install() {
         guard let ipa = latest?.ipa_url else { return }
-        openSideStore("install", ipa, failure: "SideStore isn't on this iPhone. Install the new build from Xcode, or set up SideStore (see the iPhone guide).")
+        openSideStore("install", ipa, failure: "SideStore isn't on this \(Device.name). Install the new build from Xcode, or set up SideStore (see the iPhone guide).")
     }
 
     /// Adds your server's source to SideStore, so it lists CourseLoad's updates itself.
     func addSource() {
         guard let src = latest?.source_url else { return }
-        openSideStore("source", src, failure: "SideStore isn't on this iPhone.")
+        openSideStore("source", src, failure: "SideStore isn't on this \(Device.name).")
     }
 
     private func openSideStore(_ action: String, _ target: String, failure: String) {
@@ -89,7 +89,7 @@ struct AppUpdateCard: View {
         VStack(alignment: .leading, spacing: Space.heading) {
             CardTitle(text: "Updates", symbol: "arrow.down.app")
             HStack {
-                Text("This iPhone").font(.subheadline).foregroundStyle(Theme.ink)
+                Text("This \(Device.name)").font(.subheadline).foregroundStyle(Theme.ink)
                 Spacer()
                 Text(updates.isXcodeBuild ? "Built in Xcode" : "Build \(updates.installed)")
                     .font(.subheadline).foregroundStyle(Theme.muted)
@@ -149,7 +149,7 @@ struct AppUpdateBanner: View {
                 Image(systemName: "arrow.down.app.fill").font(.title2).foregroundStyle(Theme.accent)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Build \(l.build ?? 0) is ready").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                    Text(l.notes?.isEmpty == false ? l.notes! : "A new version of CourseLoad for iPhone.")
+                    Text(l.notes?.isEmpty == false ? l.notes! : "A new version of CourseLoad for iPhone and iPad.")
                         .font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
                 }
                 Spacer(minLength: 8)

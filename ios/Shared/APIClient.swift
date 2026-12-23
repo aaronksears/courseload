@@ -117,7 +117,7 @@ struct APIClient {
             throw APIError.http(400, "That username or password isn't right.")
         }
         if r.status == 404 || r.status == 405 {
-            throw APIError.http(r.status, "Your server doesn't know the iPhone app yet. Press Update in CourseLoad's Settings first.")
+            throw APIError.http(r.status, "Your server doesn't know the CourseLoad app yet. Press Update in CourseLoad's Settings first.")
         }
         guard r.ok, let token = r.dict["token"] as? String else { throw APIError.http(r.status, r.detail) }
         let user = r.dict["user"] as? [String: Any]

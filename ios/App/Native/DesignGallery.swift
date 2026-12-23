@@ -126,7 +126,7 @@ struct DesignGalleryView: View {
             CardTitle(text: "Your data", symbol: "externaldrive")
             Text("\(store.classes.count) classes · \(store.assignments.count) assignments · \(store.terms.count) terms · \(store.templates.count) templates")
                 .font(.subheadline).foregroundStyle(Theme.ink)
-            Text(store.offline ? "Offline: showing the copy saved on this iPhone"
+            Text(store.offline ? "Offline: showing the copy saved on this \(Device.name)"
                  : store.loadedAt.map { "Loaded \($0.formatted(date: .omitted, time: .shortened))" } ?? "Not loaded yet")
                 .font(.caption).foregroundStyle(store.offline ? Theme.danger : Theme.muted)
             ForEach(store.visibleAssignments.filter { !$0.isDone }.sorted { $0.due_date < $1.due_date }.prefix(3)) { a in

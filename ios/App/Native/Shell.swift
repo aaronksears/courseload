@@ -186,7 +186,7 @@ struct OfflineBanner: View {
     @EnvironmentObject var store: Store
     var body: some View {
         Button { Task { await store.load() } } label: {
-            Label("Offline · showing what's saved on this iPhone", systemImage: "icloud.slash")
+            Label("Offline · showing what's saved on this \(Device.name)", systemImage: "icloud.slash")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Theme.ink.opacity(0.75))
                 .padding(.horizontal, 12)

@@ -105,7 +105,7 @@ private struct StartCard: View {
             .disabled(busy)
             .padding(.top, 4)
 
-            Text("Recording keeps going with the screen off, and saves on your phone first, so it works with no signal.")
+            Text("Recording keeps going with the screen off, and saves on your \(Device.name) first, so it works with no signal.")
                 .font(.footnote).foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -238,7 +238,7 @@ struct RecordingPanel: View {
 
     private var statusText: String {
         switch recorder.state {
-        case .recording: return "You can lock your phone. Recording keeps going, and the lock screen shows the timer."
+        case .recording: return "You can lock your \(Device.name). Recording keeps going, and the lock screen shows the timer."
         case .paused: return "Paused. Nothing is recorded until you resume."
         case .interrupted: return "Paused by another app."
         case .idle: return ""

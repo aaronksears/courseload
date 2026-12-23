@@ -50,17 +50,18 @@ enum InstallExpiry {
 
     /// Run whenever the app comes to the front. A new install from Xcode has a new
     /// date, so the old reminders are replaced each time.
-    static func schedule() {
+    @MainActor static func schedule() {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: reminderIds)
         guard remindersOn, let end = date else { return }
+        let device = Device.name
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
             let when = end.formatted(.dateTime.weekday(.wide).hour().minute())
             for r in plan(end: end) {
                 let c = UNMutableNotificationContent()
                 c.title = "Reinstall CourseLoad"
-                c.body = "It stops opening \(when). Plug your iPhone into the Mac, open ios/CourseLoad.xcodeproj and press Run. Nothing on the phone is lost."
+                c.body = "It stops opening \(when). Plug your \(device) into the Mac, open ios/CourseLoad.xcodeproj and press Run. Nothing on the \(device) is lost."
                 c.sound = .default
                 let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: r.at)
                 let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
