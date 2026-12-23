@@ -48,6 +48,12 @@ Keep a copy on another device, and treat it as private. GitHub doesn't back up y
 and the updater's backups don't include uploaded files. On Proxmox, a scheduled backup of
 the whole container covers everything.
 
+**Backups hold your keys.** The database, and so every backup of it, contains your Claude
+API key, Canvas token and calendar feed links as plain text (passwords are scrambled).
+Anyone with a copy can use them. If one gets out, delete the Claude key in the Anthropic
+Console and the token in Canvas, reset your calendar feed links where the school site
+allows it, and add the new ones in **Settings**.
+
 ## Move to a new machine
 
 1. On the **old** machine, make a [backup](#back-up), then run `docker compose stop`.
