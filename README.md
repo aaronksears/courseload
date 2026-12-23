@@ -34,7 +34,7 @@ own computer or server, and each person gets their own account.
 - **Semesters:** filter by term and archive classes when they're over.
 - **Themes:** choose a color palette or make your own, and change the fonts and
   background.
-- **Morning digest:** a notification each morning on your iPhone and Mac with today's
+- **Morning digest:** a notification each morning on your phone and Mac with today's
   plan, what's due soon and your classes.
 - **Server health:** disk space, backups and tunnel status in Settings.
 - **Wrap up a semester:** download a term as one zip per class, then delete its photos.
@@ -49,6 +49,9 @@ own computer or server, and each person gets their own account.
 - **Mac app:** CourseLoad on your Mac with a recorder built in. Press record and see
   the mic level, mark important moments as you go, and start recording from the menu
   bar or a keyboard shortcut. It can remind you when class is about to start.
+- **Android app:** all of CourseLoad on an Android phone, with a recorder that keeps going
+  with the screen off and works with no signal. Install it from your own server. See
+  [docs/android.md](docs/android.md).
 - **Voice Memos:** upload audio from your phone instead, in several parts if needed.
 - **Transcripts on your own Mac:** Whisper large-v3-turbo writes the transcript and
   pyannote labels who's speaking, both running on the Mac's GPU. Rename speakers, search

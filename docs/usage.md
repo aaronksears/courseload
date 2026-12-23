@@ -127,6 +127,7 @@ due in the next couple of days, today's classes and your next test. Set the time
   Settings and tap **Get it on this device**. This needs iOS 16.4 or later; Safari tabs
   can't get notifications.
 - **Mac app:** it shows the digest itself. Turn it off for the Mac in the same card.
+- **Android app:** tick **This phone** in the same card. The app sends the notification itself.
 - **Other browsers:** Chrome, Edge and Firefox can get it too with **Get it on this device**.
 
 Notifications go through Apple's, Google's or Mozilla's free push services, so the
@@ -156,7 +157,8 @@ off, in **Settings > Keyboard shortcuts**.
 ## Install on your phone
 
 Open CourseLoad in Safari on an iPhone, tap **Share**, then **Add to Home Screen**. On
-Android, use Chrome's menu and **Install app**. **Settings > Install on your phone** has
+Android, get [the Android app](android.md), which can also record lectures, or use Chrome's
+menu and **Install app**. **Settings > Install on your phone** has
 an Install button where the browser supports it. The installed app keeps the last
 assignments you loaded, so you can read them with no connection. Changes need a
 connection.

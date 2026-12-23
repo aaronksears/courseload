@@ -1,0 +1,7 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="record" android:enabled="true" android:icon="@drawable/shortcut_record"
+        android:shortcutShortLabel="@string/record" android:shortcutLongLabel="@string/record_long">
+        <intent android:action="com.aaronksears.courseload.RECORD" android:targetPackage="com.aaronksears.courseload"
+            android:targetClass="com.aaronksears.courseload.MainActivity" />
+    </shortcut>
+</shortcuts>

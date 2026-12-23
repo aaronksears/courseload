@@ -1,4 +1,4 @@
-# Parity checklist: web, Mac and iPhone
+# Parity checklist: web, Mac, iPhone and Android
 
 When you add or change a feature, find its row and update every app it belongs
 in, or note here why one app doesn't have it. "—" means the app doesn't do this
@@ -8,38 +8,42 @@ The iPhone column covers the iPad too: the same app, with wider layouts where
 there's room (Week in two columns, Day beside its timeline, the concept map
 beside the topic's detail, big sheets page-sized).
 
-| Feature | Web | iPhone | Mac app |
-|---|---|---|---|
-| Sign in | Login | Sign-in screen (one-year token) | Its own sign-in |
-| Create or request an account | Register | — (ask on the web) | — |
-| Approve or decline account requests (owner) | Settings > Account and app, dot on the Settings button | Settings > Family and account requests | Web window |
-| Family group: share the Claude key and the Mac | Settings > Account and app | Settings > Family | Transcribes members' recordings |
-| Home: greeting, term, classes, tests, overdue, this week, heatmap | Dashboard | Home | Web window |
-| Assignment quick view and full page, subtasks, files, links | AssignmentDetail | Quick view sheet, assignment page | Web window |
-| Quick add (typed) and full form, templates, repeats | + button | + button | Web window |
-| Week planner | WeekPlanner | Week | Web window |
-| Day planner, time blocks | DayPlanner | Day | Web window |
-| Class page | ClassDetail | Class page | Web window |
-| Recordings list, recording page, lecture page | Recordings, RecordingDetail, Lecture | Recordings, recording and lecture pages | Web window |
-| Record a lecture | Record (browser mic) | Record tab, screen off, Live Activity, Action button, Siri | Menu bar recorder, mark and pause hotkeys |
-| Lecture topics: tag, untag, jump to a moment | LectureTopics | Topics card on the lecture page | Web window |
-| Class topics: ranked list, search, sort, rename and merge, tag again | ClassTopics, TagTopicsPanel | Topics section on the class page, under Assignments | Web window |
-| Concept map: pan, pinch, tap a topic or a lecture dot | ConceptMap | Concept map tab of class Topics (detail beside the map on iPad, below it on iPhone) | Web window |
-| Obsidian export of a class's topics (zip) | ClassTopics | Obsidian button, then the share sheet | Web window |
-| Lectures that cover an assignment, Match with Claude | LectureLinks | "From your lectures" card on the assignment page | Web window |
-| Explain a passage simpler, as an analogy or an example | ExplainSelection (select text on the page) | "Explain it simpler" card on the lecture page: select in a sheet, Explain in the edit menu | Web window |
-| Whiteboard photos pinned to a recording | Upload on the recording page | Add photos after class (taken-at times) | — |
-| Study plans and study guides | StudyGuide | Study plan sheet, guide page | Web window |
-| Semester setup, sync, import, wrap up | SemesterSetup, Settings | Settings > Terms | Web window |
-| Appearance: palettes, custom colors, fonts | Settings | Settings > Appearance (synced) | Web window |
-| Templates | Settings | Settings > Templates | Web window |
-| Morning digest | Settings | Settings > Morning digest | Notifications |
-| Claude settings | Settings | Settings > Claude | Web window |
-| Server health and updates | Settings | Settings > Server health | Updater |
-| Due soon at a glance | Dashboard | Due Soon widget | Menu bar list |
-| App updates | — | Settings > This app, Home banner (SideStore) | Updater |
-| Obsidian notes sync | — | — | ObsidianSync |
-| Keyboard shortcuts | Yes | — | Hotkeys |
+The Android app shows the website's phone layout, so a change to the web app reaches
+it without a new build. "Web page" means exactly that. Its Record tab, tab bar, digest
+and updates are native (see [android.md](../android.md)).
+
+| Feature | Web | iPhone | Mac app | Android |
+|---|---|---|---|---|
+| Sign in | Login | Sign-in screen (one-year token) | Its own sign-in | Its own sign-in screen (one-year token, also signs in the web pages) |
+| Create or request an account | Register | — (ask on the web) | — | Request an account, on the sign-in screen |
+| Approve or decline account requests (owner) | Settings > Account and app, dot on the Settings button | Settings > Family and account requests | Web window | Web page |
+| Family group: share the Claude key and the Mac | Settings > Account and app | Settings > Family | Transcribes members' recordings | Web page |
+| Home: greeting, term, classes, tests, overdue, this week, heatmap | Dashboard | Home | Web window | Web page |
+| Assignment quick view and full page, subtasks, files, links | AssignmentDetail | Quick view sheet, assignment page | Web window | Web page |
+| Quick add (typed) and full form, templates, repeats | + button | + button | Web window | Web page |
+| Week planner | WeekPlanner | Week | Web window | Web page |
+| Day planner, time blocks | DayPlanner | Day | Web window | Web page |
+| Class page | ClassDetail | Class page | Web window | Web page |
+| Recordings list, recording page, lecture page | Recordings, RecordingDetail, Lecture | Recordings, recording and lecture pages | Web window | Web page |
+| Record a lecture | Record (browser mic) | Record tab, screen off, Live Activity, Action button, Siri | Menu bar recorder, mark and pause hotkeys | Record tab, screen off, notification controls, icon shortcut |
+| Lecture topics: tag, untag, jump to a moment | LectureTopics | Topics card on the lecture page | Web window | Web page |
+| Class topics: ranked list, search, sort, rename and merge, tag again | ClassTopics, TagTopicsPanel | Topics section on the class page, under Assignments | Web window | Web page |
+| Concept map: pan, pinch, tap a topic or a lecture dot | ConceptMap | Concept map tab of class Topics (detail beside the map on iPad, below it on iPhone) | Web window | Web page |
+| Obsidian export of a class's topics (zip) | ClassTopics | Obsidian button, then the share sheet | Web window | Web page |
+| Lectures that cover an assignment, Match with Claude | LectureLinks | "From your lectures" card on the assignment page | Web window | Web page |
+| Explain a passage simpler, as an analogy or an example | ExplainSelection (select text on the page) | "Explain it simpler" card on the lecture page: select in a sheet, Explain in the edit menu | Web window | Web page |
+| Whiteboard photos pinned to a recording | Upload on the recording page | Add photos after class (taken-at times) | — | Web page (upload, no matching by time) |
+| Study plans and study guides | StudyGuide | Study plan sheet, guide page | Web window | Web page |
+| Semester setup, sync, import, wrap up | SemesterSetup, Settings | Settings > Terms | Web window | Web page |
+| Appearance: palettes, custom colors, fonts | Settings | Settings > Appearance (synced) | Web window | Web page |
+| Templates | Settings | Settings > Templates | Web window | Web page |
+| Morning digest | Settings | Settings > Morning digest | Notifications | Settings > Morning digest, This phone |
+| Claude settings | Settings | Settings > Claude | Web window | Web page |
+| Server health and updates | Settings | Settings > Server health | Updater | Web page |
+| Due soon at a glance | Dashboard | Due Soon widget | Menu bar list | — |
+| App updates | — | Settings > This app, Home banner (SideStore) | Updater | Settings > This app, bar above the tabs |
+| Obsidian notes sync | — | — | ObsidianSync | — |
+| Keyboard shortcuts | Yes | — | Hotkeys | — |
 
 ## Checking a change
 
@@ -50,3 +54,6 @@ beside the topic's detail, big sheets page-sized).
 3. Every link to a CourseLoad page must open a native screen on iPhone
    (`InAppLinks` in `ios/App/Native/Shell.swift`).
 4. A new server route the iPhone uses needs a test in `backend/tests`.
+5. The class guess, lecture numbers and upload steps also exist in Kotlin
+   (`Schedule.kt` and `Upload.kt` in `android/`). Change them together with
+   `ios/Shared/Schedule.swift`, `ios/App/Uploader.swift` and `frontend/src/lib/lectures.js`.

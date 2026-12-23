@@ -39,3 +39,13 @@ ios/build/
 ios/Config/Local.xcconfig
 xcuserdata/
 *.xcworkspace/xcuserdata/
+
+# Android app (the signing key lives outside this repository)
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore
+signing.properties

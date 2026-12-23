@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">CourseLoad</string>
+    <string name="record">Record</string>
+    <string name="record_long">Record a lecture</string>
+    <color name="icon_background">#F1EEE6</color>
+    <color name="paper">#F1EEE6</color>
+    <!-- DayNight so web pages see the phone's light or dark setting too. -->
+    <style name="Theme.CourseLoad" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowBackground">@color/paper</item>
+    </style>
+</resources>
