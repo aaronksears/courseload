@@ -33,10 +33,14 @@ def _key_hint(key: str) -> str:
 
 def _settings_out(user: models.User, db: Session) -> dict:
     payer = family.payer(user, db)
+    family_owner, family_has_key = family.shared_key(user, db)
     return {
         "has_key": payer is not None,
         # The name of the family member whose key is used. The key itself, even its ending, stays theirs.
         "shared_key_from": payer.name if payer and payer.id != user.id else "",
+        # So a member with their own key knows whose key it replaces.
+        "family_owner": family_owner,
+        "family_has_key": family_has_key,
         "key_hint": _key_hint(user.anthropic_api_key),
         "summary_instructions": user.summary_instructions or "",
         "default_instructions": summaries.DEFAULT_INSTRUCTIONS,

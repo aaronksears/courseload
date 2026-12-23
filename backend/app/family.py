@@ -33,6 +33,12 @@ def payer(user: models.User, db: Session) -> Optional[models.User]:
     return owner if _own_key(owner) else None
 
 
+def shared_key(user: models.User, db: Session) -> tuple[str, bool]:
+    """The family owner's name and whether they have a key to share, even if this person uses their own."""
+    owner = owner_of(user, db)
+    return (owner.name, bool(_own_key(owner))) if owner else ("", False)
+
+
 def api_key(user: models.User, db: Session) -> str:
     """The key to send this person's requests with, or "". Never return it to a browser."""
     return _own_key(payer(user, db))

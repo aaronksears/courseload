@@ -148,14 +148,18 @@ function ClassInstructionsCard({ settings }) {
 function KeyCard({ settings, onSaved }) {
   const [key, setKey] = useState("");
   const [msg, setMsg] = useState(null);
+  const [adding, setAdding] = useState(false); // family members don't need a key, so theirs is behind a button
   const ownKey = settings.has_key && !settings.shared_key_from;
+  const owner = settings.family_owner;
+  const showForm = !owner || ownKey || adding;
   const save = async (value) => {
     setMsg(null);
     try {
       const r = await api.put("/claude/settings", { api_key: value });
       onSaved(r.data);
       setKey("");
-      setMsg({ ok: true, text: value ? "Saved." : "Removed." });
+      setAdding(false);
+      setMsg({ ok: true, text: value ? "Saved." : r.data.shared_key_from ? `Removed. You're back on ${r.data.shared_key_from}'s key.` : "Removed." });
     } catch (err) {
       setMsg({ ok: false, text: err?.response?.data?.detail || "Couldn't save the key." });
     }
@@ -163,27 +167,46 @@ function KeyCard({ settings, onSaved }) {
   return (
     <div id="claude" className="card scroll-mt-24 space-y-3 p-6">
       <h2 className="flex items-center gap-2 font-display text-xl text-ink"><KeyRound size={17} /> Anthropic API key</h2>
-      {settings.shared_key_from && (
-        <p className="rounded-xl bg-accent/10 px-4 py-3 text-sm text-ink/80">
-          You're using {settings.shared_key_from}'s key, so your summaries are billed to {settings.shared_key_from}. There's
-          nothing to set up. To pay for your own instead, save a key here.
+      {owner && <FamilyKeyNote owner={owner} ownKey={ownKey} ownerHasKey={settings.family_has_key} />}
+      {showForm && (
+        <p className="text-sm text-ink/60">
+          {owner ? "With a key of your own, Claude requests" : "Summaries"} are billed to your own Anthropic account, using the model you pick below. Make a key at{" "}
+          <a className="font-semibold text-accent hover:underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
+            console.anthropic.com <ExternalLink size={11} className="inline" />
+          </a>
+          . It's stored on your CourseLoad server and never shown again.
         </p>
       )}
-      <p className="text-sm text-ink/60">
-        {settings.shared_key_from ? "With a key of your own, summaries" : "Summaries"} are billed to your own Anthropic account, using the model you pick below. Make a key at{" "}
-        <a className="font-semibold text-accent hover:underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
-          console.anthropic.com <ExternalLink size={11} className="inline" />
-        </a>
-        . It's stored on your CourseLoad server and never shown again.
-      </p>
       {ownKey && <p className="text-sm text-ink">Key saved, ending in <span className="font-mono">{settings.key_hint.replace("…", "")}</span>.</p>}
-      <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (key.trim()) save(key.trim()); }}>
-        <input className="input min-w-[14rem] flex-1 font-mono text-sm" type="password" autoComplete="off" placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} />
-        <button className="btn-primary" disabled={!key.trim()}>{ownKey ? "Replace" : "Save"}</button>
-        {ownKey && <button type="button" className="btn-ghost" onClick={() => save("")}>Remove</button>}
-      </form>
+      {showForm ? (
+        <form className="flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (key.trim()) save(key.trim()); }}>
+          <input className="input min-w-[14rem] flex-1 font-mono text-sm" type="password" autoComplete="off" placeholder="sk-ant-…" value={key} onChange={(e) => setKey(e.target.value)} />
+          <button className="btn-primary" disabled={!key.trim()}>{ownKey ? "Replace" : "Save"}</button>
+          {ownKey && <button type="button" className="btn-ghost" onClick={() => save("")}>{owner && settings.family_has_key ? `Remove and use ${owner}'s` : "Remove"}</button>}
+          {owner && !ownKey && <button type="button" className="btn-ghost" onClick={() => { setAdding(false); setKey(""); }}>Cancel</button>}
+        </form>
+      ) : (
+        <button type="button" className="btn-ghost" onClick={() => setAdding(true)}><KeyRound size={15} /> Use my own key instead</button>
+      )}
       {msg && <p className={msg.ok ? "text-sm text-success" : "alert-error"}>{msg.text}</p>}
     </div>
+  );
+}
+
+// For someone in a family group: whose key is in use, and what adding one would change.
+function FamilyKeyNote({ owner, ownKey, ownerHasKey }) {
+  return (
+    <p className="rounded-xl bg-accent/10 px-4 py-3 text-sm text-ink/80">
+      {ownKey && ownerHasKey ? (
+        <><strong className="font-semibold text-ink">Your own key is in use instead of {owner}'s.</strong> Your Claude requests are billed to you. Remove it to go back to {owner}'s key.</>
+      ) : ownKey ? (
+        <><strong className="font-semibold text-ink">Your own key is in use.</strong> Your Claude requests are billed to you. {owner} hasn't added one to share.</>
+      ) : ownerHasKey ? (
+        <><strong className="font-semibold text-ink">{owner}'s key is already in use, so you don't need one.</strong> Your Claude requests are billed to {owner}. If you add your own key, it replaces {owner}'s for your account and you pay for your requests.</>
+      ) : (
+        <><strong className="font-semibold text-ink">You don't need a key.</strong> You're in {owner}'s family, and {owner}'s key works for you as soon as {owner} adds one. If you add your own, it's used instead and you pay for your requests.</>
+      )}
+    </p>
   );
 }
 

@@ -97,7 +97,7 @@ Tick **Add to my family** when you approve someone, or invite an existing accoun
 **Family** card. An invited person has to accept.
 
 - **Claude:** their requests use your key and come off your credit, unless they save their
-  own key. They never see yours. Settings > Claude shows what each person has cost.
+  own key, and Settings > Claude tells them so before they add one. They never see yours. Settings > Claude shows what each person has cost.
 - **Transcription:** your Mac app transcribes their recordings along with yours, oldest
   first. You stay signed in as yourself. It downloads the audio, sends the transcript to
   their account and deletes its copy.

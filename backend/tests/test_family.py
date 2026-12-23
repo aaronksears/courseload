@@ -271,6 +271,10 @@ def test_no_request_path_reads_a_users_key_directly():
 def test_she_never_sees_the_key(aaron, emma):
     s = emma.get("/api/claude/settings").json()
     assert s["has_key"] and s["shared_key_from"] == "Alice" and s["key_hint"] == ""
+    aaron.put("/api/claude/settings", json={"api_key": ""})
+    s = emma.get("/api/claude/settings").json()
+    assert not s["has_key"] and s["family_owner"] == "Alice" and not s["family_has_key"]
+    aaron.put("/api/claude/settings", json={"api_key": KEY})
     for path in ("/api/claude/settings", "/api/claude/usage", "/api/family", "/api/auth/me"):
         text = emma.get(path).text
         assert KEY not in text and "1234" not in text
@@ -285,6 +289,7 @@ def test_her_own_key_wins(aaron, emma, fake):
     emma.post(f"/api/recordings/{rec['id']}/summarize", json={"mode": "batch"})
     s = emma.put("/api/claude/settings", json={"api_key": HER_KEY}).json()
     assert s["shared_key_from"] == "" and s["key_hint"] == "…9876"
+    assert s["family_owner"] == "Alice" and s["family_has_key"]  # so the page can say whose key hers replaces
     # The one already sent is still collected with the key it was sent with.
     fake.done = True
     assert emma.post(f"/api/recordings/{rec['id']}/summary/check").json()["summary_status"] == "done"
