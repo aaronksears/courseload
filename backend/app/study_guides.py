@@ -19,7 +19,7 @@ import re
 
 from sqlalchemy.orm import Session
 
-from . import models, summaries
+from . import estimates, models, summaries
 from .database import DATA_DIR
 
 MATERIAL_DIR = os.path.join(DATA_DIR, "materials")
@@ -102,6 +102,13 @@ def lecture_words(rec: models.Recording, source: str) -> tuple[int, str]:
     return len(summary.split()), "summary"
 
 
+def lecture_chars(rec: models.Recording, source: str) -> int:
+    """Characters this lecture adds to the request."""
+    if lecture_words(rec, source)[1] == "summary":
+        return len((rec.summary_md or "").strip())
+    return len(summaries.transcript_text(rec))
+
+
 # ---------- materials ----------
 
 def material_path(m: models.ClassMaterial) -> str:
@@ -169,7 +176,7 @@ def material_out(m: models.ClassMaterial) -> dict:
     return {
         "id": m.id, "class_id": m.class_id, "kind": m.kind, "kind_label": MATERIAL_KINDS.get(m.kind, "Other"),
         "title": m.title or m.filename or "Untitled", "filename": m.filename or "", "size": m.size or 0,
-        "content_type": m.content_type, "has_file": bool(m.stored_name), "words": m.words or 0,
+        "content_type": m.content_type, "has_file": bool(m.stored_name), "words": m.words or 0, "chars": len(m.text or ""),
         "note": m.note or "", "usable": bool((m.text or "").strip()), "created_at": m.created_at,
     }
 
@@ -254,11 +261,20 @@ def build_prompt(guide: models.StudyGuide, user: models.User, db: Session) -> tu
     return prompt, mapping
 
 
+def base_estimate(est: estimates.Estimator) -> dict:
+    """The tokens of a guide before any lecture or material is added, and of the finished guide."""
+    return {"input_tokens": est.tokens(len(SYSTEM) + len(DEFAULT_INSTRUCTIONS) + 1000),
+            "output_tokens": est.output("study_guide", OUTPUT_ESTIMATE), "chars_per_token": est.chars_per_token()}
+
+
 def estimate(guide: models.StudyGuide, db: Session, user: models.User, model: str, mode: str) -> dict:
+    est = estimates.Estimator(user, db)
+    base = base_estimate(est)
     lecture_words_total = sum(lecture_words(r, guide.source)[0] for r in picked_lectures(guide, db, user))
     material_words = sum(m.words or 0 for m in picked_materials(guide, db, user))
-    tokens_in = int((lecture_words_total + material_words) * 1.35) + 1500
-    tokens_out = OUTPUT_ESTIMATE
+    size = (sum(lecture_chars(r, guide.source) for r in picked_lectures(guide, db, user))
+            + sum(len(m.text or "") for m in picked_materials(guide, db, user)))
+    tokens_in, tokens_out = base["input_tokens"] + est.tokens(size), base["output_tokens"]
     return {
         "input_tokens": tokens_in, "output_tokens": tokens_out,
         "lecture_words": lecture_words_total, "material_words": material_words,
@@ -290,6 +306,7 @@ def start(guide: models.StudyGuide, user: models.User, db: Session, model: str |
         "system": SYSTEM,
         "messages": [{"role": "user", "content": prompt}],
     }
+    job.input_chars = estimates.chars(params)
     if mode == "batch":
         try:
             batch = summaries._client(user.anthropic_api_key).messages.batches.create(

@@ -278,7 +278,7 @@ def test_explain_a_passage(client, fake, new_class):
     assert r.status_code == 200, r.text
     assert r.json()["answer_md"] == "Think of a sponge." and r.json()["passage"] == "Osmosis moves water"
     params = fake.created[-1]
-    assert params["model"] == "claude-sonnet-5-5" and "<notes>\nOsmosis moves water across a membrane." in params["messages"][0]["content"]
+    assert params["model"] == "claude-sonnet-5-6" and "<notes>\nOsmosis moves water across a membrane." in params["messages"][0]["content"]
     listed = client.get(f"/api/recordings/{rec['id']}/explanations").json()
     assert len(listed["items"]) == 1 and listed["estimate"]["output_tokens"] > 0
     assert client.get("/api/claude/usage").json()["jobs"][0]["kind"] == "explain"

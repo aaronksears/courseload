@@ -304,6 +304,7 @@ class SummaryJob(Base):
     status = Column(String, default="queued")  # queued, done, failed
     error = Column(Text, default="")
     instructions = Column(Text, default="")
+    input_chars = Column(Integer, default=0)  # size of the text sent, to improve estimates (estimates.py)
     input_tokens = Column(Integer, default=0)
     output_tokens = Column(Integer, default=0)
     cost_usd = Column(Float, default=0.0)

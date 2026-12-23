@@ -83,7 +83,7 @@ def test_summary_round_trip_and_usage(client, fake):
     out = client.post(f"/api/recordings/{rec['id']}/summarize", json={}).json()
     assert out["summary_status"] == "queued"
     params = fake.created[0][0]["params"]
-    assert params["model"] == "claude-sonnet-5-5"
+    assert params["model"] == "claude-sonnet-5-6"
     prompt = params["messages"][0]["content"]
     assert "[0:01] Dr. Lee: Mitosis has four phases." in prompt
     assert "[1:05] Speaker 2: Is this on the exam?" in prompt
@@ -222,7 +222,7 @@ def test_pick_model_and_standard_mode(client, fake, monkeypatch):
     set_key(client)
     rec = transcribed_recording(client)
     est = client.get(f"/api/recordings/{rec['id']}/summary/estimate").json()
-    assert est["model"] == "claude-sonnet-5-5" and est["mode"] == "batch"
+    assert est["model"] == "claude-sonnet-5-6" and est["mode"] == "batch"
     prices = {(o["model"], o["mode"]): o["cost_usd"] for o in est["options"]}
     assert prices[("claude-sonnet-5-5", "standard")] == pytest.approx(2 * prices[("claude-sonnet-5-5", "batch")])
     assert prices[("claude-haiku-5-5", "batch")] < prices[("claude-sonnet-5-5", "batch")] < prices[("claude-opus-5-5", "batch")]

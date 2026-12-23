@@ -5,9 +5,9 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
-from . import models, summaries
+from . import estimates, models, summaries
 
-DEFAULT_MODEL = "claude-sonnet-5-5"
+DEFAULT_MODEL = summaries.MODEL
 MAX_PASSAGE = 4000
 TOKENS_OUT = 1500  # a short answer plus Claude's thinking, for estimates
 
@@ -49,9 +49,10 @@ def prompt(rec: models.Recording, db: Session, passage: str, style: str, source:
     return out + f"<passage>\n{passage}\n</passage>\n\n{STYLES[style]}"
 
 
-def estimate_tokens(rec: models.Recording, source: str = "summary") -> dict:
+def estimate_tokens(rec: models.Recording, est: estimates.Estimator, source: str = "summary") -> dict:
     extra = EXCERPT * 2 if source == "transcript" else 0
-    return {"input_tokens": int((len(rec.summary_md or "") + extra) / 3.6) + 300, "output_tokens": TOKENS_OUT}
+    size = len(SYSTEM) + 500 + len(rec.summary_md or "") + extra  # 500: the question around the notes
+    return {"input_tokens": est.tokens(size), "output_tokens": est.output("explain", TOKENS_OUT)}
 
 
 def explain(rec: models.Recording, user: models.User, db: Session, passage: str, style: str,

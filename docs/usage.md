@@ -230,6 +230,11 @@ on a recording. Nothing is sent until you press it.
   re-summarize.
 - **Edit:** press **Edit** on a summary to change it with Bold, Italic, Heading and list
   buttons. Re-summarizing replaces your edits, and warns you first.
+- **Estimates:** the price on each button is worked out from the text that would be sent. The
+  length of Claude's answer is a guess. Both get closer as CourseLoad learns from your own
+  finished requests, and **Settings > Claude** shows the exact cost afterwards.
+- **New models:** models and prices are part of CourseLoad, so a new one arrives with an
+  update. **Settings > Claude** says when Anthropic has released one it doesn't have yet.
 - **Usage:** **Settings > Claude** shows each summary's tokens and cost. Add the credit you
   buy in the Anthropic Console to see what's left.
 

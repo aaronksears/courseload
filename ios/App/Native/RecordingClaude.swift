@@ -26,11 +26,19 @@ struct ClaudeSettings: Decodable {
     var auto_topics: Bool?
     var models: [Model]
     var modes: [Mode]
+    var guide_estimate: GuideEstimate?  // servers from Dec 2026 on
+
+    struct GuideEstimate: Decodable {
+        var input_tokens: Int
+        var output_tokens: Int
+        var chars_per_token: Double
+    }
 
     /// Dollars for this many tokens (summaryCost in lib/usage.js). Batch is half price.
-    static func cost(_ m: Model?, mode: String, tokensIn: Int, tokensOut: Int) -> Double? {
+    /// The tokens are totals; count is how many requests they are split over.
+    static func cost(_ m: Model?, mode: String, tokensIn: Int, tokensOut: Int, count: Int = 1) -> Double? {
         guard let m else { return nil }
-        let long = tokensIn > 100_000 && m.long_input != nil
+        let long = tokensIn / max(1, count) > 100_000 && m.long_input != nil
         let rin = long ? m.long_input! : m.input
         let rout = long ? (m.long_output ?? m.output) : m.output
         return (Double(tokensIn) / 1e6 * rin + Double(tokensOut) / 1e6 * rout) * (mode == "standard" ? 1 : 0.5)

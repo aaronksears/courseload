@@ -922,6 +922,11 @@ private struct ClaudeFullSettings: Decodable {
     var mode: String
 }
 
+private struct NewModels: Decodable {
+    struct Item: Decodable { var id: String; var name: String }
+    var models: [Item]
+}
+
 private struct ClaudeUsage: Decodable {
     struct Job: Decodable, Identifiable {
         let id: String
@@ -955,6 +960,7 @@ private struct ClaudeSettingsPage: View {
     @State private var s: ClaudeFullSettings?
     @State private var catalog: ClaudeSettings?
     @State private var usage: ClaudeUsage?
+    @State private var newModels: [NewModels.Item] = []
     @State private var key = ""
     @State private var instructions = ""
     @State private var msg: (ok: Bool, text: String)?
@@ -1018,7 +1024,7 @@ private struct ClaudeSettingsPage: View {
     }
 
     private func modelCard(_ s: ClaudeFullSettings) -> some View {
-        let done = (usage?.jobs ?? []).filter { $0.status == "done" && ($0.input_tokens ?? 0) > 0 }
+        let done = (usage?.jobs ?? []).filter { $0.status == "done" && $0.kind == "summary" && ($0.input_tokens ?? 0) > 0 }
         let tin = done.isEmpty ? 28000 : done.reduce(0) { $0 + ($1.input_tokens ?? 0) } / done.count
         let tout = done.isEmpty ? 5000 : done.reduce(0) { $0 + ($1.output_tokens ?? 0) } / done.count
         return VStack(alignment: .leading, spacing: 10) {
@@ -1055,6 +1061,13 @@ private struct ClaudeSettingsPage: View {
                 Text(done.isEmpty ? "Prices per lecture, for a typical 50-minute lecture (about 28k tokens in, 5k out). Longer lectures cost more."
                      : "Prices per lecture, from your average so far (about \(tin / 1000)k tokens in, \(tout / 1000)k out).")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
+                if !newModels.isEmpty {
+                    let it = newModels.count > 1 ? "them" : "it"
+                    Text("Anthropic has released \(newModels.map(\.name).joined(separator: " and ")). This version of CourseLoad can't use \(it) yet, so nothing changes until an update adds \(it).")
+                        .font(.footnote).foregroundStyle(Theme.ink.opacity(0.8))
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
             }
         }
         .card(padding: 20)
@@ -1224,6 +1237,7 @@ private struct ClaudeSettingsPage: View {
         }
         catalog = try? await api.get("/claude/settings", as: ClaudeSettings.self)
         usage = try? await api.get("/claude/usage", as: ClaudeUsage.self)
+        if s?.has_key == true { newModels = (try? await api.get("/claude/new-models", as: NewModels.self))?.models ?? [] }
     }
 
     private func put(_ body: [String: Any], done: String?) async {

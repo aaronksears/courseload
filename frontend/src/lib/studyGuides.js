@@ -2,26 +2,26 @@
 
 export const MATERIAL_ACCEPT = ".pdf,.pptx,.docx,.txt,.md,.markdown,.csv,.tex,application/pdf,text/plain";
 
-// Matches the server's estimate in study_guides.py: ~1.35 tokens per word plus the
-// prompt, and about 12k tokens out (the guide plus Claude's thinking).
-export const GUIDE_OUTPUT_TOKENS = 12000;
-
 export function lectureWords(lecture, source) {
-  if (source !== "transcripts" && lecture.has_summary) return { words: lecture.summary_words, kind: "summary" };
-  if (lecture.has_transcript) return { words: lecture.transcript_words, kind: "transcript" };
-  return { words: lecture.summary_words, kind: "summary" };
+  if (source !== "transcripts" && lecture.has_summary) return { words: lecture.summary_words, chars: lecture.summary_chars, kind: "summary" };
+  if (lecture.has_transcript) return { words: lecture.transcript_words, chars: lecture.transcript_chars, kind: "transcript" };
+  return { words: lecture.summary_words, chars: lecture.summary_chars, kind: "summary" };
 }
 
-export function guideTokens({ lectures, recordingIds, source, materials, materialIds }) {
+// Matches the server's estimate in study_guides.py. `base` is guide_estimate from the Claude
+// settings: the tokens before any lecture is added, the length of a guide, and the size of a token.
+export function guideTokens({ lectures, recordingIds, source, materials, materialIds, base }) {
   const pickedLectures = new Set(recordingIds);
   const pickedMaterials = new Set(materialIds);
-  const lectureTotal = lectures.filter((l) => pickedLectures.has(l.id)).reduce((n, l) => n + (lectureWords(l, source).words || 0), 0);
-  const materialTotal = materials.filter((m) => m.usable && pickedMaterials.has(m.id)).reduce((n, m) => n + (m.words || 0), 0);
+  const used = lectures.filter((l) => pickedLectures.has(l.id)).map((l) => lectureWords(l, source));
+  const usedMaterials = materials.filter((m) => m.usable && pickedMaterials.has(m.id));
+  const sum = (list, key) => list.reduce((n, x) => n + (x[key] || 0), 0);
+  const chars = sum(used, "chars") + sum(usedMaterials, "chars");
   return {
-    lectureWords: lectureTotal,
-    materialWords: materialTotal,
-    tokensIn: Math.floor((lectureTotal + materialTotal) * 1.35) + 1500,
-    tokensOut: GUIDE_OUTPUT_TOKENS,
+    lectureWords: sum(used, "words"),
+    materialWords: sum(usedMaterials, "words"),
+    tokensIn: base.input_tokens + Math.round(chars / base.chars_per_token),
+    tokensOut: base.output_tokens,
   };
 }
 

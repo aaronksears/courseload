@@ -2,7 +2,9 @@
 import io
 import json
 
-from app import study_guides, summaries
+import pytest
+
+from app import estimates, study_guides, summaries
 from app.database import SessionLocal
 from app import models
 from helpers import make_recording, transcribe, upload_part
@@ -124,13 +126,15 @@ def test_build_sends_lectures_and_materials_and_saves_the_guide(client, new_clas
     assert g["material_ids"] == [mat["id"]]
 
     est = client.get(f"/api/study-guides/{g['id']}/estimate").json()
-    assert est["input_tokens"] > 1500 and est["material_words"] == 5 and est["cost_usd"] > 0
+    assert est["material_words"] == 5 and est["cost_usd"] > 0
 
     r = client.post(f"/api/study-guides/{g['id']}/build", json={"model": "claude-haiku-5-5", "mode": "batch"})
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "queued"
     params = fake.created[-1][0]["params"]
     prompt = params["messages"][0]["content"]
+    # The estimate is close to the size of what was really sent.
+    assert est["input_tokens"] == pytest.approx(estimates.chars(params) / estimates.CHARS_PER_TOKEN, abs=400)
     assert params["model"] == "claude-haiku-5-5"
     assert '<lecture id="L1" title="Lecture 1"' in prompt and "Cells are the unit of life." in prompt
     assert '<lecture id="L2"' in prompt and "Meiosis" not in prompt

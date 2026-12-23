@@ -14,12 +14,17 @@ const JOB_KINDS = { summary: "Summary", topics: "Topics", explain: "Explanation"
 export default function ClaudeSettings() {
   const [settings, setSettings] = useState(null);
   const [usage, setUsage] = useState(null);
+  const [newModels, setNewModels] = useState([]);
   const { hash } = useLocation();
   const loadUsage = () => api.get("/claude/usage").then((r) => setUsage(r.data)).catch(() => {});
   useEffect(() => {
     api.get("/claude/settings").then((r) => setSettings(r.data)).catch(() => {});
     loadUsage();
   }, []);
+  const hasKey = settings?.has_key;
+  useEffect(() => {
+    if (hasKey) api.get("/claude/new-models").then((r) => setNewModels(r.data.models)).catch(() => {});
+  }, [hasKey]);
   // Links like /settings#claude-instructions land on the card once it has loaded.
   useEffect(() => {
     const id = (hash || "").slice(1);
@@ -29,7 +34,7 @@ export default function ClaudeSettings() {
   return (
     <>
       <KeyCard settings={settings} onSaved={setSettings} />
-      <ModelCard settings={settings} usage={usage} onSaved={setSettings} />
+      <ModelCard settings={settings} usage={usage} newModels={newModels} onSaved={setSettings} />
       <InstructionsCard settings={settings} onSaved={setSettings} />
       <ClassInstructionsCard settings={settings} />
       <UsageCard usage={usage} settings={settings} onChange={loadUsage} onSettings={setSettings} />
@@ -37,10 +42,10 @@ export default function ClaudeSettings() {
   );
 }
 
-function ModelCard({ settings, usage, onSaved }) {
+function ModelCard({ settings, usage, newModels, onSaved }) {
   const [saved, setSaved] = useState(false);
   // Size the estimates from your own lectures once there are some; until then a typical 50-minute one.
-  const done = (usage?.jobs || []).filter((j) => j.status === "done" && j.input_tokens);
+  const done = (usage?.jobs || []).filter((j) => j.status === "done" && j.kind === "summary" && j.input_tokens);
   const tokensIn = done.length ? Math.round(done.reduce((a, j) => a + j.input_tokens, 0) / done.length) : 28000;
   const tokensOut = done.length ? Math.round(done.reduce((a, j) => a + j.output_tokens, 0) / done.length) : 5000;
   const choose = async (model, mode) => {
@@ -69,6 +74,12 @@ function ModelCard({ settings, usage, onSaved }) {
           ? `Prices per lecture, from your average so far (about ${Math.round(tokensIn / 1000)}k tokens in, ${Math.round(tokensOut / 1000)}k out).`
           : "Prices per lecture, for a typical 50-minute lecture (about 28k tokens in, 5k out). Longer lectures cost more."}
       />
+      {newModels.length > 0 && (
+        <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm text-ink/80">
+          Anthropic has released {newModels.map((m) => m.name).join(" and ")}. This version of CourseLoad can't use{" "}
+          {newModels.length > 1 ? "them" : "it"} yet, so nothing changes until an update adds {newModels.length > 1 ? "them" : "it"}.
+        </p>
+      )}
     </div>
   );
 }

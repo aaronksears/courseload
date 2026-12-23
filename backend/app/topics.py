@@ -15,7 +15,7 @@ from collections import defaultdict
 
 from sqlalchemy.orm import Session
 
-from . import models
+from . import estimates, models
 
 MAX_TOKENS = 16000
 TOKENS_OUT = 4000  # the JSON plus Claude's thinking, for estimates
@@ -146,10 +146,8 @@ def params(rec: models.Recording, db: Session, model: str) -> dict:
     }
 
 
-def estimate_tokens(rec: models.Recording, db: Session) -> tuple[int, int]:
-    words = sum(p.words or 0 for p in rec.parts)
-    existing = len(class_topics(db, rec.owner_id, rec.class_id))
-    return int(words * 1.3) + 700 + existing * 25, TOKENS_OUT
+def estimate_tokens(rec: models.Recording, est: estimates.Estimator) -> tuple[int, int]:
+    return est.tokens(estimates.chars(params(rec, est.db, ""))), est.output("topics", TOKENS_OUT)
 
 
 # ---------- saving a result ----------
@@ -425,6 +423,6 @@ def match_prompt(assignment: models.Assignment, topics: list[models.Topic]) -> s
     )
 
 
-def match_tokens(assignment: models.Assignment, topics: list[models.Topic]) -> tuple[int, int]:
-    text = len(match_prompt(assignment, topics))
-    return int(text / 3.6) + 50, 1200
+def match_tokens(assignment: models.Assignment, topics: list[models.Topic], est: estimates.Estimator) -> tuple[int, int]:
+    size = len(match_prompt(assignment, topics)) + len(json.dumps(MATCH_SCHEMA))
+    return est.tokens(size), est.output("match", 1200)

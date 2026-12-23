@@ -160,7 +160,7 @@ struct TagTopicsPanel: View {
                     .disabled(busy || count == 0)
                     HStack(spacing: 8) {
                         if let e = estimate, let m {
-                            let cost = ClaudeSettings.cost(m, mode: md, tokensIn: e.input_tokens, tokensOut: e.output_tokens)
+                            let cost = ClaudeSettings.cost(m, mode: md, tokensIn: e.input_tokens, tokensOut: e.output_tokens, count: count)
                             let modeName = s.modes.first { $0.id == md }?.name.lowercased() ?? md
                             Text("\(m.name), \(modeName) · about \(ClaudeSettings.money(cost))\(count > 1 ? " for \(count) lectures" : "")")
                                 .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
@@ -170,7 +170,7 @@ struct TagTopicsPanel: View {
                             Section("Model") {
                                 ForEach(s.models) { x in
                                     Button { model = x.id } label: {
-                                        let c = estimate.flatMap { ClaudeSettings.cost(x, mode: md, tokensIn: $0.input_tokens, tokensOut: $0.output_tokens) }
+                                        let c = estimate.flatMap { ClaudeSettings.cost(x, mode: md, tokensIn: $0.input_tokens, tokensOut: $0.output_tokens, count: count) }
                                         if x.id == (model ?? s.model) {
                                             Label("\(x.name) · \(ClaudeSettings.money(c))", systemImage: "checkmark")
                                         } else {

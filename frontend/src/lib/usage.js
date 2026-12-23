@@ -32,10 +32,11 @@ export function monthLabel(ym) {
 }
 
 // Estimated cost of one summary, matching the server's cost_usd(). Batch is half price;
-// Haiku 5.5 is billed at its higher rates when the prompt is over 100K tokens.
-export function summaryCost(model, mode, tokensIn, tokensOut) {
+// Haiku 5.5 is billed at its higher rates when a prompt is over 100K tokens. The tokens
+// are totals; count is how many requests they are split over (one for each lecture).
+export function summaryCost(model, mode, tokensIn, tokensOut, count = 1) {
   if (!model) return null;
-  const long = tokensIn > 100_000 && model.long_input;
+  const long = tokensIn / count > 100_000 && model.long_input;
   const rateIn = long ? model.long_input : model.input;
   const rateOut = long ? model.long_output : model.output;
   const factor = mode === "standard" ? 1 : 0.5;

@@ -3,21 +3,22 @@ import assert from "node:assert/strict";
 import { guideTokens, inRange, lectureWords, guideStatusLabel } from "../src/lib/studyGuides.js";
 
 const lectures = [
-  { id: "a", date: "2027-01-06", has_summary: true, has_transcript: true, summary_words: 400, transcript_words: 7000 },
-  { id: "b", date: "2027-01-08", has_summary: false, has_transcript: true, summary_words: 0, transcript_words: 6000 },
+  { id: "a", date: "2027-01-06", has_summary: true, has_transcript: true, summary_words: 400, transcript_words: 7000, summary_chars: 2400, transcript_chars: 45000 },
+  { id: "b", date: "2027-01-08", has_summary: false, has_transcript: true, summary_words: 0, transcript_words: 6000, summary_chars: 0, transcript_chars: 39000 },
 ];
 
 test("summaries are used where there are some, transcripts otherwise", () => {
-  assert.deepEqual(lectureWords(lectures[0], "summaries"), { words: 400, kind: "summary" });
-  assert.deepEqual(lectureWords(lectures[1], "summaries"), { words: 6000, kind: "transcript" });
-  assert.deepEqual(lectureWords(lectures[0], "transcripts"), { words: 7000, kind: "transcript" });
+  assert.deepEqual(lectureWords(lectures[0], "summaries"), { words: 400, chars: 2400, kind: "summary" });
+  assert.deepEqual(lectureWords(lectures[1], "summaries"), { words: 6000, chars: 39000, kind: "transcript" });
+  assert.deepEqual(lectureWords(lectures[0], "transcripts"), { words: 7000, chars: 45000, kind: "transcript" });
 });
 
 test("tokens count only what's picked, matching the server", () => {
-  const materials = [{ id: "m", usable: true, words: 1000 }, { id: "x", usable: false, words: 0 }];
-  const t = guideTokens({ lectures, recordingIds: ["a"], source: "summaries", materials, materialIds: ["m"] });
-  assert.equal(t.tokensIn, Math.floor(1400 * 1.35) + 1500);
-  assert.equal(t.tokensOut, 12000);
+  const materials = [{ id: "m", usable: true, words: 1000, chars: 6000 }, { id: "x", usable: false, words: 0 }];
+  const t = guideTokens({ lectures, recordingIds: ["a"], source: "summaries", materials, materialIds: ["m"],
+    base: { input_tokens: 800, output_tokens: 11000, chars_per_token: 3 } });
+  assert.equal(t.tokensIn, 800 + 8400 / 3);
+  assert.equal(t.tokensOut, 11000);
 });
 
 test("lectures since the last exam", () => {

@@ -2,7 +2,7 @@ import { formatEstimate, formatTokens, summaryCost } from "../lib/usage";
 
 // Pick the Claude model and speed for a summary, with what each would cost for
 // a transcript this size. Click a price to choose it.
-export default function ModelPicker({ settings, model, mode, onChange, tokensIn, tokensOut, note }) {
+export default function ModelPicker({ settings, model, mode, onChange, tokensIn, tokensOut, count = 1, note }) {
   if (!settings?.models) return null;
   const modes = settings.modes || [];
   const chosenMode = modes.find((m) => m.id === mode);
@@ -38,7 +38,7 @@ export default function ModelPicker({ settings, model, mode, onChange, tokensIn,
                           on ? "bg-accent font-semibold text-accent-ink shadow-sm" : "text-ink/75 hover:bg-ink/5 hover:text-ink"
                         }`}
                       >
-                        {formatEstimate(summaryCost(m, md.id, tokensIn, tokensOut))}
+                        {formatEstimate(summaryCost(m, md.id, tokensIn, tokensOut, count))}
                       </button>
                     </td>
                   );

@@ -22,7 +22,7 @@ export default function TagTopicsPanel({ settings, estimate, label, onStart, bus
   const m = settings.models.find((x) => x.id === model);
   const md = settings.modes.find((x) => x.id === mode);
   const count = estimate?.count ?? 1;
-  const cost = estimate && m ? summaryCost(m, mode, estimate.input_tokens, estimate.output_tokens) : null;
+  const cost = estimate && m ? summaryCost(m, mode, estimate.input_tokens, estimate.output_tokens, Math.max(1, count)) : null;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -46,6 +46,7 @@ export default function TagTopicsPanel({ settings, estimate, label, onStart, bus
           onChange={(mo, mde) => setChoice({ model: mo, mode: mde })}
           tokensIn={estimate.input_tokens}
           tokensOut={estimate.output_tokens}
+          count={Math.max(1, count)}
           note={`Estimates for ${count > 1 ? `${count} transcripts` : "this transcript"} (about ${Math.round(estimate.input_tokens / 1000)}k tokens in, ${Math.round(estimate.output_tokens / 1000)}k out). Haiku is plenty for tagging; Sonnet is better at judging emphasis.`}
         />
       )}

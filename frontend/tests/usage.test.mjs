@@ -33,6 +33,8 @@ test("summary cost matches the server's pricing", () => {
   assert.equal(summaryCost(sonnet, "batch", 28000, 5000), (0.056 + 0.05) / 2);
   assert.equal(summaryCost(sonnet, "standard", 28000, 5000), 0.056 + 0.05);
   assert.ok(Math.abs(summaryCost(haiku, "standard", 200000, 0) - 0.1) < 1e-9);
+  // Ten lectures of 20k tokens are ten short prompts, not one long one.
+  assert.ok(Math.abs(summaryCost(haiku, "standard", 200000, 0, 10) - 0.02) < 1e-9);
   assert.equal(formatEstimate(0.0027), "0.27¢");
   assert.equal(formatEstimate(0.053), "5.3¢");
 });

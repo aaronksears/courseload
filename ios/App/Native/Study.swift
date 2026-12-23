@@ -442,6 +442,7 @@ struct ClassStudyData: Decodable {
         var filename: String
         var has_file: Bool
         var words: Int
+        var chars: Int?
         var note: String
         var usable: Bool
     }
@@ -453,6 +454,8 @@ struct ClassStudyData: Decodable {
         var has_transcript: Bool
         var summary_words: Int
         var transcript_words: Int
+        var summary_chars: Int?
+        var transcript_chars: Int?
 
         func words(_ source: String) -> (Int, Bool) {
             if source != "transcripts" && has_summary { return (summary_words, true) }
@@ -804,7 +807,10 @@ struct StudyGuidePage: View {
         let picked = Set(recordingIds), mats = Set(materialIds)
         let lw = (study?.lectures ?? []).filter { picked.contains($0.id) }.reduce(0) { $0 + $1.words(source).0 }
         let mw = (study?.materials ?? []).filter { $0.usable && mats.contains($0.id) }.reduce(0) { $0 + $1.words }
-        return (Int(Double(lw + mw) * 1.35) + 1500, 12000, lw + mw)
+        guard let base = settings?.guide_estimate else { return (Int(Double(lw + mw) * 2.2) + 1500, 12000, lw + mw) }  // older server
+        let lc = (study?.lectures ?? []).filter { picked.contains($0.id) }.reduce(0) { $0 + (($1.words(source).1 ? $1.summary_chars : $1.transcript_chars) ?? 0) }
+        let mc = (study?.materials ?? []).filter { $0.usable && mats.contains($0.id) }.reduce(0) { $0 + ($1.chars ?? 0) }
+        return (base.input_tokens + Int(Double(lc + mc) / base.chars_per_token), base.output_tokens, lw + mw)
     }
 
     private var costLine: String {

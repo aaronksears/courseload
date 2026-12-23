@@ -18,24 +18,29 @@ import threading
 
 from sqlalchemy.orm import Session
 
-from . import models, topics
+from . import estimates, models, topics
 from .transcript_export import clock, part_offsets, speaker_label
 
 log = logging.getLogger("homework_tracker.summaries")
 
-MODEL = "claude-sonnet-5-5"  # the default
+MODEL = "claude-sonnet-5-6"  # the default
 MAX_TOKENS = 16000  # includes Claude's thinking
+TOKENS_OUT = 5000  # the summary plus Claude's thinking, for estimates
 
 # Standard dollars per million tokens (platform.claude.com pricing, December 2026).
 # Batch is half of these. Haiku 5.5 costs more when the prompt is over 100K tokens.
 MODELS = {
     "claude-haiku-5-5": {"name": "Haiku 5.5", "blurb": "Cheapest and fastest. Fine for short, simple lectures.",
                          "input": 0.10, "output": 0.50, "long_input": 0.50, "long_output": 2.50},
-    "claude-sonnet-5-5": {"name": "Sonnet 5.5", "blurb": "Great summaries at a low price. Recommended.",
+    "claude-sonnet-5-6": {"name": "Sonnet 5.6", "blurb": "Great summaries at a low price. Recommended.",
                           "input": 2.00, "output": 10.00},
-    "claude-opus-5-5": {"name": "Opus 5.5", "blurb": "More careful with dense or technical material.",
+    "claude-sonnet-5-5": {"name": "Sonnet 5.5", "blurb": "The previous Sonnet, at the same price.",
+                          "input": 2.00, "output": 10.00},
+    "claude-opus-5-6": {"name": "Opus 5.6", "blurb": "More careful with dense or technical material. Anthropic keeps requests for 30 days.",
                         "input": 4.00, "output": 20.00},
-    "claude-fable-5-2": {"name": "Fable 5.2", "blurb": "Anthropic's most capable model. Rarely needed for summaries.",
+    "claude-opus-5-5": {"name": "Opus 5.5", "blurb": "The previous Opus, at the same price.",
+                        "input": 4.00, "output": 20.00},
+    "claude-fable-5-2": {"name": "Fable 5.2", "blurb": "Anthropic's most capable model. Rarely needed for summaries. Anthropic keeps requests for 30 days.",
                          "input": 8.00, "output": 40.00},
 }
 MODES = {
@@ -44,6 +49,34 @@ MODES = {
 }
 DEFAULT_MODE = "batch"
 LONG_PROMPT = 100_000
+
+# The 5.6 models stop this way when an answer that has to be JSON (topics, matching)
+# never fits the format. What came back can be cut off, so it isn't used.
+SCHEMA_FAILED = "schema_enforcement_failed"
+SCHEMA_FAILED_TEXT = "Claude's answer came back incomplete. Try again."
+
+MODEL_ID = re.compile(r"claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?")
+
+
+def _version(model_id: str):
+    """"claude-opus-5-6" -> ("opus", (5, 6)); None for an id in another style."""
+    m = MODEL_ID.fullmatch(model_id)
+    return (m.group(1), (int(m.group(2)), int(m.group(3) or 0))) if m else None
+
+
+def newer_models(available) -> list[dict]:
+    """Models newer than the ones listed here, from Anthropic's model list: at most one for
+    each family (Haiku, Sonnet...). They aren't offered, because that list has no prices."""
+    have, found = {}, {}
+    for mid in MODELS:
+        family, version = _version(mid)
+        have[family] = max(version, have.get(family, version))
+    for m in available:
+        family, version = _version(m.id) or ("", ())
+        if family in have and version > have[family]:
+            have[family] = version
+            found[family] = {"id": m.id, "name": getattr(m, "display_name", "") or m.id}
+    return list(found.values())
 
 DEFAULT_INSTRUCTIONS = """Write a study summary of this lecture in Markdown.
 - Start with two or three sentences on what the lecture covered.
@@ -129,12 +162,22 @@ def cost_usd(model: str, input_tokens: int, output_tokens: int, mode: str = "bat
     return round((input_tokens / 1e6 * rate_in + output_tokens / 1e6 * rate_out) * factor, 6)
 
 
-def estimate(rec: models.Recording, model: str = MODEL, mode: str = DEFAULT_MODE) -> dict:
-    """Rough cost before sending: ~1.3 tokens per word plus the prompt, ~5k tokens out
-    (the summary plus Claude's thinking). Every model and speed is priced so you can compare."""
+def params_for(rec: models.Recording, user: models.User, db: Session, model: str, instructions: str) -> dict:
+    return {
+        "model": model,
+        "max_tokens": MAX_TOKENS,
+        "system": SYSTEM,
+        "messages": [{"role": "user", "content": build_prompt(rec, user, db, instructions)}],
+    }
+
+
+def estimate(rec: models.Recording, est: estimates.Estimator, model: str = MODEL, mode: str = DEFAULT_MODE) -> dict:
+    """Cost before sending, from the text that would be sent (see estimates.py).
+    Every model and speed is priced so you can compare."""
     words = sum(p.words or 0 for p in rec.parts)
-    tokens_in = int(words * 1.3) + 600
-    tokens_out = 5000
+    instructions = instructions_for(rec, est.user, est.db, rec.summary_instructions)
+    tokens_in = est.tokens(estimates.chars(params_for(rec, est.user, est.db, model, instructions)))
+    tokens_out = est.output("summary", TOKENS_OUT)
     options = [
         {"model": m, "mode": md, "cost_usd": cost_usd(m, tokens_in, tokens_out, md)}
         for m in MODELS for md in MODES
@@ -174,17 +217,11 @@ def start(rec: models.Recording, user: models.User, db: Session, custom_instruct
         with_topics = user.auto_topics is not False
     with_topics = with_topics and rec.topics_status != "queued"
     instructions = instructions_for(rec, user, db, custom_instructions)
-    prompt = build_prompt(rec, user, db, instructions)
     job = models.SummaryJob(owner_id=user.id, recording_id=rec.id, recording_title=rec.title, model=model,
                             mode=mode, instructions=instructions, kind="summary")
     db.add(job)
     db.flush()
-    requests = [(job, {
-        "model": model,
-        "max_tokens": MAX_TOKENS,
-        "system": SYSTEM,
-        "messages": [{"role": "user", "content": prompt}],
-    })]
+    requests = [(job, params_for(rec, user, db, model, instructions))]
     if with_topics:
         tjob = _topics_job(rec, user, model, mode, db)
         requests.append((tjob, topics.params(rec, db, model)))
@@ -209,6 +246,8 @@ def _topics_job(rec: models.Recording, user: models.User, model: str, mode: str,
 
 def _send(requests: list, user: models.User, mode: str, db: Session) -> None:
     """Batch mode: one batch holds every request. Standard requests are sent after commit."""
+    for j, p in requests:
+        j.input_chars = estimates.chars(p)
     if mode != "batch":
         return
     try:
@@ -242,11 +281,10 @@ def start_topics(recs: list[models.Recording], user: models.User, db: Session, m
     return [j for j, _ in requests]
 
 
-def topics_estimate(recs: list[models.Recording], db: Session) -> dict:
-    tin = tout = 0
-    for r in recs:
-        a, b = topics.estimate_tokens(r, db)
-        tin, tout = tin + a, tout + b
+def topics_estimate(recs: list[models.Recording], sizes: dict) -> dict:
+    """sizes: each recording's (tokens in, tokens out) by id, from topics.estimate_tokens."""
+    tin = sum(sizes[r.id][0] for r in recs)
+    tout = sum(sizes[r.id][1] for r in recs)
     return {"input_tokens": tin, "output_tokens": tout, "count": len(recs),
             "options": [{"model": m, "mode": md, "cost_usd": cost_usd(m, tin // max(1, len(recs)), tout // max(1, len(recs)), md) * len(recs)}
                         for m in MODELS for md in MODES]}
@@ -260,7 +298,7 @@ def ask_now(user: models.User, params: dict, kind: str, title: str, recording_id
     if params["model"] not in MODELS:
         raise SummaryError("Pick one of the listed models.")
     job = models.SummaryJob(owner_id=user.id, recording_id=recording_id, recording_title=title[:200],
-                            model=params["model"], mode="standard", kind=kind)
+                            model=params["model"], mode="standard", kind=kind, input_chars=estimates.chars(params))
     db.add(job)
     db.flush()
     try:
@@ -274,6 +312,10 @@ def ask_now(user: models.User, params: dict, kind: str, title: str, recording_id
     job.input_tokens, job.output_tokens = usage.input_tokens, usage.output_tokens
     job.cost_usd = cost_usd(job.model, usage.input_tokens, usage.output_tokens, "standard")
     job.ended_at = datetime.datetime.utcnow()
+    if msg.stop_reason == SCHEMA_FAILED:
+        job.status, job.error = "failed", SCHEMA_FAILED_TEXT
+        db.commit()
+        raise SummaryError(job.error)
     if msg.stop_reason == "refusal" or not text:
         job.status, job.error = "failed", "Claude didn't answer that one."
         db.commit()
@@ -317,6 +359,8 @@ def _save_message(job: models.SummaryJob, msg, db: Session) -> None:
         _finish(job, db, error="Claude declined this request." if job.study_guide_id else
                 "Claude declined to " + ("tag this recording." if job.kind == "topics" else "summarize this recording."),
                 input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
+    elif msg.stop_reason == SCHEMA_FAILED:
+        _finish(job, db, error=SCHEMA_FAILED_TEXT, input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
     elif msg.stop_reason == "max_tokens" and not text:
         _finish(job, db, error="Claude's answer ran too long." if job.kind == "topics" else "The summary ran too long. Try shorter instructions.",
                 input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)

@@ -62,7 +62,9 @@ def _lecture_out(r: models.Recording) -> dict:
     transcript_words = study_guides.lecture_words(r, "transcripts")[0] if study_guides.has_transcript(r) else 0
     return {"id": r.id, "title": r.title or "Lecture", "date": r.date, "kind": r.kind,
             "has_summary": bool((r.summary_md or "").strip()), "has_transcript": study_guides.has_transcript(r),
-            "summary_words": summary_words, "transcript_words": transcript_words}
+            "summary_words": summary_words, "transcript_words": transcript_words,
+            "summary_chars": len((r.summary_md or "").strip()),
+            "transcript_chars": study_guides.lecture_chars(r, "transcripts") if transcript_words else 0}
 
 
 def _guide_out(g: models.StudyGuide, db: Session, user: models.User) -> dict:

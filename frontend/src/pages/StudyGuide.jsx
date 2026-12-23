@@ -95,9 +95,10 @@ export default function StudyGuide() {
   const inside = lectures.filter((l) => inRange(l, start, end));
   const outside = lectures.filter((l) => !inRange(l, start, end));
   const picked = new Set(pick?.recording_ids || []);
-  const tokens = useMemo(() => (pick ? guideTokens({
+  const tokens = useMemo(() => (pick && settings?.guide_estimate ? guideTokens({
     lectures, recordingIds: pick.recording_ids, source: pick.source, materials, materialIds: pick.material_ids,
-  }) : null), [lectures, materials, pick]);
+    base: settings.guide_estimate,
+  }) : null), [lectures, materials, pick, settings]);
 
   const chosenModel = settings?.models?.find((m) => m.id === choice?.model);
   const chosenMode = settings?.modes?.find((m) => m.id === choice?.mode);

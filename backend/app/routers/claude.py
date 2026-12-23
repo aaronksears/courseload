@@ -1,5 +1,6 @@
 """Claude settings, lecture summaries, and the usage and credit page."""
 import datetime
+import time
 from collections import defaultdict
 from typing import Optional
 
@@ -8,8 +9,9 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from .. import auth, models, summaries
+from .. import auth, models, study_guides, summaries
 from ..database import get_db
+from ..estimates import Estimator
 from .recordings import _recording_out, get_owned_recording
 
 router = APIRouter(prefix="/api", tags=["claude"])
@@ -29,7 +31,7 @@ def _key_hint(key: str) -> str:
     return f"…{key[-4:]}" if len(key) > 8 else ""
 
 
-def _settings_out(user: models.User) -> dict:
+def _settings_out(user: models.User, db: Session) -> dict:
     return {
         "has_key": bool((user.anthropic_api_key or "").strip()),
         "key_hint": _key_hint(user.anthropic_api_key),
@@ -40,13 +42,39 @@ def _settings_out(user: models.User) -> dict:
         "mode": user.summary_mode or summaries.DEFAULT_MODE,
         "auto_topics": user.auto_topics is not False,
         "models": [{"id": k, **v} for k, v in summaries.MODELS.items()],
+        # For the study guide page, which adds up the lectures and materials you tick.
+        "guide_estimate": study_guides.base_estimate(Estimator(user, db)),
         "modes": [{"id": k, "name": v["name"], "blurb": v["blurb"]} for k, v in summaries.MODES.items()],
     }
 
 
 @router.get("/claude/settings")
-def get_settings(current_user: models.User = Depends(auth.get_current_user)):
-    return _settings_out(current_user)
+def get_settings(current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    return _settings_out(current_user, db)
+
+
+# Anthropic's list of newer models for each account: (when it was fetched, the key's hint, models).
+_new_models: dict = {}
+NEW_MODELS_EVERY = 12 * 3600
+
+
+@router.get("/claude/new-models")
+def new_models(current_user: models.User = Depends(auth.get_current_user)):
+    """Models Anthropic has released that this version of CourseLoad doesn't have. Asks for
+    Anthropic's model list with the user's key: it's free and sends nothing of theirs."""
+    key = (current_user.anthropic_api_key or "").strip()
+    if not key:
+        return {"models": []}
+    saved = _new_models.get(current_user.id)
+    if saved and saved[1] == _key_hint(key) and time.monotonic() - saved[0] < NEW_MODELS_EVERY:
+        return {"models": saved[2]}
+    try:
+        client = summaries._client(key).with_options(timeout=8.0, max_retries=0)
+        found = summaries.newer_models(client.models.list(limit=100))
+    except Exception:  # only a notice, so never show an error for it
+        return {"models": []}
+    _new_models[current_user.id] = (time.monotonic(), _key_hint(key), found)
+    return {"models": found}
 
 
 @router.put("/claude/settings")
@@ -73,7 +101,7 @@ def save_settings(payload: ClaudeSettingsIn, current_user: models.User = Depends
             raise HTTPException(status_code=400, detail="Pick batch or standard.")
         current_user.summary_mode = payload.summary_mode
     db.commit()
-    return _settings_out(current_user)
+    return _settings_out(current_user, db)
 
 
 # ---------- summaries ----------
@@ -91,8 +119,9 @@ def summary_estimate(recording_id: str, current_user: models.User = Depends(auth
     rec = get_owned_recording(recording_id, db, current_user)
     model, mode = summaries.choice_for(current_user, None, None)
     from .. import topics
-    tin, tout = topics.estimate_tokens(rec, db)
-    return {**summaries.estimate(rec, model, mode), "model": model, "mode": mode,
+    est = Estimator(current_user, db)
+    tin, tout = topics.estimate_tokens(rec, est)
+    return {**summaries.estimate(rec, est, model, mode), "model": model, "mode": mode,
             "topics": {"input_tokens": tin, "output_tokens": tout, "status": rec.topics_status or "none",
                        "auto": current_user.auto_topics is not False},
             "instructions_source": summaries.instructions_source(rec, current_user, db), "instructions": summaries.instructions_for(rec, current_user, db,

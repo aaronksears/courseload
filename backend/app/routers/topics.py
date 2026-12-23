@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from .. import auth, explain, models, summaries, topics, vault
 from ..database import get_db
+from ..estimates import Estimator
 from .recordings import _attachment, get_owned_recording
 
 router = APIRouter(prefix="/api", tags=["topics"])
@@ -67,7 +68,7 @@ def _check_queued(db: Session, user: models.User, rec_ids: list[str]) -> None:
 
 def _recording_topics(rec: models.Recording, db: Session) -> dict:
     tags = sorted(rec.topic_tags, key=lambda g: (-(g.emphasis or 0), g.position or 0))
-    tin, tout = topics.estimate_tokens(rec, db)
+    tin, tout = topics.estimate_tokens(rec, Estimator(db.get(models.User, rec.owner_id), db))
     return {
         "status": rec.topics_status or "none",
         "tags": [topics.tag_out(g) for g in tags],
@@ -132,8 +133,11 @@ def _class_out(db: Session, user: models.User, class_id: Optional[str]) -> dict:
     with_text = [r for r in recs if any(p.lines for p in r.parts)]
     untagged = [r for r in with_text if not r.topic_tags and r.topics_status != "queued"]
     queued = [r for r in recs if r.topics_status == "queued"]
-    est_new = summaries.topics_estimate(untagged, db)
-    est_all = summaries.topics_estimate([r for r in with_text if r.topics_status != "queued"], db)
+    est = Estimator(user, db)
+    ready = [r for r in with_text if r.topics_status != "queued"]
+    sizes = {r.id: topics.estimate_tokens(r, est) for r in ready}
+    est_new = summaries.topics_estimate(untagged, sizes)
+    est_all = summaries.topics_estimate(ready, sizes)
     return {
         **topics.overview(db, user.id, class_id),
         "transcribed": len(with_text),
@@ -238,7 +242,7 @@ def assignment_lectures(assignment_id: str, current_user: models.User = Depends(
     a = _owned_assignment(assignment_id, db, current_user)
     out = topics.lecture_links(db, a)
     cls_topics = [t for t in topics.class_topics(db, current_user.id, a.class_id) if t.tags]
-    tin, tout = topics.match_tokens(a, cls_topics)
+    tin, tout = topics.match_tokens(a, cls_topics, Estimator(current_user, db))
     out["estimate"] = {"input_tokens": tin, "output_tokens": tout}
     return out
 
@@ -329,8 +333,9 @@ class ExplainIn(BaseModel):
 def list_explanations(recording_id: str, current_user: models.User = Depends(auth.get_current_user),
                       db: Session = Depends(get_db)):
     rec = get_owned_recording(recording_id, db, current_user)
-    return {"items": [explain.out(e) for e in rec.explanations], "estimate": explain.estimate_tokens(rec),
-            "estimate_transcript": explain.estimate_tokens(rec, "transcript"),
+    est = Estimator(current_user, db)
+    return {"items": [explain.out(e) for e in rec.explanations], "estimate": explain.estimate_tokens(rec, est),
+            "estimate_transcript": explain.estimate_tokens(rec, est, "transcript"),
             "model": current_user.summary_model or explain.DEFAULT_MODEL}
 
 
