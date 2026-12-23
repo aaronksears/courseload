@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
 
-from . import models
+from . import models, netguard
 
 APP_TZ = ZoneInfo(os.environ.get("APP_TIMEZONE", "America/Denver"))
 HTTP_TIMEOUT = 25
@@ -54,8 +54,10 @@ def _http_get(url: str, token: str = ""):
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     try:
-        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
+        with netguard.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
             return resp.read(), resp.headers
+    except netguard.BlockedAddress:
+        raise SyncError("That link points to a private network address. Use the link from the school site.")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
             raise SyncError("The school site refused access (it may have expired). Get a fresh link or token.")

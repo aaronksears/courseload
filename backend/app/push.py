@@ -11,11 +11,12 @@ import json
 import logging
 import os
 import threading
+import urllib.parse
 
 from cryptography.hazmat.primitives import serialization
 from sqlalchemy.orm import Session
 
-from . import models
+from . import models, netguard
 from .database import DATA_DIR
 
 log = logging.getLogger("homework_tracker.push")
@@ -43,6 +44,9 @@ def _key():
                 v.save_key(KEY_FILE)
                 os.chmod(KEY_FILE, 0o600)
                 _vapid = v
+            # py_vapid's strict check refuses a contact link with a path, like the default
+            # CONTACT, though the standard allows it. Without this every push fails.
+            _vapid.conf["no-strict"] = True
     return _vapid
 
 
@@ -56,10 +60,17 @@ def public_key() -> str:
 
 def send(sub: models.PushSubscription, payload: dict, ttl: int = 6 * 3600) -> str:
     """Send one notification. Returns "ok", "gone" (the device unsubscribed) or "failed"."""
+    import requests
     from pywebpush import WebPushException, webpush
 
     contact = CONTACT if CONTACT.startswith(("mailto:", "https://")) else f"mailto:{CONTACT}"
+    # The browser supplies this address, so keep it off the home network. Push services
+    # answer directly, so redirects (which could lead back inside) aren't followed.
+    session = requests.Session()
+    session.max_redirects = 0
     try:
+        url = urllib.parse.urlparse(sub.endpoint)
+        netguard.public_addresses(url.hostname, url.port or 443)
         webpush(
             subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
             data=json.dumps(payload),
@@ -67,6 +78,7 @@ def send(sub: models.PushSubscription, payload: dict, ttl: int = 6 * 3600) -> st
             vapid_claims={"sub": contact},
             ttl=ttl,
             timeout=15,
+            requests_session=session,
         )
         return "ok"
     except WebPushException as e:
