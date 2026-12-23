@@ -3,6 +3,8 @@ import { Check, HeartHandshake, UserPlus, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import { formatCost } from "../lib/usage";
+import { loadPeople } from "../lib/useSchedule";
+import SharingSwitches from "./SharingSwitches";
 
 const problem = (err, fallback) => err?.response?.data?.detail || fallback;
 
@@ -97,6 +99,7 @@ function FamilyCard({ family, onChange }) {
     setError("");
     try {
       onChange((await send()).data);
+      loadPeople();
       setUsername("");
     } catch (err) {
       setError(problem(err, "That didn't work. Try again."));
@@ -109,8 +112,8 @@ function FamilyCard({ family, onChange }) {
         <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink"><HeartHandshake size={17} /> Family</h2>
         {family.can_invite && (
           <p className="text-sm text-ink/60">
-            People here use your Claude key, which they never see, and your Mac transcribes their recordings. Classes,
-            assignments and recordings stay private to each of you. You see the titles of recordings your Mac is working on.
+            People here use your Claude key, which they never see, and your Mac transcribes their recordings. Everything
+            else stays private to each of you, except the schedules you choose to share. You see the titles of recordings your Mac is working on.
           </p>
         )}
       </div>
@@ -146,6 +149,7 @@ function FamilyCard({ family, onChange }) {
           ))}
         </ul>
       )}
+      <SharingSwitches />
       {error && <p className="alert-error">{error}</p>}
       {family.can_invite && (
         <form className="flex flex-wrap items-end gap-2" onSubmit={(e) => { e.preventDefault(); act(() => api.post("/family/invite", { username })); }}>

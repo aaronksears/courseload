@@ -1,6 +1,6 @@
 // Which page of the touch Settings menu a link opens. Links written for the desktop's
 // tabs and cards (/settings#terms, /settings#semester-export) work on phones too.
-const SECTIONS = ["semesters", "assignments", "recordings", "claude", "appearance", "digest", "app", "people", "account", "server"];
+const SECTIONS = ["semesters", "assignments", "calendars", "recordings", "claude", "appearance", "digest", "app", "people", "account", "server"];
 const CARDS = {
   terms: "semesters", "semester-export": "semesters", templates: "assignments", storage: "recordings",
   "claude-model": "claude", "claude-instructions": "claude", shortcuts: "appearance", "android-app": "app",

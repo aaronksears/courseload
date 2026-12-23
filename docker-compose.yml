@@ -13,6 +13,7 @@ services:
       - APP_TIMEZONE=${APP_TIMEZONE:-America/Denver}
       # How often to pull from Canvas / Learning Suite (0 turns it off)
       - SYNC_INTERVAL_HOURS=${SYNC_INTERVAL_HOURS:-4}
+      - CALENDAR_REFRESH_MINUTES=${CALENDAR_REFRESH_MINUTES:-30}
       # Usernames allowed to update the app from Settings (comma-separated).
       # Leave empty to allow only the first account created.
       - UPDATE_ADMINS=${UPDATE_ADMINS:-}

@@ -1,8 +1,9 @@
 """The family group: people the app's owner shares their Claude key and Mac with.
 
 A member's Claude requests use the owner's key (unless they save their own), and the
-owner's Mac transcribes their recordings. Everything else stays private to each account:
-nothing here gives anyone access to another person's classes, recordings or summaries.
+owner's Mac transcribes their recordings. Each person can also choose to share their schedule
+with the group (see schedule.py). Everything else stays private to each account: nothing here
+gives anyone access to another person's assignments, recordings or summaries.
 """
 from typing import Optional
 
@@ -62,6 +63,18 @@ def member_ids(user: models.User, db: Session) -> list[str]:
         models.FamilyMember.owner_id == user.id, models.FamilyMember.status == JOINED)]
 
 
+def people(user: models.User, db: Session) -> list[models.User]:
+    """Everyone else in this person's family group: the owner and all who have joined."""
+    owner = owner_of(user, db) or user
+    found = [db.get(models.User, i) for i in [owner.id, *member_ids(owner, db)] if i != user.id]
+    return [p for p in found if p]
+
+
+def _stop_sharing(user: Optional[models.User]) -> None:
+    if user:
+        user.share_classes = user.share_week = user.share_day = False
+
+
 def end(row: models.FamilyMember, db: Session) -> None:
     """Take someone out of the family. Anything the owner's Mac was transcribing for them goes back in line."""
     for p in db.query(models.RecordingPart).filter(
@@ -69,5 +82,10 @@ def end(row: models.FamilyMember, db: Session) -> None:
         models.RecordingPart.status == "transcribing",
     ):
         p.status, p.progress, p.claimed_at, p.claimed_by = "waiting", 0, None, None
+    owner = db.get(models.User, row.owner_id)
+    _stop_sharing(db.get(models.User, row.member_id))
     db.delete(row)
+    db.flush()
+    if owner and not member_ids(owner, db):
+        _stop_sharing(owner)  # so nobody added later sees it without being asked again
     db.commit()

@@ -11,6 +11,10 @@ import { averageProgress } from "../lib/progress";
 import { typeInfo } from "../lib/constants";
 import { useQuickView } from "../components/QuickView";
 import { plannedDate } from "./MoveSheet";
+import PersonPicker from "../components/PersonPicker";
+import SharedWeek from "../components/SharedWeek";
+import DayEvents from "../components/DayEvents";
+import { useMyEvents, useWho } from "../lib/useSchedule";
 
 const clearSelection = () => window.getSelection?.()?.removeAllRanges();
 import { TouchRow, RoundButton, useWide } from "./ui";
@@ -70,7 +74,7 @@ function DayPill({ day, iso, selected, count, pct, onSelect }) {
   );
 }
 
-function DayColumn({ day, iso, items, render }) {
+function DayColumn({ day, iso, items, events, render }) {
   const { setNodeRef, isOver } = useDroppable({ id: iso });
   const today = isToday(day);
   const pct = averageProgress(items);
@@ -89,6 +93,7 @@ function DayColumn({ day, iso, items, render }) {
         </div>
       </div>
       <div className="flex flex-1 flex-col gap-2">
+        <DayEvents events={events} />
         {items.map(render)}
         {items.length === 0 && <p className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-line py-6 text-xs text-ink/45">Nothing planned</p>}
       </div>
@@ -121,6 +126,8 @@ export default function TouchWeek() {
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).slice(prefs.showSunday ? 0 : 1);
   const isos = weekDays.map(toISODate);
   const weekKey = isos.join();
+  const events = useMyEvents(isos[0], isos[isos.length - 1]);
+  const person = useWho();
 
   // Keep a day of the shown week selected: today if it's in view, else the first day.
   useEffect(() => {
@@ -239,6 +246,8 @@ export default function TouchWeek() {
         </div>
       </div>
 
+      <PersonPicker {...person} />
+      {person.who !== "me" ? <SharedWeek isos={isos} ids={person.ids} /> : <>
       <div className="card flex items-center gap-4 px-5 py-4">
         <span className="font-display text-4xl leading-none tabular-nums text-ink">{weekPct}%</span>
         <div className="min-w-0 flex-1">
@@ -300,6 +309,7 @@ export default function TouchWeek() {
                 <CalendarClock size={16} /> Plan hours
               </Link>
             </div>
+            <DayEvents events={events[selected]} className="mb-3" />
             {selItems.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-ink/50">
                 Nothing planned. Tap the calendar button on any assignment, or hold one and drag it onto a day.
@@ -315,7 +325,7 @@ export default function TouchWeek() {
         {wide && (
         <div className={`grid gap-3 md:grid-cols-2 lg:grid-cols-3 ${weekDays.length === 7 ? "xl:grid-cols-4" : ""}`}>
           {weekDays.map((d, i) => (
-            <DayColumn key={isos[i]} day={d} iso={isos[i]} items={byDay[isos[i]]} render={(a) => card(a)} />
+            <DayColumn key={isos[i]} day={d} iso={isos[i]} items={byDay[isos[i]]} events={events[isos[i]]} render={(a) => card(a)} />
           ))}
         </div>
         )}
@@ -346,6 +356,7 @@ export default function TouchWeek() {
           ) : null}
         </DragOverlay>
       </DndContext>
+      </>}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import datetime
 import uuid
 
 from sqlalchemy import (
-    Column, String, Boolean, ForeignKey, Date, Time, DateTime, Text, Integer, Float
+    Column, String, Boolean, ForeignKey, Date, Time, DateTime, Text, Integer, Float, Index,
 )
 from sqlalchemy.orm import relationship, backref
 
@@ -31,6 +31,10 @@ class User(Base):
     # Morning digest: a notification with today's work, at digest_time (local, "HH:MM").
     digest_enabled = Column(Boolean, default=True)
     digest_time = Column(String, default="07:30")
+    # What family members see of this person's schedule (schedule.py). Nothing until turned on.
+    share_classes = Column(Boolean, default=False)
+    share_week = Column(Boolean, default=False)
+    share_day = Column(Boolean, default=False)
     digest_sent_on = Column(Date, nullable=True)  # the last day a digest went out to push devices
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
@@ -537,3 +541,40 @@ class FamilyMember(Base):
     member_id = Column(String, ForeignKey("users.id"), nullable=False, unique=True)  # one family each
     status = Column(String, default="invited")  # invited, joined
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
+class Calendar(Base):
+    """A calendar link (Google Calendar's private iCal address) shown in the planner. See calendars.py."""
+    __tablename__ = "calendars"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    name = Column(String, default="")
+    url = Column(Text, nullable=False)  # works like a password: never sent to a browser
+    color = Column(String, default="#2D6296")
+    shared = Column(Boolean, default=True)  # family members see it, if this person shares their day or week
+    last_synced_at = Column(DateTime, nullable=True)
+    error = Column(Text, default="")  # why the last refresh failed; empty when it worked
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+    events = relationship("CalendarEvent", cascade="all, delete-orphan")
+
+
+class CalendarEvent(Base):
+    """One date of one event, in the app's time zone. Replaced on every refresh."""
+    __tablename__ = "calendar_events"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    calendar_id = Column(String, ForeignKey("calendars.id"), nullable=False, index=True)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False)
+    uid = Column(String, default="")
+    title = Column(String, default="")
+    place = Column(String, default="")
+    start_date = Column(Date, nullable=False)
+    start_time = Column(String, default="")  # "HH:MM"; empty = all day
+    end_date = Column(Date, nullable=False)  # the last day it's on
+    end_time = Column(String, default="")
+    private = Column(Boolean, default=False)  # family sees "Busy"
+    busy = Column(Boolean, default=True)  # False when it's marked free in the calendar
+
+    __table_args__ = (Index("ix_calendar_events_owner_dates", "owner_id", "start_date", "end_date"),)

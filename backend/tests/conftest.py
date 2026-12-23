@@ -14,6 +14,7 @@ _DATA = tempfile.mkdtemp(prefix="courseload-test-")
 os.environ["DATA_DIR"] = _DATA
 os.environ["ALLOW_REGISTRATION"] = "true"  # the fixtures below sign up many users
 os.environ["SYNC_INTERVAL_HOURS"] = "0"
+os.environ["CALENDAR_REFRESH_MINUTES"] = "0"
 os.environ["SUMMARY_CHECK_SECONDS"] = "0"
 os.environ["CLOCK_CHECK_SECONDS"] = "0"
 os.environ.setdefault("STATIC_DIR", os.path.join(_DATA, "no-static"))

@@ -2,11 +2,12 @@ import { useDroppable } from "@dnd-kit/core";
 import { Link } from "react-router-dom";
 import { format, isToday } from "date-fns";
 import DraggableAssignment from "./DraggableAssignment";
+import DayEvents from "./DayEvents";
 import { averageProgress } from "../lib/progress";
 
 // The arch is the top of the tile itself (no box behind it), and the body below
 // shares its width and border so the two read as one shape.
-export default function DroppableDay({ day, iso, items, classesById, onStatusChange }) {
+export default function DroppableDay({ day, iso, items, events, classesById, onStatusChange }) {
   const { setNodeRef, isOver } = useDroppable({ id: iso });
   const today = isToday(day);
   const pct = averageProgress(items);
@@ -28,6 +29,7 @@ export default function DroppableDay({ day, iso, items, classesById, onStatusCha
         </p>
       </div>
       <div className={`flex flex-1 flex-col gap-2 rounded-b-card border p-2 transition ${bodyColor}`}>
+        <DayEvents events={events} />
         {items.map((a) => (
           <DraggableAssignment key={a.id} assignment={a} klass={classesById[a.class_id]} onStatusChange={onStatusChange} />
         ))}

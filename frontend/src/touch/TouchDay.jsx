@@ -9,6 +9,10 @@ import MeetingRecordingLink, { useDayRecordings } from "../components/MeetingRec
 import { inTermOn, lectureUrl, useTerms } from "../lib/terms";
 import { Link as RouterLink } from "react-router-dom";
 import { toISODate } from "../lib/dates";
+import PersonPicker from "../components/PersonPicker";
+import SharedDay from "../components/SharedDay";
+import DayEvents, { TimelineEvent } from "../components/DayEvents";
+import { useMyEvents, useWho } from "../lib/useSchedule";
 import { typeInfo } from "../lib/constants";
 import { useShortcut } from "../lib/shortcuts";
 import { useQuickView } from "../components/QuickView";
@@ -111,6 +115,8 @@ export default function TouchDay() {
   const nowRef = useRef(null);
   const iso = toISODate(day);
   const recordingsByClass = useDayRecordings(iso);
+  const events = useMyEvents(iso)[iso] || [];
+  const person = useWho();
 
   useEffect(() => {
     if (params.get("d")) {
@@ -174,7 +180,8 @@ export default function TouchDay() {
     [classes, day, terms]
   );
 
-  const times = [...visibleBlocks.map((b) => [toMinutes(b.start), toMinutes(b.start) + b.minutes]), ...meetings.map((m) => [m.start, m.end])];
+  const timedEvents = events.filter((e) => !e.all_day).map((e) => ({ e, start: toMinutes(e.start), end: toMinutes(e.end) }));
+  const times = [...visibleBlocks.map((b) => [toMinutes(b.start), toMinutes(b.start) + b.minutes]), ...[...meetings, ...timedEvents].map((m) => [m.start, m.end])];
   const dayStart = Math.min(7 * 60, ...times.map(([s]) => Math.floor(s / 60) * 60));
   const dayEnd = Math.min(24 * 60, Math.max(23 * 60, ...times.map(([, e]) => Math.ceil(e / 60) * 60)));
   const today = isToday(day);
@@ -183,14 +190,16 @@ export default function TouchDay() {
   const layout = useMemo(() => {
     const items = [
       ...meetings.map((m) => ({ kind: "class", m, start: m.start, end: m.end })),
+      ...timedEvents.map((x) => ({ kind: "event", ...x })),
       ...visibleBlocks.map((b) => ({ kind: "block", b, start: toMinutes(b.start), end: toMinutes(b.start) + b.minutes })),
     ];
     return { items, lanes: layoutLanes(items) };
-  }, [meetings, visibleBlocks]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [meetings, visibleBlocks, events]);
 
   // Bring the current time into view when opening today on the timeline.
   useEffect(() => {
-    if (today && (tab === "timeline" || wide)) setTimeout(() => nowRef.current?.scrollIntoView({ block: "center" }), 150);
+    if (today && person.who === "me" && (tab === "timeline" || wide)) setTimeout(() => nowRef.current?.scrollIntoView({ block: "center" }), 150);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [iso, tab]);
 
@@ -228,7 +237,7 @@ export default function TouchDay() {
   // First open spot at or after `from` that fits `minutes`, in 15 minute steps.
   const freeSlot = (minutes) => {
     let s = today ? Math.max(dayStart, snap(nowMin + 7)) : 9 * 60;
-    const taken = visibleBlocks.map((b) => [toMinutes(b.start), toMinutes(b.start) + b.minutes]).concat(meetings.map((m) => [m.start, m.end]));
+    const taken = visibleBlocks.map((b) => [toMinutes(b.start), toMinutes(b.start) + b.minutes]).concat([...meetings, ...timedEvents.filter((x) => x.e.busy)].map((m) => [m.start, m.end]));
     for (let guard = 0; guard < 96; guard++) {
       const clash = taken.find(([a, b]) => s < b && s + minutes > a);
       if (!clash) break;
@@ -323,6 +332,7 @@ export default function TouchDay() {
   const timelinePanel = (
     <section className="card p-3">
       <DndContext sensors={sensors} autoScroll={{ threshold: { x: 0, y: 0.12 } }} onDragStart={clearSelection} onDragEnd={onDragEnd}>
+        <DayEvents events={events.filter((e) => e.all_day)} className="mb-3" />
         <div className="flex pt-2">
           <div className="w-14 flex-shrink-0 select-none">
             {hours.map((h) => (
@@ -350,6 +360,7 @@ export default function TouchDay() {
                 width: 100 / lanes,
               };
               if (it.kind === "class") return <Meeting key={`c${it.m.klass.id}`} klass={it.m.klass} date={iso} geo={geo} recordingId={recordingsByClass[it.m.klass.id]} />;
+              if (it.kind === "event") return <TimelineEvent key={it.e.key} event={it.e} geo={geo} />;
               const a = assignmentsById[it.b.assignment_id];
               return (
                 <TimelineBlock
@@ -395,6 +406,8 @@ export default function TouchDay() {
         </div>
       </div>
 
+      <PersonPicker {...person} />
+      {person.who !== "me" ? <SharedDay iso={iso} ids={person.ids} /> : <>
       <div className="card flex items-center gap-5 px-5 py-4">
         <div className="flex-shrink-0">
           <p className="whitespace-nowrap font-display text-4xl leading-none tabular-nums text-ink">{formatDuration(totalPlanned) || "0m"}</p>
@@ -443,6 +456,8 @@ export default function TouchDay() {
         {timelinePanel}
       </div>
       )}
+
+      </>}
 
       <BlockSheet
         target={sheet}

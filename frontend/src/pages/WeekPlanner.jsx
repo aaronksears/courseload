@@ -12,6 +12,9 @@ import { averageProgress } from "../lib/progress";
 import { useAppearance } from "../lib/theme";
 import { useShortcut } from "../lib/shortcuts";
 import PageHeader from "../components/PageHeader";
+import PersonPicker from "../components/PersonPicker";
+import SharedWeek from "../components/SharedWeek";
+import { useMyEvents, useWho } from "../lib/useSchedule";
 
 function OtherWeeksDrop({ children }) {
   const { setNodeRef, isOver } = useDroppable({ id: "sidebar" });
@@ -54,6 +57,9 @@ export default function WeekPlanner() {
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)).slice(prefs.showSunday ? 0 : 1);
   const isThisWeek = toISODate(weekStart) === toISODate(startOfWeek(new Date()));
   const weekIsoSet = new Set(weekDays.map(toISODate));
+  const isos = [...weekIsoSet];
+  const events = useMyEvents(isos[0], isos[isos.length - 1]);
+  const person = useWho();
 
   const effectiveDate = (a) => a.scheduled_date || a.preferred_date || a.due_date;
 
@@ -131,6 +137,8 @@ export default function WeekPlanner() {
         </div>
       </PageHeader>
 
+      <PersonPicker {...person} />
+      {person.who !== "me" ? <SharedWeek isos={isos} ids={person.ids} /> : <>
       <div className="card sheen flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
         <div className="flex items-baseline gap-2.5">
           <span className="font-display text-5xl leading-none tabular-nums text-ink">{weekPct}%</span>
@@ -172,7 +180,7 @@ export default function WeekPlanner() {
           {weekDays.map((day) => {
             const iso = toISODate(day);
             return (
-              <DroppableDay key={iso} day={day} iso={iso} items={byDay[iso] || []} classesById={classesById} onStatusChange={handleStatus} />
+              <DroppableDay key={iso} day={day} iso={iso} items={byDay[iso] || []} events={events[iso]} classesById={classesById} onStatusChange={handleStatus} />
             );
           })}
         </div>
@@ -185,6 +193,7 @@ export default function WeekPlanner() {
           ) : null}
         </DragOverlay>
       </DndContext>
+      </>}
     </div>
   );
 }

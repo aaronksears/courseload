@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { AudioLines, CalendarRange, ChevronLeft, ChevronRight, ClipboardList, KeyRound, LogOut, Palette, Server, Smartphone, Sparkles, Sun, Users, WandSparkles } from "lucide-react";
+import { AudioLines, CalendarDays, CalendarRange, ChevronLeft, ChevronRight, ClipboardList, KeyRound, LogOut, Palette, Server, Smartphone, Sparkles, Sun, Users, WandSparkles } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import SpreadsheetImport from "../components/SpreadsheetImport";
 import SchoolSync from "../components/SchoolSync";
+import CalendarsCard from "../components/CalendarsCard";
 import AppearanceSettings from "../components/AppearanceSettings";
 import UpdateCard from "../components/UpdateCard";
 import AndroidAppCard from "../components/AndroidAppCard";
@@ -33,6 +34,7 @@ const groups = (user) => [
   [
     { id: "semesters", label: "Semesters", hint: "Dates, days off, start or wrap up a term", icon: CalendarRange, body: () => <><SetupLink /><TermsCard /><SemesterExportCard /></> },
     { id: "assignments", label: "Assignments", hint: "School sync, templates and import", icon: ClipboardList, body: () => <><SchoolSync /><TemplatesCard /><SpreadsheetImport /></> },
+    { id: "calendars", label: "Google Calendar", hint: "Show your events in the planner", icon: CalendarDays, titled: true, body: () => <CalendarsCard /> },
     { id: "recordings", label: "Recordings", hint: "Storage and cleanup", icon: AudioLines, body: () => <RecordingStorageCard /> },
     { id: "claude", label: "Claude", hint: "Summaries, instructions and cost", icon: Sparkles, body: () => <ClaudeSettings /> },
   ],
@@ -42,7 +44,7 @@ const groups = (user) => [
     app(),
   ],
   [
-    { id: "people", label: "Family", hint: user?.is_admin ? "Account requests and sharing" : "Share a Claude key and a Mac", icon: Users, titled: true, dot: user?.account_requests > 0, body: () => <PeopleCard /> },
+    { id: "people", label: "Family", hint: user?.is_admin ? "Account requests and sharing" : "Share schedules, a Claude key and a Mac", icon: Users, titled: true, dot: user?.account_requests > 0, body: () => <PeopleCard /> },
     { id: "account", label: "Password", hint: "Change your password", icon: KeyRound, body: () => <PasswordCard /> },
     user?.is_admin && { id: "server", label: "Server", hint: "Updates, backups and disk space", icon: Server, body: () => <><UpdateCard /><ServerHealthCard /></> },
   ].filter(Boolean),

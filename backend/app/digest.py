@@ -118,6 +118,9 @@ def build(db: Session, user: models.User, today: datetime.date | None = None) ->
         meetings.append(c)
     meetings.sort(key=lambda c: c.start_time or "99:99")
 
+    from . import schedule  # it uses this module's day helpers
+    today_events = schedule.events(db, user, today, today).get(today, [])
+
     sections = []
     if planned:
         sections.append({"label": "Planned for today", "items": [
@@ -133,6 +136,11 @@ def build(db: Session, user: models.User, today: datetime.date | None = None) ->
             {"id": c.id, "title": c.name, "class": c.name, "color": c.color,
              "detail": " · ".join(x for x in [clock(c.start_time), c.room or c.location] if x), "path": f"/classes/{c.id}"}
             for c in meetings]})
+    if today_events:
+        sections.append({"label": "On your calendar", "items": [
+            {"id": e["key"], "title": e["title"], "class": e["calendar"], "color": e["color"],
+             "detail": " · ".join(x for x in ["all day" if e["all_day"] else clock(e["start"]), e["place"]] if x), "path": "/day"}
+            for e in today_events]})
     if tests:
         sections.append({"label": "Tests this week", "items": [item(a, when(a.due_date, today)) for a in tests]})
 
@@ -145,6 +153,8 @@ def build(db: Session, user: models.User, today: datetime.date | None = None) ->
         lines.append("Due soon: " + _short([f"{a.title} ({when(a.due_date, today)})" for a in soon]))
     if meetings:
         lines.append("Classes: " + ", ".join(f"{c.name} {clock(c.start_time)}".strip() for c in meetings[:3]))
+    if today_events:
+        lines.append("Calendar: " + _short([f"{e['title']} {clock(e['start'])}".strip() for e in today_events]))
     if tests:
         t = tests[0]
         days = (t.due_date - today).days

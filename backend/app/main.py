@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal, run_light_migrations
 from . import sync as sync_service
-from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, photos, search, claude, terms, topics, study, notifications, server, semester, iosapp, androidapp, family
+from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, photos, search, claude, terms, topics, study, notifications, server, semester, iosapp, androidapp, family, calendars, schedule
 
 Base.metadata.create_all(bind=engine)
 run_light_migrations()
@@ -35,6 +35,8 @@ app.include_router(photos.router)
 app.include_router(search.router)
 app.include_router(claude.router)
 app.include_router(family.router)
+app.include_router(calendars.router)
+app.include_router(schedule.router)
 app.include_router(terms.router)
 app.include_router(topics.router)
 app.include_router(study.router)
@@ -76,6 +78,36 @@ async def _sync_loop():
 async def _start_sync_loop():
     if SYNC_INTERVAL_HOURS > 0:
         app.state.sync_task = asyncio.create_task(_sync_loop())
+
+
+# Google Calendar links. Set CALENDAR_REFRESH_MINUTES=0 to turn it off.
+CALENDAR_REFRESH_MINUTES = float(os.environ.get("CALENDAR_REFRESH_MINUTES", "30"))
+
+
+def _refresh_calendars():
+    from . import calendars
+    db = SessionLocal()
+    try:
+        calendars.refresh_all(db)
+    finally:
+        db.close()
+
+
+async def _calendar_loop():
+    await asyncio.sleep(30)
+    while True:
+        try:
+            await run_in_threadpool(_refresh_calendars)
+        except Exception:
+            logging.getLogger("homework_tracker.calendars").exception("Calendar refresh failed")
+        await asyncio.sleep(CALENDAR_REFRESH_MINUTES * 60)
+
+
+@app.on_event("startup")
+async def _start_calendar_loop():
+    if CALENDAR_REFRESH_MINUTES > 0:
+        app.state.calendar_task = asyncio.create_task(_calendar_loop())
+
 
 # Lecture summaries: check Claude batches that are still running, once a minute.
 SUMMARY_CHECK_SECONDS = float(os.environ.get("SUMMARY_CHECK_SECONDS", "60"))

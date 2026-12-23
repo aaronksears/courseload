@@ -6,6 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import SpreadsheetImport from "../components/SpreadsheetImport";
 import SchoolSync from "../components/SchoolSync";
+import CalendarsCard from "../components/CalendarsCard";
 import AppearanceSettings from "../components/AppearanceSettings";
 import UpdateCard from "../components/UpdateCard";
 import InstallCard from "../components/InstallCard";
@@ -34,7 +35,7 @@ export const SETTINGS_TABS = [
   { id: "server", label: "Server", icon: Server },
 ];
 // Older links point at a card (/settings#shortcuts); open the tab that holds it.
-const CARD_TAB = { shortcuts: "appearance", templates: "assignments", storage: "recordings", "mac-app": "recordings", terms: "account", obsidian: "recordings", updates: "server", "mac-updates": "server", digest: "account", people: "account", "semester-export": "account", "claude-model": "claude", "claude-instructions": "claude" };
+const CARD_TAB = { shortcuts: "appearance", templates: "assignments", calendars: "assignments", storage: "recordings", "mac-app": "recordings", terms: "account", obsidian: "recordings", updates: "server", "mac-updates": "server", digest: "account", people: "account", "semester-export": "account", "claude-model": "claude", "claude-instructions": "claude" };
 const tabFromHash = (hash) => {
   const id = (hash || "").slice(1);
   return SETTINGS_TABS.some((t) => t.id === id) ? id : CARD_TAB[id] || "appearance";
@@ -97,6 +98,7 @@ export default function Settings() {
         <>
           <TemplatesCard />
           <SchoolSync />
+          <CalendarsCard />
           <SpreadsheetImport />
         </>
       )}

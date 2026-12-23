@@ -49,23 +49,26 @@ def normalize_url(url: str) -> str:
     return url
 
 
-def _http_get(url: str, token: str = ""):
+def _http_get(url: str, token: str = "", site: str = "the school site", limit: int = 0):
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
     if token:
         req.add_header("Authorization", f"Bearer {token}")
     try:
         with netguard.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
-            return resp.read(), resp.headers
+            body = resp.read(limit + 1) if limit else resp.read()
+            if limit and len(body) > limit:
+                raise SyncError("That calendar is too big to load.")
+            return body, resp.headers
     except netguard.BlockedAddress:
-        raise SyncError("That link points to a private network address. Use the link from the school site.")
+        raise SyncError(f"That link points to a private network address. Use the link from {site}.")
     except urllib.error.HTTPError as e:
         if e.code in (401, 403):
-            raise SyncError("The school site refused access (it may have expired). Get a fresh link or token.")
+            raise SyncError(f"{site[0].upper()}{site[1:]} refused access (it may have expired). Get a fresh link or token.")
         if e.code == 404:
-            raise SyncError("The link wasn't found (404). Copy it again from the school site.")
-        raise SyncError(f"The school site returned an error ({e.code}).")
+            raise SyncError(f"The link wasn't found (404). Copy it again from {site}.")
+        raise SyncError(f"{site[0].upper()}{site[1:]} returned an error ({e.code}).")
     except (urllib.error.URLError, TimeoutError) as e:
-        raise SyncError(f"Couldn't reach the school site ({getattr(e, 'reason', e)}).")
+        raise SyncError(f"Couldn't reach {site} ({getattr(e, 'reason', e)}).")
 
 
 # ---------------------------------------------------------------- iCalendar

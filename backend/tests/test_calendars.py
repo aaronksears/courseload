@@ -1,0 +1,127 @@
+"""Calendar links: reading feeds, repeating events, and keeping the link private."""
+import datetime
+
+import pytest
+
+from app import calendars, models, sync
+from app.database import SessionLocal
+
+D = datetime.date
+LINK = "https://calendar.google.com/calendar/ical/someone/private-abc123/basic.ics"
+
+
+def ics(*events: str) -> str:
+    return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\n" + "".join(
+        f"BEGIN:VEVENT\r\nUID:u{i}\r\n{e.strip()}\r\nEND:VEVENT\r\n" for i, e in enumerate(events)) + "END:VCALENDAR\r\n"
+
+
+def dates(text, first=D(2027, 1, 1), last=D(2027, 12, 31)):
+    return [(e["start_date"].isoformat(), e["start_time"]) for e in calendars.expand(text, first, last)]
+
+
+@pytest.fixture
+def feed(monkeypatch):
+    """What the link answers. Set feed["text"] to change it, or to an exception to make it fail."""
+    box = {"text": ics("SUMMARY:Career fair\nDTSTART;VALUE=DATE:20270115\nDTEND;VALUE=DATE:20270116"), "asked": []}
+
+    def get(url, token="", **_):
+        box["asked"].append(url)
+        if isinstance(box["text"], Exception):
+            raise box["text"]
+        return box["text"].encode(), {}
+    monkeypatch.setattr(calendars, "_http_get", get)
+    return box
+
+
+def test_a_timed_event_is_in_local_time():
+    e = calendars.expand(ics("SUMMARY:Devotional\\, spring\nLOCATION:Marriott Center\n"
+                             "DTSTART:20270112T180500Z\nDTEND:20270112T190000Z"), D(2027, 1, 1), D(2027, 2, 1))[0]
+    assert (e["title"], e["place"]) == ("Devotional, spring", "Marriott Center")
+    assert (e["start_date"], e["start_time"], e["end_time"]) == (D(2027, 1, 12), "11:05", "12:00")
+
+
+def test_all_day_events_end_on_their_last_day():
+    e = calendars.expand(ics("SUMMARY:Trip\nDTSTART;VALUE=DATE:20270115\nDTEND;VALUE=DATE:20270118"), D(2027, 1, 17), D(2027, 1, 17))
+    assert [(x["start_date"], x["end_date"], x["start_time"]) for x in e] == [(D(2027, 1, 15), D(2027, 1, 17), "")]
+
+
+def test_a_weekly_event_keeps_its_time_when_the_clocks_change():
+    got = dates(ics("SUMMARY:Choir\nDTSTART;TZID=America/Denver:20270307T190000\nDTEND;TZID=America/Denver:20270307T200000\n"
+                    "RRULE:FREQ=WEEKLY;COUNT=3"))
+    assert got == [("2027-03-07", "19:00"), ("2027-03-14", "19:00"), ("2027-03-21", "19:00")]
+
+
+def test_repeats_stop_at_until_and_skip_removed_dates():
+    got = dates(ics("SUMMARY:Club\nDTSTART;TZID=America/Denver:20270105T170000\n"
+                    "RRULE:FREQ=WEEKLY;BYDAY=TU,TH;UNTIL=20270120T000000Z\n"  # 5 PM on the 19th, local
+                    "EXDATE;TZID=America/Denver:20270107T170000\nEXDATE;TZID=America/Denver:20270114T170000"))
+    assert got == [("2027-01-05", "17:00"), ("2027-01-12", "17:00"), ("2027-01-19", "17:00")]
+
+
+def test_an_old_yearly_event_still_shows():
+    assert dates(ics("SUMMARY:Birthday\nDTSTART;VALUE=DATE:19990820\nRRULE:FREQ=YEARLY")) == [("2027-08-20", "")]
+
+
+def test_one_moved_and_one_cancelled_date():
+    text = ics("SUMMARY:Lab\nDTSTART;TZID=America/Denver:20270104T100000\nRRULE:FREQ=WEEKLY;COUNT=4")
+    changed = ("BEGIN:VEVENT\r\nUID:u0\r\nSUMMARY:Lab moved\r\nDTSTART:20270112T210000Z\r\nRECURRENCE-ID:20270111T170000Z\r\nEND:VEVENT\r\n"
+               "BEGIN:VEVENT\r\nUID:u0\r\nSTATUS:CANCELLED\r\nDTSTART;TZID=America/Denver:20270118T100000\r\n"
+               "RECURRENCE-ID;TZID=America/Denver:20270118T100000\r\nEND:VEVENT\r\n")
+    assert dates(text.replace("END:VCALENDAR", changed + "END:VCALENDAR")) == [
+        ("2027-01-04", "10:00"), ("2027-01-12", "14:00"), ("2027-01-25", "10:00")]
+
+
+def test_private_free_and_folded_events():
+    e = calendars.expand(ics("SUMMARY:A long na\r\n me\nCLASS:PRIVATE\nTRANSP:TRANSPARENT\nDTSTART;VALUE=DATE:20270115\n"
+                             "BEGIN:VALARM\nSUMMARY:Alarm\nEND:VALARM"), D(2027, 1, 1), D(2027, 2, 1))[0]
+    assert (e["title"], e["private"], e["busy"]) == ("A long name", True, False)
+
+
+def test_an_unreadable_event_does_not_hide_the_rest():
+    assert dates(ics("SUMMARY:Broken\nDTSTART:soon", "SUMMARY:Odd rule\nDTSTART;VALUE=DATE:20270201\nRRULE:FREQ=SOMETIMES",
+                     "SUMMARY:Fine\nDTSTART;VALUE=DATE:20270202")) == [("2027-02-01", ""), ("2027-02-02", "")]
+
+
+def test_adding_a_calendar_never_shows_the_link(client, feed):
+    r = client.post("/api/calendars", json={"url": LINK.replace("https", "webcal"), "name": "Campus", "color": "#2D6296"})
+    assert r.status_code == 200, r.text
+    assert feed["asked"] == [LINK]
+    assert "private-abc123" not in r.text + client.get("/api/calendars").text
+    assert [(c["name"], c["shared"], c["error"]) for c in r.json()] == [("Campus", True, "")]
+    assert client.post("/api/calendars", json={"url": LINK}).status_code == 409
+
+
+def test_the_wrong_link_explains_which_one_to_copy(client, feed):
+    feed["text"] = "<!doctype html><title>Google Calendar</title>"
+    r = client.post("/api/calendars", json={"url": "https://calendar.google.com/calendar/u/0/r"})
+    assert r.status_code == 400 and "Secret address in iCal format" in r.json()["detail"]
+    assert client.get("/api/calendars").json() == []
+
+
+def test_a_failed_refresh_keeps_the_events(client, feed):
+    today = datetime.datetime.now(sync.APP_TZ).strftime("%Y%m%d")
+    feed["text"] = ics(f"SUMMARY:Fair\nDTSTART;VALUE=DATE:{today}")
+    assert client.post("/api/calendars", json={"url": LINK}).json()[0]["events"] == 1
+    feed["text"] = sync.SyncError("Couldn't reach the calendar.")
+    c = client.post("/api/calendars/refresh").json()[0]
+    assert (c["events"], c["error"]) == (1, "Couldn't reach the calendar.")
+    feed["text"] = ics()
+    c = client.post("/api/calendars/refresh").json()[0]
+    assert (c["events"], c["error"]) == (0, "")
+
+
+def test_other_people_cannot_change_or_see_it(client, other_client, feed):
+    cid = client.post("/api/calendars", json={"url": LINK}).json()[0]["id"]
+    assert other_client.get("/api/calendars").json() == []
+    assert other_client.patch(f"/api/calendars/{cid}", json={"name": "x"}).status_code == 404
+    assert other_client.delete(f"/api/calendars/{cid}").status_code == 404
+    assert client.patch(f"/api/calendars/{cid}", json={"shared": False, "name": " "}).json()[0]["shared"] is False
+    assert client.delete(f"/api/calendars/{cid}").json() == []
+    db = SessionLocal()
+    assert db.query(models.CalendarEvent).filter(models.CalendarEvent.calendar_id == cid).count() == 0
+    db.close()
+
+
+def test_a_private_address_is_refused(client):
+    r = client.post("/api/calendars", json={"url": "http://127.0.0.1:8000/basic.ics"})
+    assert r.status_code == 400 and "private network" in r.json()["detail"]
