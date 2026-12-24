@@ -108,7 +108,7 @@ export default function Note() {
             ) : (
               <label className="inline-flex items-center gap-1.5">
                 Kept in
-                <select className="cursor-pointer rounded-md border border-line bg-surface px-1.5 py-1 text-sm font-semibold text-ink/75" value={note.class_id || ""}
+                <select className="select-pill !h-8" value={note.class_id || ""}
                   onChange={(e) => patch(e.target.value ? { class_id: e.target.value } : { class_id: null, term: note.term })}>
                   <option value="">General</option>
                   {allClasses.filter((c) => c.id === note.class_id || c.term === note.term || !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}

@@ -188,7 +188,13 @@ body::after {
   .note-edit .cm-quoted { @apply border-l-[3px] border-accent/40; padding-left: 0.75rem; }
   .note-edit .cm-fenced { @apply bg-wash font-mono; font-size: 0.88em; padding: 0 0.75rem; }
 
-  select.input {
+  /* A small dropdown that sits beside pills like .segmented, with the same arrow as select.input. */
+  .select-pill {
+    @apply h-[2.375rem] rounded-full border border-line bg-surface pl-3.5 text-xs font-semibold text-ink/70 outline-none transition hover:border-ink/25 hover:text-ink focus-visible:border-accent/60;
+    field-sizing: content;
+  }
+
+  :is(select.input, .select-pill) {
     -webkit-appearance: none;
     appearance: none;
     padding-right: 2.25rem;
@@ -198,6 +204,7 @@ body::after {
     background-size: 1rem;
     cursor: pointer;
   }
+  .select-pill { padding-right: 2rem; background-position: right 0.75rem center; background-size: 0.875rem; }
 
   .label {
     @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-ink/55;

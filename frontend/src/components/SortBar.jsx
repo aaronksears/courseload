@@ -7,7 +7,8 @@ export default function SortBar({ sortKey, setSortKey, sortDir, setSortDir }) {
       <select
         value={sortKey}
         onChange={(e) => setSortKey(e.target.value)}
-        className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-semibold text-ink/70 outline-none transition focus:border-accent/60"
+        aria-label="Sort assignments"
+        className="select-pill"
       >
         {SORT_OPTIONS.map((o) => (
           <option key={o.key} value={o.key}>
@@ -18,8 +19,8 @@ export default function SortBar({ sortKey, setSortKey, sortDir, setSortDir }) {
       <button
         type="button"
         onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
-        title={sortDir === "asc" ? "Ascending — click for descending" : "Descending — click for ascending"}
-        className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-ink/50 transition hover:bg-wash"
+        title={sortDir === "asc" ? "Ascending. Click for descending" : "Descending. Click for ascending"}
+        className="flex h-[2.375rem] w-[2.375rem] flex-shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink/60 transition hover:border-ink/25 hover:text-ink"
       >
         {sortDir === "asc" ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
       </button>
