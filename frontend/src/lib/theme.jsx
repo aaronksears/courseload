@@ -141,8 +141,8 @@ function fontVars(prefs) {
 /* ---------------- Preferences ---------------- */
 
 export const BACKGROUNDS = [
-  { id: "field", label: "Dot field", note: "A calm grid of dots that swells and tints around your cursor." },
-  { id: "drift", label: "Drifting light", note: "Soft blurred colors that slowly wander and lean toward your cursor." },
+  { id: "field", label: "Dot field", note: "A calm grid of dots, each stirring in its own way around your cursor." },
+  { id: "drift", label: "Drifting light", note: "Soft blurred colors that slowly wander, each answering your cursor its own way." },
   { id: "none", label: "Plain", note: "Just the paper color." },
 ];
 
@@ -154,6 +154,7 @@ const DEFAULTS = {
   background: "field",
   dotColors: null, // null = follow the palette; else { base, glow } hex colors
   classBackdrop: true, // the background fades to the colors of the class you're in
+  backdropOpacity: 100, // percent of the usual strength of the dots or lights
   effects: true, // card glow
   grain: true,
   showSunday: false,

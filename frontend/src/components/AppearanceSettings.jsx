@@ -229,6 +229,19 @@ export default function AppearanceSettings() {
         ))}
       </div>
 
+      {prefs.background !== "none" && (
+        <label className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-wash/50 p-3">
+          <span className="whitespace-nowrap text-sm font-semibold text-ink">{prefs.background === "drift" ? "Light" : "Dot"} opacity</span>
+          <input
+            type="range" min="20" max="250" step="10"
+            value={prefs.backdropOpacity}
+            onChange={(e) => update({ backdropOpacity: Number(e.target.value) })}
+            className="min-w-0 flex-1 cursor-pointer accent-accent"
+          />
+          <span className="w-12 text-right text-sm tabular-nums text-ink/60">{prefs.backdropOpacity}%</span>
+        </label>
+      )}
+
       {prefs.background === "field" && (
         <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-wash/50 p-3">
           <span className="mr-1 text-sm font-semibold text-ink">Dot colors</span>

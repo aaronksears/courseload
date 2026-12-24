@@ -397,6 +397,7 @@ the small animation for finished exams, projects and cleared weeks on or off.
 
 With a moving background (**Dot field** or **Drifting light**), it fades to a class's colors on
 that class's pages, and blends your classes on Home, Week, Day, Notes and Recordings. Turn it
-off with **Class colors in the background**.
+off with **Class colors in the background**. The opacity slider makes the dots or lights fainter
+or stronger.
 
 These choices are saved in your browser, so set them on each device you use.
