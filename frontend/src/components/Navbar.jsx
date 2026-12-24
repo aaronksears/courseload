@@ -22,16 +22,24 @@ const macLinks = [{ to: "/record", label: "Record", icon: Mic }];
 // How wide the window has to be for the words and the app's name to fit.
 const ROOM = {
   web: { name: "min-[1440px]:inline", link: "gap-1.5 py-1.5 min-[1440px]:px-4" },
-  mac: { name: "min-[1360px]:inline", link: "py-1" },
+  mac: { name: "min-[1360px]:inline", link: "py-1.5" },
 };
 
-// The Mac app's bar is thinner: only the page you're on shows its name, sliding open beside its icon.
+// In the Mac app only the page you're on shows its name, sliding open beside its icon. The others show
+// theirs just below while you point at them (the Mac window doesn't show `title`), so nothing moves.
 function LinkLabel({ mac, active, children }) {
   if (!mac) return <span className="hidden min-[1180px]:inline">{children}</span>;
   return (
+    <>
     <span className={`grid transition-[grid-template-columns] duration-300 ease-out motion-reduce:transition-none ${active ? "grid-cols-[1fr]" : "grid-cols-[0fr]"}`}>
       <span className="min-w-0 overflow-hidden"><span className="pl-1.5">{children}</span></span>
     </span>
+    {!active && (
+      <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 -translate-y-1 rounded-full bg-ink px-3 py-1 text-xs font-semibold text-paper opacity-0 shadow-lift transition duration-150 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100 motion-reduce:transition-none">
+        {children}
+      </span>
+    )}
+    </>
   );
 }
 
@@ -50,22 +58,22 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className={`page grid ${mac ? "h-12" : "h-16"} grid-cols-[1fr_auto_1fr] items-center gap-4`}>
+      <div className="page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
         <NavLink to="/" className="flex items-center gap-2.5 justify-self-start text-ink">
           <Logo />
           <span className={`hidden font-display text-[1.35rem] leading-none ${room.name}`}>{APP_NAME}</span>
         </NavLink>
 
-        <nav className={`segmented text-sm ${mac ? "!p-0.5" : ""}`}>
+        <nav className="segmented text-sm">
           {(mac ? [...links, ...macLinks] : links).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
-              title={label}
+              title={mac ? undefined : label}
               aria-label={label}
               end={end}
               className={({ isActive }) =>
-                `inline-flex items-center whitespace-nowrap rounded-full px-3 ${room.link} font-semibold transition ${
+                `group relative inline-flex items-center whitespace-nowrap rounded-full px-3 ${room.link} font-semibold transition ${
                   isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
                 }`
               }
@@ -80,7 +88,7 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className={`inline-flex items-center gap-1 justify-self-end rounded-full border border-line bg-wash/70 text-sm ${mac ? "p-0.5" : "p-1"}`}>
+        <div className="inline-flex items-center gap-1 justify-self-end rounded-full border border-line bg-wash/70 p-1 text-sm">
           <RecordingIndicator />
           <SearchBox />
           <QuickAddButton />
