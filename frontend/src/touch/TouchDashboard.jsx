@@ -15,6 +15,7 @@ import { TouchRow, Segmented } from "./ui";
 import CurrentTermCard from "../components/CurrentTermCard";
 import { TodayEvents } from "../components/DayEvents";
 import TodoCard from "../components/Todos";
+import { useBackdrop } from "../lib/backdrop";
 
 const dayLabel = (iso) => {
   const d = parseISO(iso);
@@ -36,6 +37,7 @@ function byDay(list, field) {
 
 export default function TouchDashboard() {
   const { classes, assignments, allAssignments, createClass, updateAssignment } = useData();
+  useBackdrop(classes);
   const { prefs } = useAppearance();
   const { user } = useAuth();
   const navigate = useNavigate();

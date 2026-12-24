@@ -6,12 +6,14 @@ import { useData } from "../context/DataContext";
 import RecordingList from "../components/RecordingList";
 import UploadRecording from "../components/UploadRecording";
 import PageHeader from "../components/PageHeader";
+import { useBackdrop } from "../lib/backdrop";
 
 // Every recording, newest first, following the semester picker in the top bar.
 export default function Recordings() {
   const { classes, semesterFilter } = useData();
   const navigate = useNavigate();
   const [classId, setClassId] = useState("");
+  useBackdrop(classId ? classes.filter((c) => c.id === classId) : classes);
   const [text, setText] = useState("");
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);

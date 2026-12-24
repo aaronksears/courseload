@@ -393,5 +393,10 @@ have Claude write a study guide for it.
 
 **Settings > Appearance** has color palettes, heading and body fonts, and backgrounds. To
 make your own palette, pick one and click **Customize a copy**. **Celebrations** turns
-the small animation for finished exams, projects and cleared weeks on or off. These
-choices are saved in your browser, so set them on each device you use.
+the small animation for finished exams, projects and cleared weeks on or off.
+
+With a moving background (**Dot field** or **Drifting light**), it fades to a class's colors on
+that class's pages, and blends your classes on Home, Week, Day, Notes and Recordings. Turn it
+off with **Class colors in the background**.
+
+These choices are saved in your browser, so set them on each device you use.

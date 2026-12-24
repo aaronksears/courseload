@@ -18,9 +18,11 @@ import PageHeader from "../components/PageHeader";
 import CurrentTermCard from "../components/CurrentTermCard";
 import { TodayEvents } from "../components/DayEvents";
 import TodoCard from "../components/Todos";
+import { useBackdrop } from "../lib/backdrop";
 
 export default function Dashboard() {
   const { classes, assignments, allAssignments, createClass, createAssignment, updateAssignment } = useData();
+  useBackdrop(classes);
   const { prefs } = useAppearance();
   const { user } = useAuth();
   const navigate = useNavigate();

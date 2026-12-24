@@ -14,6 +14,7 @@ import Tabs from "../components/Tabs";
 import ClassLectures from "../components/ClassLectures";
 import ClassStudy from "../components/ClassStudy";
 import ClassTopics from "../components/ClassTopics";
+import { useBackdrop } from "../lib/backdrop";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -37,6 +38,7 @@ export default function ClassDetail() {
   const setTab = (t) => setParams(t === "assignments" ? {} : { tab: t }, { replace: true });
 
   const klass = classes.find((c) => c.id === classId);
+  useBackdrop([klass]);
   const classAssignments = useMemo(
     () => sortAssignments(assignments.filter((a) => a.class_id === classId), sortKey, sortDir),
     [assignments, classId, sortKey, sortDir]

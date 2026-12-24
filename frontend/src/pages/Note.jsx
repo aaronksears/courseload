@@ -7,6 +7,7 @@ import { formatLongDate } from "../lib/recordingDates";
 import { lectureUrl } from "../lib/terms";
 import { noteTitle } from "../lib/notes";
 import NoteEditor from "../components/NoteEditor";
+import { useBackdrop } from "../lib/backdrop";
 
 // One note on its own page: its name, where it's kept, and its text.
 export default function Note() {
@@ -15,6 +16,7 @@ export default function Note() {
   const navigate = useNavigate();
   const { allClasses } = useData();
   const [note, setNote] = useState(null);
+  useBackdrop([allClasses.find((c) => c.id === note?.class_id)]);
   const [missing, setMissing] = useState(null);
   const [title, setTitle] = useState("");
   const [asking, setAsking] = useState(false);

@@ -21,6 +21,7 @@ import SharedDay from "../components/SharedDay";
 import DayEvents, { TimelineEvent } from "../components/DayEvents";
 import { DayTodos } from "../components/Todos";
 import { useMyEvents, useWho } from "../lib/useSchedule";
+import { useBackdrop } from "../lib/backdrop";
 
 const PX_PER_MIN = 56 / 60; // one hour = 56px
 const STEP = 15;
@@ -362,6 +363,9 @@ export default function DayPlanner() {
   const timedEvents = events.filter((e) => !e.all_day).map((e) => ({ e, start: toMinutes(e.start), end: toMinutes(e.end) }));
 
   // The visible hours: 7 AM to 11 PM, widened to fit anything outside that.
+  // The day's own classes color the background: the ones that meet or have something due.
+  useBackdrop(classes.filter((c) => meetings.some((m) => m.klass.id === c.id)
+    || assignments.some((a) => a.class_id === c.id && a.due_date === iso)));
   const times = [...visibleBlocks.map((b) => [toMinutes(b.start), toMinutes(b.start) + b.minutes]), ...[...meetings, ...timedEvents].map((m) => [m.start, m.end])];
   const dayStart = Math.min(7 * 60, ...times.map(([s]) => Math.floor(s / 60) * 60));
   const dayEnd = Math.min(24 * 60, Math.max(23 * 60, ...times.map(([, e]) => Math.ceil(e / 60) * 60)));

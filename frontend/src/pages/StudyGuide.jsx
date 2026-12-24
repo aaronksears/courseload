@@ -12,6 +12,7 @@ import { noteTitle } from "../lib/notes";
 import ModelPicker from "../components/ModelPicker";
 import SummaryEditor from "../components/SummaryEditor";
 import ShareLinks from "../components/ShareLinks";
+import { useBackdrop } from "../lib/backdrop";
 
 const day = (iso, f = "EEE MMM d") => (iso ? format(parseISO(iso), f) : "");
 
@@ -94,6 +95,7 @@ export default function StudyGuide() {
   };
 
   const klass = allClasses.find((c) => c.id === guide?.class_id);
+  useBackdrop([klass]);
   const lectures = study?.lectures || [];
   const materials = (study?.materials || []).filter((m) => m.usable);
   const notes = study?.notes || [];

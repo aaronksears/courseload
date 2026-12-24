@@ -10,6 +10,7 @@ import { useTerms } from "../lib/terms";
 import TranscriptionPanel from "../components/TranscriptionPanel";
 import UploadRecording from "../components/UploadRecording";
 import PageHeader from "../components/PageHeader";
+import { useBackdrop } from "../lib/backdrop";
 
 // Record a lecture with the Mac's microphone. Only works inside the CourseLoad
 // Mac app; in a browser it points to the app and to uploading a Voice Memo.
@@ -58,6 +59,7 @@ function StartForm({ saved, onStarted }) {
   const [params] = useSearchParams();
   const today = localISODate(new Date());
   const [classId, setClassId] = useState(() => params.get("class") || "");
+  useBackdrop([allClasses.find((c) => c.id === classId)]);
   const [kind, setKind] = useState("lecture");
   const [title, setTitle] = useState(() => params.get("title") || "");
   const [titleTouched, setTitleTouched] = useState(() => !!params.get("title"));

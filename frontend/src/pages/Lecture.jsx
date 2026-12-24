@@ -11,6 +11,7 @@ import { formatLongDate } from "../lib/recordingDates";
 import { localISODate } from "../lib/recordings";
 import UploadRecording from "../components/UploadRecording";
 import LectureNote from "../components/LectureNote";
+import { useBackdrop } from "../lib/backdrop";
 
 // One class meeting. If it has a recording this is that recording's page;
 // otherwise it's a page to record or upload it.
@@ -19,6 +20,7 @@ export default function Lecture() {
   const navigate = useNavigate();
   const { allClasses } = useData();
   const klass = allClasses.find((c) => c.id === classId);
+  useBackdrop([klass]);
   const terms = useTerms();
   const [recs, setRecs] = useState(null);
   const [uploadOpen, setUploadOpen] = useState(false);

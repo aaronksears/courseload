@@ -7,6 +7,7 @@ import { newNote } from "../lib/noteApi";
 import { groupByClass, noteTitle } from "../lib/notes";
 import NoteList from "../components/NoteList";
 import PageHeader from "../components/PageHeader";
+import { useBackdrop } from "../lib/backdrop";
 
 const NO_TERM = "No semester";
 
@@ -14,6 +15,7 @@ const NO_TERM = "No semester";
 export default function Notes() {
   const navigate = useNavigate();
   const { allClasses } = useData();
+  useBackdrop(allClasses.filter((c) => !c.archived));
   const [data, setData] = useState(null);
   const [term, setTerm] = useState(null);
   const [deleted, setDeleted] = useState(null);

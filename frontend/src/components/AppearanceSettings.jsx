@@ -266,6 +266,9 @@ export default function AppearanceSettings() {
       )}
 
       <div className="mt-4 divide-y divide-line">
+        {prefs.background !== "none" && (
+          <Toggle checked={prefs.classBackdrop} onChange={(v) => update({ classBackdrop: v })} label="Class colors in the background" hint="Fades to a class's colors on its pages, and blends all your classes on Home, Week and other pages." />
+        )}
         <Toggle checked={prefs.effects} onChange={(v) => update({ effects: v })} label="Card glow" hint="Cards light up softly where your cursor is." />
         <Toggle checked={prefs.grain} onChange={(v) => update({ grain: v })} label="Paper texture" hint="A faint grain over the page, like printed paper." />
         <Toggle checked={prefs.celebrations} onChange={(v) => update({ celebrations: v })} label="Celebrations" hint="A small flourish when you finish an exam or project, or clear a whole week." />

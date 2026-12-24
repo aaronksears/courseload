@@ -11,6 +11,7 @@ import { sortAssignments } from "../lib/sort";
 import { siteHref } from "../lib/links";
 import { TouchRow, Segmented } from "./ui";
 import ClassLectures from "../components/ClassLectures";
+import { useBackdrop } from "../lib/backdrop";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -34,6 +35,7 @@ export default function TouchClass() {
   useEffect(() => { if (toLectures) lecturesRef.current?.scrollIntoView(); }, [toLectures]);
 
   const klass = classes.find((c) => c.id === classId);
+  useBackdrop([klass]);
   const mine = useMemo(() => sortAssignments(assignments.filter((a) => a.class_id === classId), "due_date", "asc"), [assignments, classId]);
   const list = mine.filter((a) => (view === "done" ? a.status === "done" : a.status !== "done"));
 

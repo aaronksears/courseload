@@ -153,6 +153,7 @@ const DEFAULTS = {
   bodyFont: "worksans",
   background: "field",
   dotColors: null, // null = follow the palette; else { base, glow } hex colors
+  classBackdrop: true, // the background fades to the colors of the class you're in
   effects: true, // card glow
   grain: true,
   showSunday: false,

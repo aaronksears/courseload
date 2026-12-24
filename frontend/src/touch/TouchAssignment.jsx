@@ -18,6 +18,7 @@ import { useQuickView } from "../components/QuickView";
 import { isTest } from "../lib/studyplan";
 import { plannedDate } from "./MoveSheet";
 import { StatusPicker } from "./ui";
+import { useBackdrop } from "../lib/backdrop";
 
 const SOURCE_LABEL = { canvas: "Canvas", learning_suite: "Learning Suite" };
 
@@ -33,6 +34,7 @@ export default function TouchAssignment() {
 
   const assignment = assignments.find((a) => a.id === assignmentId);
   const klass = classes.find((c) => c.id === assignment?.class_id);
+  useBackdrop([klass]);
 
   if (!assignment || !klass) {
     return (

@@ -20,6 +20,7 @@ import { useMyEvents, useWho } from "../lib/useSchedule";
 
 const clearSelection = () => window.getSelection?.()?.removeAllRanges();
 import { TouchRow, RoundButton, useWide } from "./ui";
+import { useBackdrop } from "../lib/backdrop";
 
 // Weekly planner for touch screens.
 // Phone: a row of day buttons at the top and the chosen day's work below; swipe
@@ -106,6 +107,7 @@ function DayColumn({ day, iso, items, events, render }) {
 
 export default function TouchWeek() {
   const { classes, assignments, updateAssignment, todos, updateTodo } = useData();
+  useBackdrop(classes);
   const { prefs } = useAppearance();
   const quickView = useQuickView();
   const wide = useWide();

@@ -20,6 +20,7 @@ import ExplainSelection from "../components/ExplainSelection";
 import LecturePhotos from "../components/LecturePhotos";
 import { KINDS, formatDuration, formatTimestamp, formatBytes } from "../lib/recordings";
 import { formatLongDate } from "../lib/recordingDates";
+import { useBackdrop } from "../lib/backdrop";
 
 const BUSY = new Set(["recording", "waiting", "transcribing"]);
 
@@ -225,6 +226,7 @@ export default function RecordingDetail() {
   }, []);
 
   const klass = useMemo(() => allClasses.find((c) => c.id === rec?.class_id), [allClasses, rec]);
+  useBackdrop([klass]);
 
   const patch = async (body) => {
     setError(null);

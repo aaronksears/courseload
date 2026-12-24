@@ -23,6 +23,7 @@ import { plannedDate } from "./MoveSheet";
 const clearSelection = () => window.getSelection?.()?.removeAllRanges();
 import BlockSheet from "./BlockSheet";
 import { TouchRow, RoundButton, Segmented, useWide } from "./ui";
+import { useBackdrop } from "../lib/backdrop";
 
 // Daily planner for touch screens. Bigger hours than the desktop timeline.
 // Tap an open time to add a block, tap a block to change its time, length or
@@ -182,6 +183,9 @@ export default function TouchDay() {
   );
 
   const timedEvents = events.filter((e) => !e.all_day).map((e) => ({ e, start: toMinutes(e.start), end: toMinutes(e.end) }));
+  // The day's own classes color the background: the ones that meet or have something due.
+  useBackdrop(classes.filter((c) => meetings.some((m) => m.klass.id === c.id)
+    || assignments.some((a) => a.class_id === c.id && a.due_date === iso)));
   const times = [...visibleBlocks.map((b) => [toMinutes(b.start), toMinutes(b.start) + b.minutes]), ...[...meetings, ...timedEvents].map((m) => [m.start, m.end])];
   const dayStart = Math.min(7 * 60, ...times.map(([s]) => Math.floor(s / 60) * 60));
   const dayEnd = Math.min(24 * 60, Math.max(23 * 60, ...times.map(([, e]) => Math.ceil(e / 60) * 60)));

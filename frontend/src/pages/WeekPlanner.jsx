@@ -17,6 +17,7 @@ import SharedWeek from "../components/SharedWeek";
 import { DraggableTodo, MOUSE_DRAG, TodoOverlay } from "../components/Todos";
 import { draggedTodo, otherTodos } from "../lib/todos";
 import { useMyEvents, useWho } from "../lib/useSchedule";
+import { useBackdrop } from "../lib/backdrop";
 
 function OtherWeeksDrop({ children }) {
   const { setNodeRef, isOver } = useDroppable({ id: "sidebar" });
@@ -34,6 +35,7 @@ function OtherWeeksDrop({ children }) {
 
 export default function WeekPlanner() {
   const { classes, assignments, updateAssignment, todos, updateTodo } = useData();
+  useBackdrop(classes);
   // ?d=2027-01-12 opens the week holding that date (the workload heatmap links here).
   const [params, setParams] = useSearchParams();
   const [cursor, setCursor] = useState(() => (params.get("d") ? parseISO(params.get("d")) : new Date()));
