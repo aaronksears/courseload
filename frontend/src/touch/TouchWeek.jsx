@@ -14,7 +14,8 @@ import { plannedDate } from "./MoveSheet";
 import PersonPicker from "../components/PersonPicker";
 import SharedWeek from "../components/SharedWeek";
 import DayEvents from "../components/DayEvents";
-import { DayTodos } from "../components/Todos";
+import { DayTodos, DraggableTodo, TodoOverlay, TOUCH_DRAG } from "../components/Todos";
+import { draggedTodo, otherTodos } from "../lib/todos";
 import { useMyEvents, useWho } from "../lib/useSchedule";
 
 const clearSelection = () => window.getSelection?.()?.removeAllRanges();
@@ -95,7 +96,7 @@ function DayColumn({ day, iso, items, events, render }) {
       </div>
       <div className="flex flex-1 flex-col gap-2">
         <DayEvents events={events} />
-        <DayTodos iso={iso} />
+        <DayTodos iso={iso} handle={TOUCH_DRAG} />
         {items.map(render)}
         {items.length === 0 && <p className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-line py-6 text-xs text-ink/45">Nothing planned</p>}
       </div>
@@ -104,7 +105,7 @@ function DayColumn({ day, iso, items, events, render }) {
 }
 
 export default function TouchWeek() {
-  const { classes, assignments, updateAssignment } = useData();
+  const { classes, assignments, updateAssignment, todos, updateTodo } = useData();
   const { prefs } = useAppearance();
   const quickView = useQuickView();
   const wide = useWide();
@@ -168,6 +169,8 @@ export default function TouchWeek() {
     [assignments, weekKey]
   );
 
+  const trayTodos = otherTodos(todos, isos);
+
   const weekItems = Object.values(byDay).flat();
   const weekPct = averageProgress(weekItems);
   const weekDone = weekItems.filter((a) => a.status === "done").length;
@@ -183,6 +186,14 @@ export default function TouchWeek() {
     clearSelection();
     setActiveId(null);
     if (!over) return;
+    const todo = draggedTodo(todos, active.id);
+    if (todo) {
+      if (isos.includes(over.id) && over.id !== todo.date) {
+        updateTodo(todo.id, { date: over.id });
+        setSelected(over.id);
+      }
+      return;
+    }
     const a = assignments.find((x) => x.id === active.id);
     if (a && isos.includes(over.id) && over.id !== plannedDate(a)) {
       updateAssignment(a.id, { scheduled_date: over.id });
@@ -222,6 +233,7 @@ export default function TouchWeek() {
     }
   };
 
+  const activeTodo = draggedTodo(todos, activeId);
   const active = assignments.find((a) => a.id === activeId);
   const selDay = parseISO(selected);
   const selItems = byDay[selected] || [];
@@ -312,7 +324,7 @@ export default function TouchWeek() {
               </Link>
             </div>
             <DayEvents events={events[selected]} className="mb-3" />
-            <DayTodos key={selected} iso={selected} className="mb-3" />
+            <DayTodos key={selected} iso={selected} handle={TOUCH_DRAG} className="mb-3" />
             {selItems.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-ink/50">
                 Nothing planned. Tap the calendar button on any assignment, or hold one and drag it onto a day.
@@ -337,18 +349,20 @@ export default function TouchWeek() {
           <button type="button" onClick={() => setShowOther((v) => !v)} className="flex min-h-[3.5rem] w-full items-center justify-between gap-3 px-5 text-left">
             <span>
               <span className="block font-display text-xl text-ink">Bring in from other weeks</span>
-              <span className="block text-xs text-ink/55">{otherWeeks.length} still to do on other weeks</span>
+              <span className="block text-xs text-ink/55">{otherWeeks.length + trayTodos.length} still to do</span>
             </span>
             <ChevronDown size={20} className={`flex-shrink-0 text-ink/50 transition ${showOther ? "rotate-180" : ""}`} />
           </button>
           {showOther && (
             <div className="space-y-2 px-3 pb-3">
-              {otherWeeks.length === 0 ? <p className="py-4 text-center text-xs text-ink/55">Nothing else pending.</p> : otherWeeks.map((a) => card(a, true))}
+              {otherWeeks.length + trayTodos.length === 0 ? <p className="py-4 text-center text-xs text-ink/55">Nothing else pending.</p> : otherWeeks.map((a) => card(a, true))}
+              {trayTodos.length > 0 && <ul aria-label="To-dos" className="space-y-1.5">{trayTodos.map((t) => <DraggableTodo key={t.id} todo={t} showDate handle={TOUCH_DRAG} />)}</ul>}
             </div>
           )}
         </section>
 
         <DragOverlay dropAnimation={null}>
+          {activeTodo && <TodoOverlay todo={activeTodo} />}
           {active ? (
             <div className="w-48 rotate-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-lift">
               <p className="truncate text-sm font-semibold text-ink">{active.title}</p>

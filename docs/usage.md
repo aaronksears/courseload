@@ -105,6 +105,8 @@ that day.
 For things outside school. Add one in **To-do** on the Dashboard (Home on a phone), with a day if
 you like. Ones with a day also show in your Week and Day, where **+ To-do** adds one to that day.
 Click the circle to mark it in progress, then done. Click the title to change or delete it.
+In the week, drag one to another day (on a phone or tablet, hold it first). Unfinished ones with
+no day, or from another week, wait under **Bring in from other weeks**.
 
 To-dos are private, even if you share your schedule, and don't count toward class progress.
 

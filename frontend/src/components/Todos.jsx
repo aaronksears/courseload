@@ -1,9 +1,10 @@
 import { useState } from "react";
+import { useDraggable } from "@dnd-kit/core";
 import { Plus, Trash2 } from "lucide-react";
 import { useData } from "../context/DataContext";
 import { toISODate } from "../lib/dates";
 import { prettyDate } from "../lib/quickadd";
-import { doneTodos, isLate, openTodos, todosOn } from "../lib/todos";
+import { doneTodos, dragId, isLate, openTodos, todosOn } from "../lib/todos";
 import StatusButton from "./StatusButton";
 
 const problem = (e) => {
@@ -12,7 +13,7 @@ const problem = (e) => {
 };
 
 // One to-do. Tap the circle to mark progress, or the title to change it.
-function TodoRow({ todo, showDate }) {
+function TodoRow({ todo, showDate, drag, className = "" }) {
   const { updateTodo, deleteTodo } = useData();
   const [draft, setDraft] = useState(null);
   const [error, setError] = useState("");
@@ -43,7 +44,7 @@ function TodoRow({ todo, showDate }) {
   }
   const late = isLate(todo, toISODate(new Date()));
   return (
-    <li className="rounded-xl bg-wash/60 px-2.5 py-2">
+    <li ref={drag?.setNodeRef} {...drag?.listeners} className={`rounded-xl bg-wash/60 px-2.5 py-2 ${className} ${drag?.isDragging ? "opacity-30" : ""}`}>
       <div className="flex items-center gap-2.5">
         <StatusButton status={todo.status} size={20} onChange={(status) => run(() => updateTodo(todo.id, { status }))} />
         <button type="button" title="Change" className="min-w-0 flex-1 text-left" onClick={() => setDraft({ title: todo.title, date: todo.date || "" })}>
@@ -55,6 +56,21 @@ function TodoRow({ todo, showDate }) {
     </li>
   );
 }
+
+// In the weekly planner: the whole row can be dragged onto a day.
+export function DraggableTodo({ handle, ...props }) {
+  const drag = useDraggable({ id: dragId(props.todo) });
+  return <TodoRow {...props} drag={drag} className={handle} />;
+}
+export const MOUSE_DRAG = "cursor-grab touch-none select-none active:cursor-grabbing";
+export const TOUCH_DRAG = "touch-drag";
+
+// The copy that follows the pointer.
+export const TodoOverlay = ({ todo }) => (
+  <div className="w-48 rotate-2 rounded-xl border border-line bg-surface px-3 py-2 shadow-lift">
+    <p className="truncate text-[13px] font-semibold text-ink">{todo.title}</p>
+  </div>
+);
 
 function AddTodo({ date, pickDate, onClose }) {
   const { createTodo } = useData();
@@ -91,14 +107,15 @@ function AddTodo({ date, pickDate, onClose }) {
   );
 }
 
-// Week and Day: one day's to-dos, with a small button to add another.
-export function DayTodos({ iso, className = "" }) {
+// Week and Day: one day's to-dos, with a small button to add another. `handle` (MOUSE_DRAG or
+// TOUCH_DRAG) makes them draggable.
+export function DayTodos({ iso, handle, className = "" }) {
   const { todos } = useData();
   const [adding, setAdding] = useState(false);
   const list = todosOn(todos, iso);
   return (
     <div className={`space-y-1.5 ${className}`}>
-      {list.length > 0 && <ul aria-label="To-dos" className="space-y-1.5">{list.map((t) => <TodoRow key={t.id} todo={t} />)}</ul>}
+      {list.length > 0 && <ul aria-label="To-dos" className="space-y-1.5">{list.map((t) => (handle ? <DraggableTodo key={t.id} todo={t} handle={handle} /> : <TodoRow key={t.id} todo={t} />))}</ul>}
       {adding ? <AddTodo date={iso} onClose={() => setAdding(false)} /> : (
         <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-semibold text-ink/60 transition hover:text-ink">
           <Plus size={14} /> To-do

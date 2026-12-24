@@ -21,6 +21,10 @@ struct Todo: Codable, Identifiable, Hashable {
         let mine = list.filter { $0.date == day }
         return mine.filter { !$0.isDone } + mine.filter(\.isDone)
     }
+    /// Unfinished ones that aren't on the days shown: other weeks, and any time.
+    static func other(_ list: [Todo], days: [String]) -> [Todo] { open(list).filter { t in t.date.map { !days.contains($0) } ?? true } }
+    /// Assignments and to-dos drag side by side in Week, so a to-do's drag id is marked.
+    var dragId: String { "todo:\(id)" }
     private static func sorted(_ list: [Todo], _ before: (Todo, Todo) -> Bool) -> [Todo] {
         list.enumerated().sorted { a, b in
             before(a.element, b.element) || (!before(b.element, a.element) && a.offset < b.offset)
@@ -58,6 +62,38 @@ private struct TodoRow: View {
         }
         .padding(.trailing, 10)
         .background(Theme.wash.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+/// To-dos as rows, with the sheet that changes one.
+struct TodoRows: View {
+    var list: [Todo]
+    var showDate = false
+    /// Set in Week: hold a row and drag it onto a day. Told when a drag starts and ends.
+    var onDrag: ((Bool) -> Void)?
+    /// A finger is swiping between days, so lifting it on a row doesn't open the row.
+    var swiping = false
+    @State private var editing: Todo?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(list) { t in
+                let row = TodoRow(todo: t, showDate: showDate) { if !swiping { editing = t } }
+                if let onDrag {
+                    row.draggable(t.dragId) {
+                        Text(t.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                            .padding(.horizontal, 16).padding(.vertical, 12)
+                            .frame(width: 200, alignment: .leading)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .onAppear { onDrag(true) }
+                            .onDisappear { onDrag(false) }
+                    }
+                } else {
+                    row
+                }
+            }
+        }
+        .sheet(item: $editing) { TodoSheet(todo: $0) }
     }
 }
 
@@ -112,13 +148,14 @@ private struct AddTodoField: View {
 /// Week and Day: one day's to-dos, with a small button to add another.
 struct DayTodos: View {
     var day: String
+    var onDrag: ((Bool) -> Void)?
+    var swiping = false
     @EnvironmentObject var store: Store
     @State private var adding = false
-    @State private var editing: Todo?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Todo.on(day, store.todos)) { t in TodoRow(todo: t) { editing = t } }
+            TodoRows(list: Todo.on(day, store.todos), onDrag: onDrag, swiping: swiping)
             if adding {
                 AddTodoField(day: day) { adding = false }
             } else {
@@ -131,7 +168,6 @@ struct DayTodos: View {
                 .accessibilityLabel("Add a to-do")
             }
         }
-        .sheet(item: $editing) { TodoSheet(todo: $0) }
     }
 }
 
@@ -139,7 +175,6 @@ struct DayTodos: View {
 struct TodoCard: View {
     @EnvironmentObject var store: Store
     @State private var showDone = false
-    @State private var editing: Todo?
 
     var body: some View {
         let done = Todo.done(store.todos)
@@ -147,7 +182,7 @@ struct TodoCard: View {
             SectionTitle("To-do")
             AddTodoField()
             VStack(spacing: 6) {
-                ForEach(Todo.open(store.todos)) { t in TodoRow(todo: t, showDate: true) { editing = t } }
+                TodoRows(list: Todo.open(store.todos), showDate: true)
                 if !done.isEmpty {
                     Button { withAnimation(.snappy) { showDone.toggle() } } label: {
                         Text(showDone ? "Hide done" : "Show \(done.count) done")
@@ -155,11 +190,10 @@ struct TodoCard: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    if showDone { ForEach(done) { t in TodoRow(todo: t, showDate: true) { editing = t } } }
+                    if showDone { TodoRows(list: done, showDate: true) }
                 }
             }
         }
-        .sheet(item: $editing) { TodoSheet(todo: $0) }
     }
 }
 

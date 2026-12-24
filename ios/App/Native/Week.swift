@@ -229,7 +229,7 @@ struct WeekScreen: View {
                 .buttonStyle(.ghost)
             }
             if let events = schedules.events[selected], !events.isEmpty { EventList(events: events) }
-            DayTodos(day: selected)
+            DayTodos(day: selected, onDrag: { dragging = $0 }, swiping: swipingDays)
             if items.isEmpty {
                 Text("Nothing planned. Tap the calendar button on any assignment, or hold one and drag it onto a day.")
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
@@ -291,7 +291,7 @@ struct WeekScreen: View {
             }
             .padding(.horizontal, 6)
             if let events = schedules.events[iso], !events.isEmpty { EventList(events: events) }
-            DayTodos(day: iso)
+            DayTodos(day: iso, onDrag: { dragging = $0 })
             if items.isEmpty {
                 Text("Nothing planned")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.45))
@@ -316,13 +316,13 @@ struct WeekScreen: View {
     // MARK: other weeks
 
     private var otherWeeksCard: some View {
-        let list = otherWeeks
+        let list = otherWeeks, todos = Todo.other(store.todos, days: days)
         return VStack(alignment: .leading, spacing: 0) {
             Button { withAnimation(.snappy) { showOther.toggle() } } label: {
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Bring in from other weeks").displayFont(20).foregroundStyle(Theme.ink)
-                        Text("\(list.count) still to do on other weeks").font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
+                        Text("\(list.count + todos.count) still to do").font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
                     }
                     Spacer()
                     Image(systemName: "chevron.down")
@@ -337,10 +337,11 @@ struct WeekScreen: View {
             .accessibilityValue(showOther ? "Expanded" : "Collapsed")
             if showOther {
                 VStack(spacing: 8) {
-                    if list.isEmpty {
+                    if list.isEmpty && todos.isEmpty {
                         Text("Nothing else pending.").font(.caption).foregroundStyle(Theme.muted).padding(.vertical, 16)
                     } else {
                         ForEach(list) { card($0, showDate: true) }
+                        TodoRows(list: todos, showDate: true, onDrag: { dragging = $0 })
                     }
                 }
                 .padding(.horizontal, 12)
@@ -379,6 +380,12 @@ struct WeekScreen: View {
     private func move(_ id: String, to iso: String) -> Bool {
         dropTarget = nil
         dragging = false
+        if let t = store.todos.first(where: { $0.dragId == id }) {
+            guard t.date != iso else { return false }
+            Task { await store.updateTodo(t.id, ["date": iso]) }
+            withAnimation(.snappy) { selected = iso }
+            return true
+        }
         guard let a = store.assignment(id), a.plannedDate != iso else { return false }
         Task { await store.update(id, ["scheduled_date": iso]) }
         withAnimation(.snappy) { selected = iso }

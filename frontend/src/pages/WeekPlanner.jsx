@@ -14,6 +14,8 @@ import { useShortcut } from "../lib/shortcuts";
 import PageHeader from "../components/PageHeader";
 import PersonPicker from "../components/PersonPicker";
 import SharedWeek from "../components/SharedWeek";
+import { DraggableTodo, MOUSE_DRAG, TodoOverlay } from "../components/Todos";
+import { draggedTodo, otherTodos } from "../lib/todos";
 import { useMyEvents, useWho } from "../lib/useSchedule";
 
 function OtherWeeksDrop({ children }) {
@@ -31,7 +33,7 @@ function OtherWeeksDrop({ children }) {
 }
 
 export default function WeekPlanner() {
-  const { classes, assignments, updateAssignment } = useData();
+  const { classes, assignments, updateAssignment, todos, updateTodo } = useData();
   // ?d=2027-01-12 opens the week holding that date (the workload heatmap links here).
   const [params, setParams] = useSearchParams();
   const [cursor, setCursor] = useState(() => (params.get("d") ? parseISO(params.get("d")) : new Date()));
@@ -87,6 +89,8 @@ export default function WeekPlanner() {
     [assignments, cursor, prefs.showSunday]
   );
 
+  const trayTodos = otherTodos(todos, isos);
+
   const weekItems = Object.values(byDay).flat();
   const weekPct = averageProgress(weekItems);
   const weekDone = weekItems.filter((a) => a.status === "done").length;
@@ -99,6 +103,12 @@ export default function WeekPlanner() {
     const { active, over } = event;
     setActiveId(null);
     if (!over) return;
+    const todo = draggedTodo(todos, active.id);
+    if (todo) {
+      if (weekIsoSet.has(over.id) && over.id !== todo.date) updateTodo(todo.id, { date: over.id });
+      else if (over.id === "sidebar" && weekIsoSet.has(todo.date)) updateTodo(todo.id, { date: null });
+      return;
+    }
     const assignment = assignments.find((a) => a.id === active.id);
     if (!assignment) return;
 
@@ -111,6 +121,7 @@ export default function WeekPlanner() {
     }
   };
 
+  const activeTodo = draggedTodo(todos, activeId);
   const activeAssignment = assignments.find((a) => a.id === activeId);
 
   return (
@@ -161,7 +172,7 @@ export default function WeekPlanner() {
       >
         <div className="card p-5 sm:p-6">
           <h2 className="mb-4 font-display text-xl text-ink">Bring in from other weeks</h2>
-          {otherWeeks.length === 0 ? (
+          {otherWeeks.length + trayTodos.length === 0 ? (
             <OtherWeeksDrop>
               <p className="w-full py-4 text-center text-xs text-ink/55">Nothing else pending.</p>
             </OtherWeeksDrop>
@@ -172,6 +183,11 @@ export default function WeekPlanner() {
                   <DraggableAssignment assignment={a} klass={classesById[a.class_id]} onStatusChange={handleStatus} />
                 </div>
               ))}
+              {trayTodos.length > 0 && (
+                <ul aria-label="To-dos" className="flex items-start gap-2.5">
+                  {trayTodos.map((t) => <DraggableTodo key={t.id} todo={t} showDate handle={`w-48 flex-shrink-0 ${MOUSE_DRAG}`} />)}
+                </ul>
+              )}
             </OtherWeeksDrop>
           )}
         </div>
@@ -186,6 +202,7 @@ export default function WeekPlanner() {
         </div>
 
         <DragOverlay>
+          {activeTodo && <TodoOverlay todo={activeTodo} />}
           {activeAssignment ? (
             <div className="w-56">
               <DraggableAssignment overlay assignment={activeAssignment} klass={classesById[activeAssignment.class_id]} onStatusChange={() => {}} />

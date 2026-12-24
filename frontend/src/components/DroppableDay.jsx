@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { format, isToday } from "date-fns";
 import DraggableAssignment from "./DraggableAssignment";
 import DayEvents from "./DayEvents";
-import { DayTodos } from "./Todos";
+import { DayTodos, MOUSE_DRAG } from "./Todos";
 import { averageProgress } from "../lib/progress";
 
 // The arch is the top of the tile itself (no box behind it), and the body below
@@ -31,7 +31,7 @@ export default function DroppableDay({ day, iso, items, events, classesById, onS
       </div>
       <div className={`flex flex-1 flex-col gap-2 rounded-b-card border p-2 transition ${bodyColor}`}>
         <DayEvents events={events} />
-        <DayTodos iso={iso} />
+        <DayTodos iso={iso} handle={MOUSE_DRAG} />
         {items.map((a) => (
           <DraggableAssignment key={a.id} assignment={a} klass={classesById[a.class_id]} onStatusChange={onStatusChange} />
         ))}
