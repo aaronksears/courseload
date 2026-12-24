@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, forwardRef } from "react";
 import { Play, Pause, RotateCcw, RotateCw, Star } from "lucide-react";
 import { formatTimestamp, timeline, totalDuration, toPartTime } from "../lib/recordings";
+import { inMacApp } from "../lib/macApp";
 
 const RATES = [1, 1.25, 1.5, 2];
 
@@ -120,7 +121,7 @@ const LecturePlayer = forwardRef(function LecturePlayer({ parts, marks = [], pho
   }
 
   return (
-    <div className="card sticky top-[4.5rem] z-30 px-4 py-3 sm:px-5">
+    <div className={`card sticky z-30 px-4 py-3 sm:px-5 ${inMacApp() ? "top-14" : "top-[4.5rem]"}`}>
       <audio
         ref={audio}
         src={part && playable(partIndex) ? `/api/parts/${part.id}/audio` : undefined}

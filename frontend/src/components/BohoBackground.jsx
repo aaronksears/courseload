@@ -117,7 +117,7 @@ function DotField({ themeKey, reduced, dotColors, scene }) {
           if (amount > 0.004) {
             // Wide patches of each color, wandering slowly into one another.
             const drift = reduced ? 0 : time;
-            const at = (Math.sin(x * 0.0042 + y * 0.0018 + drift * 0.09) + Math.sin(y * 0.0051 - x * 0.0013 - drift * 0.07) + 2) * (SLOTS / 4);
+            const at = (Math.sin(x * 0.0042 + y * 0.0018 + drift * 0.055) + Math.sin(y * 0.0051 - x * 0.0013 - drift * 0.045) + 2) * (SLOTS / 4);
             const n = Math.floor(at);
             c = mixRgb(c, mixRgb(slots[n % SLOTS], slots[(n + 1) % SLOTS], at - n), amount);
             a += amount * (0.34 + wave * 0.16) * (1 - ease);
@@ -181,15 +181,15 @@ function Drift({ reduced, scene }) {
 
     const tick = (t) => {
       const time = (t - start) / 1000;
-      eased.x += (pointer.x - eased.x) * 0.03;
-      eased.y += (pointer.y - eased.y) * 0.03;
+      eased.x += (pointer.x - eased.x) * 0.018;
+      eased.y += (pointer.y - eased.y) * 0.018;
       refs.current.forEach((el, i) => {
         if (!el) return;
         const c = CLOUDS[i];
-        const wanderX = reduced ? 0 : Math.sin(time * c.speed * 2 + i * 2) * 90;
-        const wanderY = reduced ? 0 : Math.cos(time * c.speed * 1.6 + i) * 70;
-        const leanX = (eased.x - c.x) * 160;
-        const leanY = (eased.y - c.y) * 120;
+        const wanderX = reduced ? 0 : Math.sin(time * c.speed * 1.2 + i * 2) * 58;
+        const wanderY = reduced ? 0 : Math.cos(time * c.speed + i) * 45;
+        const leanX = (eased.x - c.x) * 100;
+        const leanY = (eased.y - c.y) * 75;
         const x = c.x * window.innerWidth - c.size / 2 + wanderX + leanX;
         const y = c.y * window.innerHeight - c.size / 2 + wanderY + leanY;
         el.style.transform = `translate3d(${x}px, ${y}px, 0)`;

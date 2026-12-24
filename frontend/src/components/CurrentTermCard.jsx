@@ -28,7 +28,7 @@ export default function CurrentTermCard({ compact = false }) {
 
   if (!term) {
     return (
-      <section className={`card flex flex-wrap items-center gap-4 ${compact ? "p-4" : "p-5 sm:p-6"}`}>
+      <section className={`card sheen flex flex-wrap items-center gap-4 ${compact ? "p-4" : "p-5 sm:p-6"}`}>
         <CalendarRange className="text-accent" size={24} />
         <div className="min-w-0 flex-1">
           <p className="font-display text-xl text-ink">Put your classes in a term</p>

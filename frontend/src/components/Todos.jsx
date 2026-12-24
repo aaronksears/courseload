@@ -132,7 +132,7 @@ export default function TodoCard() {
   const open = openTodos(todos);
   const done = doneTodos(todos);
   return (
-    <section className="card p-5 sm:p-6">
+    <section className="card sheen p-5 sm:p-6">
       <h2 className="mb-3 font-display text-2xl text-ink">To-do</h2>
       <AddTodo pickDate />
       {open.length > 0 && <ul className="mt-3 space-y-1.5">{open.map((t) => <TodoRow key={t.id} todo={t} showDate />)}</ul>}

@@ -52,7 +52,7 @@ export function TodayEvents() {
   const events = useMyEvents(today)[today];
   if (!events?.length) return null;
   return (
-    <section className="card p-5 sm:p-6">
+    <section className="card sheen p-5 sm:p-6">
       <h2 className="mb-3 font-display text-2xl text-ink">On your calendar today</h2>
       <DayEvents events={events} />
     </section>

@@ -19,12 +19,21 @@ const links = [
 // Only the Mac app can record.
 const macLinks = [{ to: "/record", label: "Record", icon: Mic }];
 
-// How wide the window has to be for the words and the app's name to fit. The Mac app has one more
-// link, and a timer while it records.
+// How wide the window has to be for the words and the app's name to fit.
 const ROOM = {
-  web: { label: "hidden min-[1180px]:inline", name: "min-[1440px]:inline", pad: "min-[1440px]:px-4" },
-  mac: { label: "hidden min-[1360px]:inline", name: "min-[1560px]:inline", pad: "min-[1560px]:px-4" },
+  web: { name: "min-[1440px]:inline", link: "gap-1.5 py-1.5 min-[1440px]:px-4" },
+  mac: { name: "min-[1360px]:inline", link: "py-1" },
 };
+
+// The Mac app's bar is thinner: only the page you're on shows its name, sliding open beside its icon.
+function LinkLabel({ mac, active, children }) {
+  if (!mac) return <span className="hidden min-[1180px]:inline">{children}</span>;
+  return (
+    <span className={`grid transition-[grid-template-columns] duration-300 ease-out motion-reduce:transition-none ${active ? "grid-cols-[1fr]" : "grid-cols-[0fr]"}`}>
+      <span className="min-w-0 overflow-hidden"><span className="pl-1.5">{children}</span></span>
+    </span>
+  );
+}
 
 // Three equal columns so the nav pill is truly centered; the left and right
 // groups sit flush with the page content edges.
@@ -41,32 +50,37 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-      <div className="page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <div className={`page grid ${mac ? "h-12" : "h-16"} grid-cols-[1fr_auto_1fr] items-center gap-4`}>
         <NavLink to="/" className="flex items-center gap-2.5 justify-self-start text-ink">
           <Logo />
           <span className={`hidden font-display text-[1.35rem] leading-none ${room.name}`}>{APP_NAME}</span>
         </NavLink>
 
-        <nav className="segmented text-sm">
+        <nav className={`segmented text-sm ${mac ? "!p-0.5" : ""}`}>
           {(mac ? [...links, ...macLinks] : links).map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}
               to={to}
               title={label}
+              aria-label={label}
               end={end}
               className={({ isActive }) =>
-                `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 ${room.pad} font-semibold transition ${
+                `inline-flex items-center whitespace-nowrap rounded-full px-3 ${room.link} font-semibold transition ${
                   isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
                 }`
               }
             >
-              <Icon size={16} />
-              <span className={room.label}>{label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon size={16} />
+                  <LinkLabel mac={mac} active={isActive}>{label}</LinkLabel>
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        <div className="inline-flex items-center gap-1 justify-self-end rounded-full border border-line bg-wash/70 p-1 text-sm">
+        <div className={`inline-flex items-center gap-1 justify-self-end rounded-full border border-line bg-wash/70 text-sm ${mac ? "p-0.5" : "p-1"}`}>
           <RecordingIndicator />
           <SearchBox />
           <QuickAddButton />
