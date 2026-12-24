@@ -8,21 +8,24 @@ import { currentScene, onScene, tints } from "../lib/backdrop";
 //   drift: three large, very soft color clouds that wander slowly. Each answers the
 //          cursor its own way: one follows, one backs off, one slides past.
 // Both fade to the colors of the classes a page is about (lib/backdrop.js).
-// It also drives the card "sheen" (cards with .sheen glow where the cursor is).
+// It also tells cards where the cursor is, for their glow (.card and .lift in index.css).
 // Everything stays still when the OS asks for reduced motion.
 
 const readVar = (name) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim().split(/\s+/).map(Number);
 
-function useSheen(enabled) {
+function useGlow(enabled) {
   useEffect(() => {
     if (!enabled) return;
     const onMove = (e) => {
-      const el = e.target instanceof Element ? e.target.closest(".sheen") : null;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      el.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      el.style.setProperty("--my", `${e.clientY - r.top}px`);
+      // The one under the cursor, and any card it sits in.
+      let el = e.target instanceof Element ? e.target.closest(".card, .lift") : null;
+      while (el) {
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
+        el = el.parentElement?.closest(".card, .lift");
+      }
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     return () => window.removeEventListener("pointermove", onMove);
@@ -263,7 +266,7 @@ function Drift({ reduced, scene, opacity }) {
 export default function BohoBackground() {
   const { prefs } = useAppearance();
   const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  useSheen(prefs.effects);
+  useGlow(prefs.glow > 0);
   const [colors, setColors] = useState(currentScene);
   useEffect(() => {
     setColors(currentScene());

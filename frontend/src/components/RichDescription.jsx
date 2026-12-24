@@ -116,7 +116,7 @@ export default function RichDescription({ value, onSave, compact = false }) {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-6 text-sm font-semibold text-ink/55 transition hover:border-ink/30 hover:text-ink"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-6 text-sm font-semibold row-link text-ink/55 hover:text-ink"
         >
           <Pencil size={15} /> Add a description
         </button>

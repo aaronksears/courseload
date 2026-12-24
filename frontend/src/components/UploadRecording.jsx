@@ -123,7 +123,7 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
           type="button"
           onClick={() => input.current?.click()}
           disabled={busy}
-          className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line bg-wash/40 px-4 py-4 text-left transition hover:border-accent/50"
+          className="flex w-full items-center gap-3 rounded-xl border border-dashed border-line bg-wash/40 px-4 py-4 text-left row-link"
         >
           <FileAudio size={22} className="flex-shrink-0 text-accent" />
           <span className="min-w-0">

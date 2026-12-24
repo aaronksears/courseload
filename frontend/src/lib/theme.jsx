@@ -155,7 +155,7 @@ const DEFAULTS = {
   dotColors: null, // null = follow the palette; else { base, glow } hex colors
   classBackdrop: true, // the background fades to the colors of the class you're in
   backdropOpacity: 100, // percent of the usual strength of the dots or lights
-  effects: true, // card glow
+  glow: 100, // percent of the usual brightness of cards under the cursor; 0 = off
   grain: true,
   showSunday: false,
   celebrations: true,
@@ -167,6 +167,9 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     // Older saves used ids that no longer exist; fall back gracefully.
     if (saved.font && !DISPLAY_FONTS.some((f) => f.id === saved.font)) saved.font = DEFAULTS.font;
+    // The glow was once a switch.
+    if (saved.glow === undefined && saved.effects === false) saved.glow = 0;
+    delete saved.effects;
     return { ...DEFAULTS, ...saved };
   } catch {
     return DEFAULTS;
@@ -188,12 +191,11 @@ export function AppearanceProvider({ children }) {
     const root = document.documentElement;
     const palette = allPalettes(prefs).find((p) => p.id === prefs.theme) || PRESET_PALETTES[0];
     const fonts = fontVars(prefs);
-    const vars = { ...paletteVars(palette.colors), ...fonts.vars };
+    const vars = { ...paletteVars(palette.colors), ...fonts.vars, "--glow": String(prefs.glow / 100) };
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
     root.dataset.dark = isDark(palette.colors) ? "true" : "false";
     // Phone status bar and installed-app title bar follow the background color.
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", palette.colors.paper);
-    root.dataset.effects = prefs.effects ? "on" : "off";
     root.dataset.grain = prefs.grain ? "on" : "off";
     loadFonts(fonts.queries, "app-fonts");
     localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));

@@ -253,7 +253,7 @@ export default function StudyGuide() {
                 {inside.length === 0 && <li className="px-4 py-3 text-sm text-ink/55">No lectures recorded since the last exam.</li>}
                 {outside.length > 0 && (
                   <li>
-                    <button type="button" className="w-full px-4 py-2.5 text-left text-sm font-semibold text-accent hover:bg-wash/60" onClick={() => setShowOthers((v) => !v)}>
+                    <button type="button" className="w-full px-4 py-2.5 text-left text-sm font-semibold text-accent row-link" onClick={() => setShowOthers((v) => !v)}>
                       {showOthers ? "Hide" : "Show"} {outside.length} other lecture{outside.length === 1 ? "" : "s"} in this class
                     </button>
                   </li>
@@ -299,7 +299,7 @@ export default function StudyGuide() {
                 {notesInside.length === 0 && <li className="px-4 py-3 text-sm text-ink/55">No notes written since the last exam.</li>}
                 {notesOutside.length > 0 && (
                   <li>
-                    <button type="button" className="w-full px-4 py-2.5 text-left text-sm font-semibold text-accent hover:bg-wash/60" onClick={() => setShowOtherNotes((v) => !v)}>
+                    <button type="button" className="w-full px-4 py-2.5 text-left text-sm font-semibold text-accent row-link" onClick={() => setShowOtherNotes((v) => !v)}>
                       {showOtherNotes ? "Hide" : "Show"} {notesOutside.length} other note{notesOutside.length === 1 ? "" : "s"} in this class
                     </button>
                   </li>
@@ -322,7 +322,7 @@ export default function StudyGuide() {
               <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line">
                 {materials.map((m) => (
                   <li key={m.id}>
-                    <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-wash/50">
+                    <label className="flex items-center gap-3 px-4 py-2.5 row-link">
                       <input type="checkbox" className="h-4 w-4 accent-accent" checked={pick.material_ids.includes(m.id)} onChange={() => toggle("material_ids", m.id)} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">{m.title}</span>
@@ -410,7 +410,7 @@ export default function StudyGuide() {
 function NoteRow({ note, checked, onChange }) {
   return (
     <li>
-      <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-wash/50">
+      <label className="flex items-center gap-3 px-4 py-2.5 row-link">
         <input type="checkbox" className="h-4 w-4 accent-accent" checked={checked} onChange={onChange} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-ink">{noteTitle(note)}</span>
@@ -425,7 +425,7 @@ function LectureRow({ lecture, source, checked, onChange }) {
   const { words, kind } = lectureWords(lecture, source);
   return (
     <li>
-      <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 hover:bg-wash/50">
+      <label className="flex items-center gap-3 px-4 py-2.5 row-link">
         <input type="checkbox" className="h-4 w-4 accent-accent" checked={checked} onChange={onChange} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-ink">{lecture.title}</span>

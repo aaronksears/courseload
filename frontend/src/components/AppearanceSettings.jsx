@@ -49,14 +49,24 @@ function Swatches({ colors, size = 22 }) {
   );
 }
 
+function Slider({ label, min, max, value, onChange }) {
+  return (
+    <label className="flex items-center gap-3">
+      <span className="w-28 flex-shrink-0 text-sm font-semibold text-ink">{label}</span>
+      <input type="range" min={min} max={max} step="10" value={value} onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 cursor-pointer accent-accent" />
+      <span className="w-12 text-right text-sm tabular-nums text-ink/60">{value === 0 ? "Off" : `${value}%`}</span>
+    </label>
+  );
+}
+
 function Choice({ active, onClick, children, className = "" }) {
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`relative rounded-2xl border text-left transition ${
-        active ? "border-accent bg-accent/10" : "border-line hover:border-ink/30"
+      className={`lift rounded-2xl border text-left ${
+        active ? "border-accent bg-accent/10" : "border-line"
       } ${className}`}
     >
       {active && (
@@ -230,16 +240,9 @@ export default function AppearanceSettings() {
       </div>
 
       {prefs.background !== "none" && (
-        <label className="mt-3 flex items-center gap-3 rounded-2xl border border-line bg-wash/50 p-3">
-          <span className="whitespace-nowrap text-sm font-semibold text-ink">{prefs.background === "drift" ? "Light" : "Dot"} opacity</span>
-          <input
-            type="range" min="20" max="250" step="10"
-            value={prefs.backdropOpacity}
-            onChange={(e) => update({ backdropOpacity: Number(e.target.value) })}
-            className="min-w-0 flex-1 cursor-pointer accent-accent"
-          />
-          <span className="w-12 text-right text-sm tabular-nums text-ink/60">{prefs.backdropOpacity}%</span>
-        </label>
+        <div className="mt-3 rounded-2xl border border-line bg-wash/50 p-3">
+          <Slider label={`${prefs.background === "drift" ? "Light" : "Dot"} opacity`} min={20} max={250} value={prefs.backdropOpacity} onChange={(v) => update({ backdropOpacity: v })} />
+        </div>
       )}
 
       {prefs.background === "field" && (
@@ -282,7 +285,10 @@ export default function AppearanceSettings() {
         {prefs.background !== "none" && (
           <Toggle checked={prefs.classBackdrop} onChange={(v) => update({ classBackdrop: v })} label="Class colors in the background" hint="Fades to a class's colors on its pages, and blends all your classes on Home, Week and other pages." />
         )}
-        <Toggle checked={prefs.effects} onChange={(v) => update({ effects: v })} label="Card glow" hint="Cards light up softly where your cursor is." />
+        <div className="py-3">
+          <Slider label="Card glow" min={0} max={300} value={prefs.glow} onChange={(v) => update({ glow: v })} />
+          <span className="block text-xs text-ink/60">How brightly cards light up under your cursor. Move the cursor over this card to see it. 0% is off.</span>
+        </div>
         <Toggle checked={prefs.grain} onChange={(v) => update({ grain: v })} label="Paper texture" hint="A faint grain over the page, like printed paper." />
         <Toggle checked={prefs.celebrations} onChange={(v) => update({ celebrations: v })} label="Celebrations" hint="A small flourish when you finish an exam or project, or clear a whole week." />
         <Toggle checked={prefs.showSunday} onChange={(v) => update({ showSunday: v })} label="Show Sunday in the planner" hint="Off: the week runs Monday to Saturday, and study plans skip Sundays." />

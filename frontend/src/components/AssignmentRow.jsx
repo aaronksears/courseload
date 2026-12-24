@@ -25,7 +25,7 @@ export default function AssignmentRow({ assignment, klass, onStatusChange, showC
           quickView.open(assignment.id, e.currentTarget);
         }
       }}
-      className={`sheen group flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 transition hover:-translate-y-px hover:shadow-card ${
+      className={`group flex cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 lift ${
         isDone ? "opacity-60" : ""
       }`}
     >

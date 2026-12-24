@@ -89,7 +89,7 @@ export default function Settings() {
 
       {tab === "semesters" && (
         <>
-          <Link to="/setup" className="card sheen group flex items-center gap-4 p-6 transition hover:-translate-y-0.5 hover:shadow-lift">
+          <Link to="/setup" className="card group flex items-center gap-4 p-6 lift">
             <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-bloom/20 text-ink">
               <Sparkles size={20} />
             </span>

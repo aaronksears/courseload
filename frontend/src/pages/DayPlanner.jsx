@@ -66,8 +66,8 @@ function Block({ block, assignment, klass, top, height, left, width, onResize, o
       {...attributes}
       {...listeners}
       onClick={(e) => assignment && quickView.open(assignment.id, e.currentTarget)}
-      className={`group absolute touch-none select-none overflow-hidden rounded-xl border text-left transition-[box-shadow,opacity] ${
-        preview ? "pointer-events-none z-30 shadow-lift" : isDragging ? "z-10 opacity-35" : "z-10 cursor-grab hover:z-20 hover:shadow-card active:cursor-grabbing"
+      className={`group absolute touch-none select-none overflow-hidden rounded-xl border text-left ${
+        preview ? "pointer-events-none z-30 shadow-lift" : isDragging ? "z-10 opacity-35" : "lift z-10 !cursor-grab hover:z-20 active:!cursor-grabbing"
       }`}
       style={{
         top,
@@ -145,7 +145,7 @@ function ClassMeeting({ klass, date, top, height, left, width, recordingId }) {
       <RouterLink
         to={recordingId ? `/recordings/${recordingId}` : lectureUrl(klass.id, date)}
         onPointerDown={(e) => e.stopPropagation()}
-        className="pointer-events-auto absolute inset-0 rounded-xl transition hover:bg-ink/5"
+        className="pointer-events-auto row-link absolute inset-0 rounded-xl"
         aria-label={`Open ${klass.name} lecture`}
         title="Open this lecture"
       />
@@ -515,7 +515,7 @@ export default function DayPlanner() {
 
       <PersonPicker {...person} />
       {person.who !== "me" ? <SharedDay iso={iso} ids={person.ids} /> : <>
-      <div className="card sheen flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
+      <div className="card flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
         <div className="flex items-baseline gap-2.5">
           <span className="font-display text-5xl leading-none tabular-nums text-ink">{formatDuration(totalPlanned) || "0m"}</span>
           <span className="text-sm font-semibold text-ink/60">planned</span>

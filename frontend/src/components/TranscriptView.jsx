@@ -113,7 +113,7 @@ export default function TranscriptView({ recording, currentTime, playing, onSeek
                 }}
                 onKeyDown={(e) => e.key === "Enter" && onSeek(l.start)}
                 className={`group -mx-2 grid cursor-pointer grid-cols-[3.25rem_1fr] gap-2 rounded-lg px-2 py-1 transition ${
-                  i === active ? "bg-accent/15" : "hover:bg-wash"
+                  i === active ? "bg-accent/15" : "row-link"
                 }`}
               >
                 <span className="select-none pt-0.5 text-right text-xs tabular-nums text-ink/45 group-hover:text-ink/70">

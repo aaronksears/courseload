@@ -50,12 +50,12 @@ export default function Register() {
         </div>
 
         {sent ? (
-          <div className="card sheen space-y-2 p-6 text-center text-sm text-ink/70 sm:p-7">
+          <div className="card space-y-2 p-6 text-center text-sm text-ink/70 sm:p-7">
             <p>The owner of this CourseLoad has to approve your account first.</p>
             <p>After that, log in as <strong className="font-semibold text-ink">{username.trim().toLowerCase()}</strong> with the password you just chose.</p>
           </div>
         ) : (
-          <form onSubmit={submit} className="card sheen space-y-4 p-6 sm:p-7">
+          <form onSubmit={submit} className="card space-y-4 p-6 sm:p-7">
             <div>
               <label className="label">Your name</label>
               <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Aaron Sears" autoFocus />

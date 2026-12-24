@@ -254,7 +254,7 @@ export default function ClassTopics({ klass }) {
             return (
               <div key={t.id}>
                 <button
-                  className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-3 text-left transition hover:bg-wash/70"
+                  className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-lg px-3 py-3 text-left row-link"
                   onClick={() => setOpen(isOpen ? null : t.id)}
                   aria-expanded={isOpen}
                 >

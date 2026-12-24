@@ -60,9 +60,9 @@ function TodoRow({ todo, showDate, drag, className = "" }) {
 // In the weekly planner: the whole row can be dragged onto a day.
 export function DraggableTodo({ handle, ...props }) {
   const drag = useDraggable({ id: dragId(props.todo) });
-  return <TodoRow {...props} drag={drag} className={handle} />;
+  return <TodoRow {...props} drag={drag} className={`lift ${handle}`} />;
 }
-export const MOUSE_DRAG = "cursor-grab touch-none select-none active:cursor-grabbing";
+export const MOUSE_DRAG = "!cursor-grab touch-none select-none active:!cursor-grabbing";
 export const TOUCH_DRAG = "touch-drag";
 
 // The copy that follows the pointer.
@@ -132,7 +132,7 @@ export default function TodoCard() {
   const open = openTodos(todos);
   const done = doneTodos(todos);
   return (
-    <section className="card sheen p-5 sm:p-6">
+    <section className="card p-5 sm:p-6">
       <h2 className="mb-3 font-display text-2xl text-ink">To-do</h2>
       <AddTodo pickDate />
       {open.length > 0 && <ul className="mt-3 space-y-1.5">{open.map((t) => <TodoRow key={t.id} todo={t} showDate />)}</ul>}

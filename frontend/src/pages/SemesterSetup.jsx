@@ -471,7 +471,7 @@ export default function SemesterSetup() {
                   type="button"
                   aria-pressed={prefs.theme === p.id}
                   onClick={() => update({ theme: p.id })}
-                  className={`rounded-2xl border p-3 text-left transition ${prefs.theme === p.id ? "border-accent bg-accent/10" : "border-line hover:border-ink/30"}`}
+                  className={`lift rounded-2xl border p-3 text-left ${prefs.theme === p.id ? "border-accent bg-accent/10" : "border-line"}`}
                 >
                   <span className="mb-2 flex h-8 overflow-hidden rounded-lg">
                     {["paper", "surface", "accent", "bloom", "ink"].map((k) => (

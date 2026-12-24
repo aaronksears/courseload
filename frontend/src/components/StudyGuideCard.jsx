@@ -12,7 +12,7 @@ export default function StudyGuideCard({ exam, className = "card" }) {
   }, [exam.id]);
   const n = info?.lectures_in_range;
   return (
-    <Link to={`/exams/${exam.id}/guide`} className={`${className} sheen group flex items-center gap-4 p-5 transition hover:-translate-y-0.5 hover:shadow-lift`}>
+    <Link to={`/exams/${exam.id}/guide`} className={`${className} group flex items-center gap-4 p-5 lift`}>
       <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
         <GraduationCap size={20} />
       </span>

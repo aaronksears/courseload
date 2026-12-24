@@ -99,7 +99,7 @@ export default function Dashboard() {
               <button
                 key={c.id}
                 onClick={() => navigate(`/classes/${c.id}`)}
-                className="card sheen group flex items-center gap-3 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lift"
+                className="card group flex items-center gap-3 p-4 text-left lift"
               >
                 <span className="h-10 w-1.5 flex-shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                 <span className="min-w-0 flex-1">
@@ -123,7 +123,7 @@ export default function Dashboard() {
       )}
 
       {classes.length > 0 && (
-        <section className="card sheen p-5 sm:p-6">
+        <section className="card p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-2xl text-ink">Due this week</h2>
             <div className="segmented">

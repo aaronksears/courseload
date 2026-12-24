@@ -23,7 +23,7 @@ export default function LayoutCard() {
             type="button"
             aria-pressed={choice === v}
             onClick={() => setChoice(v)}
-            className={`flex flex-col items-start gap-1 rounded-2xl border p-4 text-left transition ${
+            className={`flex flex-col items-start gap-1 lift rounded-2xl border p-4 text-left ${
               choice === v ? "border-accent bg-accent/10" : "border-line bg-surface"
             }`}
           >

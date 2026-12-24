@@ -24,8 +24,8 @@ export default function DraggableAssignment({ assignment, klass, onStatusChange,
       {...(overlay ? {} : attributes)}
       {...(overlay ? {} : listeners)}
       onClick={(e) => !overlay && quickView.open(assignment.id, e.currentTarget)}
-      className={`sheen group flex cursor-grab touch-none select-none flex-col gap-2 rounded-xl border border-line bg-surface p-3 transition active:cursor-grabbing ${
-        isDragging ? "opacity-35" : "hover:-translate-y-px hover:shadow-card"
+      className={`group flex cursor-grab touch-none select-none flex-col gap-2 rounded-xl border border-line bg-surface p-3 active:cursor-grabbing ${
+        isDragging ? "opacity-35" : overlay ? "" : "lift !cursor-grab active:!cursor-grabbing"
       } ${overlay ? "rotate-2 shadow-lift" : ""}`}
     >
       <div className="flex items-start justify-between gap-2">

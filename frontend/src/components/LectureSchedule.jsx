@@ -94,7 +94,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
                 key={row.date}
                 {...(i === nowIndex ? { "data-now": "" } : {})}
                 onClick={() => navigate(open)}
-                className={`-mx-3 flex min-h-[3.25rem] cursor-pointer flex-col gap-x-3 rounded-lg px-3 py-2.5 transition hover:bg-wash/70 sm:flex-row ${row.state === "today" ? "bg-accent/10" : ""}`}
+                className={`-mx-3 flex min-h-[3.25rem] flex-col gap-x-3 rounded-lg px-3 py-2.5 row-link sm:flex-row ${row.state === "today" ? "bg-accent/10" : ""}`}
               >
                 <span className={`flex-shrink-0 text-xs font-semibold tabular-nums text-ink/55 sm:w-24 sm:pt-0.5 sm:text-sm sm:text-ink ${row.state === "upcoming" ? "sm:text-ink/60" : ""}`}>{formatShortDate(row.date)}</span>
                 <span className="min-w-0 flex-1 space-y-1">

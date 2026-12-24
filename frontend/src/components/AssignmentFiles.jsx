@@ -91,7 +91,7 @@ export default function AssignmentFiles({ assignmentId, compact = false }) {
           upload(e.dataTransfer.files);
         }}
         disabled={busy}
-        className={`flex w-full items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-semibold transition ${
+        className={`flex w-full items-center justify-center gap-2 rounded-xl row-link border border-dashed text-sm font-semibold ${
           compact ? "py-3" : "py-6"
         } ${over ? "border-accent bg-accent/10 text-accent" : "border-line text-ink/55 hover:border-ink/30 hover:text-ink"}`}
       >

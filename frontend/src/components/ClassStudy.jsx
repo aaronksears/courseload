@@ -88,7 +88,7 @@ export default function ClassStudy({ klass }) {
           <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line">
             {data.exams.map((e) => (
               <li key={e.id}>
-                <Link to={`/exams/${e.id}/guide`} className="flex items-center gap-3 px-4 py-3 transition hover:bg-wash/60">
+                <Link to={`/exams/${e.id}/guide`} className="flex items-center gap-3 px-4 py-3 row-link">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-ink">{e.title}</span>
                     <span className="block text-xs text-ink/55">

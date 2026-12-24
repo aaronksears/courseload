@@ -29,7 +29,6 @@
             if (c.vars["--paper"]) document.querySelector('meta[name="theme-color"]').content = "rgb(" + c.vars["--paper"].split(" ").join(",") + ")";
             if (c.fonts) queries = c.fonts;
           }
-          r.dataset.effects = s.effects === false ? "off" : "on";
           r.dataset.grain = s.grain === false ? "off" : "on";
         } catch (e) {}
         var l = document.createElement("link");

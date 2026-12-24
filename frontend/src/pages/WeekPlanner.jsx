@@ -152,7 +152,7 @@ export default function WeekPlanner() {
 
       <PersonPicker {...person} />
       {person.who !== "me" ? <SharedWeek isos={isos} ids={person.ids} /> : <>
-      <div className="card sheen flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
+      <div className="card flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
         <div className="flex items-baseline gap-2.5">
           <span className="font-display text-5xl leading-none tabular-nums text-ink">{weekPct}%</span>
           <span className="text-sm font-semibold text-ink/60">done this week</span>

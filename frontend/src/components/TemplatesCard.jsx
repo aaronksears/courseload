@@ -33,7 +33,7 @@ export default function TemplatesCard() {
               <li key={t.id}>
                 <button
                   onClick={() => setEditing(t)}
-                  className="sheen flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left transition hover:-translate-y-px hover:shadow-card"
+                  className="flex w-full items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left lift"
                 >
                   <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: info.soft, color: info.color }}>
                     <info.icon size={16} />

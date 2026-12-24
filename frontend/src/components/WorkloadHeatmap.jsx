@@ -101,7 +101,7 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
   });
 
   return (
-    <section className="card sheen p-5 sm:p-6">
+    <section className="card p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl text-ink">Semester workload</h2>

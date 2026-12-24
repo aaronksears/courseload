@@ -54,7 +54,7 @@ export default function RecordingList({ classId, filter, showClass = true, reloa
           <Link
             key={r.id}
             to={`/recordings/${r.id}`}
-            className="card group flex items-center gap-3 px-4 py-3 transition hover:-translate-y-px hover:shadow-lift"
+            className="card group flex items-center gap-3 px-4 py-3 lift"
           >
             <span
               className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full"

@@ -48,7 +48,7 @@ export default function Login() {
           <h1 className="font-display text-4xl text-ink">Welcome back</h1>
         </div>
 
-        <form onSubmit={submit} className="card sheen space-y-4 p-6 sm:p-7">
+        <form onSubmit={submit} className="card space-y-4 p-6 sm:p-7">
           <div>
             <label className="label">Username</label>
             <input className="input" value={username} onChange={(e) => setUsername(e.target.value)} autoFocus />

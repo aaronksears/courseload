@@ -31,7 +31,7 @@ export default function UpcomingTests({ assignments, allAssignments, classesById
             <button
               key={a.id}
               onClick={() => navigate(`/assignments/${a.id}`)}
-              className="card sheen flex w-60 flex-shrink-0 flex-col gap-2 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-lift"
+              className="card flex w-60 flex-shrink-0 flex-col gap-2 p-4 text-left lift"
             >
               <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/65">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: klass?.color || t.color }} />
