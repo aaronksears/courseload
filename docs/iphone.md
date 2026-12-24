@@ -50,6 +50,13 @@ and opens every CourseLoad link inside the app.
   recording, Claude, your account and server health. Pull down on any page to
   reload. Without a connection you see what's saved on the phone, and changes
   go to the server when you're back.
+- **Today widget.** Today's calendar events, assignments and to-dos. Home Screen
+  (small, medium, large, and extra large on an iPad) and Lock Screen (rectangular,
+  inline, circular). It changes through the day: an event leaves when it ends, and
+  an assignment whose time has passed moves below what's still to come, marked late
+  until you finish it. If they don't all fit, it says how many more there are.
+  It lists work due or planned for today, and to-dos dated today or earlier. Tap an
+  assignment to open it, or anywhere else for the Day tab.
 - **Due Soon widget.** Home Screen (small, medium, large) and Lock Screen
   (rectangular, inline, circular). Tap an assignment to open it. The Mac
   app's menu bar shows the same list, with a count of what's due today.
@@ -154,7 +161,7 @@ an install or refresh uses two of the ten.
 3. Allow the microphone when you first record, and Photos when you first add
    photos. Choosing "Limited" access works too, but then CourseLoad only sees the
    photos you've allowed.
-4. Set up the Action button and add the Due Soon widget (see above).
+4. Set up the Action button and add the Today and Due Soon widgets (see above).
 
 The server needs the matching update (photos and the app sign-in). Press
 **Update** in CourseLoad's Settings after pushing.

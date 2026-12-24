@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import SwiftUI
+import WidgetKit
 
 /// Everything the native screens show, loaded from the server, kept on the phone
 /// for offline use, and changed optimistically: a change shows at once, goes to the
@@ -757,6 +758,8 @@ final class Store: ObservableObject {
         Task.detached(priority: .utility) {
             if let data = try? JSONEncoder().encode(c) { try? data.write(to: url, options: .atomic) }
         }
+        // Something changed, so the widgets that list it fetch again.
+        for kind in ["app.courseload.ios.today", "app.courseload.ios.due"] { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
     }
 
     private func restoreCache() {

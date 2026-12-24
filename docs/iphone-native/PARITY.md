@@ -42,6 +42,7 @@ and updates are native (see [android.md](../android.md)).
 | Morning digest | Settings | Settings > Morning digest | Notifications | Settings > Morning digest, This phone |
 | Claude settings | Settings | Settings > Claude | Web window | Web page |
 | Server health and updates | Settings | Settings > Server health | Updater | Web page |
+| Today at a glance: events, assignments, to-dos | Dashboard, Day | Today widget (`Shared/Today.swift`) | — | — |
 | Due soon at a glance | Dashboard | Due Soon widget | Menu bar list | — |
 | App updates | — | Settings > This app, Home banner (SideStore) | Updater | Settings > This app, bar above the tabs |
 | Obsidian sync of summaries and topics, one way | — | — | ObsidianSync | — |
