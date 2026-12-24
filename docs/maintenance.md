@@ -82,7 +82,7 @@ docker compose start
 ## Add another person
 
 1. Have them open the app and click **Request an account**.
-2. In **Settings > Account and app** (**Settings > Family and account requests** on the
+2. In **Settings > Account and family** (**Settings > Family and account requests** on the
    iPhone), click **Approve**. A dot on the Settings button shows when someone is waiting,
    and browsers you've turned notifications on for get one.
 3. They log in with the username and password they chose.

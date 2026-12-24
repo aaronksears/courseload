@@ -65,7 +65,7 @@ export default function LectureSchedule({ klass, reloadKey = 0, onUploaded, acti
               <TermEditor open={editTerm} name={klass.term} onClose={() => setEditTerm(false)} /></>
           ) : (
             <>Give this class a term (Edit) and set that term's dates in{" "}
-              <Link to="/settings#terms" className="font-semibold text-accent underline">Settings → Terms</Link> to list every lecture here.</>
+              <Link to="/settings#terms" className="font-semibold text-accent underline">Settings → Semesters</Link> to list every lecture here.</>
           )}
         </p>
       ) : !klass.meeting_days ? (

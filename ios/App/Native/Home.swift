@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Home tab: the web app's phone dashboard (frontend/src/touch/TouchDashboard.jsx).
-/// Greeting, this term, your classes, upcoming tests, overdue, this week, the
+/// Greeting, this term, your classes, to-dos, upcoming tests, overdue, this week, the
 /// semester workload, and every assignment (to do, done, or a month calendar).
 struct HomeScreen: View {
     @AppStorage("home.showUpcomingTests", store: AppGroup.defaults) private var showTests = true
@@ -22,13 +22,14 @@ struct HomeScreen: View {
                 header
                 // Left out entirely on a day without events, so there is no gap.
                 if let events = schedules.events[Day.today], !events.isEmpty { TodayEventsCard(events: events) }
-                TodoCard()
                 if store.classes.isEmpty && store.loadedAt != nil {
                     noClasses
+                    TodoCard()
                 } else {
                     AppUpdateBanner()
                     CurrentTermCard()
                     classesStrip
+                    TodoCard()
                     if showTests { UpcomingTestsStrip() }
                     if !overdue.isEmpty { overdueSection }
                     weekSection

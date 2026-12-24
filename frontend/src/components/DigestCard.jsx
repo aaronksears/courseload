@@ -7,7 +7,7 @@ import { androidRequest, useAndroidState } from "../lib/androidApp";
 
 const errText = (e) => e?.response?.data?.detail || e?.message || String(e);
 
-// Settings > Account and app: the morning digest notification, the time it
+// Settings > General: the morning digest notification, the time it
 // comes, and which devices get it.
 export default function DigestCard() {
   const [s, setS] = useState(null);

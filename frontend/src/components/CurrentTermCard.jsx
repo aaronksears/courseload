@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarRange, Pencil, Plus, Download } from "lucide-react";
+import { CalendarRange, Plus, Download } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { useData } from "../context/DataContext";
 import { useTerms } from "../lib/terms";
@@ -13,7 +13,7 @@ const short = (iso) => format(parseISO(iso), "MMM d");
 const range = (a, b) => (a === b ? short(a) : `${short(a)} to ${short(b)}`);
 
 // Dashboard: the term you're in (or the next one), the week, the next day off,
-// finals, and a pencil to edit it.
+// and finals. Terms are edited in Settings; this only adds a term or dates that are missing.
 export default function CurrentTermCard({ compact = false }) {
   const { allClasses, semesterFilter } = useData();
   const terms = useTerms();
@@ -92,12 +92,7 @@ export default function CurrentTermCard({ compact = false }) {
       <div className="flex flex-wrap items-start gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1">
           <p className="eyebrow">{eyebrow}</p>
-          <div className="mt-0.5 flex items-center gap-1.5">
-            <h2 className={`truncate font-display text-ink ${compact ? "text-xl" : "text-2xl"}`}>{term.name}</h2>
-            <button className="icon-btn" onClick={() => setEditing(term.name)} aria-label={`Edit ${term.name}`} title="Edit term">
-              <Pencil size={15} />
-            </button>
-          </div>
+          <h2 className={`mt-0.5 truncate font-display text-ink ${compact ? "text-xl" : "text-2xl"}`}>{term.name}</h2>
         </div>
         <div className={compact ? "w-full" : "text-right"}>
           <p className={`font-display text-ink ${compact ? "text-lg" : "text-2xl"}`}>{headline}</p>

@@ -5,8 +5,8 @@ import { formatBytes } from "../lib/recordings";
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : word.endsWith("s") ? "es" : "s"}`;
 
-// Settings > Account and app: download everything from a semester, then free
-// up space by deleting its photos. Lecture audio is deleted from Settings > Recordings.
+// Settings > Semesters: download everything from a semester, then free
+// up space by deleting its photos. Lecture audio is deleted from Settings > Recordings and notes.
 export default function SemesterExportCard() {
   const [terms, setTerms] = useState(null);
   const [audio, setAudio] = useState(true);
@@ -85,7 +85,7 @@ export default function SemesterExportCard() {
           <p className="mt-3 flex items-start gap-1.5 text-xs text-ink/50">
             <Image size={13} className="mt-0.5 flex-shrink-0" />
             Photos are lecture photos and images attached to assignments. Notes, transcripts, summaries and other files are kept.
-            To delete a term's audio, use Recording storage in the Recordings tab.
+            To delete a term's audio, use Recording storage under Recordings.
           </p>
         </>
       )}

@@ -3,7 +3,7 @@ import { Bell, Laptop, Loader2, RefreshCw } from "lucide-react";
 import { macRequest, useMacState } from "../lib/macApp";
 import TranscriptionPanel from "./TranscriptionPanel";
 
-// Settings > Recordings, in the Mac app only: transcription and class reminders.
+// Settings > Recordings and notes, in the Mac app only: transcription and class reminders.
 export default function MacAppCard() {
   const { available, state, refresh } = useMacState();
   if (!available) return null;

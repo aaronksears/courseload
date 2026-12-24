@@ -70,7 +70,6 @@ export default function Dashboard() {
       </PageHeader>
 
       <TodayEvents />
-      <TodoCard />
 
       {classes.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
@@ -114,6 +113,8 @@ export default function Dashboard() {
         </section>
         </>
       )}
+
+      <TodoCard />
 
       {classes.length > 0 && prefs.showUpcomingTests && (
         <UpcomingTests assignments={assignments} allAssignments={allAssignments} classesById={classesById} />

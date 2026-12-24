@@ -166,7 +166,7 @@ function VaultSync() {
   );
 }
 
-// Settings > Recordings: download lectures as an Obsidian vault of linked notes.
+// Settings > Recordings and notes: download lectures as an Obsidian vault of linked notes.
 export default function ObsidianCard() {
   const { allClasses } = useData();
   const terms = useMemo(() => [...new Set(allClasses.map((c) => c.term).filter(Boolean))].sort().reverse(), [allClasses]);

@@ -3,7 +3,7 @@ import { HardDrive, Download, Trash2 } from "lucide-react";
 import api from "../lib/api";
 import { formatBytes } from "../lib/recordings";
 
-// Settings > Recordings: audio space by term, download a term's audio, then delete it.
+// Settings > Recordings and notes: audio space by term, download a term's audio, then delete it.
 export default function RecordingStorageCard() {
   const [rows, setRows] = useState(null);
   const [confirming, setConfirming] = useState(null);

@@ -99,7 +99,8 @@ func inDays(_ n: Int) -> String {
 // MARK: card
 
 /// The term you're in (or the next one): week N of M, a bar with days off and
-/// finals marked, the next day off, and a pencil to edit the term.
+/// finals marked, and the next day off. Terms are edited in Settings; this only
+/// adds a term or dates that are missing.
 struct CurrentTermCard: View {
     @EnvironmentObject var store: Store
     @State private var editing: TermEditorTarget?
@@ -137,16 +138,7 @@ struct CurrentTermCard: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Eyebrow(eyebrow)
-                    HStack(spacing: 4) {
-                        Text(term.name).displayFont(22).foregroundStyle(Theme.ink).lineLimit(1)
-                        Button { editing = .term(term.name) } label: {
-                            Image(systemName: "pencil").font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(Theme.ink.opacity(0.55))
-                                .frame(width: 36, height: 36).contentShape(Circle())
-                        }
-                        .buttonStyle(PressableStyle(scale: 0.9))
-                        .accessibilityLabel("Edit \(term.name)")
-                    }
+                    Text(term.name).displayFont(22).foregroundStyle(Theme.ink).lineLimit(1)
                 }
                 Spacer(minLength: 8)
             }

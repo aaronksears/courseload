@@ -119,7 +119,7 @@ and in the morning digest, apart from your homework. CourseLoad only reads the c
 2. Point at the calendar's name on the left, click the three dots, then **Settings and
    sharing**.
 3. Under **Integrate calendar**, copy **Secret address in iCal format**.
-4. In CourseLoad, go to **Settings > Assignments > Google Calendar** (on a phone,
+4. In CourseLoad, go to **Settings > Assignments and calendar > Google Calendar** (on a phone,
    **Settings > Google Calendar**), click **Add a calendar** and paste it.
 
 Anyone with that address can read the calendar, so keep it private. CourseLoad never
@@ -157,14 +157,14 @@ that one, it and the later ones, or the whole series.
 
 ## Templates
 
-**Settings > Assignment templates** saves setups you reuse, like a lab report with its
+**Settings > Assignments and calendar > Assignment templates** saves setups you reuse, like a lab report with its
 usual steps, type, due time and how many days early you want to finish. Pick a template
 at the top of the new-assignment form to fill it in, or click **Save as template** in the
 form.
 
 ## Start a new semester
 
-**Settings > Start a new semester** walks you through archiving last term, adding each
+**Settings > Semesters > Start a new semester** walks you through archiving last term, adding each
 class with its meeting times, color and course site, connecting Canvas and Learning Suite
 feeds, and picking a palette.
 
@@ -172,7 +172,7 @@ feeds, and picking a palette.
 
 Each morning CourseLoad sends one notification with what you planned for today, what's
 due in the next couple of days, today's classes and your next test. Set the time in
-**Settings > Account and app > Morning digest**.
+**Settings > General > Morning digest**.
 
 - **iPhone or iPad:** add CourseLoad to your Home Screen, open it from there, go to
   Settings and tap **Get it on this device**. This needs iOS 16.4 or later; Safari tabs
@@ -186,11 +186,11 @@ server needs your HTTPS web address (the Cloudflare Tunnel) for phones to sign u
 
 ## Wrap up a semester
 
-**Settings > Account and app > Wrap up a semester** downloads a term as one zip with a
+**Settings > Semesters > Wrap up a semester** downloads a term as one zip with a
 folder for each class: a spreadsheet of assignments, attached files, and each lecture's
 summary, transcript, audio and photos. **Delete photos** then removes that term's lecture
 photos and images attached to assignments. Delete the term's audio under
-**Settings > Recordings > Recording storage**.
+**Settings > Recordings and notes > Recording storage**.
 
 ## Workload heatmap
 
@@ -203,13 +203,13 @@ heaviest weeks ahead are marked. Click a day or week to open it in the weekly pl
 Press `?` anywhere to see them. The defaults: `G` then `D`, `W`, `T` or `S` to go to the
 dashboard, weekly planner, daily planner or settings; `N` new assignment; `C` new class;
 `[` and `]` previous and next week or day; `T` today. Change any of them, or turn them
-off, in **Settings > Keyboard shortcuts**.
+off, in **Settings > General > Keyboard shortcuts**.
 
 ## Install on your phone
 
 Open CourseLoad in Safari on an iPhone, tap **Share**, then **Add to Home Screen**. On
 Android, get [the Android app](android.md), which can also record lectures, or use Chrome's
-menu and **Install app**. **Settings > Install on your phone** has
+menu and **Install app**. **Settings > General > Install on your phone** has
 an Install button where the browser supports it. The installed app keeps the last
 assignments you loaded, so you can read them with no connection. Changes need a
 connection.
@@ -241,7 +241,7 @@ phones, tablets and touchscreen computers.
 
 ### Set up the lecture list
 
-In **Settings > Recordings > Term dates**, enter each term's first and last day of
+In **Settings > Semesters > Terms**, enter each term's first and last day of
 class and any days off. Every class in that term with meeting days then lists each
 lecture on its **Recordings** tab, numbered in order. Click a lecture to open its page.
 
@@ -257,7 +257,7 @@ bash mac/build.sh
 It installs CourseLoad in `~/Applications`. The first time, right-click it and choose
 **Open**. Sign in with your CourseLoad server's address and account.
 
-To make transcripts, open the **Record** tab in the Mac app (or **Settings > Recordings > Mac app**) and use **Set up transcription**.
+To make transcripts, open the **Record** tab in the Mac app (or **Settings > Recordings and notes**) and use **Set up transcription**.
 Speaker labels use pyannote's model, so you need a free
 [Hugging Face](https://huggingface.co) account: accept the terms on the
 [community-1 model page](https://huggingface.co/pyannote/speaker-diarization-community-1),
@@ -313,7 +313,7 @@ half-price batch. Topics keep one name across the semester, so later lectures ad
   press **Match with Claude** (Haiku, a fraction of a cent).
 - **Explain it simpler:** select any text in a summary and press **Explain this** for a plainer
   explanation, an analogy or a worked example. Answers are saved under the summary.
-- **Obsidian:** **Settings > Recordings > Obsidian** downloads a vault of linked notes for every
+- **Obsidian:** **Settings > Recordings and notes > Obsidian** downloads a vault of linked notes for every
   class or one term, and each class's Topics tab has its own download. Unzip it into your vault;
   times in the notes open the lecture in CourseLoad. In the Mac app, **Choose your vault** there
   instead to keep it up to date automatically: every 15 minutes while the app is open, it writes
@@ -337,7 +337,7 @@ the top. **New note** makes one of your own, in a class or in the semester's Gen
 
 **Set up Obsidian (Mac app):**
 
-1. In **Settings > Recordings > Obsidian**, under **Your notes, both ways**, press **Choose your
+1. In **Settings > Recordings and notes > Obsidian**, under **Your notes, both ways**, press **Choose your
    vault**. Pick a vault you have, or make a new folder.
 2. If it's a new folder, open it in Obsidian once with **Open folder as vault**.
 3. CourseLoad makes a folder for each semester, with a folder for each class inside.
