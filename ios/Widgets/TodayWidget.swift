@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -13,6 +14,21 @@ struct TodayWidget: Widget {
         .description("Your calendar events, assignments and to-dos for today.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
                             .accessoryRectangular, .accessoryInline, .accessoryCircular])
+    }
+}
+
+/// A tap on a to-do's circle. iOS redraws the widget when this finishes.
+struct TapTodoIntent: AppIntent {
+    static let title: LocalizedStringResource = "Check Off To-do"
+    static let isDiscoverable = false
+
+    @Parameter(title: "To-do") var id: String
+    init() {}
+    init(id: String) { self.id = id }
+
+    func perform() async throws -> some IntentResult {
+        try await Today.tap(todo: id)
+        return .result()
     }
 }
 
@@ -97,7 +113,8 @@ struct TodayCard: View {
     private var message: String? {
         if !entry.signedIn { return "Open CourseLoad to sign in." }
         if entry.empty { return "Can't reach your server yet." }
-        return plan.count == 0 ? "Nothing left today." : nil
+        let home = size != .lockScreen && size != .inline && size != .circle
+        return (home ? plan.count : plan.events.count + plan.left) == 0 ? "Nothing left today." : nil
     }
 
     var body: some View {
@@ -124,7 +141,7 @@ struct TodayCard: View {
     }
 
     private var lockScreen: some View {
-        let n = Today.share(3, between: [plan.events.count, plan.work.count, plan.todos.count])
+        let n = Today.share(3, between: [plan.events.count, plan.work.count, plan.left - plan.work.count])
         return VStack(alignment: .leading, spacing: 1) {
             if let message {
                 Text("Today").font(.headline)
@@ -132,7 +149,7 @@ struct TodayCard: View {
             }
             ForEach(plan.events.prefix(n[0])) { line("calendar", $0.title, $0.all_day ? nil : $0.label(at: plan.minute)) }
             ForEach(plan.work.prefix(n[1])) { line("book.closed", $0.title, nil) }
-            ForEach(plan.todos.prefix(n[2])) { line("circle", $0.title, nil) }
+            ForEach(plan.todos.filter { !$0.isDone }.prefix(n[2])) { line("circle", $0.title, nil) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -146,6 +163,9 @@ struct TodayCard: View {
     }
 
     // MARK: Home Screen
+
+    /// Rows of things to do, counting one that was just checked off.
+    private var tasks: Int { plan.work.count + plan.todos.count }
 
     private var home: some View {
         VStack(alignment: .leading, spacing: size == .small ? 5 : 8) {
@@ -198,11 +218,11 @@ struct TodayCard: View {
             // Two columns: the calendar beside things to do, or assignments beside to-dos on a
             // day with no events. A list on its own runs over both.
             HStack(alignment: .top, spacing: 12) {
-                if !plan.events.isEmpty && plan.left > 0 {
+                if !plan.events.isEmpty && tasks > 0 {
                     let n = Today.share(limit, between: [plan.work.count, plan.todos.count])
                     eventColumn(limit)
                     divider
-                    column("To do", more: plan.left - n[0] - n[1]) {
+                    column("To do", more: tasks - n[0] - n[1]) {
                         ForEach(plan.work.prefix(n[0])) { work($0) }
                         ForEach(plan.todos.prefix(n[1])) { todo($0) }
                     }
@@ -298,15 +318,21 @@ struct TodayCard: View {
     private func todo(_ t: TodayTodo) -> some View {
         let late = !plan.day.isEmpty && (t.date ?? "9999") < plan.day
         return HStack(spacing: 6) {
-            Image(systemName: t.status == "in_progress" ? "circle.lefthalf.filled" : "circle")
-                .font(.system(size: 11, weight: .semibold)).foregroundStyle(late ? Theme.danger : Theme.accent)
-            Text(t.title).font(titleFont).foregroundStyle(Theme.ink).lineLimit(1)
-            if late && !narrow {
+            // A finger needs more room than the circle takes, so the button spreads past the row.
+            Button(intent: TapTodoIntent(id: t.id)) {
+                Image(systemName: t.isDone ? "checkmark.circle.fill" : t.status == "in_progress" ? "circle.lefthalf.filled" : "circle")
+                    .font(.system(size: narrow ? 13 : 16, weight: .medium)).foregroundStyle(late && !t.isDone ? Theme.danger : Theme.accent)
+                    .frame(width: narrow ? 30 : 36, height: narrow ? 24 : 28).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, narrow ? -8 : -10).padding(.vertical, -6)
+            .accessibilityLabel(t.isDone ? "Undo \(t.title)" : "Check off \(t.title)")
+            Text(t.title).font(titleFont).strikethrough(t.isDone).foregroundStyle(Theme.ink.opacity(t.isDone ? 0.5 : 1)).lineLimit(1)
+                .accessibilityLabel("\(t.title), to-do\(t.isDone ? ", done" : late ? ", late" : "")")
+            if late && !narrow && !t.isDone {
                 Text("From \(Today.weekday(t.date ?? ""))").font(.caption2).foregroundStyle(Theme.danger).lineLimit(1).layoutPriority(1)
             }
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(t.title), to-do\(late ? ", late" : "")")
     }
 
     private var titleFont: Font { narrow ? .caption.weight(.semibold) : .subheadline.weight(.semibold) }

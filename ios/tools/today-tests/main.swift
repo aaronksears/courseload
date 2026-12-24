@@ -55,5 +55,20 @@ check("not for what's passed", times.contains(at(11, 5)), false)
 check("ends at midnight", times.last!, at(0, 0, plus: 1))
 check("in order", times == times.sorted(), true)
 
+// Checking off on the widget
+var one = snap
+let t0 = at(9)
+one.todos[5] = Today.tapped(one.todos[5], now: t0)
+check("checked", one.todos[5].status, "done")
+check("stays a moment", Today.plan(one, at: t0.addingTimeInterval(59)).todos.map(\.title), ["today", "started", "old"])
+check("isn't counted", Today.plan(one, at: t0).left, Today.plan(snap, at: t0).left - 1)
+check("then leaves", Today.plan(one, at: t0.addingTimeInterval(60)).todos.map(\.title), ["today", "old"])
+check("redraws when it leaves", Today.changes(one, from: t0).contains(t0.addingTimeInterval(60)), true)
+check("undo restores progress", Today.tapped(one.todos[5], now: t0).status, "in_progress")
+let fetched = [td("today", 0, "done"), td("started", 0, "done"), td("old", -3)]
+check("a fetch keeps only the undo", Today.keepUndo(fetched, from: one.todos, now: t0.addingTimeInterval(30)).map(\.title), ["started", "old"])
+check("until it's over", Today.keepUndo(fetched, from: one.todos, now: t0.addingTimeInterval(61)).map(\.title), ["old"])
+check("undone elsewhere", Today.keepUndo([td("started", 0)], from: one.todos, now: t0)[0].doneAt == nil, true)
+
 print(fails == 0 ? "today: all passed" : "today: \(fails) failed")
 exit(fails == 0 ? 0 : 1)

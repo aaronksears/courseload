@@ -54,6 +54,13 @@ struct TodayTodo: Codable, Hashable, Identifiable {
     var title: String
     var date: String?
     var status: String
+    /// Set when it's checked off on the widget: it stays a minute, checked, so a tap by mistake can be undone.
+    var doneAt: Date?
+    /// What it was before, for the undo.
+    var was: String?
+
+    var isDone: Bool { status == "done" }
+    func shows(at now: Date) -> Bool { !isDone || doneAt.map { now < $0.addingTimeInterval(Today.undoSeconds) } == true }
 }
 
 /// What the widget fetched, with a few days of events so it's still right offline after midnight.
@@ -73,11 +80,12 @@ struct TodayPlan {
     var todos: [TodayTodo] = []
     var count: Int { events.count + work.count + todos.count }
     /// Things to do: everything but the calendar.
-    var left: Int { work.count + todos.count }
+    var left: Int { work.count + todos.filter { !$0.isDone }.count }
 }
 
 enum Today {
     static let daysAhead = 3
+    static let undoSeconds: TimeInterval = 60
 
     /// Events that haven't ended, work that's late, due today or planned for today, and
     /// to-dos for today or earlier. A to-do with no day isn't today's, the same as in Day.
@@ -98,7 +106,7 @@ enum Today {
         let late = work.filter { $0.isLate(on: day, minute: minute) }, current = work.filter { !$0.isLate(on: day, minute: minute) }
         plan.work = current.sorted { (time($0), $0.title) < (time($1), $1.title) }
             + late.sorted { (time($1), $0.title) < (time($0), $1.title) }
-        let dated = snap.todos.enumerated().filter { $0.element.status != "done" && ($0.element.date ?? "9999") <= day }
+        let dated = snap.todos.enumerated().filter { $0.element.shows(at: now) && ($0.element.date ?? "9999") <= day }
         plan.todos = dated.sorted { a, b in
             a.element.date == b.element.date ? a.offset < b.offset : (a.element.date ?? "") > (b.element.date ?? "")
         }.map(\.element)
@@ -126,6 +134,7 @@ enum Today {
         var minutes = Set(plan.events.filter { !$0.all_day }.flatMap { [$0.from, $0.until] })
         for w in plan.work where w.due == plan.day { if let m = Schedule.minutes(w.time) { minutes.insert(m + 1) } }
         var out = minutes.filter { $0 < 1440 }.compactMap { cal.date(bySettingHour: $0 / 60, minute: $0 % 60, second: 0, of: start) }
+        out += (snap?.todos ?? []).compactMap { $0.doneAt?.addingTimeInterval(undoSeconds) }
         if let midnight = cal.date(byAdding: .day, value: 1, to: start) { out.append(midnight) }
         return [now] + out.filter { $0 > now }.sorted()
     }
@@ -161,11 +170,46 @@ enum Today {
         }
         let events = days.map { Dictionary($0.days.map { ($0.date, $0.events) }, uniquingKeysWith: { x, _ in x }) }
         let snap = TodaySnapshot(events: events ?? before?.events ?? [:], work: work,
-                                 todos: (todos ?? before?.todos ?? []).filter { $0.status != "done" }, fetchedAt: now)
+                                 todos: keepUndo(todos ?? before?.todos ?? [], from: SharedStore.today?.todos ?? [], now: now), fetchedAt: now)
         // Signed out, or into another account, while this was loading: don't keep it.
         guard SharedStore.token == api.token, SharedStore.serverURL == api.base else { throw APIError.notSignedIn }
         SharedStore.today = snap
         return snap
+    }
+
+    /// Drops finished to-dos, except one just checked off here that can still be undone.
+    static func keepUndo(_ list: [TodayTodo], from saved: [TodayTodo], now: Date) -> [TodayTodo] {
+        list.compactMap { t in
+            guard t.isDone else { return TodayTodo(id: t.id, title: t.title, date: t.date, status: t.status) }
+            return saved.first { $0.id == t.id && $0.isDone && $0.shows(at: now) }
+        }
+    }
+
+    /// The to-do after a tap on its circle: done, or back to what it was.
+    static func tapped(_ t: TodayTodo, now: Date) -> TodayTodo {
+        var t = t
+        if t.isDone {
+            t.status = t.was ?? "not_started"
+            t.doneAt = nil
+            t.was = nil
+        } else {
+            t.was = t.status
+            t.status = "done"
+            t.doneAt = now
+        }
+        return t
+    }
+
+    /// Checks a to-do off, or undoes it. The server is told first, so the widget never shows
+    /// a check that didn't save.
+    static func tap(todo id: String) async throws {
+        guard let api = APIClient.shared, let old = SharedStore.today?.todos.first(where: { $0.id == id }) else { return }
+        let new = tapped(old, now: Date())
+        try await api.ok("PUT", "/todos/\(id)", json: ["status": new.status])
+        guard SharedStore.token == api.token, var snap = SharedStore.today,
+              let i = snap.todos.firstIndex(where: { $0.id == id }) else { return }
+        snap.todos[i] = new
+        SharedStore.today = snap
     }
 
     // MARK: words

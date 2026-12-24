@@ -57,6 +57,9 @@ and opens every CourseLoad link inside the app.
   until you finish it. If they don't all fit, it says how many more there are.
   It lists work due or planned for today, and to-dos dated today or earlier. Tap an
   assignment to open it, or anywhere else for the Day tab.
+  On the Home Screen, tap a to-do's circle to check it off without opening the app. It
+  stays checked for about a minute, so you can tap again to undo, then leaves. This
+  needs a connection. Assignments are checked off in the app.
 - **Due Soon widget.** Home Screen (small, medium, large) and Lock Screen
   (rectangular, inline, circular). Tap an assignment to open it. The Mac
   app's menu bar shows the same list, with a count of what's due today.
