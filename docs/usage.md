@@ -243,7 +243,8 @@ phones, tablets and touchscreen computers.
 
 In **Settings > Semesters > Terms**, enter each term's first and last day of
 class and any days off. Every class in that term with meeting days then lists each
-lecture on its **Recordings** tab, numbered in order. Click a lecture to open its page.
+lecture on its **Lectures** tab, numbered in order, with its recording and your notes
+together. Click a lecture to open its page, or its notes to go straight to them.
 
 ### Install the Mac app
 
@@ -325,11 +326,18 @@ half-price batch. Topics keep one name across the semester, so later lectures ad
 ## Notes and Obsidian
 
 Each class gets a blank note for every lecture, made from its meeting days and the semester's
-dates. Find them in the class's **Notes** tab, on each lecture's page, or under **Notes** at
-the top. **New note** makes one of your own, in a class or in the semester's General.
+dates. Find them in the class's **Lectures** tab next to the recording, on each lecture's page,
+or under **Notes** at the top. **New note** makes one of your own, in a class or in the
+semester's General. A class's own notes are under **Other notes**, below its lectures.
 
-- **Writing:** plain text with buttons for bold, headings and lists. **Read** shows it formatted.
-  It saves as you type. With no signal it's kept on that device and sent later.
+- **Reading:** a note opens to read. Tick its checklist right there. **Edit** changes it, and
+  **Done** goes back. A blank note opens ready to type in.
+- **Writing:** buttons for bold, italic, headings, lists and six highlight colors, shown as you
+  type. Select words first, or put the cursor in a word. Press the button again to take it off.
+  With a keyboard: Cmd/Ctrl+B, I, and Shift+H for yellow. It saves as you type. With no signal
+  it's kept on that device and sent later.
+- **In Obsidian:** yellow is Obsidian's own `==highlight==`. The other colors are saved as
+  `<mark>` tags, which Obsidian shows in color too.
 - **When dates change:** blank lecture notes are added and removed to match. Anything you wrote
   in stays, on its own date.
 - **Study guides:** notes since the last exam start out ticked, and count in the price shown.

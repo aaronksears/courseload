@@ -1,5 +1,6 @@
 // Notes: saving as you type without losing anything, the formatting buttons, and how
 // lists are grouped. No JSX and no app imports here, so `npm test` can check it.
+import { toggleInline } from "./noteText.js";
 
 const PREFIX = "courseload.note.";
 
@@ -162,31 +163,14 @@ export class NoteSaver {
   }
 }
 
-// Where the cursor belongs after the text around it changed somewhere else.
-export function moveCursor(before, after, at) {
-  let same = 0;
-  while (same < at && same < after.length && before[same] === after[same]) same++;
-  if (same === at) return at;
-  const fromEnd = before.length - at;
-  return Math.max(same, after.length - fromEnd);
-}
-
 // ---------- formatting ----------
 
 const LINE = { heading: "## ", bullet: "- ", number: "1. ", task: "- [ ] " };
 const ANY_LINE = /^(\s*)(?:#{1,6} |- \[[ xX]\] |[-*+] |\d+[.)] )/;
 
 // What a formatting button does to the text: { text, start, end } with the new selection.
-export function format(text, start, end, kind) {
-  if (kind === "bold" || kind === "italic") {
-    const mark = kind === "bold" ? "**" : "*";
-    const n = mark.length;
-    if (text.slice(start - n, start) === mark && text.slice(end, end + n) === mark
-      && (kind === "bold" || text.slice(start - 2, start) !== "**" || text.slice(start - 3, start) === "***")) {
-      return { text: text.slice(0, start - n) + text.slice(start, end) + text.slice(end + n), start: start - n, end: end - n };
-    }
-    return { text: text.slice(0, start) + mark + text.slice(start, end) + mark + text.slice(end), start: start + n, end: end + n };
-  }
+export function format(text, start, end, kind, color) {
+  if (kind === "bold" || kind === "italic" || kind === "highlight") return toggleInline(text, start, end, kind, color);
   const from = text.lastIndexOf("\n", start - 1) + 1;
   const to = text.indexOf("\n", end) === -1 ? text.length : text.indexOf("\n", end);
   const lines = text.slice(from, to).split("\n");
@@ -222,21 +206,6 @@ export function continueList(text, at) {
   const mark = m[3] ? `${Number(m[3]) + 1}${m[4]} ` : m[2].startsWith("- [") ? "- [ ] " : m[2];
   const add = `\n${m[1]}${mark}`;
   return { text: text.slice(0, at) + add + text.slice(at), at: at + add.length };
-}
-
-// Obsidian's own markup, turned into what the app's Markdown view can show.
-export function forReading(md) {
-  return (md || "").replace(/\r\n/g, "\n")
-    .replace(/^\uFEFF?---[ \t]*\n[\s\S]*?\n---[ \t]*(\n|$)/, "")
-    .replace(/%%[\s\S]*?%%/g, "")
-    .replace(/!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]/g, "*$1 (in Obsidian)*")
-    .replace(/\[\[(?:[^\]|]*\|)?([^\]]+)\]\]/g, "**$1**")
-    .replace(/^(\s*)[-*+] \[ \] /gm, "$1- ☐ ")
-    .replace(/^(\s*)[-*+] \[[xX]\] /gm, "$1- ☑ ")
-    .replace(/^#{4,6} /gm, "### ")
-    .replace(/^> ?\[!(\w+)\][-+]? ?(.*)$/gm, (_, kind, title) => `**${title || kind}**`)
-    .replace(/^> ?/gm, "")
-    .replace(/==([^=\n]+)==/g, "**$1**");
 }
 
 // ---------- lists ----------

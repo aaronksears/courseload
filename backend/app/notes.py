@@ -113,9 +113,12 @@ def check_body(body: str) -> str:
 _PROPERTIES = re.compile(r"\A\ufeff?---[ \t]*\r?\n.*?^---[ \t]*(?:\r?\n|\Z)", re.S | re.M)
 
 
+_MARK = re.compile(r"</?mark\b[^>\n]*>", re.I)
+
+
 def plain(body: str | None) -> str:
-    """The writing in a note, without Obsidian's properties block at the top."""
-    return _PROPERTIES.sub("", body or "", count=1).strip()
+    """The writing in a note, without Obsidian's properties block at the top or a highlight's color."""
+    return _MARK.sub("==", _PROPERTIES.sub("", body or "", count=1)).strip()
 
 
 def is_blank(n: models.Note) -> bool:

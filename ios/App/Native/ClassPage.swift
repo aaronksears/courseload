@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 
 // One class (the web's touch/TouchClass.jsx): its details, buttons to add or
 // import work, its assignments (to do, done, or a month calendar) and every
-// lecture this term with its recording (LectureSchedule.jsx). The month view
+// lecture this term with its recording and your notes (ClassLectures.jsx). The month view
 // is Home's MonthCalendar.
 
 /// A recording as the class page lists it (GET /recordings?class_id=).
@@ -39,6 +39,7 @@ enum Lectures {
         var number: Int?
         var recordings: [ClassRecording]
         var state: State
+        var note: NoteItem? = nil
         var id: String { date }
     }
 
@@ -73,7 +74,7 @@ enum Lectures {
         return out
     }
 
-    static func schedule(_ klass: ClassInfo, _ term: TermInfo?, _ recordings: [ClassRecording], today: String) -> [Row] {
+    static func schedule(_ klass: ClassInfo, _ term: TermInfo?, _ recordings: [ClassRecording], today: String, notes: [NoteItem] = []) -> [Row] {
         var byDate = Dictionary(grouping: recordings, by: \.date)
         var rows: [Row] = dates(klass, term).map { l in
             let recs = byDate.removeValue(forKey: l.date) ?? []
@@ -81,6 +82,11 @@ enum Lectures {
             return Row(date: l.date, number: l.number, recordings: recs, state: state)
         }
         for (date, recs) in byDate { rows.append(Row(date: date, number: nil, recordings: recs, state: .extra)) }
+        let noteOn = Dictionary(notes.filter { $0.kind == "lecture" }.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
+        let listed = Set(rows.map(\.date))
+        // Written notes on a day that isn't a scheduled meeting are listed too.
+        for (date, n) in noteOn where n.written && !listed.contains(date) { rows.append(Row(date: date, number: nil, recordings: [], state: .extra)) }
+        for i in rows.indices { rows[i].note = noteOn[rows[i].date] }
         return rows.sorted { $0.date < $1.date }
     }
 }
@@ -179,17 +185,15 @@ struct ClassPage: View {
                 }
                 .padding(.top, Space.section - Space.card)
 
-                ClassNotesSection(klass: klass)
+                VStack(alignment: .leading, spacing: Space.card) {
+                    LectureScheduleCard(klass: klass)
+                    OtherNotesCard(klass: klass)
+                }
+                .padding(.top, Space.section - Space.card)
+                .task(id: klass.id) { await NoteStore.shared.refresh() }
 
                 ClassTopicsSection(klass: klass)
                     .id("topics")
-
-                VStack(alignment: .leading, spacing: Space.heading) {
-                    Text("Recordings").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
-                        .accessibilityAddTraits(.isHeader)
-                    LectureScheduleCard(klass: klass)
-                }
-                .padding(.top, Space.section - Space.card)
 
                 ClassStudySection(klass: klass)
             }
@@ -319,11 +323,12 @@ struct ClassPage: View {
 
 // MARK: lectures
 
-/// Every meeting of a class this term, with its recording (LectureSchedule.jsx).
+/// Every meeting of a class this term, with its recording and your notes (LectureSchedule.jsx).
 struct LectureScheduleCard: View {
     var klass: ClassInfo
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
+    @ObservedObject private var notes = NoteStore.shared
     @State private var recordings: [ClassRecording]?
     @State private var editingTerm: TermEditorTarget?
 
@@ -331,10 +336,11 @@ struct LectureScheduleCard: View {
 
     var body: some View {
         let today = Day.today
-        let rows = recordings.map { Lectures.schedule(klass, term, $0, today: today) }
+        let rows = recordings.map { Lectures.schedule(klass, term, $0, today: today, notes: notes.inClass(klass.id)) }
         let scheduled = (rows ?? []).filter { $0.number != nil }
         let past = scheduled.filter { $0.date <= today }
         let recorded = past.filter { $0.state == .recorded }.count
+        let noted = scheduled.filter { written($0.note) }.count
         let noDates = term?.start_date == nil || term?.end_date == nil
         let nowIndex = rows?.firstIndex { $0.date >= today }
         ScrollViewReader { proxy in
@@ -343,7 +349,7 @@ struct LectureScheduleCard: View {
                     .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 6) {
                     if !scheduled.isEmpty {
-                        Text("\(recorded) of \(past.count) so far recorded · \(scheduled.count) this term.")
+                        Text("\(recorded) of \(past.count) recorded\(noted > 0 ? " · \(noted) with notes" : "")")
                     }
                     if let i = nowIndex, i > 3, let r = rows?[i] {
                         Button("Jump to today") { withAnimation { proxy.scrollTo(r.id, anchor: .center) } }
@@ -372,14 +378,7 @@ struct LectureScheduleCard: View {
                 if let rows, !rows.isEmpty {
                     VStack(spacing: 0) {
                         ForEach(Array(rows.enumerated()), id: \.element.id) { i, row in
-                            let recs = row.recordings.sorted { ($0.duration_sec ?? 0) > ($1.duration_sec ?? 0) }
-                            if recs.isEmpty {
-                                line(row, nil, first: true)
-                            } else {
-                                ForEach(Array(recs.enumerated()), id: \.element.id) { j, rec in
-                                    line(row, rec, first: j == 0)
-                                }
-                            }
+                            line(row, next: i == nowIndex)
                             if i < rows.count - 1 { Divider().overlay(Theme.line.opacity(0.7)) }
                         }
                     }
@@ -394,13 +393,63 @@ struct LectureScheduleCard: View {
         .sheet(item: $editingTerm) { TermEditorSheet(target: $0) }
     }
 
-    @ViewBuilder
-    private func line(_ row: Lectures.Row, _ rec: ClassRecording?, first: Bool) -> some View {
-        let content = HStack(spacing: 10) {
-            Text(first ? Day.format(row.date, "EEEMMMd") : "")
+    private func written(_ n: NoteItem?) -> Bool {
+        guard let n else { return false }
+        return n.written || !notes.text(n.id).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// One class meeting: its recordings, then its note. The date shows once.
+    private func line(_ row: Lectures.Row, next: Bool) -> some View {
+        let recs = row.recordings.sorted { ($0.duration_sec ?? 0) > ($1.duration_sec ?? 0) }
+        return HStack(alignment: .top, spacing: 10) {
+            Text(Day.format(row.date, "EEEMMMd"))
                 .font(.subheadline.weight(.semibold)).monospacedDigit()
-                .foregroundStyle(Theme.ink)
+                .foregroundStyle(Theme.ink.opacity(row.state == .upcoming ? 0.6 : 1))
                 .frame(width: 92, alignment: .leading)
+                .padding(.top, 12)
+            VStack(alignment: .leading, spacing: 0) {
+                if recs.isEmpty {
+                    Button { router.push(MissedLectureRoute(classId: klass.id, date: row.date, number: row.number)) } label: { heading(row, nil) }
+                        .accessibilityElement(children: .combine)
+                }
+                ForEach(recs) { rec in
+                    Button { router.push(LectureRoute(id: rec.id)) } label: { heading(row, rec) }
+                }
+                if let n = row.note, written(n) {
+                    Button { router.push(NativeRoute.note(n.id)) } label: {
+                        noteLabel(n.preview.isEmpty ? "Notes" : n.preview, Theme.accent, Theme.ink.opacity(0.65))
+                    }
+                    .accessibilityLabel("Notes: \(n.preview)")
+                } else if !notes.unsupported, notes.loaded, row.date <= Day.today || next {
+                    Button { write(row.date) } label: { noteLabel("Add notes", Theme.ink.opacity(0.45), Theme.ink.opacity(0.5)).fontWeight(.semibold) }
+                }
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 8)
+        .background(row.state == .today ? Theme.accent.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .id(row.id)
+    }
+
+    private func noteLabel(_ text: String, _ icon: Color, _ color: Color) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: "square.and.pencil").font(.system(size: 13, weight: .semibold)).foregroundStyle(icon)
+            Text(text).font(.subheadline).foregroundStyle(color).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 6)
+        .frame(minHeight: 36)
+        .contentShape(Rectangle())
+    }
+
+    private func write(_ date: String) {
+        Task {
+            do { router.push(NativeRoute.note(try await notes.openLecture(klass.id, date))) } catch { store.say(error.localizedDescription, error: true) }
+        }
+    }
+
+    private func heading(_ row: Lectures.Row, _ rec: ClassRecording?) -> some View {
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 if let rec {
                     Text(rec.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
@@ -409,9 +458,8 @@ struct LectureScheduleCard: View {
                         .compactMap { $0 }.joined(separator: " · ")
                     if !extra.isEmpty { Text(extra).font(.caption).foregroundStyle(Theme.ink.opacity(0.45)).lineLimit(1) }
                 } else {
-                    (Text("Lecture \(row.number.map(String.init) ?? "")").foregroundStyle(Theme.ink.opacity(0.7))
-                     + Text(Day.time(klass.start_time).map { " · \($0)" } ?? "").foregroundStyle(Theme.ink.opacity(0.45)))
-                        .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(row.number.map { "Lecture \($0)" } ?? "Not on the schedule").font(.subheadline.weight(.semibold)).lineLimit(1)
+                        .foregroundStyle(Theme.ink.opacity(written(row.note) ? 1 : row.state == .upcoming ? 0.5 : 0.75))
                 }
             }
             Spacer(minLength: 4)
@@ -423,21 +471,8 @@ struct LectureScheduleCard: View {
                 Text("Today").font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
             }
         }
-        .padding(.horizontal, 8)
-        .frame(minHeight: 52)
-        .background(row.state == .today ? Theme.accent.opacity(0.1) : .clear, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .opacity(row.state == .upcoming ? 0.6 : 1)
+        .frame(minHeight: 44)
         .contentShape(Rectangle())
-        .id(first ? row.id : row.id + (rec?.id ?? ""))
-
-        if let rec {
-            Button { router.push(LectureRoute(id: rec.id)) } label: { content }
-                .buttonStyle(.plain)
-        } else {
-            Button { router.push(MissedLectureRoute(classId: klass.id, date: row.date, number: row.number)) } label: { content }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-        }
     }
 
     private func statusPill(_ status: String) -> some View {

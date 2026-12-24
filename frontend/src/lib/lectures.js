@@ -36,10 +36,11 @@ export function lectureDates(klass, term) {
   return out;
 }
 
-// Joins the schedule with the class's recordings (by date). Recordings on a day
-// that isn't a scheduled meeting (a review session, a makeup) are listed too.
+// Joins the schedule with the class's recordings and lecture notes (by date). Recordings and
+// written notes on a day that isn't a scheduled meeting (a review session, a makeup) are listed too.
 // state: "recorded" | "missed" | "today" | "upcoming" | "extra"
-export function lectureSchedule(klass, term, recordings, todayIso) {
+export function lectureSchedule(klass, term, recordings, todayIso, notes = []) {
+  const noteOn = new Map(notes.filter((n) => n.kind === "lecture").map((n) => [n.date, n]));
   const byDate = new Map();
   for (const r of recordings || []) {
     if (!byDate.has(r.date)) byDate.set(r.date, []);
@@ -52,6 +53,9 @@ export function lectureSchedule(klass, term, recordings, todayIso) {
     return { ...l, recordings: recs, state };
   });
   for (const [date, recs] of byDate) rows.push({ date, number: null, recordings: recs, state: "extra" });
+  const listed = new Set(rows.map((r) => r.date));
+  for (const [date, n] of noteOn) if (n.written && !listed.has(date)) rows.push({ date, number: null, recordings: [], state: "extra" });
+  for (const r of rows) r.note = noteOn.get(r.date) || null;
   return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 

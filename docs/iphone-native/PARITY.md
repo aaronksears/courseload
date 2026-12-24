@@ -46,7 +46,8 @@ and updates are native (see [android.md](../android.md)).
 | Due soon at a glance | Dashboard | Due Soon widget | Menu bar list | — |
 | App updates | — | Settings > This app, Home banner (SideStore) | Updater | Settings > This app, bar above the tabs |
 | Obsidian sync of summaries and topics, one way | — | — | ObsidianSync | — |
-| Notes: per lecture and your own, offline typing, clashes | Notes, Note, class Notes tab, lecture page | Notes button in the top bar, class page, lecture page, search | Web window | Web page |
+| A class's lectures: each one's recording and notes together, other notes below | Class page, Lectures tab (`ClassLectures`) | Class page, Lectures | Web window | Web page |
+| Notes: per lecture and your own, offline typing, clashes, highlight colors | Notes, Note, class Lectures tab, lecture page (`lib/noteText.js`) | Notes button in the top bar, class page, lecture page, search | Web window | Web page |
 | To-dos (private): Home, Week and Day | Todos (`lib/todos.js`) | Todos | Web window | Web page |
 | Notes both ways with an Obsidian vault | Settings card (in the Mac app) | — | VaultSync, VaultEngine | — |
 | Keyboard shortcuts | Yes | — | Hotkeys | — |

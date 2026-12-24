@@ -49,7 +49,7 @@ export default function Lecture() {
   return (
     <div className="page page-narrow space-y-6 py-8">
       <button
-        onClick={() => navigate(`/classes/${klass.id}?tab=recordings`)}
+        onClick={() => navigate(`/classes/${klass.id}?tab=lectures`)}
         className="back-link"
       >
         <ArrowLeft size={16} /> {klass.name}

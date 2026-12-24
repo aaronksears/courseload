@@ -48,3 +48,11 @@ test("default titles are capitalized and numbered", async () => {
   assert.equal(recordingTitle(bio, term, "2027-01-08", "review"), "Review session");
   assert.equal(recordingTitle(null, null, null, "other"), "Recording");
 });
+
+test("lectures carry their notes, and written notes on other days are listed", () => {
+  const n = (date, written, kind = "lecture") => ({ date, written, kind });
+  const rows = lectureSchedule(bio, { start_date: "2027-01-06", end_date: "2027-01-08" }, [], "2027-01-06",
+    [n("2027-01-06", true), n("2027-01-07", true), n("2027-01-09", false), n("2027-01-05", true, "note")]);
+  assert.deepEqual(rows.map((r) => [r.date, r.number, r.state, Boolean(r.note?.written)]),
+    [["2027-01-06", 1, "today", true], ["2027-01-07", null, "extra", true], ["2027-01-08", 2, "upcoming", false]]);
+});

@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bold, BookOpen, Check, CloudOff, Heading, Italic, List, ListOrdered, ListTodo, Loader2, Pencil, RotateCcw } from "lucide-react";
+import { Bold, Check, CloudOff, Heading, Highlighter, Italic, List, ListOrdered, ListTodo, Loader2, Pencil, RotateCcw } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { useLayout } from "../lib/layout";
-import { Markdown } from "../lib/markdown";
-import { NoteSaver, continueList, forReading, format, moveCursor } from "../lib/notes";
+import { NoteSaver } from "../lib/notes";
+import { HIGHLIGHTS, toggleTask } from "../lib/noteText";
 import { holdNote, noteStorage, sendNote } from "../lib/noteApi";
+import NoteText from "./NoteText";
+import NoteView from "./NoteView";
 
 const TOOLS = [
-  { kind: "bold", icon: Bold, label: "Bold" },
-  { kind: "italic", icon: Italic, label: "Italic" },
+  { kind: "bold", icon: Bold, label: "Bold", keys: "B" },
+  { kind: "italic", icon: Italic, label: "Italic", keys: "I" },
   { kind: "heading", icon: Heading, label: "Heading" },
   { kind: "bullet", icon: List, label: "Bulleted list" },
   { kind: "number", icon: ListOrdered, label: "Numbered list" },
@@ -30,9 +32,10 @@ function Status({ state, info }) {
   return <span className="inline-flex items-center gap-1 text-ink/45"><Check size={13} /> Saved</span>;
 }
 
-/* One note's text: plain Markdown with buttons, saved as you type, with a reading view.
- * `note` is the whole note from the server. `onNote` hears about each newer version of it. */
-export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", autoFocus = false }) {
+/* One note's text. It opens to read, with an Edit button; a blank note opens ready to type in.
+ * It's plain Markdown underneath, saved as you type. `stick` keeps the buttons in view while a long
+ * note scrolls. `note` is the whole note from the server. `onNote` hears about each newer version of it. */
+export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", autoFocus = false, stick = false }) {
   // After a clash the page's note becomes the copy. This editor moves there by itself, so it keeps
   // the one it started with; a different note gets its own editor (give it a `key`).
   const note = useRef(opened).current;
@@ -40,14 +43,14 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
   const { touch } = useLayout();
   const area = useRef(null);
   const saver = useRef(null);
-  const cursor = useRef(null);
   const [text, setText] = useState(note.body);
   const [state, setState] = useState("saved");
   const [info, setInfo] = useState(null);
   const [other, setOther] = useState(null); // the version from somewhere else, after a clash
   const [deleted, setDeleted] = useState(Boolean(note.deleted_at));
-  // A phone opens a note to read it; a blank one is there to be written in.
-  const [reading, setReading] = useState(touch && Boolean(note.body.trim()) && !autoFocus);
+  const [reading, setReading] = useState(Boolean(note.body.trim()) && !autoFocus);
+  const [focus, setFocus] = useState(autoFocus);
+  const [active, setActive] = useState({});
   const tell = useRef(onNote);
   tell.current = onNote;
 
@@ -65,7 +68,7 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
         setInfo(more || null);
         if (more?.note) {
           setDeleted(Boolean(more.note.deleted_at));
-          if (s.body !== area.current?.value) setText(s.body);
+          setText(s.body);
           tell.current?.(more.note);
         }
       },
@@ -85,12 +88,7 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
       const r = await api.get(`/notes/${s.id}`).catch(() => null);
       if (!r || !live || r.headers?.["x-courseload-offline"]) return;
       setDeleted(Boolean(r.data.deleted_at));
-      const before = s.body;
       if (!s.refresh(r.data)) return;
-      const el = area.current;
-      if (el && document.activeElement === el) {
-        cursor.current = [moveCursor(before, s.body, el.selectionStart), moveCursor(before, s.body, el.selectionEnd)];
-      }
       setText(s.body);
       tell.current?.(r.data);
     };
@@ -110,45 +108,11 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
     };
   }, [note, userId]);
 
-  // Grow with the text, and put the cursor back after a button or an outside change moved things.
-  useLayoutEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    const y = window.scrollY;
-    el.style.height = "auto";
-    el.style.height = `${el.scrollHeight + 2}px`;
-    if (window.scrollY !== y) window.scrollTo(0, y);
-    if (cursor.current) {
-      el.setSelectionRange(...cursor.current);
-      cursor.current = null;
-    }
-  }, [text, reading]);
-
-  const change = useCallback((next, sel) => {
-    if (sel) cursor.current = sel;
+  const change = (next) => {
     setText(next);
     saver.current?.change(next);
-  }, []);
-
-  const apply = (kind) => {
-    const el = area.current;
-    const r = format(el.value, el.selectionStart, el.selectionEnd, kind);
-    el.focus();
-    change(r.text, [r.start, r.end]);
   };
-
-  const onKeyDown = (e) => {
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === "b" || e.key === "i")) {
-      e.preventDefault();
-      apply(e.key === "b" ? "bold" : "italic");
-    } else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.target.selectionStart === e.target.selectionEnd) {
-      const r = continueList(e.target.value, e.target.selectionStart);
-      if (r) {
-        e.preventDefault();
-        change(r.text, [r.at, r.at]);
-      }
-    }
-  };
+  const edit = () => { setFocus(true); setReading(false); };
 
   const restore = async () => {
     const r = await api.post(`/notes/${saver.current.id}/restore`).catch(() => null);
@@ -158,7 +122,11 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
     }
   };
 
-  const button = "inline-flex items-center justify-center rounded-md transition text-ink/60 hover:bg-ink/5 hover:text-ink " + (touch ? "h-10 w-10" : "h-8 w-8");
+  const size = touch ? "h-10 w-10" : "h-8 w-8";
+  const button = (on) => `inline-flex items-center justify-center rounded-lg transition ${size} ${on ? "bg-accent/15 text-accent" : "text-ink/65 hover:bg-ink/10 hover:text-ink"}`;
+  const pill = `inline-flex items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${touch ? "h-10" : "h-8"}`;
+  const cmd = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  const keep = (e) => e.preventDefault(); // the text keeps its selection while a button is pressed
   return (
     <div>
       {deleted && (
@@ -173,40 +141,40 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
           <Link to={`/notes/${other.theirs.id}`} className="font-semibold text-accent underline">Open the other one</Link>
         </p>
       )}
-      <div className="overflow-hidden rounded-xl border border-ink/15 bg-paper focus-within:border-accent/60">
-        <div className="flex min-h-[2.75rem] flex-wrap items-center gap-0.5 border-b border-ink/10 bg-wash/60 px-2 py-1" role="toolbar" aria-label="Formatting">
-          {!reading && TOOLS.map(({ kind, icon: Icon, label }) => (
-            <button key={kind} type="button" title={label} aria-label={label} className={button}
-              onMouseDown={(e) => e.preventDefault()} onClick={() => apply(kind)}>
-              <Icon size={16} />
-            </button>
-          ))}
-          <span className="ml-auto flex items-center gap-3 pl-2 text-xs font-semibold">
-            <Status state={state} info={info} />
-            <button type="button" className={`inline-flex items-center gap-1 rounded-full border border-line bg-surface px-3 text-ink/70 hover:text-ink ${touch ? "h-9" : "h-7"}`}
-              onClick={() => { setReading((v) => !v); if (reading) setTimeout(() => area.current?.focus(), 0); }}>
-              {reading ? <><Pencil size={13} /> Edit</> : <><BookOpen size={13} /> Read</>}
-            </button>
-          </span>
-        </div>
-        {reading ? (
-          <div className="px-4 py-3" style={{ minHeight }}>
-            {text.trim() ? <Markdown source={forReading(text)} /> : <p className="text-sm text-ink/45">Nothing written yet.</p>}
+      {reading ? (
+        <>
+          <div className="mb-3 flex items-center justify-end gap-3 text-xs font-semibold">
+            {state !== "saved" && <Status state={state} info={info} />}
+            <button type="button" className={`${pill} border border-line bg-surface text-ink/75 hover:border-ink/25 hover:text-ink`} onClick={edit}><Pencil size={14} /> Edit</button>
           </div>
-        ) : (
-          <textarea
-            ref={area}
-            autoFocus={autoFocus}
-            aria-label="Note"
-            className="block w-full resize-none bg-transparent px-4 py-3 text-[0.95rem] leading-relaxed text-ink/90 outline-none placeholder:text-ink/35 [[data-layout=touch]_&]:text-base"
-            style={{ minHeight }}
-            placeholder="Start typing"
-            value={text}
-            onChange={(e) => change(e.target.value)}
-            onKeyDown={onKeyDown}
-          />
-        )}
-      </div>
+          {text.trim() ? <NoteView text={text} onTask={(line) => change(toggleTask(text, line))} /> : <p className="text-sm text-ink/45">Nothing written yet.</p>}
+        </>
+      ) : (
+        <>
+          <div className={`mb-4 flex flex-wrap items-center gap-x-1 gap-y-1 rounded-2xl border border-line bg-wash px-2 py-1.5 ${stick ? "sticky top-[calc(4.5rem+env(safe-area-inset-top))] z-20" : ""}`} role="toolbar" aria-label="Formatting">
+            {TOOLS.map(({ kind, icon: Icon, label, keys }) => (
+              <button key={kind} type="button" title={keys ? `${label} (${cmd}${keys})` : label} aria-label={label} aria-pressed={kind in active ? Boolean(active[kind]) : undefined}
+                className={button(active[kind])} onMouseDown={keep} onClick={() => area.current.apply(kind)}>
+                <Icon size={17} strokeWidth={kind === "bold" ? 3 : 2} />
+              </button>
+            ))}
+            <span className="flex items-center" role="group" aria-label="Highlight">
+              <Highlighter size={17} className="mx-1 flex-shrink-0 text-ink/65" aria-hidden="true" />
+              {HIGHLIGHTS.map(({ id, label }) => (
+                <button key={id} type="button" title={`${label} highlight`} aria-label={`${label} highlight`} aria-pressed={active.highlight === id}
+                  className={`flex items-center justify-center ${touch ? "h-10 w-8" : "h-8 w-7"}`} onMouseDown={keep} onClick={() => area.current.apply("highlight", id)}>
+                  <span className={`hl-${id} h-[1.15rem] w-[1.15rem] rounded-full border border-black/15 transition hover:scale-110 ${active.highlight === id ? "ring-2 ring-accent ring-offset-2 ring-offset-wash" : ""}`} style={{ background: "rgb(var(--hl))" }} />
+                </button>
+              ))}
+            </span>
+            <span className="ml-auto flex items-center gap-3 pl-2 text-xs font-semibold">
+              {(!touch || state === "failed") && <Status state={state} info={info} />}
+              <button type="button" className={`${pill} bg-accent text-accent-ink hover:opacity-90`} onClick={() => setReading(true)}>Done</button>
+            </span>
+          </div>
+          <NoteText ref={area} value={text} onChange={change} onActive={setActive} autoFocus={focus} minHeight={minHeight} />
+        </>
+      )}
     </div>
   );
 }

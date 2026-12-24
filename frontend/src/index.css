@@ -151,6 +151,43 @@ body::after {
   .rich-edit code { border-radius: 0.25rem; background: theme(colors.wash); padding: 0.1rem 0.35rem; font-family: theme(fontFamily.mono); font-size: 0.85em; }
   .rich-edit a { color: theme(colors.accent); text-decoration: underline; }
 
+  /* A note, being read (.note-view) or written (.note-edit). */
+  .note-view { @apply text-base leading-[1.7] text-ink/85; overflow-wrap: anywhere; }
+  .note-view > * + * { margin-top: 0.9em; }
+  .note-view > :is(h2, h3, h4) { @apply font-display text-ink; line-height: 1.25; margin-top: 1.5em; }
+  .note-view > :first-child { margin-top: 0; }
+  .note-view > :is(h2, h3, h4) + * { margin-top: 0.5em; }
+  .note-view h2 { font-size: 1.6em; }
+  .note-view h3 { font-size: 1.3em; }
+  .note-view h4 { font-size: 1.1em; }
+  .note-view strong, .note-edit .cm-bold { font-weight: 700; color: theme(colors.ink); }
+  .note-view em, .note-edit .cm-italic { font-style: italic; }
+  .note-view a { @apply font-medium text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent; }
+  .note-view :is(code, pre), .note-edit .cm-code { @apply rounded bg-wash font-mono; font-size: 0.88em; }
+  .note-view code, .note-edit .cm-code { padding: 0.1em 0.35em; }
+  .note-view pre { @apply overflow-x-auto rounded-xl px-4 py-3 leading-relaxed; }
+  .note-view hr { @apply border-line; margin: 1.8em 0; }
+  .note-view table { @apply w-full border-collapse text-[0.94em]; }
+  .note-view th { @apply border-b-2 border-line px-3 py-1.5 text-left font-semibold text-ink; }
+  .note-view td { @apply border-b border-line/70 px-3 py-1.5 align-top; }
+  .note-quote { @apply rounded-r-xl border-l-[3px] border-accent/50 bg-accent/5 py-3 pl-4 pr-4; }
+  .hl { border-radius: 0.2em; padding: 0.08em 0.15em; color: theme(colors.ink); background: rgb(var(--hl) / 0.8); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+  [data-dark="true"] .hl { background: rgb(var(--hl) / 0.3); }
+
+  .note-edit .cm-editor { outline: none; background: transparent; }
+  .note-edit .cm-scroller { font-family: inherit !important; line-height: 1.7 !important; overflow: visible !important; }
+  .note-edit .cm-content { @apply text-base text-ink/90; padding: 0; caret-color: rgb(var(--ink)); }
+  .note-edit .cm-line { padding: 0; overflow-wrap: anywhere; }
+  .note-edit .cm-placeholder { @apply text-ink/35; }
+  .note-edit .cm-h { @apply font-display text-ink; line-height: 1.35; }
+  .note-edit .cm-h1 { font-size: 1.6em; }
+  .note-edit .cm-h2 { font-size: 1.3em; }
+  .note-edit .cm-h3 { font-size: 1.1em; }
+  .note-edit .cm-mark { color: rgb(var(--ink) / 0.35); font-weight: 400; font-style: normal; }
+  .note-edit .cm-link { @apply text-accent underline decoration-accent/40 underline-offset-2; }
+  .note-edit .cm-quoted { @apply border-l-[3px] border-accent/40; padding-left: 0.75rem; }
+  .note-edit .cm-fenced { @apply bg-wash font-mono; font-size: 0.88em; padding: 0 0.75rem; }
+
   select.input {
     -webkit-appearance: none;
     appearance: none;
@@ -184,6 +221,14 @@ body::after {
   .alert-error { @apply rounded-xl border border-danger/20 bg-danger/10 px-3.5 py-2.5 text-sm text-danger; }
   .alert-success { @apply rounded-xl border border-success/20 bg-success/10 px-3.5 py-2.5 text-sm text-success; }
 }
+
+/* Highlight colors. Outside the layers above, because their names are put together while the app runs. */
+.hl-yellow { --hl: 255 235 130; }
+.hl-green { --hl: 170 240 170; }
+.hl-blue { --hl: 165 205 255; }
+.hl-pink { --hl: 255 175 225; }
+.hl-orange { --hl: 255 190 120; }
+.hl-purple { --hl: 210 180 255; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }

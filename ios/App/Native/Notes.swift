@@ -3,7 +3,8 @@ import UIKit
 
 // Your notes (the web's pages/Notes.jsx, pages/Note.jsx and components/NoteList.jsx): every
 // note by class, one note with its editor, and the cards on class and lecture pages.
-// Saving, offline copies and clashes are in NoteStore.swift.
+// Saving, offline copies and clashes are in NoteStore.swift, what the Markdown means in
+// NoteText.swift, and how it looks in NoteReader.swift.
 
 private struct AppNoteServer: NoteServer {
     func call(_ method: String, _ path: String, query: [String: String], json: Data?) async throws -> (status: Int, data: Data) {
@@ -125,28 +126,31 @@ private struct NoteListView: View {
     Router.shared.push(NativeRoute.newNote(id))
 }
 
-/// The Notes part of a class page.
-struct ClassNotesSection: View {
+/// A class's notes that aren't for one lecture, under its lectures (ClassLectures.jsx).
+struct OtherNotesCard: View {
     var klass: ClassInfo
     @ObservedObject private var notes = NoteStore.shared
 
     var body: some View {
         if !notes.unsupported {
-            VStack(alignment: .leading, spacing: Space.heading) {
+            VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Notes").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                    CardTitle(text: "Other notes", symbol: "doc.text").accessibilityAddTraits(.isHeader)
                     Spacer()
                     Button { newNote(classId: klass.id, term: klass.term ?? "") } label: { Label("New note", systemImage: "plus") }
                         .buttonStyle(.ghost)
                         .disabled(!notes.loaded)
                 }
-                Group {
-                    if notes.loaded { NoteListView(notes: notes.inClass(klass.id)) } else { LoadingNotes() }
-                }
-                .card(padding: 20)
+                if notes.loaded {
+                    let own = notes.inClass(klass.id).filter { $0.kind != "lecture" }
+                    if own.isEmpty {
+                        Text("For exam plans, formulas or anything else that isn't one lecture.")
+                            .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
+                    } else { NoteListView(notes: own) }
+                } else { LoadingNotes() }
             }
-            .padding(.top, Space.section - Space.card)
-            .task(id: klass.id) { await notes.refresh() }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(padding: 20)
         }
     }
 }
@@ -174,11 +178,11 @@ struct LectureNoteCard: View {
     var body: some View {
         if !notes.unsupported {
             let note = notes.lecture(classId, date)
-            let text = note.map { NoteMarkdown.forReading(notes.text($0.id)).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
+            let text = note.map { notes.text($0.id).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
             VStack(alignment: .leading, spacing: 12) {
                 CardTitle(text: "My notes", symbol: "square.and.pencil")
-                if !text.isEmpty {
-                    MarkdownText(text: text.count > 700 ? String(text.prefix(700)) + "…" : text)
+                if let note, !text.isEmpty {
+                    NoteReader(text: notes.text(note.id), limit: 700) { tick(note.id, $0) }
                 }
                 Button(action: open) {
                     Label(text.isEmpty ? "Write notes for this lecture" : "Open note", systemImage: "pencil")
@@ -202,6 +206,11 @@ struct LectureNoteCard: View {
             } catch { Store.shared.say(error.localizedDescription, error: true) }
         }
     }
+}
+
+/// Ticks a checklist item while reading.
+@MainActor private func tick(_ id: String, _ line: Int) {
+    NoteStore.shared.type(id, NoteText.toggleTask(NoteStore.shared.text(id), line: line))
 }
 
 /// Every note, one semester at a time.
@@ -404,11 +413,10 @@ struct NotePage: View {
         let klass = store.klass(note.class_id)
         let color = klass.map { Color(hex: $0.color) } ?? Theme.accent
         let lecture = note.kind == "lecture" && note.class_id != nil
-        return VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 4) {
+        let head = VStack(alignment: .leading, spacing: reading ? 6 : 4) {
                 Eyebrow([klass?.name ?? "General", lecture ? (note.number.map { "Lecture \($0)" } ?? "Not on the schedule") : note.term]
                     .filter { !$0.isEmpty }.joined(separator: " · "), color: color)
-                Text(note.title).displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink).lineLimit(2)
+                Text(note.name).displayFont(reading ? 30 : 22, relativeTo: .title2).foregroundStyle(Theme.ink).lineLimit(2)
                     .accessibilityAddTraits(.isHeader)
                 HStack(spacing: 14) {
                     Text(Day.format(note.date, "EEEMMMd"))
@@ -423,6 +431,7 @@ struct NotePage: View {
                 }
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
             }
+        let banners = Group {
             if note.deleted_at != nil {
                 banner("This note was deleted. Writing in it brings it back.", "Restore") {
                     Task { do { try await notes.restore(id) } catch { store.say(error.localizedDescription, error: true) } }
@@ -433,51 +442,60 @@ struct NotePage: View {
                     router.push(NativeRoute.note(other))
                 }
             }
-            VStack(spacing: 0) {
-                HStack(spacing: 0) {
-                    if !reading {
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 0) {
-                                tool(.bold, "bold", "Bold"); tool(.italic, "italic", "Italic"); tool(.heading, "textformat.size", "Heading")
-                                tool(.bullet, "list.bullet", "Bulleted list"); tool(.number, "list.number", "Numbered list"); tool(.task, "checklist", "Checklist")
-                            }
-                        }
-                    }
-                    Spacer(minLength: 6)
-                    Button {
-                        if reading { reading = false; editor.focusSoon() } else { editor.endEditing(); reading = true }
-                    } label: {
-                        Label(reading ? "Edit" : "Read", systemImage: reading ? "pencil" : "book").font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.accent).padding(.horizontal, 10).frame(minHeight: 44)
-                    }
-                }
-                .padding(.horizontal, 6)
-                .background(Theme.wash.opacity(0.6))
-                Divider().overlay(Theme.line)
-                if reading {
-                    ScrollView {
-                        let text = NoteMarkdown.forReading(notes.text(id))
-                        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            Text("Nothing written yet.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.45))
-                                .frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                        } else {
-                            MarkdownText(text: text, font: .callout).textSelection(.enabled).padding(16)
-                        }
-                    }
-                } else {
-                    NoteTextView(noteId: id, text: notes.text(id), controller: editor) { notes.type(id, $0) }
-                }
-            }
-            .background(Theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.line))
         }
-        .pageInsets()
-        // The room kept for the dock isn't needed while the keyboard covers it.
-        .padding(.bottom, typing ? -58 : 8)
+        return Group {
+            if reading {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Space.card) {
+                        banners
+                        VStack(alignment: .leading, spacing: 0) {
+                            Rectangle().fill(color).frame(height: 8)
+                            head.padding(20)
+                            Divider().overlay(Theme.line)
+                            Group {
+                                if notes.text(id).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                    Text("Nothing written yet.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.45))
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                } else {
+                                    NoteReader(text: notes.text(id)) { tick(id, $0) }.textSelection(.enabled)
+                                }
+                            }
+                            .padding(20)
+                        }
+                        .background(Theme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .card(padding: 0)
+                    }
+                    .pageInsets()
+                    .padding(.bottom, 32)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    head
+                    banners
+                    VStack(spacing: 0) {
+                        FormatBar(controller: editor)
+                        Divider().overlay(Theme.line)
+                        NoteTextView(noteId: id, text: notes.text(id), controller: editor) { notes.type(id, $0) }
+                    }
+                    .background(Theme.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.line))
+                }
+                .pageInsets()
+                // The room kept for the dock isn't needed while the keyboard covers it.
+                .padding(.bottom, typing ? -58 : 8)
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(reading ? "Edit" : "Done") {
+                    if reading { reading = false; editor.focusSoon() } else { editor.endEditing(); reading = true }
+                }
+                .fontWeight(.semibold).tint(Theme.accent)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button { newName = note.title; renaming = true } label: { Label("Rename", systemImage: "pencil") }
@@ -542,13 +560,57 @@ struct NotePage: View {
         .padding(12)
         .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
+}
 
-    private func tool(_ t: NoteMarkdown.Tool, _ symbol: String, _ label: String) -> some View {
-        Button { editor.apply(t) } label: {
-            Image(systemName: symbol).font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink.opacity(0.65))
-                .frame(width: 42, height: 44).contentShape(Rectangle())
+/// Bold, italic, highlight colors, headings and lists. In one row where it fits, otherwise two.
+private struct FormatBar: View {
+    @ObservedObject var controller: NoteTextController
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) { tools; colors.padding(.leading, 8); Spacer(minLength: 0) }
+            VStack(alignment: .leading, spacing: 0) { tools; colors }
         }
-        .accessibilityLabel(label)
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.wash.opacity(0.6))
+    }
+
+    private var tools: some View {
+        HStack(spacing: 0) {
+            tool(.bold, "bold", "Bold", controller.active.bold)
+            tool(.italic, "italic", "Italic", controller.active.italic)
+            tool(.heading, "textformat.size", "Heading"); tool(.bullet, "list.bullet", "Bulleted list")
+            tool(.number, "list.number", "Numbered list"); tool(.task, "checklist", "Checklist")
+        }
+    }
+
+    private var colors: some View {
+        HStack(spacing: 0) {
+            Image(systemName: "highlighter").font(.system(size: 16, weight: .medium)).foregroundStyle(Theme.ink.opacity(0.65))
+                .frame(width: 42, height: 42).accessibilityHidden(true)
+            ForEach(NoteText.Highlight.allCases, id: \.self) { c in
+                let on = controller.active.highlight == c
+                Button { controller.apply(.highlight(c)) } label: {
+                    Circle().fill(c.swatch).frame(width: 22, height: 22)
+                        .overlay(Circle().strokeBorder(.black.opacity(0.15)))
+                        .padding(3)
+                        .overlay(Circle().strokeBorder(on ? Theme.accent : .clear, lineWidth: 2))
+                        .frame(width: 42, height: 42).contentShape(Rectangle())
+                }
+                .accessibilityLabel("\(c.rawValue.capitalized) highlight").accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+    }
+
+    private func tool(_ t: NoteMarkdown.Tool, _ symbol: String, _ label: String, _ on: Bool = false) -> some View {
+        Button { controller.apply(t) } label: {
+            Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(on ? Theme.accent : Theme.ink.opacity(0.7))
+                .frame(width: 42, height: 36)
+                .background(on ? Theme.accent.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .frame(height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel(label).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -558,6 +620,15 @@ struct NotePage: View {
 @MainActor
 final class NoteTextController: ObservableObject {
     fileprivate weak var view: UITextView?
+    /// What the cursor is in, to show those buttons pressed.
+    @Published fileprivate(set) var active: (bold: Bool, italic: Bool, highlight: NoteText.Highlight?) = (false, false, nil)
+
+    fileprivate func look(_ v: UITextView) {
+        // Only the lines selected: a long note stays quick.
+        let all = v.text as NSString, lines = all.lineRange(for: v.selectedRange)
+        let now = NoteText.active(all.substring(with: lines), NSRange(location: v.selectedRange.location - lines.location, length: v.selectedRange.length))
+        DispatchQueue.main.async { if now != self.active { self.active = now } }
+    }
 
     func apply(_ tool: NoteMarkdown.Tool) {
         guard let v = view else { return }
@@ -602,10 +673,8 @@ private struct NoteTextView: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView {
         let v = UITextView()
         v.delegate = context.coordinator
-        v.font = .preferredFont(forTextStyle: .body)
-        v.adjustsFontForContentSizeCategory = true
         v.backgroundColor = .clear
-        v.textColor = UIColor(Theme.ink)
+        v.typingAttributes = NoteLook.base
         v.tintColor = UIColor(Theme.accent)
         v.textContainerInset = UIEdgeInsets(top: 14, left: 12, bottom: 24, right: 12)
         v.alwaysBounceVertical = true
@@ -615,7 +684,9 @@ private struct NoteTextView: UIViewRepresentable {
         v.smartDashesType = .no
         v.accessibilityLabel = "Note"
         v.text = text
+        v.selectedRange = NSRange(location: 0, length: 0)  // Edit starts at the top, where reading did
         controller.view = v
+        context.coordinator.restyle(v, everything: true)
         return v
     }
 
@@ -627,15 +698,61 @@ private struct NoteTextView: UIViewRepresentable {
         let start = NoteMarkdown.moveCursor(old, text, sel.location), end = NoteMarkdown.moveCursor(old, text, NSMaxRange(sel))
         v.text = text
         v.selectedRange = NSRange(location: start, length: max(0, end - start))
+        context.coordinator.restyle(v, everything: true)
     }
 
     final class Coordinator: NSObject, UITextViewDelegate {
         var parent: NoteTextView
         init(_ p: NoteTextView) { parent = p }
 
-        func textViewDidChange(_ v: UITextView) { parent.onChange(v.text) }
+        /// Lines styled for a cursor that has since moved on, and where the cursor last was.
+        private var last = NSRange(location: 0, length: 0)
+
+        func restyle(_ v: UITextView, everything: Bool = false) {
+            guard v.markedTextRange == nil else { return }
+            let length = (v.text as NSString).length, caret = v.isFirstResponder ? v.selectedRange : nil
+            if everything {
+                NoteLook.apply(v.textStorage, NSRange(location: 0, length: length), caret: caret)
+            } else {
+                let old = NSRange(location: min(last.location, length), length: 0)
+                NoteLook.apply(v.textStorage, old, caret: caret)
+                NoteLook.apply(v.textStorage, v.selectedRange, caret: caret)
+            }
+            last = v.selectedRange
+            v.typingAttributes = NoteLook.base
+            parent.controller.look(v)
+        }
+
+        func textViewDidChange(_ v: UITextView) {
+            parent.onChange(v.text)
+            // A small note is restyled whole, so a code block opening or closing shows everywhere.
+            restyle(v, everything: v.textStorage.length < 20_000)
+        }
+        func textViewDidBeginEditing(_ v: UITextView) { restyle(v) }
+        func textViewDidEndEditing(_ v: UITextView) { restyle(v) }
+
+        func textViewDidChangeSelection(_ v: UITextView) {
+            guard v.markedTextRange == nil else { return }
+            // Never stop inside a highlight's hidden tag.
+            let sel = v.selectedRange, all = v.text as NSString, lines = all.lineRange(for: NSRange(location: sel.location, length: 0))
+            if sel.length == 0, sel.location != last.location {
+                let at = sel.location - lines.location, forward = sel.location > last.location
+                for x in NoteText.spans(all.substring(with: lines)) where x.tag {
+                    for (a, b) in [(x.from, x.a), (x.b, x.to)] where at > a && at < b {
+                        v.selectedRange = NSRange(location: lines.location + (forward ? b : a), length: 0)
+                        return
+                    }
+                }
+            }
+            restyle(v)
+        }
 
         func textView(_ v: UITextView, shouldChangeTextIn range: NSRange, replacementText s: String) -> Bool {
+            if s.isEmpty, range.length > 0, v.selectedRange.length == 0, v.markedTextRange == nil,
+               NSMaxRange(range) == v.selectedRange.location, let r = NoteText.deleteNearTags(v.text, v.selectedRange.location) {
+                v.replaceAll(with: (v.text as NSString).replacingCharacters(in: r, with: ""), selection: NSRange(location: r.location, length: 0))
+                return false
+            }
             guard s == "\n", range.length == 0, v.markedTextRange == nil,
                   let r = NoteMarkdown.continueList(v.text, at: range.location) else { return true }
             v.replaceAll(with: r.text, selection: NSRange(location: r.at, length: 0))

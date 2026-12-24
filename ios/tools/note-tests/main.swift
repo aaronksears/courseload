@@ -186,8 +186,77 @@ final class Link: NoteServer, @unchecked Sendable {
     eq(NoteMarkdown.continueList("- a\n- ", at: 6)?.text, "- a\n"); eq(NoteMarkdown.continueList("- [x] a", at: 7)?.text, "- [x] a\n- [ ] ")
     eq(NoteMarkdown.continueList("plain", at: 5) == nil, true)
     eq(NoteMarkdown.moveCursor("abc", "Xabc", 2), 3); eq(NoteMarkdown.moveCursor("abc", "abcd", 2), 2)
-    eq(NoteMarkdown.forReading("---\na: 1\n---\n- [x] done\n[[Cells|cells]] ![[pic.png]]\n> [!tip] Watch\n> out"),
-       "- ☑ done\n**cells** *pic.png (in Obsidian)*\n**Watch**\nout")
+    noteText()
+}
+
+/// The same cases as the website's frontend/tests/noteText.test.mjs.
+@MainActor func noteText() {
+    let green = "<mark style=\"background: #BBFABBA6;\">"
+    func reads(_ s: String) -> String {
+        NoteText.runs(s).map { r in r.inside.reversed().reduce(r.text) { "\($1.kind)\($1.color.map { ":\($0)" } ?? "")(\($0))" } }.joined()
+    }
+    eq(reads("a **b** c *d* e"), "a bold(b) c italic(d) e")
+    eq(reads("***both***"), "bold(italic(both))"); eq(reads("**a *b***"), "bold(a )bold(italic(b))")
+    eq(reads("*it **b** x* y"), "italic(it )italic(bold(b))italic( x) y"); eq(reads("*it **b***"), "italic(it )italic(bold(b))")
+    eq(reads("__b__ _i_ snake_case_name"), "bold(b) italic(i) snake_case_name")
+    eq(reads("==**y** z== ~~s~~"), "highlight:yellow(bold(y))highlight:yellow( z) strike(s)")
+    eq(reads("\(green)a **b**</mark>c"), "highlight:green(a )highlight:green(bold(b))c")
+    eq(reads("2 * 3 * 4 and a == b"), "2 * 3 * 4 and a == b"); eq(reads("** a ** *"), "** a ** *")
+    eq(reads(#"`**a**` \*b\* $x_1 * y_2$ $5 and $6"#), "code(**a**) *b* math(x_1 * y_2) $5 and $6")
+    eq(reads("[[Cells|the *cell*]] ![[pic.png|200]] %%hid%%"), "wiki(the *cell*) embed(pic.png)embed( (in Obsidian)) ")
+    eq(NoteText.spans("[x](javascript:alert(1))")[0].href == nil, true)
+    eq(NoteText.spans("see https://a.com/b_c.")[0].href, "https://a.com/b_c")
+    eq(reads("🧬 **b** é *i*"), "🧬 bold(b) é italic(i)")
+    eq(NoteText.Highlight.from(" class=\"hltr-purple\""), .purple); eq(NoteText.Highlight.from(" style=\"background:#ABF7F7A6\""), .blue)
+    eq(NoteText.Highlight.from(""), .yellow)
+
+    func press(_ marked: String, _ style: NoteText.Style) -> String {
+        let s = marked as NSString, a = s.range(of: "[").location, b = s.range(of: "]").location - 1
+        let r = NoteText.toggle(marked.replacingOccurrences(of: "[", with: "").replacingOccurrences(of: "]", with: ""), NSRange(location: a, length: b - a), style)
+        let t = r.text as NSString
+        return t.substring(to: r.selection.location) + "[" + t.substring(with: r.selection) + "]" + t.substring(from: NSMaxRange(r.selection))
+    }
+    eq(press("a [word]", .bold), "a **[word]**"); eq(press("a [word ]b", .bold), "a **[word]** b"); eq(press("a w[]ord", .bold), "a **w[]ord**")
+    eq(press("a [] b", .italic), "a *[]* b"); eq(press("[- one\n- two]", .bold), "- **[one**\n- **two]**")
+    eq(press("[a b] c", .highlight(.yellow)), "==[a b]== c"); eq(press("[a b] c", .highlight(.green)), "\(green)[a b]</mark> c")
+    eq(press("a [] b", .highlight(.green)), "a [] b"); eq(press("🧬 [b🧬]", .bold), "🧬 **[b🧬]**")
+    eq(press("a **[word]**", .bold), "a [word]"); eq(press("a **wo[]rd** b", .bold), "a wo[]rd b")
+    eq(press("***[a]***", .bold), "*[a]*"); eq(press("***[a]***", .italic), "**[a]**"); eq(press("**[a]**", .italic), "***[a]***")
+    eq(press("==[a]==", .highlight(.yellow)), "[a]"); eq(press("==[a]==", .highlight(.green)), "\(green)[a]</mark>")
+    eq(press("\(green)[a]</mark>", .highlight(.green)), "[a]"); eq(press("[**a**]", .bold), "[a]")
+    eq(press("- **[one**\n- **two]**", .bold), "- [one\n- two]")
+    eq(press("a **word[]**", .bold), "a **word**[]"); eq(press("a **word**[]", .bold), "a **word[]**")
+    eq(press("a **[]**", .bold), "a []"); eq(press("a *[]*", .italic), "a []"); eq(press("a **[]**", .italic), "a ***[]***")
+    eq(press("**a b[c** d]", .italic), "*[**a bc** d]*"); eq(press("[a **b** c]", .bold), "**[a b c]**"); eq(press("`co[de]`", .bold), "**[`code`]**")
+    let on = NoteText.active("a ==**b**==", NSRange(location: 6, length: 1))
+    eq(on.bold && !on.italic && on.highlight == .yellow, true)
+
+    func cut(_ marked: String) -> String? {
+        let at = (marked as NSString).range(of: "|").location, t = marked.replacingOccurrences(of: "|", with: "")
+        return NoteText.deleteNearTags(t, at).map { (t as NSString).replacingCharacters(in: $0, with: "") }
+    }
+    eq(cut("x\(green)ab</mark>|c"), "x\(green)a</mark>c"); eq(cut("xy\(green)|ab</mark>"), "x\(green)ab</mark>")
+    eq(cut("x\(green)a|</mark>c"), "xc"); eq(cut("one\n\(green)|a</mark>"), "one\(green)a</mark>")
+    eq(cut("x\(green)ab|</mark>"), nil); eq(cut("ab|"), nil); eq(cut("x\(green)a🧬</mark>|"), "x\(green)a</mark>")
+
+    func types(_ s: String) -> String {
+        NoteText.blocks(s).map { b -> String in
+            switch b {
+            case .heading: return "h"
+            case .para: return "p"
+            case .list(let l): return "l" + l.map { "\($0.depth)\($0.number.map { "#\($0)" } ?? "")\($0.checked.map { $0 ? "x" : "o" } ?? "")@\($0.line)=\($0.text)" }.joined(separator: ",")
+            case .code(let c): return "c(\(c))"
+            case .rule: return "r"
+            case .quote(let t, let inner): return "q[\(t ?? "")]\(inner.count)"
+            case .table(let h, let r): return "t\(h)\(r)"
+            }
+        }.joined(separator: " ")
+    }
+    eq(types("---\ntags: a\n---\n# Hi\ntext\nmore\n\n- a\n- b\n\n---\n> q\n```\n# no\n```"), "h p l0@7=a,0@8=b r q[]1 c(# no)")
+    eq(types("---\nnot closed"), "r p"); eq(types("a\n\n- x\n  - y\n    wrapped\n1. [x] z"), "p l0@2=x,1@3=y\nwrapped,0#1x@5=z")
+    eq(types("> [!tip] On the exam\n> know *this*\n> - [ ] do"), "q[On the exam]2"); eq(types("> [!warning]\n> x"), "q[Warning]1")
+    eq(types("a | b\n--|--\n1 | 2\n3"), "t[\"a\", \"b\"][[\"1\", \"2\"]] p"); eq(types("a\n%%hid\nden%%\nb"), "p p"); eq(types(""), "")
+    eq(NoteText.toggleTask("a\n- [ ] b\n- [x] c", line: 1), "a\n- [x] b\n- [x] c"); eq(NoteText.toggleTask("> - [x] c\r\nz", line: 0), "> - [ ] c\r\nz")
 }
 
 for _ in 0..<60 {

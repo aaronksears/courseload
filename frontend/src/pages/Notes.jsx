@@ -74,7 +74,7 @@ export default function Notes() {
             <div className="p-6">
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 className="min-w-0 truncate font-display text-xl text-ink">
-                  {klass ? <Link to={`/classes/${classId}?tab=notes`} className="hover:text-accent">{klass.name}</Link> : "General"}
+                  {klass ? <Link to={`/classes/${classId}?tab=lectures`} className="hover:text-accent">{klass.name}</Link> : "General"}
                 </h2>
                 <button type="button" className="icon-btn" onClick={() => add(classId)} aria-label={`New note in ${klass?.name || "General"}`} title={`New note in ${klass?.name || "General"}`}><Plus size={18} /></button>
               </div>

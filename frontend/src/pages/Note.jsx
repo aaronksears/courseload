@@ -5,6 +5,7 @@ import api from "../lib/api";
 import { useData } from "../context/DataContext";
 import { formatLongDate } from "../lib/recordingDates";
 import { lectureUrl } from "../lib/terms";
+import { noteTitle } from "../lib/notes";
 import NoteEditor from "../components/NoteEditor";
 
 // One note on its own page: its name, where it's kept, and its text.
@@ -24,7 +25,7 @@ export default function Note() {
     let live = true;
     setNote(null);
     setMissing(null);
-    api.get(`/notes/${noteId}`).then((r) => { if (live) { setNote(r.data); setTitle(r.data.title); } })
+    api.get(`/notes/${noteId}`).then((r) => { if (live) { setNote(r.data); setTitle(noteTitle(r.data)); } })
       .catch((err) => live && setMissing(err?.response?.status === 404 ? "Note not found." : "Couldn't open this note. Check your connection."));
     return () => { live = false; };
   }, [noteId]);
@@ -32,7 +33,7 @@ export default function Note() {
   // A clash moves the typing to the other copy, so `note` can become a different note than the address says.
   const onNote = (n) => {
     setNote((old) => ({ ...old, ...n }));
-    if (!typing.current) setTitle(n.title);
+    if (!typing.current) setTitle(noteTitle(n));
   };
 
   const patch = async (body) => {
@@ -41,21 +42,21 @@ export default function Note() {
       const r = await api.patch(`/notes/${note.id}`, body);
       onNote(r.data.note);
     } catch (err) {
-      setTitle(note.title);
+      setTitle(noteTitle(note));
       setError(err?.response?.data?.detail || "Couldn't change that. Check your connection.");
     }
   };
 
   const rename = () => {
     typing.current = false;
-    if (title.trim() && title.trim() !== note.title) patch({ title: title.trim() });
-    else setTitle(note.title);
+    if (title.trim() && title.trim() !== noteTitle(note)) patch({ title: title.trim() });
+    else setTitle(noteTitle(note));
   };
 
   const remove = async () => {
     try {
       await api.delete(`/notes/${note.id}`);
-      navigate(note.class_id ? `/classes/${note.class_id}?tab=notes` : "/notes");
+      navigate(note.class_id ? `/classes/${note.class_id}?tab=lectures` : "/notes");
     } catch {
       setError("Couldn't delete it. Check your connection.");
     }
@@ -70,8 +71,8 @@ export default function Note() {
 
   return (
     <div className="page page-narrow space-y-6 py-8">
-      <button onClick={() => navigate(klass ? `/classes/${klass.id}?tab=notes` : "/notes")} className="back-link">
-        <ArrowLeft size={16} /> {klass ? `${klass.name} notes` : "All notes"}
+      <button onClick={() => navigate(klass ? `/classes/${klass.id}?tab=lectures` : "/notes")} className="back-link">
+        <ArrowLeft size={16} /> {klass ? klass.name : "All notes"}
       </button>
 
       <div className="card">
@@ -83,7 +84,7 @@ export default function Note() {
                 {[klass?.name || "General", lecture ? (note.number ? `Lecture ${note.number}` : "Not on the schedule") : note.term].filter(Boolean).join(" · ")}
               </div>
               <input
-                className="detail-title -mx-2 w-[calc(100%+1rem)] rounded-lg border border-transparent bg-transparent px-2 outline-none transition hover:border-line focus:border-accent/60"
+                className="detail-title !leading-[1.3] [[data-layout=touch]_&]:!text-3xl -mx-2 w-[calc(100%+1rem)] rounded-lg border border-transparent bg-transparent px-2 outline-none transition hover:border-line focus:border-accent/60"
                 aria-label="Note name"
                 value={title}
                 autoFocus={Boolean(state?.fresh)}
@@ -91,8 +92,8 @@ export default function Note() {
                 onChange={(e) => setTitle(e.target.value)}
                 onBlur={rename}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") { e.preventDefault(); e.target.blur(); document.querySelector("textarea[aria-label='Note']")?.focus(); }
-                  if (e.key === "Escape") setTitle(note.title);
+                  if (e.key === "Enter") { e.preventDefault(); e.target.blur(); document.querySelector("[role='textbox'][aria-label='Note']")?.focus(); }
+                  if (e.key === "Escape") setTitle(noteTitle(note));
                 }}
               />
             </div>
@@ -123,10 +124,11 @@ export default function Note() {
             </span>
           </div>
         )}
+        {error && <p className="alert-error mx-6 mb-4">{error}</p>}
+        <div className="border-t border-line px-6 pb-10 pt-4 sm:px-8">
+          <NoteEditor key={noteId} note={note} onNote={onNote} minHeight="45vh" stick />
+        </div>
       </div>
-      {error && <p className="alert-error">{error}</p>}
-
-      <NoteEditor key={noteId} note={note} onNote={onNote} minHeight="45vh" />
     </div>
   );
 }

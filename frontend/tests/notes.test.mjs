@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { NoteSaver, continueList, draftKey, forReading, format, groupByClass, listDrafts, moveCursor, noteTitle, readDraft, splitNotes } from "../src/lib/notes.js";
+import { NoteSaver, continueList, draftKey, format, groupByClass, listDrafts, noteTitle, readDraft, splitNotes } from "../src/lib/notes.js";
 
 function memory() {
   const m = new Map();
@@ -127,12 +127,6 @@ test("a save the server refuses isn't sent over and over", async () => {
   assert.equal(readDraft(v.storage, draftKey("u", "n")).body, "x");
 });
 
-test("the cursor stays in place when text changes around it", () => {
-  assert.equal(moveCursor("hello world", "hello brave world", 5), 5);
-  assert.equal(moveCursor("hello world", "Oh, hello world", 11), 15);
-  assert.equal(moveCursor("hello", "", 5), 0);
-});
-
 test("formatting buttons", () => {
   assert.deepEqual(format("a word", 2, 6, "bold"), { text: "a **word**", start: 4, end: 8 });
   assert.deepEqual(format("a **word**", 4, 8, "bold"), { text: "a word", start: 2, end: 6 });
@@ -150,13 +144,6 @@ test("Enter carries a list on", () => {
   assert.equal(continueList("- [x] done", 10).text, "- [x] done\n- [ ] ");
   assert.deepEqual(continueList("- one\n- ", 8), { text: "- one\n", at: 6 });
   assert.equal(continueList("plain", 5), null);
-});
-
-test("Obsidian markup reads well", () => {
-  assert.equal(forReading("---\ntags: [a]\n---\n# Hi"), "# Hi");
-  assert.equal(forReading("---\nnot closed"), "---\nnot closed");
-  assert.equal(forReading("see [[Topics/Mitosis|Mitosis]] and ![[cell.png]]"), "see **Mitosis** and *cell.png (in Obsidian)*");
-  assert.equal(forReading("- [ ] a\n- [x] b\n> [!tip] Exam\n> read"), "- ☐ a\n- ☑ b\n**Exam**\nread");
 });
 
 const N = (date, more = {}) => ({ id: date, kind: "lecture", date, title: `${date} Bio`, number: 1, written: false, class_id: "c", term: "W", ...more });

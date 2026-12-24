@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines, Mic, Tags, GraduationCap, NotebookPen } from "lucide-react";
+import { ArrowLeft, Archive, ArchiveRestore, Pencil, Upload, Download, Plus, List, CalendarRange, MapPin, User, Clock, Hash, Globe, ClipboardList, AudioLines, Tags, GraduationCap } from "lucide-react";
 import { useData } from "../context/DataContext";
 import ClassFormModal from "../components/ClassFormModal";
 import AssignmentFormModal from "../components/AssignmentFormModal";
@@ -11,12 +11,9 @@ import { formatTime } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import { siteHref } from "../lib/links";
 import Tabs from "../components/Tabs";
-import UploadRecording from "../components/UploadRecording";
-import LectureSchedule from "../components/LectureSchedule";
+import ClassLectures from "../components/ClassLectures";
 import ClassStudy from "../components/ClassStudy";
-import { canRecord, openRecorder } from "../lib/androidApp";
 import ClassTopics from "../components/ClassTopics";
-import ClassNotes from "../components/ClassNotes";
 
 const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fri", Sa: "Sat" };
 
@@ -34,10 +31,10 @@ export default function ClassDetail() {
   const [sortKey, setSortKey] = useState("due_date");
   const [sortDir, setSortDir] = useState("asc");
   const [params, setParams] = useSearchParams();
-  const tab = ["recordings", "notes", "topics", "study"].includes(params.get("tab")) ? params.get("tab") : "assignments";
+  // Recordings and notes were separate tabs once; old links still work.
+  const asked = ["recordings", "notes"].includes(params.get("tab")) ? "lectures" : params.get("tab");
+  const tab = ["lectures", "topics", "study"].includes(asked) ? asked : "assignments";
   const setTab = (t) => setParams(t === "assignments" ? {} : { tab: t }, { replace: true });
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [reloadKey, setReloadKey] = useState(0);
 
   const klass = classes.find((c) => c.id === classId);
   const classAssignments = useMemo(
@@ -140,8 +137,7 @@ export default function ClassDetail() {
       <Tabs
         tabs={[
           { id: "assignments", label: "Assignments", icon: ClipboardList, count: classAssignments.length },
-          { id: "recordings", label: "Recordings", icon: AudioLines },
-          { id: "notes", label: "Notes", icon: NotebookPen },
+          { id: "lectures", label: "Lectures", icon: AudioLines },
           { id: "topics", label: "Topics", icon: Tags },
           { id: "study", label: "Study", icon: GraduationCap },
         ]}
@@ -211,35 +207,7 @@ export default function ClassDetail() {
         </>
       )}
 
-      {tab === "recordings" && (
-        <section className="space-y-4">
-          <LectureSchedule
-            klass={klass}
-            reloadKey={reloadKey}
-            onUploaded={(id) => { setReloadKey((k) => k + 1); navigate(`/recordings/${id}`); }}
-            actions={
-              <div className="flex flex-wrap gap-2">
-                {canRecord() && (
-                  <button onClick={() => openRecorder(navigate, { classId: klass.id })} className="btn-primary">
-                    <Mic size={16} /> Record
-                  </button>
-                )}
-                <button onClick={() => setUploadOpen(true)} className={canRecord() ? "btn-ghost" : "btn-primary"} title="Upload a recording for any day">
-                  <Upload size={16} /> Upload recording
-                </button>
-              </div>
-            }
-          />
-          <UploadRecording
-            open={uploadOpen}
-            onClose={() => setUploadOpen(false)}
-            defaultClassId={klass.id}
-            onDone={(id) => { setReloadKey((k) => k + 1); navigate(`/recordings/${id}`); }}
-          />
-        </section>
-      )}
-
-      {tab === "notes" && <ClassNotes klass={klass} />}
+      {tab === "lectures" && <ClassLectures klass={klass} />}
       {tab === "topics" && <ClassTopics klass={klass} />}
       {tab === "study" && <ClassStudy klass={klass} />}
 

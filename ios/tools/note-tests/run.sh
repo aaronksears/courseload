@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds App/Native/NoteStore.swift with these cases and runs them against a throwaway server
+# Builds App/Native/NoteStore.swift and NoteText.swift with these cases and runs them against a throwaway server
 # it starts itself. PYTHON: a Python with backend/requirements.txt installed.
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -12,5 +12,5 @@ port="${PORT:-8793}"
     SYNC_INTERVAL_HOURS=0 CALENDAR_REFRESH_MINUTES=0 SUMMARY_CHECK_SECONDS=0 CLOCK_CHECK_SECONDS=0 PYTHONDONTWRITEBYTECODE=1 \
     exec "${PYTHON:-python3}" -m uvicorn app.main:app --port "$port" --log-level warning ) &
 pid=$!
-swiftc -swift-version 5 -o "$out/t" "$here/main.swift" "$here/../../App/Native/NoteStore.swift"
+swiftc -swift-version 5 -o "$out/t" "$here/main.swift" "$here/../../App/Native/NoteStore.swift" "$here/../../App/Native/NoteText.swift"
 SERVER="http://127.0.0.1:$port" WORK="$out" "$out/t"

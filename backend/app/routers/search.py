@@ -36,8 +36,13 @@ def _notes(q: str, user: models.User, db: Session) -> list[dict]:
     for w in words:
         rows = rows.filter(or_(n.path.icontains(w, autoescape=True), n.body.icontains(w, autoescape=True)))
     found = []
-    for x in rows.order_by(n.date.desc()).limit(LIMIT):
-        body = " ".join(notes.plain(x.body).split())
+    for x in rows.order_by(n.date.desc()):
+        body = " ".join(re.sub(r"==|\*\*", "", notes.plain(x.body)).split())
+        # The database also matched inside highlight tags and other markup.
+        if not all(w.lower() in body.lower() or w.lower() in x.path.lower() for w in words):
+            continue
+        if len(found) == LIMIT:
+            break
         at = min((i for i in (body.lower().find(w.lower()) for w in words) if i >= 0), default=0)
         start = max(0, at - 40)
         found.append({"id": x.id, "title": notes.title_of(x.path), "class_id": x.class_id, "date": x.date, "kind": x.kind,

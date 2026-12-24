@@ -378,6 +378,19 @@ def test_search_and_semester_download(client, new_class):
     assert "Biology 210/Notes/Labs.md" in names and "Notes/General/Books.md" in names
 
 
+def test_highlight_colors_stay_out_of_the_way(client, new_class):
+    """The tag that gives a highlight its color is kept in the note, but not in previews, search or Claude's copy."""
+    from app import notes
+    body = 'The <mark style="background: #BBFABBA6;">**mitochondria**</mark> makes ==ATP=='
+    new_class(client)
+    n = client.post("/api/notes", json={"title": "Cells", "body": body}).json()["note"]
+    assert n["body"] == body and n["preview"] == "The mitochondria makes ATP"
+    assert notes.plain(body) == "The ==**mitochondria**== makes ==ATP=="
+    found = lambda q: [(x["title"], x["snippet"]) for x in client.get("/api/search", params={"q": q}).json()["notes"]]
+    assert found("mitochondria atp") == [("Cells", "The mitochondria makes ATP")]
+    assert found("cells") and found("background") == [] and found("mark") == []
+
+
 def test_study_guide_notes(client, new_class):
     from app import study_guides
     term(client, end="2027-02-26")

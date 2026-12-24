@@ -249,7 +249,7 @@ export default function RecordingDetail() {
   };
   const remove = async () => {
     await api.delete(`/recordings/${recordingId}`);
-    navigate(rec.class_id ? `/classes/${rec.class_id}?tab=recordings` : "/recordings");
+    navigate(rec.class_id ? `/classes/${rec.class_id}?tab=lectures` : "/recordings");
   };
 
   if (missing) {
@@ -267,7 +267,7 @@ export default function RecordingDetail() {
   return (
     <div className="page page-narrow space-y-6 py-8">
       <button
-        onClick={() => navigate(klass ? `/classes/${klass.id}?tab=recordings` : "/recordings")}
+        onClick={() => navigate(klass ? `/classes/${klass.id}?tab=lectures` : "/recordings")}
         className="back-link"
       >
         <ArrowLeft size={16} /> {klass ? klass.name : "All recordings"}

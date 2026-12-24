@@ -424,7 +424,7 @@ struct NoteGroups {
 // MARK: Markdown
 
 enum NoteMarkdown {
-    enum Tool: CaseIterable { case bold, italic, heading, bullet, number, task }
+    enum Tool: Equatable { case bold, italic, highlight(NoteText.Highlight), heading, bullet, number, task }
 
     private static let anyLine = try! NSRegularExpression(pattern: #"^(\s*)(?:#{1,6} |- \[[ xX]\] |[-*+] |\d+[.)] )"#)
     private static func has(_ line: String, _ tool: Tool) -> Bool {
@@ -446,13 +446,11 @@ enum NoteMarkdown {
             let a = max(0, a), b = min(s.length, b)
             return a < b ? s.substring(with: NSRange(location: a, length: b - a)) : ""
         }
-        if tool == .bold || tool == .italic {
-            let mark = tool == .bold ? "**" : "*", n = mark.utf16.count
-            let inBold = slice(start - 2, start) == "**" && slice(start - 3, start) != "***"
-            if start >= n, slice(start - n, start) == mark, slice(end, end + n) == mark, tool == .bold || !inBold {
-                return (slice(0, start - n) + slice(start, end) + slice(end + n, s.length), NSRange(location: start - n, length: end - start))
-            }
-            return (slice(0, start) + mark + slice(start, end) + mark + slice(end, s.length), NSRange(location: start + n, length: end - start))
+        switch tool {
+        case .bold: return NoteText.toggle(text, sel, .bold)
+        case .italic: return NoteText.toggle(text, sel, .italic)
+        case .highlight(let c): return NoteText.toggle(text, sel, .highlight(c))
+        default: break
         }
         let before = s.range(of: "\n", options: .backwards, range: NSRange(location: 0, length: start))
         let from = before.location == NSNotFound ? 0 : before.location + 1
@@ -504,25 +502,5 @@ enum NoteMarkdown {
         var same = 0
         while same < at, same < b.length, a.character(at: same) == b.character(at: same) { same += 1 }
         return same == at ? at : max(same, b.length - (a.length - at))
-    }
-
-    /// Obsidian's own markup, turned into what MarkdownText can show (forReading in lib/notes.js).
-    static func forReading(_ md: String) -> String {
-        var t = md.replacingOccurrences(of: "\r\n", with: "\n")
-        func sub(_ pattern: String, _ with: String) {
-            t = t.replacingOccurrences(of: pattern, with: with, options: .regularExpression)
-        }
-        sub(#"\A\uFEFF?---[ \t]*\n[\s\S]*?\n---[ \t]*(\n|\z)"#, "")
-        sub(#"%%[\s\S]*?%%"#, "")
-        sub(#"!\[\[([^\]|]+)(?:\|[^\]]*)?\]\]"#, "*$1 (in Obsidian)*")
-        sub(#"\[\[(?:[^\]|]*\|)?([^\]]+)\]\]"#, "**$1**")
-        sub(#"(?m)^(\s*)[-*+] \[ \] "#, "$1- ☐ ")
-        sub(#"(?m)^(\s*)[-*+] \[[xX]\] "#, "$1- ☑ ")
-        sub(#"(?m)^#{4,6} "#, "### ")
-        sub(#"(?m)^> ?\[!\w+\][-+]? ?(.+)$"#, "**$1**")
-        sub(#"(?m)^> ?\[!(\w+)\][-+]? ?$"#, "**$1**")
-        sub(#"(?m)^> ?"#, "")
-        sub(#"==([^=\n]+)=="#, "**$1**")
-        return t
     }
 }
