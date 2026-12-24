@@ -174,6 +174,10 @@ struct DayScreen: View {
                     if let loadError {
                         Label(loadError, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Theme.danger)
                     }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("To-do").displayFont(20).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
+                        DayTodos(day: day).id(day)
+                    }
                     if wide {
                         HStack(alignment: .top, spacing: 20) {
                             VStack(spacing: 16) {

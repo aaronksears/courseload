@@ -14,6 +14,8 @@ final class Store: ObservableObject {
     @Published private(set) var assignments: [Assignment] = []
     @Published private(set) var templates: [AssignmentTemplate] = []
     @Published private(set) var terms: [TermInfo] = []
+    /// Things to do outside school (Todos.swift).
+    @Published private(set) var todos: [Todo] = []
     /// Work blocks for the days loaded so far (Day planner), by id.
     @Published private(set) var blocks: [String: WorkBlock] = [:]
 
@@ -159,7 +161,9 @@ final class Store: ObservableObject {
             async let a = api.get("/assignments", as: [Assignment].self)
             async let t = api.get("/terms", as: [TermInfo].self)
             async let tp = (try? await api.get("/templates", as: [AssignmentTemplate].self)) ?? []
-            let (classes, assignments, terms, templates) = try await (c, a, t, tp)
+            async let td = try? await api.get("/todos", as: [Todo].self) // a server from before to-dos has none
+            let (classes, assignments, terms, templates, todos) = try await (c, a, t, tp, td)
+            if let todos { self.todos = todos }
             self.classes = classes
             self.assignments = assignments
             self.terms = terms
@@ -209,7 +213,7 @@ final class Store: ObservableObject {
     func signedOut() {
         MacOwner.name = ""
         NoteStore.shared.signedOut()
-        classes = []; assignments = []; templates = []; terms = []; blocks = [:]
+        classes = []; assignments = []; templates = []; terms = []; blocks = [:]; todos = []
         loadedAt = nil
         try? FileManager.default.removeItem(at: cacheURL)
     }
@@ -659,6 +663,50 @@ final class Store: ObservableObject {
         }
     }
 
+    // MARK: to-dos
+
+    func createTodo(_ title: String, date: String?) async -> Bool {
+        do {
+            var body: [String: Any] = ["title": title]
+            if let date { body["date"] = date }
+            todos.append(try await send("POST", "/todos", body, as: Todo.self))
+            saveCache()
+            return true
+        } catch {
+            say(error.localizedDescription, error: true)
+            return false
+        }
+    }
+
+    @discardableResult
+    func updateTodo(_ id: String, _ patch: Patch) async -> Bool {
+        guard let i = todos.firstIndex(where: { $0.id == id }) else { return false }
+        let before = todos[i]
+        todos[i] = JSONPatch.apply(patch, to: before)
+        do {
+            let saved = try await send("PUT", "/todos/\(id)", JSONPatch.body(patch), as: Todo.self)
+            if let j = todos.firstIndex(where: { $0.id == id }) { todos[j] = saved }
+            saveCache()
+            return true
+        } catch {
+            if let j = todos.firstIndex(where: { $0.id == id }) { todos[j] = before }
+            say(error.localizedDescription, error: true)
+            return false
+        }
+    }
+
+    func deleteTodo(_ id: String) async -> Bool {
+        do {
+            try await api?.ok("DELETE", "/todos/\(id)")
+            todos.removeAll { $0.id == id }
+            saveCache()
+            return true
+        } catch {
+            say(error.localizedDescription, error: true)
+            return false
+        }
+    }
+
     // MARK: plumbing
 
     func say(_ text: String, error: Bool = false) {
@@ -698,12 +746,13 @@ final class Store: ObservableObject {
         var templates: [AssignmentTemplate]
         var terms: [TermInfo]
         var loadedAt: Date?
+        var todos: [Todo]?
     }
 
     private var cacheURL: URL { AppGroup.folder.appendingPathComponent("native-cache.json") }
 
     private func saveCache() {
-        let c = Cache(classes: classes, assignments: assignments, templates: templates, terms: terms, loadedAt: loadedAt)
+        let c = Cache(classes: classes, assignments: assignments, templates: templates, terms: terms, loadedAt: loadedAt, todos: todos)
         let url = cacheURL
         Task.detached(priority: .utility) {
             if let data = try? JSONEncoder().encode(c) { try? data.write(to: url, options: .atomic) }
@@ -717,7 +766,7 @@ final class Store: ObservableObject {
             terms = SharedStore.terms
             return
         }
-        classes = c.classes; assignments = c.assignments; templates = c.templates; terms = c.terms; loadedAt = c.loadedAt
+        classes = c.classes; assignments = c.assignments; templates = c.templates; terms = c.terms; loadedAt = c.loadedAt; todos = c.todos ?? []
     }
 }
 

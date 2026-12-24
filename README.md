@@ -73,6 +73,7 @@ own computer or server, and each person gets their own account.
   topics, matched by its words, picked by you, or picked by Claude.
 - **Explain it simpler:** select any text in a summary for a plainer explanation, an analogy
   or a worked example.
+- **To-do list:** private to-dos outside school, shown in your week and day.
 - **Notes:** a blank note for every lecture, plus your own, on the web and phone, even with no
   signal. The Mac app keeps them in step both ways with an Obsidian vault.
 - **Obsidian export:** download lectures as a vault of linked notes, one per lecture and one

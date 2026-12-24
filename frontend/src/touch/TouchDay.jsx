@@ -12,6 +12,7 @@ import { toISODate } from "../lib/dates";
 import PersonPicker from "../components/PersonPicker";
 import SharedDay from "../components/SharedDay";
 import DayEvents, { TimelineEvent } from "../components/DayEvents";
+import { DayTodos } from "../components/Todos";
 import { useMyEvents, useWho } from "../lib/useSchedule";
 import { typeInfo } from "../lib/constants";
 import { useShortcut } from "../lib/shortcuts";
@@ -424,6 +425,11 @@ export default function TouchDay() {
       </div>
 
       {error && <p className="alert-error">{error}</p>}
+
+      <section className="card p-4">
+        <h2 className="mb-2 font-display text-xl text-ink">To-do</h2>
+        <DayTodos key={iso} iso={iso} />
+      </section>
 
       {!wide && (
       <div className="flex gap-2">

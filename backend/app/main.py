@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal, run_light_migrations
 from . import sync as sync_service
-from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, photos, search, claude, terms, topics, study, notifications, server, semester, iosapp, androidapp, family, calendars, schedule, notes
+from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, photos, search, claude, terms, topics, study, notifications, server, semester, iosapp, androidapp, family, calendars, schedule, notes, todos
 
 Base.metadata.create_all(bind=engine)
 run_light_migrations()
@@ -38,6 +38,7 @@ app.include_router(family.router)
 app.include_router(calendars.router)
 app.include_router(schedule.router)
 app.include_router(notes.router)
+app.include_router(todos.router)
 app.include_router(terms.router)
 app.include_router(topics.router)
 app.include_router(study.router)

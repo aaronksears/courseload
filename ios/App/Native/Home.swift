@@ -22,6 +22,7 @@ struct HomeScreen: View {
                 header
                 // Left out entirely on a day without events, so there is no gap.
                 if let events = schedules.events[Day.today], !events.isEmpty { TodayEventsCard(events: events) }
+                TodoCard()
                 if store.classes.isEmpty && store.loadedAt != nil {
                     noClasses
                 } else {

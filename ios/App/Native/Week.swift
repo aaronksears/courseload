@@ -229,6 +229,7 @@ struct WeekScreen: View {
                 .buttonStyle(.ghost)
             }
             if let events = schedules.events[selected], !events.isEmpty { EventList(events: events) }
+            DayTodos(day: selected)
             if items.isEmpty {
                 Text("Nothing planned. Tap the calendar button on any assignment, or hold one and drag it onto a day.")
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
@@ -290,6 +291,7 @@ struct WeekScreen: View {
             }
             .padding(.horizontal, 6)
             if let events = schedules.events[iso], !events.isEmpty { EventList(events: events) }
+            DayTodos(day: iso)
             if items.isEmpty {
                 Text("Nothing planned")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.45))

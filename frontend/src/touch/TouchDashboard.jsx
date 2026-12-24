@@ -14,6 +14,7 @@ import { sortAssignments } from "../lib/sort";
 import { TouchRow, Segmented } from "./ui";
 import CurrentTermCard from "../components/CurrentTermCard";
 import { TodayEvents } from "../components/DayEvents";
+import TodoCard from "../components/Todos";
 
 const dayLabel = (iso) => {
   const d = parseISO(iso);
@@ -94,6 +95,7 @@ export default function TouchDashboard() {
       </div>
 
       <TodayEvents />
+      <TodoCard />
 
       {classes.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">

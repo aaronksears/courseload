@@ -14,6 +14,7 @@ import { plannedDate } from "./MoveSheet";
 import PersonPicker from "../components/PersonPicker";
 import SharedWeek from "../components/SharedWeek";
 import DayEvents from "../components/DayEvents";
+import { DayTodos } from "../components/Todos";
 import { useMyEvents, useWho } from "../lib/useSchedule";
 
 const clearSelection = () => window.getSelection?.()?.removeAllRanges();
@@ -94,6 +95,7 @@ function DayColumn({ day, iso, items, events, render }) {
       </div>
       <div className="flex flex-1 flex-col gap-2">
         <DayEvents events={events} />
+        <DayTodos iso={iso} />
         {items.map(render)}
         {items.length === 0 && <p className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-line py-6 text-xs text-ink/45">Nothing planned</p>}
       </div>
@@ -310,6 +312,7 @@ export default function TouchWeek() {
               </Link>
             </div>
             <DayEvents events={events[selected]} className="mb-3" />
+            <DayTodos key={selected} iso={selected} className="mb-3" />
             {selItems.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-ink/50">
                 Nothing planned. Tap the calendar button on any assignment, or hold one and drag it onto a day.

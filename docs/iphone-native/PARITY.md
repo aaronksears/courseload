@@ -46,6 +46,7 @@ and updates are native (see [android.md](../android.md)).
 | App updates | — | Settings > This app, Home banner (SideStore) | Updater | Settings > This app, bar above the tabs |
 | Obsidian sync of summaries and topics, one way | — | — | ObsidianSync | — |
 | Notes: per lecture and your own, offline typing, clashes | Notes, Note, class Notes tab, lecture page | Notes button in the top bar, class page, lecture page, search | Web window | Web page |
+| To-dos (private): Home, Week and Day | Todos (`lib/todos.js`) | Todos | Web window | Web page |
 | Notes both ways with an Obsidian vault | Settings card (in the Mac app) | — | VaultSync, VaultEngine | — |
 | Keyboard shortcuts | Yes | — | Hotkeys | — |
 

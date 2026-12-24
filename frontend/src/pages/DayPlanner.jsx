@@ -19,6 +19,7 @@ import PageHeader from "../components/PageHeader";
 import PersonPicker from "../components/PersonPicker";
 import SharedDay from "../components/SharedDay";
 import DayEvents, { TimelineEvent } from "../components/DayEvents";
+import { DayTodos } from "../components/Todos";
 import { useMyEvents, useWho } from "../lib/useSchedule";
 
 const PX_PER_MIN = 56 / 60; // one hour = 56px
@@ -544,6 +545,10 @@ export default function DayPlanner() {
                 {forToday.length ? forToday.map(trayCard) : <p className="rounded-xl border border-dashed border-line py-6 text-center text-xs text-ink/50">Nothing here yet</p>}
               </Tray>
             </div>
+            <section className="card p-4">
+              <h2 className="mb-2 font-display text-xl text-ink">To-do</h2>
+              <DayTodos key={iso} iso={iso} />
+            </section>
             {dueSoon.length > 0 && (
               <div className="card p-4">
                 <h2 className="font-display text-xl text-ink">Due soon</h2>

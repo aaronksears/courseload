@@ -160,6 +160,18 @@ class WorkBlock(Base):
     assignment = relationship("Assignment", back_populates="blocks")
 
 
+class Todo(Base):
+    """Something to do outside school. Private: schedule.py never shows these to family."""
+    __tablename__ = "todos"
+
+    id = Column(String, primary_key=True, default=gen_id)
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    title = Column(String, nullable=False)
+    date = Column(Date, nullable=True)  # the day it shows on in the planners; none = any time
+    status = Column(String, default="not_started")  # not_started, in_progress, done
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
 class AssignmentTemplate(Base):
     """A reusable assignment setup, like "Lab report" with its usual steps."""
     __tablename__ = "assignment_templates"

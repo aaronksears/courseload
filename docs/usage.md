@@ -8,6 +8,7 @@
 - [Import a spreadsheet](#import-a-spreadsheet)
 - [Plan your week](#plan-your-week)
 - [Plan your day](#plan-your-day)
+- [To-do list](#to-do-list)
 - [Google Calendar](#google-calendar)
 - [Share schedules with family](#share-schedules-with-family)
 - [Recurring assignments](#recurring-assignments)
@@ -98,6 +99,14 @@ drag its bottom edge to change its length, or drag it back to the list to remove
 Click an empty spot to add a block that isn't an assignment, like a work shift. Your
 class meeting times show as striped blocks. Click a date in the weekly planner to open
 that day.
+
+## To-do list
+
+For things outside school. Add one in **To-do** on the Dashboard (Home on a phone), with a day if
+you like. Ones with a day also show in your Week and Day, where **+ To-do** adds one to that day.
+Click the circle to mark it in progress, then done. Click the title to change or delete it.
+
+To-dos are private, even if you share your schedule, and don't count toward class progress.
 
 ## Google Calendar
 

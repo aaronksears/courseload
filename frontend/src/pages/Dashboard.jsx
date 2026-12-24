@@ -17,6 +17,7 @@ import { sortAssignments } from "../lib/sort";
 import PageHeader from "../components/PageHeader";
 import CurrentTermCard from "../components/CurrentTermCard";
 import { TodayEvents } from "../components/DayEvents";
+import TodoCard from "../components/Todos";
 
 export default function Dashboard() {
   const { classes, assignments, allAssignments, createClass, createAssignment, updateAssignment } = useData();
@@ -69,6 +70,7 @@ export default function Dashboard() {
       </PageHeader>
 
       <TodayEvents />
+      <TodoCard />
 
       {classes.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">

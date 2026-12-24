@@ -15,6 +15,7 @@ export function DataProvider({ children }) {
   const [classes, setClasses] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [templates, setTemplates] = useState([]);
+  const [todos, setTodos] = useState([]);
   const [loading, setLoading] = useState(true);
   const [semesterFilter, setSemesterFilterState] = useState(() => localStorage.getItem(FILTER_KEY) || "current");
   const setSemesterFilter = (v) => {
@@ -25,14 +26,16 @@ export function DataProvider({ children }) {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [c, a, t] = await Promise.all([
+      const [c, a, t, td] = await Promise.all([
         api.get("/classes"),
         api.get("/assignments"),
         api.get("/templates").catch(() => ({ data: [] })),
+        api.get("/todos").catch(() => null),
       ]);
       setClasses(c.data);
       setAssignments(a.data);
       setTemplates(t.data);
+      if (td) setTodos(td.data);
     } finally {
       setLoading(false);
     }
@@ -45,6 +48,7 @@ export function DataProvider({ children }) {
       setClasses([]);
       setAssignments([]);
       setTemplates([]);
+      setTodos([]);
       setLoading(false);
     }
   }, [user, loadAll]);
@@ -144,6 +148,20 @@ export function DataProvider({ children }) {
       const known = new Set(kept.map((a) => a.id));
       return [...kept, ...changed.filter((a) => !known.has(a.id))];
     });
+  };
+
+  // ---- To-dos (outside school, never part of a class or its progress) ----
+  const createTodo = async (payload) => {
+    const res = await api.post("/todos", payload);
+    setTodos((prev) => [...prev, res.data]);
+  };
+  const updateTodo = async (id, patch) => {
+    const res = await api.put(`/todos/${id}`, patch);
+    setTodos((prev) => prev.map((t) => (t.id === id ? res.data : t)));
+  };
+  const deleteTodo = async (id) => {
+    await api.delete(`/todos/${id}`);
+    setTodos((prev) => prev.filter((t) => t.id !== id));
   };
 
   // ---- Study plans ----
@@ -286,6 +304,10 @@ export function DataProvider({ children }) {
         updateAssignment,
         deleteAssignment,
         createSeries,
+        todos,
+        createTodo,
+        updateTodo,
+        deleteTodo,
         templates,
         createTemplate,
         updateTemplate,
