@@ -612,6 +612,16 @@ class Calendar(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     events = relationship("CalendarEvent", cascade="all, delete-orphan")
+    hidden = relationship("HiddenSeries", cascade="all, delete-orphan")
+
+
+class HiddenSeries(Base):
+    """A repeating calendar event its owner doesn't want in CourseLoad. Kept apart from the events, which
+    are replaced on every refresh."""
+    __tablename__ = "hidden_series"
+
+    calendar_id = Column(String, ForeignKey("calendars.id"), primary_key=True)
+    series = Column(String, primary_key=True)  # calendars.series_key
 
 
 class CalendarEvent(Base):

@@ -9,7 +9,7 @@ import hashlib
 
 from sqlalchemy.orm import Session
 
-from . import digest, models
+from . import calendars, digest, models
 
 VIEWS = ("day", "week")
 
@@ -29,7 +29,7 @@ def events(db: Session, user: models.User, start: datetime.date, end: datetime.d
     if not mine:
         q = q.filter(c.shared.is_(True))
     out = {}
-    for ev, cal in q.order_by(e.start_date, e.start_time, e.title):
+    for ev, cal in calendars.visible(db, q.order_by(e.start_date, e.start_time, e.title).all()):
         hidden = ev.private and not mine
         all_day = not ev.start_time
         day = max(ev.start_date, start)

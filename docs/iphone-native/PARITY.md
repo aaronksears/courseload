@@ -19,7 +19,7 @@ and updates are native (see [android.md](../android.md)).
 | Approve or decline account requests (owner) | Settings > Account and family, dot on the Settings button | Settings > Family and account requests | Web window | Web page |
 | Family group: share the Claude key and the Mac | Settings > Account and family | Settings > Family | Transcribes members' recordings | Web page |
 | Share class schedule, week and day with family; Me / name / Both in the planners; free times | Settings > Account and family, Day, Week | Settings > Family, Day, Week (`Schedules.swift`) | Web window | Web page |
-| Google Calendar links; events in Day, Week, Home and the digest | Settings > Assignments and calendar | Settings > Google Calendar; own events kept offline | Web window | Web page |
+| Google Calendar links; events in Day, Week, Home and the digest; hiding repeating events | Settings > Assignments and calendar | Settings > Google Calendar; own events kept offline | Web window | Web page |
 | Home: greeting, term, classes, to-dos, tests, overdue, this week, heatmap | Dashboard | Home | Web window | Web page |
 | Assignment quick view and full page, subtasks, files, links | AssignmentDetail | Quick view sheet, assignment page | Web window | Web page |
 | Quick add (typed) and full form, templates, repeats | + button | + button | Web window | Web page |

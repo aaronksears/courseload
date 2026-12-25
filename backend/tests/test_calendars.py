@@ -125,3 +125,52 @@ def test_other_people_cannot_change_or_see_it(client, other_client, feed):
 def test_a_private_address_is_refused(client):
     r = client.post("/api/calendars", json={"url": "http://127.0.0.1:8000/basic.ics"})
     assert r.status_code == 400 and "private network" in r.json()["detail"]
+
+
+def day(n: int) -> datetime.date:
+    return datetime.datetime.now(sync.APP_TZ).date() + datetime.timedelta(days=n)
+
+
+def shown(client, n=21) -> list:
+    r = client.get("/api/schedule", params={"view": "week", "start": day(0).isoformat(), "end": day(n).isoformat()})
+    assert r.status_code == 200, r.text
+    return [e["title"] for d in r.json()["days"] for e in d["events"]]
+
+
+def test_a_repeating_event_can_be_hidden_and_shown_again(client, other_client, feed):
+    mon = day((7 - day(0).weekday()) % 7)
+    client.post("/api/classes", json={"name": "Biology 210", "color": "#3F7D58", "meeting_days": "M,W,F",
+                                      "start_time": "09:00", "end_time": "09:50"})
+    # The class, split in two by a "this and following" change; a monthly one; a one-off; all repeating but the last.
+    bio = "SUMMARY:BIO lecture\nDTSTART;TZID=America/Denver:{}T090000\nDTEND;TZID=America/Denver:{}T095000\nRRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR;COUNT={}"
+    later = mon + datetime.timedelta(days=14)
+    text = ics(bio.format(*[f"{mon:%Y%m%d}"] * 2, 6), bio.format(*[f"{later:%Y%m%d}"] * 2, 30),
+               f"SUMMARY:Rent\nDTSTART;VALUE=DATE:{day(3):%Y%m%d}\nRRULE:FREQ=MONTHLY;COUNT=5",
+               f"SUMMARY:Concert\nDTSTART;VALUE=DATE:{day(2):%Y%m%d}")
+    feed["text"] = text.replace("UID:u0", "UID:bio@google.com").replace("UID:u1", f"UID:bio_R{later:%Y%m%d}T160000@google.com")
+    cid = client.post("/api/calendars", json={"url": LINK}).json()[0]["id"]
+    url = f"/api/calendars/{cid}/series"
+    got = client.get(url).json()
+    assert [(s["title"], s["when"], s["same_as"], s["hidden"]) for s in got] == [
+        ("BIO lecture", "Mon, Wed, Fri · 9am to 9:50am", "Biology 210", False),
+        ("Rent", f"Next {day(3):%b} {day(3).day}", "", False)]
+    assert "BIO lecture" in shown(client)
+
+    got = client.put(url, json={"key": got[0]["key"], "hidden": True}).json()
+    assert [s["hidden"] for s in got] == [True, False]
+    assert set(shown(client)) == {"Rent", "Concert"}  # both halves are gone, nothing else is
+    client.post("/api/calendars/refresh")
+    assert "BIO lecture" not in shown(client)
+    assert client.get("/api/calendars").json()[0]["hidden"] == 1
+
+    assert client.put(url, json={"key": "made-up", "hidden": True}).status_code == 404
+    assert other_client.get(url).status_code == 404
+    assert other_client.put(url, json={"key": got[0]["key"], "hidden": False}).status_code == 404
+
+    assert not any(s["hidden"] for s in client.put(url, json={"key": got[0]["key"], "hidden": False}).json())
+    assert "BIO lecture" in shown(client)
+    client.put(url, json={"key": got[0]["key"], "hidden": True})
+    client.delete(f"/api/calendars/{cid}")
+    db = SessionLocal()
+    assert db.query(models.HiddenSeries).count() == 0
+    db.close()

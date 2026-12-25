@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CalendarDays, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronDown, Plus, RefreshCw, Trash2 } from "lucide-react";
 import api from "../lib/api";
 import { usePeople } from "../lib/useSchedule";
 
@@ -84,6 +84,7 @@ export default function CalendarsCard() {
               </div>
               {c.error && <p className="text-xs text-danger">Couldn't update: {c.error}</p>}
               {family && <Shared checked={c.shared} disabled={busy} onChange={(shared) => act(() => api.patch(`/calendars/${c.id}`, { shared }))} />}
+              <Repeating calendar={c} onHidden={(hidden) => setList((l) => l.map((x) => (x.id === c.id ? { ...x, hidden } : x)))} />
             </li>
           ))}
         </ul>
@@ -116,6 +117,58 @@ export default function CalendarsCard() {
         </button>
       )}
       {error && <p className="alert-error">{error}</p>}
+    </div>
+  );
+}
+
+// A calendar's repeating events, each with a checkbox for whether CourseLoad shows it.
+function Repeating({ calendar, onHidden }) {
+  const [open, setOpen] = useState(false);
+  const [list, setList] = useState(null);
+  const [error, setError] = useState("");
+  const url = `/calendars/${calendar.id}/series`;
+  useEffect(() => {
+    if (!open) return;
+    api.get(url).then((r) => { setList(r.data); setError(""); }).catch(() => setError("Couldn't load the repeating events. Try again."));
+  }, [open, url, calendar.last_synced_at]);
+  const set = async (s, hidden) => {
+    const mark = (value) => setList((l) => l.map((x) => (x.key === s.key ? { ...x, hidden: value } : x)));
+    mark(hidden);
+    setError("");
+    try {
+      const { data } = await api.put(url, { key: s.key, hidden });
+      onHidden(data.filter((x) => x.hidden).length);
+    } catch (err) {
+      mark(!hidden);
+      setError(problem(err, "That didn't save. Try again."));
+    }
+  };
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-accent hover:underline">
+        Repeating events{calendar.hidden > 0 && ` (${calendar.hidden} hidden)`} <ChevronDown size={14} className={`transition ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && !list && !error && <p className="py-2 text-sm text-ink/55">Loading…</p>}
+      {open && list && (
+        <>
+          <p className="mt-1 text-xs text-ink/60">Uncheck the ones you don't want in CourseLoad, like classes it already has. New dates stay hidden too.</p>
+          {list.length === 0 && <p className="py-2 text-sm text-ink/55">Nothing in this calendar repeats.</p>}
+          <ul className="mt-1 max-h-80 overflow-y-auto">
+            {list.map((s) => (
+              <li key={s.key}>
+                <label className="row-link -mx-2 flex items-start gap-2.5 rounded-lg px-2 py-2">
+                  <input type="checkbox" className="mt-0.5 h-4 w-4 flex-shrink-0 accent-current" checked={!s.hidden} onChange={(e) => set(s, !e.target.checked)} />
+                  <span className="min-w-0">
+                    <span className={`block break-words text-sm font-semibold ${s.hidden ? "text-ink/50 line-through" : "text-ink"}`}>{s.title}</span>
+                    <span className="block text-xs text-ink/60">{s.when}{s.same_as && <span className="font-semibold text-accent"> · same time as {s.same_as}</span>}</span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
     </div>
   );
 }

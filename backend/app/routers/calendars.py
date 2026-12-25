@@ -27,11 +27,16 @@ class CalendarUpdate(BaseModel):
     shared: Optional[bool] = None
 
 
+class SeriesHidden(BaseModel):
+    key: str = Field(max_length=1000)
+    hidden: bool
+
+
 def _list(user: models.User, db: Session) -> list:
     counts = dict(db.query(models.CalendarEvent.calendar_id, func.count(models.CalendarEvent.id)).filter(
         models.CalendarEvent.owner_id == user.id).group_by(models.CalendarEvent.calendar_id).all())
     # The link itself never goes back to a browser: anyone who has it can read the calendar.
-    return [{"id": c.id, "name": c.name, "color": c.color, "shared": c.shared, "events": counts.get(c.id, 0),
+    return [{"id": c.id, "name": c.name, "color": c.color, "shared": c.shared, "events": counts.get(c.id, 0), "hidden": len(c.hidden),
              "last_synced_at": c.last_synced_at.isoformat() + "Z" if c.last_synced_at else None, "error": c.error or ""}
             for c in db.query(models.Calendar).filter(models.Calendar.owner_id == user.id)
             .order_by(models.Calendar.created_at)]
@@ -87,6 +92,28 @@ def update_calendar(calendar_id: str, payload: CalendarUpdate, user: models.User
             setattr(cal, key, value.strip() if key == "name" else value)
     db.commit()
     return _list(user, db)
+
+
+@router.get("/{calendar_id}/series")
+def repeating(calendar_id: str, user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    """The calendar's repeating events, to choose which ones to leave out of CourseLoad."""
+    return calendars.series(db, _owned(calendar_id, user, db))
+
+
+@router.put("/{calendar_id}/series")
+def hide_series(calendar_id: str, payload: SeriesHidden, user: models.User = Depends(auth.get_current_user),
+                db: Session = Depends(get_db)):
+    cal = _owned(calendar_id, user, db)
+    row = db.get(models.HiddenSeries, (cal.id, payload.key))
+    if payload.hidden and not row:
+        if not any(s["key"] == payload.key for s in calendars.series(db, cal)):
+            raise HTTPException(status_code=404, detail="That event isn't in this calendar any more.")
+        db.add(models.HiddenSeries(calendar_id=cal.id, series=payload.key))
+    elif row and not payload.hidden:
+        db.delete(row)
+    db.commit()
+    db.refresh(cal)
+    return calendars.series(db, cal)
 
 
 @router.delete("/{calendar_id}")

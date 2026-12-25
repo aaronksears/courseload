@@ -128,6 +128,11 @@ shows it again after you add it. Some school and work accounts don't offer it.
 CourseLoad checks for changes every 30 minutes, but Google can take a few hours to pass
 them on. The refresh button checks right away.
 
+To leave out a repeating event, such as a class CourseLoad already has, open **Repeating
+events** under the calendar and uncheck it. Ones at the same time as a class are listed
+first. It disappears from the planners, the dashboard, the digest and what family sees, and
+your Google Calendar isn't changed.
+
 ## Share schedules with family
 
 People in the same family group can see each other's schedules. Nothing is shared until

@@ -5,15 +5,17 @@ link has now. Repeating events are expanded into one row per date.
 """
 import datetime
 import re
+from collections import Counter
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
 from sqlalchemy.orm import Session
 
-from . import models
+from . import digest, models
 from .sync import APP_TZ, SyncError, _http_get, _ics_text, normalize_url
 
 DAYS_BACK, DAYS_AHEAD = 90, 400
+WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 MAX_BYTES = 10 * 1024 * 1024
 MAX_EVENTS = 5000  # per calendar
 WRONG_LINK = ("That link isn't a calendar feed. In Google Calendar on a computer, open the calendar's settings and "
@@ -171,6 +173,58 @@ def expand(text: str, first: datetime.date, last: datetime.date) -> list[dict]:
             })
     out.sort(key=lambda x: (x["start_date"], x["start_time"]))
     return out
+
+
+def series_key(uid: str) -> str:
+    """The same for every date of a repeating event. Google gives the later part a new id
+    ("abc_R20270301T160000@google.com") when someone changes "this and following events"."""
+    return re.sub(r"_R\d{8}(T\d{6}Z?)?(?=@|$)", "", uid or "")
+
+
+def visible(db: Session, rows: list) -> list:
+    """(event, calendar) pairs without the repeating events their owner hid."""
+    off = {(h.calendar_id, h.series) for h in db.query(models.HiddenSeries).filter(
+        models.HiddenSeries.calendar_id.in_({c.id for _, c in rows}))}
+    return [(e, c) for e, c in rows if (c.id, series_key(e.uid)) not in off] if off else rows
+
+
+def series(db: Session, cal: models.Calendar) -> list[dict]:
+    """A calendar's repeating events, the ones at the same time as a class first."""
+    today = datetime.datetime.now(APP_TZ).date()
+    off = {h.series for h in cal.hidden}
+    groups: dict[str, list] = {}
+    for e in db.query(models.CalendarEvent).filter(models.CalendarEvent.calendar_id == cal.id).order_by(
+            models.CalendarEvent.start_date, models.CalendarEvent.start_time):
+        groups.setdefault(series_key(e.uid), []).append(e)
+    classes = [(c, digest.meeting_weekdays(c.meeting_days)) for c in db.query(models.ClassModel).filter(
+        models.ClassModel.owner_id == cal.owner_id, models.ClassModel.archived.isnot(True)) if c.start_time]
+    out = []
+    for key, dates in groups.items():
+        if len(dates) < 2 and key not in off:
+            continue
+        ahead = [e for e in dates if e.end_date >= today]
+        if not ahead and key not in off:
+            continue  # over: nothing left to hide
+        now = ahead or dates
+        start, end = Counter((e.start_time, e.end_time) for e in now).most_common(1)[0][0]
+        days = {e.start_date.weekday() for e in now}
+        # Every week or so: name the days. Monthly and yearly ones land on any day, so give the next date.
+        gap = (now[-1].start_date - now[0].start_date).days / max(1, len(now) - 1)
+        often = len(now) > 1 and gap * len(days) <= 15
+        when = (", ".join(WEEKDAYS[d] for d in sorted(days, key=lambda d: (d + 1) % 7)) if often and len(days) < 7
+                else "Every day" if often else "Next " + now[0].start_date.strftime("%b ") + str(now[0].start_date.day) if ahead
+                else "No dates left")
+        if start:
+            when += f" · {digest.clock(start)}" + (f" to {digest.clock(end)}" if end and end != start else "")
+        same = next((c.name for c, on in classes if start and often and days <= on
+                     and abs(_minutes(c.start_time) - _minutes(start)) <= 10), "")
+        out.append({"key": key, "title": now[0].title, "when": when, "same_as": same, "hidden": key in off})
+    return sorted(out, key=lambda s: (not s["same_as"], s["title"].lower(), s["when"]))
+
+
+def _minutes(hhmm: str) -> int:
+    h, m = hhmm.split(":")[:2]
+    return int(h) * 60 + int(m)
 
 
 def fetch(url: str) -> list[dict]:

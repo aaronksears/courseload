@@ -613,6 +613,11 @@ struct CalendarsSettingsPage: View {
     private struct Cal: Decodable, Identifiable {
         var id: String; var name: String; var color: String; var shared: Bool; var events: Int
         var last_synced_at: String?; var error: String
+        var hidden: Int?  // how many repeating events are left out; nil from a server that can't yet
+    }
+    private struct Series: Decodable, Identifiable {
+        var key: String; var title: String; var when: String; var same_as: String; var hidden: Bool
+        var id: String { key }
     }
     private static let colors = ["#2D6296", "#A84F2E", "#3F7D58", "#7A4E9E", "#B7791F", "#B23A6B"]
 
@@ -625,6 +630,8 @@ struct CalendarsSettingsPage: View {
     @State private var busy = false
     @State private var error: String?
     @State private var removing: Cal?
+    @State private var opened: String?  // the calendar whose repeating events are showing
+    @State private var series: [Series]?
 
     private var family: Bool { schedules.people.count > 1 }
 
@@ -665,7 +672,68 @@ struct CalendarsSettingsPage: View {
             }
             if !c.error.isEmpty { Note("Couldn't update: \(c.error)", ok: false) }
             if family { sharedToggle(Binding(get: { c.shared }, set: { v in Task { await act("PATCH", "/calendars/\(c.id)", ["shared": v]) } })) }
+            if let hidden = c.hidden { repeating(c, hidden: hidden) }
         }
+    }
+
+    /// The calendar's repeating events, each with a switch for whether CourseLoad shows it.
+    @ViewBuilder private func repeating(_ c: Cal, hidden: Int) -> some View {
+        let open = opened == c.id
+        Button {
+            withAnimation(.snappy) { opened = open ? nil : c.id; series = nil }
+            if !open { Task { await loadSeries(c) } }
+        } label: {
+            HStack(spacing: 6) {
+                Text(hidden > 0 ? "Repeating events (\(hidden) hidden)" : "Repeating events").font(.subheadline.weight(.semibold))
+                Image(systemName: "chevron.down").font(.caption.weight(.bold)).rotationEffect(.degrees(open ? 180 : 0))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(Theme.accent).frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(open ? "Open" : "Closed")
+        if open {
+            if let series {
+                Blurb(series.isEmpty ? "Nothing in this calendar repeats."
+                      : "Turn off the ones you don't want in CourseLoad, like classes it already has. New dates stay hidden too.")
+                ForEach(series) { s in
+                    SettingToggle(label: s.title, hint: s.same_as.isEmpty ? s.when : "\(s.when) · same time as \(s.same_as)",
+                                  isOn: Binding(get: { !s.hidden }, set: { on in Task { await hide(s, !on, in: c) } }))
+                }
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 8)
+            }
+        }
+    }
+
+    private func loadSeries(_ c: Cal) async {
+        guard let api = APIClient.shared else { return }
+        do {
+            let got = try await api.ok("GET", "/calendars/\(c.id)/series").decode([Series].self)
+            if opened == c.id { series = got }
+        } catch {
+            self.error = errorText(error)
+            if opened == c.id { opened = nil }
+        }
+    }
+
+    private func hide(_ s: Series, _ hidden: Bool, in c: Cal) async {
+        guard let api = APIClient.shared else { return }
+        func mark(_ v: Bool) { if let i = series?.firstIndex(where: { $0.key == s.key }) { series?[i].hidden = v } }
+        mark(hidden)
+        error = nil
+        do {
+            let got = try await api.ok("PUT", "/calendars/\(c.id)/series", json: ["key": s.key, "hidden": hidden]).decode([Series].self)
+            if let i = list?.firstIndex(where: { $0.id == c.id }) { list?[i].hidden = got.filter(\.hidden).count }
+            await reloadEvents()
+        } catch {
+            mark(!hidden)
+            self.error = errorText(error)
+        }
+    }
+
+    private func reloadEvents() async {
+        await schedules.loadEvents(from: Day.weekStart(Day.today), to: Day.add(6, to: Day.weekStart(Day.today)))
     }
 
     private func sharedToggle(_ on: Binding<Bool>) -> some View {
@@ -728,7 +796,7 @@ struct CalendarsSettingsPage: View {
             self.error = errorText(error)
             return false
         }
-        if method != "GET" { await schedules.loadEvents(from: Day.weekStart(Day.today), to: Day.add(6, to: Day.weekStart(Day.today))) }
+        if method != "GET" { await reloadEvents() }
         return true
     }
 }
