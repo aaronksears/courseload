@@ -181,17 +181,17 @@ def series_key(uid: str) -> str:
     return re.sub(r"_R\d{8}(T\d{6}Z?)?(?=@|$)", "", uid or "")
 
 
-def visible(db: Session, rows: list) -> list:
-    """(event, calendar) pairs without the repeating events their owner hid."""
-    off = {(h.calendar_id, h.series) for h in db.query(models.HiddenSeries).filter(
-        models.HiddenSeries.calendar_id.in_({c.id for _, c in rows}))}
-    return [(e, c) for e, c in rows if (c.id, series_key(e.uid)) not in off] if off else rows
+def hidden(db: Session, *owners: str) -> set:
+    """The repeating events these people hid. It counts in all of a person's calendars: an event they
+    were invited to can be in several, with the same id in each."""
+    return {s for (s,) in db.query(models.HiddenSeries.series).join(
+        models.Calendar, models.Calendar.id == models.HiddenSeries.calendar_id).filter(models.Calendar.owner_id.in_(owners))}
 
 
 def series(db: Session, cal: models.Calendar) -> list[dict]:
     """A calendar's repeating events, the ones at the same time as a class first."""
     today = datetime.datetime.now(APP_TZ).date()
-    off = {h.series for h in cal.hidden}
+    off = hidden(db, cal.owner_id)
     groups: dict[str, list] = {}
     for e in db.query(models.CalendarEvent).filter(models.CalendarEvent.calendar_id == cal.id).order_by(
             models.CalendarEvent.start_date, models.CalendarEvent.start_time):

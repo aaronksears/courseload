@@ -49,4 +49,4 @@ def get_schedule(start: datetime.date, end: Optional[datetime.date] = None, view
     who = next((p for p in family.people(user, db) if p.id == person), None)
     if not who:
         raise HTTPException(status_code=404, detail="Not found")
-    return schedule.build(db, who, view, start, end, mine=False)
+    return schedule.build(db, who, view, start, end, mine=False, viewer=user)

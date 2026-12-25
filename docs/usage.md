@@ -132,6 +132,8 @@ To leave out a repeating event, such as a class CourseLoad already has, open **R
 events** under the calendar and uncheck it. Ones at the same time as a class are listed
 first. It disappears from the planners, the dashboard, the digest and what family sees, and
 your Google Calendar isn't changed.
+If the same event is in more than one of your calendars, hiding it once hides it in all of
+them, and in a family member's schedule when you look at it.
 
 ## Share schedules with family
 

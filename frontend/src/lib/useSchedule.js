@@ -62,15 +62,21 @@ export function useSchedules({ ids, view, start, end }) {
   return state.key === key ? state : { data: null, error: "" };
 }
 
-// Your own calendar events, as { "2027-01-14": [event, ...] }.
+// Your own calendar events, as { "2027-01-14": [event, ...] }. Loads again when you come back to the page.
 export function useMyEvents(start, end = start) {
   const [days, setDays] = useState({});
   useEffect(() => {
     let live = true;
-    api.get("/schedule", { params: { view: "week", start, end } })
+    const load = () => api.get("/schedule", { params: { view: "week", start, end } })
       .then((r) => live && setDays(Object.fromEntries(r.data.days.map((d) => [d.date, d.events]))))
       .catch(() => {});
-    return () => { live = false; };
+    load();
+    const back = () => document.visibilityState === "visible" && load();
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      live = false;
+      document.removeEventListener("visibilitychange", back);
+    };
   }, [start, end]);
   return days;
 }

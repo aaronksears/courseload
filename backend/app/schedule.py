@@ -22,14 +22,19 @@ def _place(c: models.ClassModel) -> str:
     return " ".join(x for x in (c.location, c.room) if x)
 
 
-def events(db: Session, user: models.User, start: datetime.date, end: datetime.date, mine: bool = True) -> dict:
-    """Calendar events by day. One that runs past midnight is on each day it touches, cut at midnight."""
+def events(db: Session, user: models.User, start: datetime.date, end: datetime.date, mine: bool = True,
+           viewer: models.User | None = None) -> dict:
+    """Calendar events by day. One that runs past midnight is on each day it touches, cut at midnight.
+    Leaves out repeating events that this person, or the one looking, has hidden."""
     e, c = models.CalendarEvent, models.Calendar
     q = db.query(e, c).join(c, c.id == e.calendar_id).filter(e.owner_id == user.id, e.start_date <= end, e.end_date >= start)
     if not mine:
         q = q.filter(c.shared.is_(True))
     out = {}
-    for ev, cal in calendars.visible(db, q.order_by(e.start_date, e.start_time, e.title).all()):
+    off = calendars.hidden(db, user.id, (viewer or user).id)
+    for ev, cal in q.order_by(e.start_date, e.start_time, e.title):
+        if calendars.series_key(ev.uid) in off:
+            continue
         hidden = ev.private and not mine
         all_day = not ev.start_time
         day = max(ev.start_date, start)
@@ -49,7 +54,8 @@ def events(db: Session, user: models.User, start: datetime.date, end: datetime.d
     return out
 
 
-def build(db: Session, user: models.User, view: str, start: datetime.date, end: datetime.date, mine: bool) -> dict:
+def build(db: Session, user: models.User, view: str, start: datetime.date, end: datetime.date, mine: bool,
+          viewer: models.User | None = None) -> dict:
     on = {"classes": True, "week": True, "day": True} if mine else shares(user)
     show_all, show_classes = on[view], on["classes"] or on[view]
     classes = {c.id: c for c in db.query(models.ClassModel).filter(
@@ -67,7 +73,7 @@ def build(db: Session, user: models.User, view: str, start: datetime.date, end: 
                  and d.weekday() in digest.meeting_weekdays(c.meeting_days) and not digest._day_off(terms.get(c.term), d)),
                 key=lambda m: m["start"])
     if show_all:
-        for d, found in events(db, user, start, end, mine).items():
+        for d, found in events(db, user, start, end, mine, viewer).items():
             out[d]["events"] = found
         work = {a.id: a for a in db.query(models.Assignment).filter(
             models.Assignment.owner_id == user.id, models.Assignment.class_id.in_(classes))}

@@ -35,8 +35,13 @@ class SeriesHidden(BaseModel):
 def _list(user: models.User, db: Session) -> list:
     counts = dict(db.query(models.CalendarEvent.calendar_id, func.count(models.CalendarEvent.id)).filter(
         models.CalendarEvent.owner_id == user.id).group_by(models.CalendarEvent.calendar_id).all())
+    off, hidden = calendars.hidden(db, user.id), {}
+    for cid, uid in db.query(models.CalendarEvent.calendar_id, models.CalendarEvent.uid).filter(
+            models.CalendarEvent.owner_id == user.id).distinct() if off else []:
+        if calendars.series_key(uid) in off:
+            hidden.setdefault(cid, set()).add(calendars.series_key(uid))
     # The link itself never goes back to a browser: anyone who has it can read the calendar.
-    return [{"id": c.id, "name": c.name, "color": c.color, "shared": c.shared, "events": counts.get(c.id, 0), "hidden": len(c.hidden),
+    return [{"id": c.id, "name": c.name, "color": c.color, "shared": c.shared, "events": counts.get(c.id, 0), "hidden": len(hidden.get(c.id, ())),
              "last_synced_at": c.last_synced_at.isoformat() + "Z" if c.last_synced_at else None, "error": c.error or ""}
             for c in db.query(models.Calendar).filter(models.Calendar.owner_id == user.id)
             .order_by(models.Calendar.created_at)]
@@ -104,13 +109,14 @@ def repeating(calendar_id: str, user: models.User = Depends(auth.get_current_use
 def hide_series(calendar_id: str, payload: SeriesHidden, user: models.User = Depends(auth.get_current_user),
                 db: Session = Depends(get_db)):
     cal = _owned(calendar_id, user, db)
-    row = db.get(models.HiddenSeries, (cal.id, payload.key))
-    if payload.hidden and not row:
+    off = payload.key in calendars.hidden(db, user.id)
+    if payload.hidden and not off:
         if not any(s["key"] == payload.key for s in calendars.series(db, cal)):
             raise HTTPException(status_code=404, detail="That event isn't in this calendar any more.")
         db.add(models.HiddenSeries(calendar_id=cal.id, series=payload.key))
-    elif row and not payload.hidden:
-        db.delete(row)
+    elif off and not payload.hidden:  # whichever of their calendars it was hidden from
+        mine = [c.id for c in db.query(models.Calendar).filter(models.Calendar.owner_id == user.id)]
+        db.query(models.HiddenSeries).filter(models.HiddenSeries.calendar_id.in_(mine), models.HiddenSeries.series == payload.key).delete()
     db.commit()
     db.refresh(cal)
     return calendars.series(db, cal)

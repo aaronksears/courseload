@@ -24,12 +24,12 @@ def family(client, other_client):
     return client, other_client
 
 
-def add_event(c, title, start, end=None, times=("", ""), shared=True, **more):
+def add_event(c, title, start, end=None, times=("", ""), shared=True, event_uid=None, **more):
     db = SessionLocal()
     cal = models.Calendar(owner_id=uid(c), url="x", name="Campus", color="#2D6296", shared=shared)
     db.add(cal)
     db.flush()
-    db.add(models.CalendarEvent(calendar_id=cal.id, owner_id=cal.owner_id, uid=title, title=title, place="Hall",
+    db.add(models.CalendarEvent(calendar_id=cal.id, owner_id=cal.owner_id, uid=event_uid or title, title=title, place="Hall",
                                 start_date=datetime.date.fromisoformat(start), end_date=datetime.date.fromisoformat(end or start),
                                 start_time=times[0], end_time=times[1], **more))
     db.commit()
@@ -166,3 +166,24 @@ def test_the_digest_lists_todays_events(client):
     db.close()
     assert "Calendar: Career fair 12pm" in got["body"]
     assert [s["label"] for s in got["sections"]] == ["On your calendar"]
+
+
+def test_a_hidden_event_is_gone_from_every_calendar_and_from_both(family):
+    alice, bob = family
+    bob.put("/api/schedule/sharing", json={"day": True, "week": True})
+    alice.put("/api/schedule/sharing", json={"day": True, "week": True})
+    for who in (alice, alice, bob):  # Alice was invited in two of her calendars; Bob has it too
+        add_event(who, "Bio lecture", MON, times=("09:00", "09:50"), event_uid="bio@google.com")
+        add_event(who, "Bio lecture", "2027-01-20", times=("09:00", "09:50"), event_uid="bio_R20270119T160000@google.com")
+    titles = lambda viewer, whose, view="week": [e["title"] for e in see(viewer, whose, view)["days"][0]["events"]]  # noqa: E731
+    assert len(titles(alice, alice)) == 2 and len(titles(alice, bob)) == 1
+    first, second = [c["id"] for c in alice.get("/api/calendars").json() if c["events"]][:2]
+    db = SessionLocal()
+    db.add(models.HiddenSeries(calendar_id=first, series="bio@google.com"))
+    db.commit()
+    db.close()
+    assert titles(alice, alice) == titles(alice, alice, "day") == titles(alice, bob) == []
+    assert titles(bob, alice) == []        # Alice hid it, so Bob doesn't see it on hers
+    assert len(titles(bob, bob)) == 1      # his own is untouched
+    r = alice.put(f"/api/calendars/{second}/series", json={"key": "bio@google.com", "hidden": False})
+    assert r.status_code == 200 and len(titles(alice, alice)) == 2

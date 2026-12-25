@@ -80,6 +80,7 @@ struct DayScreen: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var phase
 
     @State private var tab = "timeline"
     @State private var sheet: BlockTarget?
@@ -211,8 +212,12 @@ struct DayScreen: View {
                 .pageInsets()
                 .padding(.bottom, 24)
             }
-            .refreshable { await store.load(); await load(); await schedules.loadPeople() }
+            .refreshable { await store.load(); await load(); await schedules.loadPeople(); await schedules.loadEvents(from: day, to: day) }
             .paperBackground()
+            // Calendar events, again when you come back to the app or change a calendar in Settings.
+            .task(id: "\(day)|\(phase == .active)|\(schedules.version)") {
+                if phase == .active { await schedules.loadPeople(); await schedules.loadEvents(from: day, to: day) }
+            }
             .task(id: day) {
                 await load()
                 if isToday && schedules.who == "me" && (tab == "timeline" || wide) {
@@ -242,8 +247,6 @@ struct DayScreen: View {
 
     private func load() async {
         loadError = nil
-        let shown = day
-        Task { await schedules.loadPeople(); await schedules.loadEvents(from: shown, to: shown) }
         let before = store.blocks(on: day).count
         await store.loadBlocks(from: day, to: day)
         if store.offline && before == 0 { loadError = "Couldn't load this day's blocks." }

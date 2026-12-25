@@ -10,6 +10,7 @@ struct WeekScreen: View {
     @EnvironmentObject var router: Router
     @EnvironmentObject var model: AppModel
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.scenePhase) private var phase
     @AppStorage("week.showSunday", store: AppGroup.defaults) private var showSunday = false
 
     @State private var selected = Day.today
@@ -82,7 +83,8 @@ struct WeekScreen: View {
         }
         .refreshable { await store.load(); await loadSchedules() }
         .paperBackground()
-        .task(id: days) { await loadSchedules() }
+        // Again when you come back to the app, or change a calendar in Settings.
+        .task(id: "\(days.first ?? "")|\(phase == .active)|\(schedules.version)") { if phase == .active { await loadSchedules() } }
         .onChange(of: days) { keepSelectionInWeek() }
         .onAppear(perform: keepSelectionInWeek)
         .sheet(item: $moving) { item in

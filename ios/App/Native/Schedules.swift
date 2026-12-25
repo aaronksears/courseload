@@ -140,6 +140,9 @@ enum ScheduleMath {
 
     @Published private(set) var people: [FamilyPerson] = []
     @Published private(set) var events: [String: [CalEvent]] = [:]
+    /// Goes up when a calendar changes in Settings. Week and Day stay loaded behind the other tabs, so
+    /// they load again when this does, whichever week they're on.
+    @Published private(set) var version = 0
     /// "me", one person's id, or "all". Kept while you move between Day and Week.
     @Published var chosen = "me"
     private var account = ""
@@ -179,6 +182,13 @@ enum ScheduleMath {
         let oldest = Day.add(-14, to: Day.today)
         let keep = Saved(account: account, events: events.filter { $0.key >= oldest })
         if let data = try? JSONEncoder().encode(keep) { try? data.write(to: Self.file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+    }
+
+    /// A calendar was added, removed or had events hidden: forget every saved day, then load this week.
+    func calendarsChanged() async {
+        events = [:]
+        await loadEvents(from: Day.weekStart(Day.today), to: Day.add(6, to: Day.weekStart(Day.today)))
+        version += 1
     }
 
     static func fetch(_ person: String, view: String, from start: String, to end: String) async throws -> PersonSchedule {
@@ -299,6 +309,7 @@ private struct ScheduleLoader<Content: View>: View {
     var end: String
     @ViewBuilder var content: ([PersonSchedule]) -> Content
     @Environment(\.scenePhase) private var phase
+    @ObservedObject private var schedules = Schedules.shared
     @State private var data: [PersonSchedule]?
     @State private var shown = ""
     @State private var failed = false
@@ -311,7 +322,7 @@ private struct ScheduleLoader<Content: View>: View {
             if let data, shown == key { content(data) } else if !failed { ProgressView().frame(maxWidth: .infinity).padding(48) }
         }
         // Again when you come back to the app: theirs may have changed.
-        .task(id: "\(key)|\(phase == .active)") { if phase == .active { await load() } }
+        .task(id: "\(key)|\(phase == .active)|\(schedules.version)") { if phase == .active { await load() } }
     }
 
     private func load() async {
@@ -725,15 +736,11 @@ struct CalendarsSettingsPage: View {
         do {
             let got = try await api.ok("PUT", "/calendars/\(c.id)/series", json: ["key": s.key, "hidden": hidden]).decode([Series].self)
             if let i = list?.firstIndex(where: { $0.id == c.id }) { list?[i].hidden = got.filter(\.hidden).count }
-            await reloadEvents()
+            await schedules.calendarsChanged()
         } catch {
             mark(!hidden)
             self.error = errorText(error)
         }
-    }
-
-    private func reloadEvents() async {
-        await schedules.loadEvents(from: Day.weekStart(Day.today), to: Day.add(6, to: Day.weekStart(Day.today)))
     }
 
     private func sharedToggle(_ on: Binding<Bool>) -> some View {
@@ -796,7 +803,7 @@ struct CalendarsSettingsPage: View {
             self.error = errorText(error)
             return false
         }
-        if method != "GET" { await reloadEvents() }
+        if method != "GET" { await schedules.calendarsChanged() }
         return true
     }
 }
