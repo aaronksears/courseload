@@ -146,15 +146,16 @@ struct TopBar: View {
     @EnvironmentObject var router: Router
 
     var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 8) {
-                AppMark(size: 30)
-                Text("CourseLoad").displayFont(20, relativeTo: .headline).foregroundStyle(Theme.ink)
+        HStack(spacing: 8) {
+            HStack(spacing: 7) {
+                AppMark(size: 32)
+                Text("CourseLoad").displayFont(25, relativeTo: .title2).foregroundStyle(Theme.ink)
                     .lineLimit(1).minimumScaleFactor(0.6)
             }
             .accessibilityElement(children: .combine)
-            Spacer(minLength: 4)
-            HStack(spacing: 2) {
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            HStack(spacing: 0) {
                 barButton("magnifyingglass", "Search") { router.sheet = .search }
                 barButton("waveform", "Recordings") { router.sheet = .recordings }
                 barButton("square.and.pencil", "Notes") { router.push(NativeRoute.notes) }
@@ -180,8 +181,8 @@ struct TopBar: View {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Theme.ink.opacity(0.65))
-                .frame(width: 36, height: 36)
-                .contentShape(Circle())
+                .frame(width: 34, height: 38)
+                .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle(scale: 0.9))
         .accessibilityLabel(label)
@@ -209,6 +210,9 @@ struct OfflineBanner: View {
 /// Which semester every screen shows (SemesterFilter.jsx).
 struct SemesterMenu: View {
     @EnvironmentObject var store: Store
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// An iPad has room for the whole name.
+    private var wide: Bool { sizeClass == .regular }
 
     var body: some View {
         Menu {
@@ -224,14 +228,19 @@ struct SemesterMenu: View {
             }
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "line.3.horizontal.decrease")
-                    .font(.system(size: 13, weight: .bold))
-                Text(shortLabel).font(.caption.weight(.semibold)).lineLimit(1).fixedSize()
+                if wide || code == nil {
+                    Image(systemName: store.semesterFilter == "archived" ? "archivebox" : "line.3.horizontal.decrease")
+                        .font(.system(size: 15, weight: .semibold))
+                }
+                if let text = wide ? longLabel : code {
+                    Text(text).font(.system(size: 14, weight: .bold)).lineLimit(1).fixedSize()
+                }
             }
-            .foregroundStyle(Theme.ink.opacity(0.7))
-            .padding(.horizontal, 8)
-            .frame(height: 36)
-            .contentShape(Capsule())
+            // Colored while it's hiding some of your classes, so that isn't a surprise.
+            .foregroundStyle(store.semesterFilter == "current" ? Theme.ink.opacity(0.65) : Theme.accent)
+            .padding(.horizontal, wide ? 8 : 2)
+            .frame(minWidth: 34, minHeight: 38)
+            .contentShape(Rectangle())
         }
         .accessibilityLabel("Semester: \(longLabel)")
     }
@@ -244,17 +253,20 @@ struct SemesterMenu: View {
         return "Current classes"
     }
 
-    /// "Now", "All", "Old", or the term shortened ("Win 27").
-    private var shortLabel: String {
+    /// What a phone shows in place of the icon: "All", or a term's code. Nothing for the usual view.
+    private var code: String? {
         let f = store.semesterFilter
         if f == "all" { return "All" }
-        if f == "archived" { return "Old" }
-        if f.hasPrefix("term:") {
-            let parts = f.dropFirst(5).split(separator: " ")
-            if parts.count == 2, let y = parts.last, y.count == 4 { return "\(parts[0].prefix(3)) \(y.suffix(2))" }
-            return String(f.dropFirst(5).prefix(8))
-        }
-        return "Now"
+        return f.hasPrefix("term:") ? Self.code(String(f.dropFirst(5))) : nil
+    }
+
+    /// "Fall 2026" is F26 and "Winter 2027" is W27. Spring and Summer keep two letters: Sp27, Su27.
+    static func code(_ term: String) -> String {
+        let parts = term.split(separator: " ")
+        guard parts.count == 2, let year = parts.first(where: { $0.count == 4 && Int($0) != nil }),
+              let season = parts.first(where: { Int($0) == nil }) else { return String(term.prefix(5)) }
+        let letters = season.prefix(season.lowercased().hasPrefix("s") ? 2 : 1)
+        return letters.prefix(1).uppercased() + letters.dropFirst().lowercased() + year.suffix(2)
     }
 }
 
