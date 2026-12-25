@@ -174,3 +174,23 @@ def test_a_repeating_event_can_be_hidden_and_shown_again(client, other_client, f
     db = SessionLocal()
     assert db.query(models.HiddenSeries).count() == 0
     db.close()
+
+
+def test_hiding_covers_separate_copies_of_one_date(client, feed):
+    """Google can hold one date of a repeating event under an id of its own, so it isn't in the series."""
+    d = [f"{day(n):%Y%m%d}" for n in (1, 2, 8, 9)]
+    one = "SUMMARY:{}\nDTSTART;TZID=America/Denver:{}T{}00\nDTEND;TZID=America/Denver:{}T{}00"
+    text = ics(one.format("NDFS 356", d[2], "1400", d[2], "1515") + "\nRRULE:FREQ=WEEKLY;COUNT=10",
+               one.format("NDFS  356 ", d[0], "1400", d[0], "1515"),   # a copy, with an unrelated id
+               one.format("NDFS 356 moved", d[1], "1600", d[1], "1700"),  # one date, moved and renamed
+               one.format("NDFS 356", d[3], "1900", d[3], "2000"),     # same name at another time: something else
+               one.format("Study group", d[0], "1400", d[0], "1515"))
+    feed["text"] = text.replace("UID:u0", "UID:abc@google.com").replace("UID:u2", f"UID:abc_{d[1]}T210000Z@google.com")
+    cid = client.post("/api/calendars", json={"url": LINK}).json()[0]["id"]
+    url = f"/api/calendars/{cid}/series"
+    [s] = client.get(url).json()
+    assert len(shown(client, 10)) == 5
+    client.put(url, json={"key": s["key"], "hidden": True})
+    assert sorted(shown(client, 10)) == ["NDFS 356", "Study group"]
+    client.put(url, json={"key": s["key"], "hidden": False})
+    assert len(shown(client, 10)) == 5

@@ -134,6 +134,8 @@ first. It disappears from the planners, the dashboard, the digest and what famil
 your Google Calendar isn't changed.
 If the same event is in more than one of your calendars, hiding it once hides it in all of
 them, and in a family member's schedule when you look at it.
+Single events with the same name and times are hidden along with it, since Google sometimes
+keeps one date as a separate copy.
 
 ## Share schedules with family
 

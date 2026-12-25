@@ -31,9 +31,9 @@ def events(db: Session, user: models.User, start: datetime.date, end: datetime.d
     if not mine:
         q = q.filter(c.shared.is_(True))
     out = {}
-    off = calendars.hidden(db, user.id, (viewer or user).id)
+    hides = calendars.hides(db, user.id, (viewer or user).id)
     for ev, cal in q.order_by(e.start_date, e.start_time, e.title):
-        if calendars.series_key(ev.uid) in off:
+        if hides(ev):
             continue
         hidden = ev.private and not mine
         all_day = not ev.start_time

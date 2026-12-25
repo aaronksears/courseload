@@ -53,9 +53,11 @@ export function useSchedules({ ids, view, start, end }) {
     load();
     const back = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back); // from another window, with this one in view all along
     return () => {
       live = false;
       document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -73,9 +75,11 @@ export function useMyEvents(start, end = start) {
     load();
     const back = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", back);
+    window.addEventListener("focus", back); // from another window, with this one in view all along
     return () => {
       live = false;
       document.removeEventListener("visibilitychange", back);
+      window.removeEventListener("focus", back);
     };
   }, [start, end]);
   return days;

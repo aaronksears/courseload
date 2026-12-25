@@ -177,15 +177,42 @@ def expand(text: str, first: datetime.date, last: datetime.date) -> list[dict]:
 
 def series_key(uid: str) -> str:
     """The same for every date of a repeating event. Google gives the later part a new id
-    ("abc_R20270301T160000@google.com") when someone changes "this and following events"."""
-    return re.sub(r"_R\d{8}(T\d{6}Z?)?(?=@|$)", "", uid or "")
+    ("abc_R20270301T160000@google.com") when someone changes "this and following events", and a date
+    that was split off can have one too ("abc_20270106T210000Z@google.com")."""
+    uid = re.sub(r"_R\d{8}(T\d{6}Z?)?(?=@|$)", "", uid or "")
+    return re.sub(r"_\d{8}(T\d{6}Z)?(?=@google\.com$)", "", uid)
 
 
 def hidden(db: Session, *owners: str) -> set:
     """The repeating events these people hid. It counts in all of a person's calendars: an event they
     were invited to can be in several, with the same id in each."""
-    return {s for (s,) in db.query(models.HiddenSeries.series).join(
+    return {series_key(s) for (s,) in db.query(models.HiddenSeries.series).join(
         models.Calendar, models.Calendar.id == models.HiddenSeries.calendar_id).filter(models.Calendar.owner_id.in_(owners))}
+
+
+def hides(db: Session, *owners: str):
+    """A test for whether an event is hidden. Besides a hidden series' own dates, it covers separate
+    copies of one: a single event with the same title and times, which has an id of its own."""
+    off = hidden(db, *owners)
+    if not off:
+        return lambda ev: False
+    e = models.CalendarEvent
+    dates, copies = Counter(), set()
+    for cid, uid, title, start, end in db.query(e.calendar_id, e.uid, e.title, e.start_time, e.end_time).filter(e.owner_id.in_(owners)):
+        key = series_key(uid)
+        dates[cid, key] += 1
+        if key in off:
+            copies.add((_plain(title), start, end))
+
+    def test(ev) -> bool:
+        key = series_key(ev.uid)
+        # Two or more dates make it a series, with its own place in the list to hide it from.
+        return key in off or (dates[ev.calendar_id, key] < 2 and (_plain(ev.title), ev.start_time, ev.end_time) in copies)
+    return test
+
+
+def _plain(title: str) -> str:
+    return " ".join((title or "").split()).casefold()
 
 
 def series(db: Session, cal: models.Calendar) -> list[dict]:
