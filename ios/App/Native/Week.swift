@@ -21,10 +21,10 @@ struct WeekScreen: View {
     /// True while a finger swipes sideways between days, so lifting it on a card
     /// changes the day and doesn't also open that card.
     @State private var swipingDays = false
-    /// The row of dates, pulled sideways to another week: how far, and how wide a week is.
-    @State private var stripShift: CGFloat = 0
+    /// The row of dates, pulled sideways to another week. Only `StripOffset` reads how far, so a pull
+    /// moves the row without building this screen again on every frame.
+    @State private var pull = StripPull()
     @State private var stripWidth: CGFloat = 390
-    @State private var turning = false
     @ObservedObject private var schedules = Schedules.shared
 
     private var today: String { Day.today }
@@ -154,8 +154,8 @@ struct WeekScreen: View {
             pills(days, map)
                 .overlay { sideWeek(-1) }
                 .overlay { sideWeek(1) }
-                .offset(x: stripShift)
-                .gesture(SidewaysPan(changed: { if !turning { stripShift = $0 } }, ended: endPull))
+                .modifier(StripOffset(pull: pull))
+                .gesture(SidewaysPan(began: finishTurn, changed: { pull.shift = $0 }, ended: endPull))
                 .accessibilityAction(named: "Previous week") { goWeek(-1) }
                 .accessibilityAction(named: "Next week") { goWeek(1) }
             if dragging {
@@ -185,35 +185,53 @@ struct WeekScreen: View {
         let map = byDay(days)
         // Pictures of the days, not buttons: nothing to press or drop on until they arrive.
         return HStack(spacing: 6) {
-            ForEach(days, id: \.self) { pillFace($0, map[$0] ?? []) }
+            // Already marked with the day that will be chosen, so nothing changes when it lands.
+            ForEach(days, id: \.self) { pillFace($0, map[$0] ?? [], on: $0 == landing(in: days)) }
         }
-            .offset(x: CGFloat(n) * stripWidth)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
+        .offset(x: CGFloat(n) * stripWidth)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     /// Lets go of the row: far enough, or a quick flick, turns the week. `speed` is nil when the system
     /// took the touch away.
     private func endPull(_ speed: CGFloat?) {
-        guard !turning else { return }
-        let forward = stripShift < 0
-        let flick = (speed ?? 0) * (forward ? -1 : 1) > 500
-        guard let speed, flick || (abs(stripShift) > stripWidth * 0.3 && speed * (forward ? -1 : 1) > -500) else {
-            withAnimation(.snappy) { stripShift = 0 }
-            return
-        }
-        // The new week takes the middle place exactly where it is on screen, then slides home.
-        turning = true
-        stripShift += forward ? stripWidth : -stripWidth
-        router.weekStart = Day.add(forward ? 7 : -7, to: start)
-        DispatchQueue.main.async {
-            withAnimation(.snappy(duration: 0.3)) { stripShift = 0 }
-            turning = false
+        let forward = pull.shift < 0, ahead: CGFloat = forward ? -1 : 1
+        let flick = (speed ?? 0) * ahead > 500
+        let turn = speed != nil && (flick || (abs(pull.shift) > stripWidth * 0.3 && speed! * ahead > -500))
+        let goal = turn ? ahead * stripWidth : 0
+        let left = goal - pull.shift
+        // The slide starts at the finger's own speed, so letting go isn't felt.
+        let push = abs(left) > 1 ? min(max((speed ?? 0) / left, 0), 12) : 0
+        pull.turning = turn ? (forward ? 1 : -1) : 0
+        pull.count += 1
+        let this = pull.count
+        withAnimation(.interpolatingSpring(duration: 0.32, bounce: 0, initialVelocity: push)) {
+            pull.shift = goal
+        } completion: {
+            if pull.count == this { finishTurn() }
         }
     }
 
-    private func pillFace(_ iso: String, _ items: [Assignment]) -> some View {
-        let on = iso == selected
+    /// The row has arrived (or another pull began first): now change the week, in one step, with the
+    /// row back in the middle. Waiting until here keeps the work of loading a week out of the slide.
+    private func finishTurn() {
+        pull.count += 1
+        guard pull.turning != 0 else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            router.weekStart = Day.add(7 * pull.turning, to: start)
+            selected = landing(in: days)
+            pull.shift = 0
+            pull.turning = 0
+        }
+    }
+
+    /// The day chosen when a week comes up: today if it's in it, else its first.
+    private func landing(in days: [String]) -> String { days.contains(today) ? today : days[0] }
+
+    private func pillFace(_ iso: String, _ items: [Assignment], on: Bool) -> some View {
         let isToday = iso == today
         let over = dropTarget == iso
         let pct = Self.average(items)
@@ -254,7 +272,7 @@ struct WeekScreen: View {
         return Button {
             withAnimation(.snappy(duration: 0.25)) { selected = iso }
         } label: {
-            pillFace(iso, items)
+            pillFace(iso, items, on: on)
         }
         .buttonStyle(PressableStyle(scale: 0.95))
         .animation(.snappy(duration: 0.2), value: over)
@@ -459,7 +477,7 @@ struct WeekScreen: View {
 
     /// Keep a day of the shown week selected: today if it's in view, else the first day.
     private func keepSelectionInWeek() {
-        if !days.contains(selected) { selected = days.contains(today) ? today : days[0] }
+        if !days.contains(selected) { selected = landing(in: days) }
     }
 
     private func swiped(_ g: DragGesture.Value) {
@@ -499,9 +517,22 @@ struct ProgressBar: View {
     }
 }
 
+@MainActor @Observable private final class StripPull {
+    var shift: CGFloat = 0
+    /// The week it's sliding to: 1 next, -1 previous, 0 none.
+    @ObservationIgnored var turning = 0
+    @ObservationIgnored var count = 0
+}
+
+private struct StripOffset: ViewModifier {
+    let pull: StripPull
+    func body(content: Content) -> some View { content.offset(x: pull.shift) }
+}
+
 /// A pan that only starts sideways, so dragging up or down from the same place still scrolls the page,
 /// and one that has started doesn't also press the button under the finger.
 private struct SidewaysPan: UIGestureRecognizerRepresentable {
+    var began: () -> Void
     var changed: (CGFloat) -> Void
     /// The sideways speed at the end, or nil if it was cancelled.
     var ended: (CGFloat?) -> Void
@@ -522,7 +553,10 @@ private struct SidewaysPan: UIGestureRecognizerRepresentable {
     }
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
         switch pan.state {
-        case .began, .changed: changed(pan.translation(in: nil).x)
+        case .began:
+            began()
+            pan.setTranslation(.zero, in: nil)  // from where it was recognized, so the row doesn't jump
+        case .changed: changed(pan.translation(in: nil).x)
         case .ended: ended(pan.velocity(in: nil).x)
         case .cancelled, .failed: ended(nil)
         default: break
