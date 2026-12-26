@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The weekly planner (the web's touch/TouchWeek.jsx).
 /// Phone: a row of day buttons pinned at the top and the chosen day's work below;
-/// swipe sideways to change day. iPad: every day as a column.
+/// swipe it sideways to change day, or the day buttons to change week. iPad: every day as a column.
 /// Moving work: the calendar button on a card picks a day (MoveSheet), or press
 /// and hold a card and drag it onto a day.
 struct WeekScreen: View {
@@ -21,15 +21,23 @@ struct WeekScreen: View {
     /// True while a finger swipes sideways between days, so lifting it on a card
     /// changes the day and doesn't also open that card.
     @State private var swipingDays = false
+    /// The row of dates, pulled sideways to another week: how far, and how wide a week is.
+    @State private var stripShift: CGFloat = 0
+    @State private var stripWidth: CGFloat = 390
+    @State private var turning = false
     @ObservedObject private var schedules = Schedules.shared
 
     private var today: String { Day.today }
     /// The Sunday of the week on screen (Router.weekStart, so Home's workload can pick it).
     private var start: String { router.weekStart ?? Day.weekStart(today) }
-    private var days: [String] { Array((0..<7).map { Day.add($0, to: start) }.dropFirst(showSunday ? 0 : 1)) }
+    private var days: [String] { week(from: start) }
+    private func week(from sunday: String) -> [String] {
+        Array((0..<7).map { Day.add($0, to: sunday) }.dropFirst(showSunday ? 0 : 1))
+    }
     private var wide: Bool { sizeClass == .regular }
 
-    private var byDay: [String: [Assignment]] {
+    private var byDay: [String: [Assignment]] { byDay(days) }
+    private func byDay(_ days: [String]) -> [String: [Assignment]] {
         var map = Dictionary(uniqueKeysWithValues: days.map { ($0, [Assignment]()) })
         for a in store.visibleAssignments where map[a.plannedDate] != nil { map[a.plannedDate]!.append(a) }
         for (k, list) in map {
@@ -142,11 +150,14 @@ struct WeekScreen: View {
 
     private func dayStrip(_ map: [String: [Assignment]]) -> some View {
         VStack(spacing: 6) {
-            HStack(spacing: 6) {
-                ForEach(days, id: \.self) { iso in
-                    pill(iso, map[iso] ?? [])
-                }
-            }
+            // The weeks on either side wait past the edges, so a pull brings one in under the finger.
+            pills(days, map)
+                .overlay { sideWeek(-1) }
+                .overlay { sideWeek(1) }
+                .offset(x: stripShift)
+                .gesture(SidewaysPan(changed: { if !turning { stripShift = $0 } }, ended: endPull))
+                .accessibilityAction(named: "Previous week") { goWeek(-1) }
+                .accessibilityAction(named: "Next week") { goWeek(1) }
             if dragging {
                 Text("Drop it on a day")
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
@@ -156,46 +167,94 @@ struct WeekScreen: View {
         .padding(.horizontal, 16)
         .background(.ultraThinMaterial)
         .background(Theme.paper.opacity(0.75))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { stripWidth = $0 }
+        .clipped()
         .padding(.horizontal, -16)
     }
 
-    private func pill(_ iso: String, _ items: [Assignment]) -> some View {
+    private func pills(_ days: [String], _ map: [String: [Assignment]]) -> some View {
+        HStack(spacing: 6) {
+            ForEach(days, id: \.self) { iso in
+                pill(iso, map[iso] ?? [])
+            }
+        }
+    }
+
+    private func sideWeek(_ n: Int) -> some View {
+        let days = week(from: Day.add(7 * n, to: start))
+        let map = byDay(days)
+        // Pictures of the days, not buttons: nothing to press or drop on until they arrive.
+        return HStack(spacing: 6) {
+            ForEach(days, id: \.self) { pillFace($0, map[$0] ?? []) }
+        }
+            .offset(x: CGFloat(n) * stripWidth)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// Lets go of the row: far enough, or a quick flick, turns the week. `speed` is nil when the system
+    /// took the touch away.
+    private func endPull(_ speed: CGFloat?) {
+        guard !turning else { return }
+        let forward = stripShift < 0
+        let flick = (speed ?? 0) * (forward ? -1 : 1) > 500
+        guard let speed, flick || (abs(stripShift) > stripWidth * 0.3 && speed * (forward ? -1 : 1) > -500) else {
+            withAnimation(.snappy) { stripShift = 0 }
+            return
+        }
+        // The new week takes the middle place exactly where it is on screen, then slides home.
+        turning = true
+        stripShift += forward ? stripWidth : -stripWidth
+        router.weekStart = Day.add(forward ? 7 : -7, to: start)
+        DispatchQueue.main.async {
+            withAnimation(.snappy(duration: 0.3)) { stripShift = 0 }
+            turning = false
+        }
+    }
+
+    private func pillFace(_ iso: String, _ items: [Assignment]) -> some View {
         let on = iso == selected
         let isToday = iso == today
         let over = dropTarget == iso
         let pct = Self.average(items)
+        return VStack(spacing: 1) {
+            Text(Day.format(iso, "EEE").uppercased())
+                .font(.system(size: 11, weight: .semibold)).tracking(0.9)
+                .foregroundStyle(on ? Theme.paper.opacity(0.75) : isToday ? Theme.accent : Theme.ink.opacity(0.55))
+            Text(Day.format(iso, "d"))
+                .displayFont(20)
+                .foregroundStyle(on ? Theme.paper : Theme.ink)
+            HStack(spacing: 2) {
+                if items.count > 4 {
+                    Text("\(items.count)").font(.system(size: 10, weight: .semibold)).monospacedDigit()
+                        .foregroundStyle(on ? Theme.paper.opacity(0.8) : Theme.ink.opacity(0.55))
+                } else {
+                    ForEach(0..<items.count, id: \.self) { _ in
+                        Circle()
+                            .fill(on ? Theme.paper.opacity(0.8) : pct == 100 ? Theme.success : Theme.ink.opacity(0.4))
+                            .frame(width: 4, height: 4)
+                    }
+                }
+            }
+            .frame(height: 8)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 72)
+        .background(over ? Theme.accent.opacity(0.2) : on ? Theme.ink : Theme.surface.opacity(isToday ? 1 : 0.8),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .strokeBorder(over ? Theme.accent : on ? Theme.ink : isToday ? Theme.accent.opacity(0.6) : Theme.line))
+        .scaleEffect(over ? 1.05 : 1)
+        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    private func pill(_ iso: String, _ items: [Assignment]) -> some View {
+        let on = iso == selected
+        let over = dropTarget == iso
         return Button {
             withAnimation(.snappy(duration: 0.25)) { selected = iso }
         } label: {
-            VStack(spacing: 1) {
-                Text(Day.format(iso, "EEE").uppercased())
-                    .font(.system(size: 11, weight: .semibold)).tracking(0.9)
-                    .foregroundStyle(on ? Theme.paper.opacity(0.75) : isToday ? Theme.accent : Theme.ink.opacity(0.55))
-                Text(Day.format(iso, "d"))
-                    .displayFont(20)
-                    .foregroundStyle(on ? Theme.paper : Theme.ink)
-                HStack(spacing: 2) {
-                    if items.count > 4 {
-                        Text("\(items.count)").font(.system(size: 10, weight: .semibold)).monospacedDigit()
-                            .foregroundStyle(on ? Theme.paper.opacity(0.8) : Theme.ink.opacity(0.55))
-                    } else {
-                        ForEach(0..<items.count, id: \.self) { _ in
-                            Circle()
-                                .fill(on ? Theme.paper.opacity(0.8) : pct == 100 ? Theme.success : Theme.ink.opacity(0.4))
-                                .frame(width: 4, height: 4)
-                        }
-                    }
-                }
-                .frame(height: 8)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 72)
-            .background(over ? Theme.accent.opacity(0.2) : on ? Theme.ink : Theme.surface.opacity(isToday ? 1 : 0.8),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(over ? Theme.accent : on ? Theme.ink : isToday ? Theme.accent.opacity(0.6) : Theme.line))
-            .scaleEffect(over ? 1.05 : 1)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            pillFace(iso, items)
         }
         .buttonStyle(PressableStyle(scale: 0.95))
         .animation(.snappy(duration: 0.2), value: over)
@@ -437,5 +496,36 @@ struct ProgressBar: View {
         }
         .frame(height: 8)
         .accessibilityHidden(true)
+    }
+}
+
+/// A pan that only starts sideways, so dragging up or down from the same place still scrolls the page,
+/// and one that has started doesn't also press the button under the finger.
+private struct SidewaysPan: UIGestureRecognizerRepresentable {
+    var changed: (CGFloat) -> Void
+    /// The sideways speed at the end, or nil if it was cancelled.
+    var ended: (CGFloat?) -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let v = (g as? UIPanGestureRecognizer)?.velocity(in: g.view) else { return false }
+            return abs(v.x) > abs(v.y)
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.maximumNumberOfTouches = 1
+        pan.delegate = context.coordinator
+        return pan
+    }
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        switch pan.state {
+        case .began, .changed: changed(pan.translation(in: nil).x)
+        case .ended: ended(pan.velocity(in: nil).x)
+        case .cancelled, .failed: ended(nil)
+        default: break
+        }
     }
 }

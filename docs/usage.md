@@ -236,7 +236,7 @@ layout doesn't change.
 - **Details:** tapping an assignment slides its details up from the bottom. Drag the
   sheet down or tap outside it to close it.
 - **Weekly planner:** on a phone, tap a day at the top to see its work, or swipe the
-  list sideways to change day. To move an assignment, tap its calendar button and pick
+  list sideways to change day. In the iPhone app, swipe the row of dates to change week. To move an assignment, tap its calendar button and pick
   a day, or press and hold it and drag it onto a day. A tablet shows every day at once.
 - **Daily planner:** tap an open time to add a block. Tap a block to change its start,
   length or status with big plus and minus buttons, or hold it and drag it. On a phone,
