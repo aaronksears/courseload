@@ -1551,7 +1551,7 @@ private struct AboutAppPage: View {
                         InstallExpiry.remindersOn = on
                         InstallExpiry.schedule()
                     }))
-                    Text("Apps installed from Xcode with a free Apple ID stop opening after 7 days. You'll get a reminder the day before and a couple of hours before. Plug in and press Run in Xcode to start another 7 days. If you use SideStore, which renews by itself, you can turn this off.")
+                    Text("Apps installed from Xcode with a free Apple ID stop opening 7 days after Xcode makes their signing files. Pressing Run again doesn't add time by itself. To start another 7 days, run ios/renew-install.sh on the Mac, then plug in and press Run. You'll get a reminder the day before and a couple of hours before. If you use SideStore, which renews by itself, you can turn this off.")
                         .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
                 }
                 .card(padding: 20)

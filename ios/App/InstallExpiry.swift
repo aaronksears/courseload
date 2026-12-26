@@ -1,9 +1,10 @@
 import Foundation
 import UserNotifications
 
-/// An app installed from Xcode with a free Apple ID stops opening 7 days later.
+/// An app installed from Xcode with a free Apple ID stops opening 7 days after Xcode made its
+/// signing files. Pressing Run again before then reuses them, so it doesn't add any time.
 /// The date is in the provisioning profile Xcode puts in the app, so this reads it
-/// and schedules reminders to plug in and press Run again before then.
+/// and schedules reminders to renew them (ios/renew-install.sh) before then.
 enum InstallExpiry {
     static let reminderIds = ["reinstall-day-before", "reinstall-soon"]
 
@@ -61,7 +62,7 @@ enum InstallExpiry {
             for r in plan(end: end) {
                 let c = UNMutableNotificationContent()
                 c.title = "Reinstall CourseLoad"
-                c.body = "It stops opening \(when). Plug your \(device) into the Mac, open ios/CourseLoad.xcodeproj and press Run. Nothing on the \(device) is lost."
+                c.body = "It stops opening \(when). On the Mac, run ios/renew-install.sh, then plug in your \(device) and press Run in Xcode. Run alone doesn't add time. Nothing on the \(device) is lost."
                 c.sound = .default
                 let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: r.at)
                 let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)

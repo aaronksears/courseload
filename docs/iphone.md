@@ -91,7 +91,9 @@ You need Xcode (already on your Mac) and a free Apple ID.
    VPN & Device Management > your Apple ID > **Trust**.
 
 The app stops opening after 7 days. It reminds you the day before and a couple of
-hours before (Settings in the app shows the date). Plug in and press Run again; your recordings
+hours before (Settings in the app shows the date). The 7 days count from when Xcode made
+its signing files, and pressing Run again before they expire reuses them. To start another
+7 days, run `bash ios/renew-install.sh`, then plug in and press Run. Your recordings
 are safe because they live on the server, and anything not yet uploaded stays on
 the phone. If Xcode says the bundle id is taken, set
 `BUNDLE_ID_PREFIX = com.<something-unique>.courseload` in `Local.xcconfig`.
