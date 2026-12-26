@@ -26,16 +26,21 @@ BEFORE="$(ours | while IFS= read -r f; do field "$f" ExpirationDate; done | sort
 ours | while IFS= read -r f; do mv "$f" "$WORK/old/"; done
 
 echo "Asking Apple for new signing files. This takes a minute or two."
-if ! xcodebuild -project "$IOS/CourseLoad.xcodeproj" -scheme CourseLoad -configuration Debug \
+# The build is only a way to ask. It can fail after the files arrive, for example when Xcode is open
+# and asks at the same moment, so what counts is whether there are new files.
+BUILT=1
+xcodebuild -project "$IOS/CourseLoad.xcodeproj" -scheme CourseLoad -configuration Debug \
   -destination "generic/platform=iOS" -derivedDataPath "$WORK/dd" -allowProvisioningUpdates \
-  -quiet build >"$WORK/log" 2>&1; then
-  grep -E "error:" "$WORK/log" | sort -u | head -5 || true
-  echo "That didn't work, so nothing was changed. Check Xcode > Settings > Accounts, then try again."
-  exit 1
-fi
+  -quiet build >"$WORK/log" 2>&1 || BUILT=0
 AFTER="$(ours | while IFS= read -r f; do field "$f" ExpirationDate; done | sort | head -1)"
-if [[ -z "$AFTER" || ! "$AFTER" > "$BEFORE" ]]; then
-  echo "Apple gave back the same end date (${BEFORE:-none}). Try again after it passes, then press Run."
+COUNT="$(ours | wc -l | tr -d ' ')"
+if [[ "$COUNT" -lt 2 || ! "$AFTER" > "$BEFORE" ]]; then
+  if [[ "$BUILT" == 0 ]]; then
+    grep -E "error:" "$WORK/log" | sort -u | head -5 || true
+    echo "That didn't work, so the old files are back. Quit Xcode, open it and check Settings > Accounts, then try again."
+  else
+    echo "Apple gave back the same end date (${BEFORE:-none}). Try again after it passes, then press Run."
+  fi
   exit 1
 fi
 rm -f "$WORK"/old/*
