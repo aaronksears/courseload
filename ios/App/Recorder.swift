@@ -107,7 +107,8 @@ final class Recorder: ObservableObject {
     private let engine = AVAudioEngine()
     private let sink = AudioSink()
     private var ticker: Timer?
-    private var lastActivityPush = Date.distantPast
+    private var shownStart = Date.distantPast  // what the Live Activity was last given
+    private var shownHours = 0
     private var observers: [NSObjectProtocol] = []
     private let live = LiveActivityController()
 
@@ -143,7 +144,7 @@ final class Recorder: ObservableObject {
         }
         // From the Action button, iOS only lets an app in the background turn on the
         // microphone once its Live Activity is showing, so start that first.
-        live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", levels: [], marks: 0))
+        live.start(target: target, state: .init(timerStart: Date(), pausedAt: nil, status: "recording", marks: 0))
         let session = AVAudioSession.sharedInstance()
         let journal = PartJournal(target: target, startedAt: Date())
         do {
@@ -172,7 +173,7 @@ final class Recorder: ObservableObject {
         ticker = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in
             Task { @MainActor in Recorder.shared.tick() }
         }
-        live.update(activityState())
+        pushActivity(force: true)
     }
 
     private func startEngine() throws {
@@ -269,20 +270,22 @@ final class Recorder: ObservableObject {
 
     private func activityState(stopped: Bool = false) -> RecordingActivityAttributes.ContentState {
         let status = stopped ? "stopped" : state == .interrupted ? "interrupted" : state == .paused ? "paused" : "recording"
-        // The Live Activity shows 12 bars: each is the loudest of a few recent readings.
-        let chunk = max(1, levels.count / 12)
-        let bars = stride(from: 0, to: levels.count, by: chunk).map { i in levels[i..<min(i + chunk, levels.count)].max() ?? 0 }
         return .init(timerStart: Date().addingTimeInterval(-elapsed),
                      pausedAt: state == .recording && !stopped ? nil : elapsed,
-                     status: status, levels: Array(bars.suffix(12)), marks: marks.count)
+                     status: status, marks: marks.count)
     }
 
-    /// The Live Activity's meter updates about every 2 seconds (iOS limits how often it redraws).
+    /// The Live Activity's timer runs by itself, so it's only updated when something changes. While
+    /// recording that also means the timer drifting from the audio, or reaching an hour, which needs
+    /// more room.
     private func pushActivity(force: Bool) {
         guard state != .idle else { return }
-        let now = Date()
-        guard force || now.timeIntervalSince(lastActivityPush) >= 2 else { return }
-        lastActivityPush = now
+        let start = Date().addingTimeInterval(-elapsed)
+        let hours = Int(elapsed / 3600)
+        let off = state == .recording && (abs(start.timeIntervalSince(shownStart)) > 1.5 || hours != shownHours)
+        guard force || off else { return }
+        shownStart = start
+        shownHours = hours
         live.update(activityState())
     }
 

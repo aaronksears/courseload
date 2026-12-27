@@ -13,9 +13,9 @@ and opens every CourseLoad link inside the app.
   and press Start. Lock the phone; recording keeps going. Audio is saved on the
   phone first and uploaded in pieces as it goes, so a classroom with no signal
   loses nothing. Phone calls and Siri pause it, and it resumes on its own.
-- **Live Activity.** The lock screen and Dynamic Island show the timer, a live
-  level meter (it updates every couple of seconds; iOS limits how often a Live
-  Activity redraws), a Mark button and Pause/Resume.
+- **Live Activity.** The lock screen and Dynamic Island show the class, the
+  running time, and Pause/Resume and Mark buttons. The microphone's level meter is
+  in the app.
 - **Action button.** Settings > Action Button > Controls > **CourseLoad: Record
   lecture**. First press asks to open CourseLoad (iOS won't let an app start the
   microphone from the background) and recording starts when you tap Continue.

@@ -46,7 +46,7 @@ extension Color {
     }
 }
 
-/// A small bar meter for the microphone level, used in the app and the Live Activity.
+/// A small bar meter for the microphone level, shown while the app is open.
 struct LevelBars: View {
     var levels: [Double]
     var color: Color = .red

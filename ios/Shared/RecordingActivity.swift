@@ -8,10 +8,8 @@ struct RecordingActivityAttributes: ActivityAttributes {
         var timerStart: Date
         /// Set while paused: the time to show, frozen.
         var pausedAt: Double?
-        /// "recording", "paused" or "interrupted" (a phone call or Siri took the mic).
+        /// "recording", "paused", "interrupted" (a phone call or Siri took the mic) or "stopped".
         var status: String
-        /// The last few microphone levels, 0...1, oldest first.
-        var levels: [Double]
         var marks: Int
     }
 
