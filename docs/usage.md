@@ -283,6 +283,17 @@ make a read token, and paste it into the app. Setup downloads about 3 GB once.
 Transcription runs on your Mac when it's plugged in or above 40% battery, and the
 Mac app shows the queue.
 
+### Fix typos in a transcript
+
+Press **Fix typos** above the transcript and click a line to correct it. With a mouse, you can
+also use the pencil at the end of any line. **Listen** plays it from there. If the same misheard
+words are in other lines of that lecture, CourseLoad offers to fix those too.
+
+Search, downloads, Obsidian and anything you ask Claude for from then on use the corrected
+words. A summary, topics or study guide you already have doesn't change. The original wording
+is kept, so you can put a corrected line back. Transcribing the audio again replaces your
+corrections, and it asks first.
+
 ### Summaries with Claude
 
 Add your Anthropic API key in **Settings > Claude**, then press **Summarize with Claude**

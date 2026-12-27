@@ -301,6 +301,7 @@ class TranscriptLine(Base):
     end = Column(Float, default=0)
     speaker = Column(String, default="")
     text = Column(Text, default="")
+    original = Column(Text, nullable=True)  # what the machine heard, once you've corrected the line
 
     part = relationship("RecordingPart", back_populates="lines")
 

@@ -116,6 +116,8 @@ function DownloadMenu({ recording }) {
 }
 
 function PartStatus({ part, index, count, onRetry, onDelete }) {
+  const [sure, setSure] = useState(false);
+  const fixed = (part.lines || []).filter((l) => l.original).length; // lines corrected by hand
   const label = count > 1 ? `Part ${index + 1}` : "Audio";
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
@@ -126,7 +128,7 @@ function PartStatus({ part, index, count, onRetry, onDelete }) {
       <span className="ml-auto flex items-center gap-2">
         <StatusPill status={part.status} progress={part.progress} />
         {(part.status === "failed" || part.status === "transcribed") && !part.audio_deleted_at && (
-          <button className="icon-btn !h-8 !w-8" onClick={() => onRetry(part)} title={part.status === "failed" ? "Try again" : "Transcribe again"}>
+          <button className="icon-btn !h-8 !w-8" onClick={() => (fixed ? setSure(true) : onRetry(part))} title={part.status === "failed" ? "Try again" : "Transcribe again"}>
             <RefreshCw size={15} />
           </button>
         )}
@@ -136,6 +138,13 @@ function PartStatus({ part, index, count, onRetry, onDelete }) {
           </button>
         )}
       </span>
+      {sure && (
+        <div className="flex w-full flex-wrap items-center gap-2 text-sm text-danger">
+          Transcribing again replaces the {fixed === 1 ? "line" : `${fixed} lines`} you corrected.
+          <button className="btn-danger !py-1" onClick={() => { setSure(false); onRetry(part); }}>Transcribe again</button>
+          <button className="btn-ghost !py-1" onClick={() => setSure(false)}>Cancel</button>
+        </div>
+      )}
       {part.status === "failed" && part.error && <p className="w-full text-xs text-danger">{part.error}</p>}
     </div>
   );
@@ -184,6 +193,7 @@ export default function RecordingDetail() {
   const [addOpen, setAddOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState(null);
+  const [fixing, setFixing] = useState(false); // clicking a transcript line corrects it
   const [claude, setClaude] = useState(null);
   const player = useRef(null);
   const startAt = useRef(params.get("t"));
@@ -238,6 +248,26 @@ export default function RecordingDetail() {
     }
   };
 
+  const fixLine = async (line, text) => {
+    try {
+      const { data } = await api.patch(`/recordings/${recordingId}/lines/${line.id}`, { was: line.text, text });
+      setRec(data.recording);
+      return { again: data.again };
+    } catch (err) {
+      return { problem: err?.response?.data?.detail || "That didn't save. Check your connection and try again." };
+    }
+  };
+  const fixWords = async ({ find, replace }) => {
+    setError(null);
+    try {
+      const { data } = await api.post(`/recordings/${recordingId}/lines/replace`, { find, replace });
+      setRec(data.recording);
+      return true;
+    } catch (err) {
+      setError(err?.response?.data?.detail || "Couldn't change the other lines.");
+      return false;
+    }
+  };
   const renameSpeaker = (id, name) => patch({ speaker_names: { ...(rec.speaker_names || {}), [id]: name } });
   const addMark = (t) => patch({ marks: [...(rec.marks || []), Math.round(t)] });
   const removeMark = (m) => patch({ marks: (rec.marks || []).filter((x) => x !== m) });
@@ -364,9 +394,21 @@ export default function RecordingDetail() {
       <LectureTopics recording={rec} hasLines={hasLines} onSeek={(t) => player.current?.seek(t)} />
 
       <section className="card p-6">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="font-display text-xl text-ink">Transcript</h2>
-          {hasLines && <span className="text-xs text-ink/50">Click a line to play from there, or select text to have it explained. Click a speaker's name to rename them.</span>}
+        <div className="mb-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-xl text-ink">Transcript</h2>
+            {hasLines && (
+              <button className={fixing ? "btn-primary !py-1.5" : "btn-ghost !py-1.5"} aria-pressed={fixing} onClick={() => setFixing(!fixing)}>
+                {fixing ? "Done" : <><Pencil size={14} /> Fix typos</>}
+              </button>
+            )}
+          </div>
+          {hasLines && (
+            <p className="mt-1 text-xs text-ink/50">
+              {fixing ? <>Pick a line to correct it.<span className="hidden [@media(hover:hover)]:inline"> Enter saves, and Escape cancels.</span></>
+                : "Click a line to play from there, or select text to have it explained. Click a speaker's name to rename them."}
+            </p>
+          )}
         </div>
         {hasLines ? (
           <ExplainSelection recording={rec} settings={claude} source="transcript" showSaved={!rec.summary_md}>
@@ -376,6 +418,9 @@ export default function RecordingDetail() {
               playing={playing}
               onSeek={(t) => player.current?.seek(t)}
               onRenameSpeaker={renameSpeaker}
+              fixing={fixing}
+              onFixLine={fixLine}
+              onFixWords={fixWords}
             />
           </ExplainSelection>
         ) : (

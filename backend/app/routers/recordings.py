@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import auth, family, models, schemas
+from .. import auth, corrections, family, models, schemas
 from ..database import DATA_DIR, get_db
 from ..recording_files import audio_path, recordings_dir, remove_audio
 from ..transcript_export import to_srt, to_text
@@ -96,7 +96,8 @@ def _part_out(p: models.RecordingPart, lines: bool = False) -> dict:
     }
     if lines:
         out["lines"] = [
-            {"id": l.id, "idx": l.idx, "start": l.start, "end": l.end, "speaker": l.speaker, "text": l.text}
+            {"id": l.id, "idx": l.idx, "start": l.start, "end": l.end, "speaker": l.speaker, "text": l.text,
+             "original": l.original}
             for l in p.lines
         ]
     return out
@@ -306,6 +307,43 @@ def delete_recording(recording_id: str, current_user: models.User = Depends(auth
     db.delete(rec)
     db.commit()
     return {"ok": True}
+
+
+@router.patch("/recordings/{recording_id}/lines/{line_id}")
+def fix_line(recording_id: str, line_id: int, payload: schemas.LineFix,
+             current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    """Correct one transcript line. `again` offers the same correction for the rest of the lecture."""
+    rec = get_owned_recording(recording_id, db, current_user)
+    line = next((l for p in rec.parts if p.status == "transcribed" for l in p.lines if l.id == line_id), None)
+    if not line or line.text != payload.was:
+        raise HTTPException(status_code=409, detail="This transcript changed since you opened it. Reload it and try again.")
+    text = corrections.tidy(payload.text)
+    if not text:
+        raise HTTPException(status_code=400, detail="A line can't be empty.")
+    undo = text == line.original
+    words = None if undo else corrections.changed_words(line.text, text)
+    corrections.set_text(line, text)
+    corrections.count_words(rec)
+    db.commit()
+    db.refresh(rec)
+    more = len(corrections.lines_with(rec, *words)) if words else 0
+    return {"recording": _recording_out(rec),
+            "again": {"find": words[0], "replace": words[1], "lines": more} if more else None}
+
+
+@router.post("/recordings/{recording_id}/lines/replace")
+def fix_words(recording_id: str, payload: schemas.WordsFix, current_user: models.User = Depends(auth.get_current_user),
+              db: Session = Depends(get_db)):
+    """Correct the same words everywhere in one lecture's transcript."""
+    rec = get_owned_recording(recording_id, db, current_user)
+    find, replace = corrections.tidy(payload.find), corrections.tidy(payload.replace)
+    if not find or not replace:
+        raise HTTPException(status_code=400, detail="Say which words to change, and what to.")
+    changed = corrections.replace_all(rec, find, replace)
+    corrections.count_words(rec)
+    db.commit()
+    db.refresh(rec)
+    return {"recording": _recording_out(rec), "changed": changed}
 
 
 @router.get("/recordings/{recording_id}/transcript.{fmt}")

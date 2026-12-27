@@ -2,7 +2,7 @@ import datetime
 import json
 import re
 from typing import Optional
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 
 # ---------- Auth ----------
@@ -439,6 +439,16 @@ class TranscriptLineIn(BaseModel):
     end: float
     speaker: str = ""
     text: str
+
+
+class LineFix(BaseModel):
+    was: str  # the text you were looking at, so a transcript that changed meanwhile isn't overwritten
+    text: str = Field(max_length=5000)
+
+
+class WordsFix(BaseModel):
+    find: str = Field(min_length=1, max_length=300)
+    replace: str = Field(min_length=1, max_length=300)
 
 
 class TranscriptIn(BaseModel):

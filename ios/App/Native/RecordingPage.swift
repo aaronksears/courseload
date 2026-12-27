@@ -11,10 +11,12 @@ import AVFoundation
 
 struct FullRecording: Decodable, Identifiable {
     struct Line: Decodable {
+        var id: Int?
         var start: Double
         var end: Double
         var speaker: String?
         var text: String
+        var original: String?  // what the machine heard, on a line you've corrected
     }
 
     struct Part: Decodable, Identifiable {
@@ -71,6 +73,8 @@ struct FullRecording: Decodable, Identifiable {
         var speaker: String?
         var text: String
         var partIndex: Int
+        var lineId: Int?
+        var original: String?
     }
 
     /// Every transcript line on the combined timeline (flattenLines in lib/recordings.js).
@@ -79,7 +83,7 @@ struct FullRecording: Decodable, Identifiable {
         var out: [FlatLine] = []
         for (i, p) in parts.enumerated() {
             for l in p.lines ?? [] {
-                out.append(FlatLine(id: out.count, start: offs[i] + l.start, speaker: l.speaker, text: l.text, partIndex: i))
+                out.append(FlatLine(id: out.count, start: offs[i] + l.start, speaker: l.speaker, text: l.text, partIndex: i, lineId: l.id, original: l.original))
             }
         }
         return out
@@ -303,6 +307,9 @@ struct RecordingPage: View {
     }
 
     @State private var jumped = false
+    @State private var fixing = false  // tapping a transcript line corrects it
+    @State private var fixLine: FullRecording.FlatLine?
+    @State private var retrying: FullRecording.Part?  // asked first, because it has corrected lines
 
     private func set(_ r: FullRecording) {
         rec = r
@@ -368,12 +375,21 @@ struct RecordingPage: View {
         .sheet(isPresented: $editing) {
             RecordingEditSheet(recording: rec) { body in Task { await patch(body) } }
         }
+        .sheet(item: $fixLine) { l in
+            FixLineSheet(recordingId: id, line: l, onListen: { player.seek(l.start) }, onChange: set)
+        }
         .sheet(item: $photo) { p in
             PhotoViewer(recording: rec, start: p, onSeek: { t in photo = nil; player.seek(t) }, onChange: { await load() })
         }
         .sheet(item: $shareItem) { item in ActivitySheet(items: [item.url]) }
         .sheet(isPresented: $addingAudio) {
             UploadAudioSheet(recordingId: rec.id) { _ in Task { await poll() } }
+        }
+        .confirmationDialog("Transcribe this again?", isPresented: Binding(get: { retrying != nil }, set: { if !$0 { retrying = nil } }),
+                            titleVisibility: .visible, presenting: retrying) { p in
+            Button("Transcribe again", role: .destructive) { retry(p) }
+        } message: { _ in
+            Text("The new transcript replaces the lines you corrected.")
         }
         .confirmationDialog("Delete this recording?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
@@ -508,6 +524,14 @@ struct RecordingPage: View {
         }
     }
 
+    private func retry(_ p: FullRecording.Part) {
+        Task {
+            do { try await APIClient.shared?.ok("POST", "/parts/\(p.id)/retry") }
+            catch { self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't retry." }
+            await poll()
+        }
+    }
+
     private func partRow(_ p: FullRecording.Part, index: Int, count: Int) -> some View {
         let details = [lectureLength(p.duration_sec), p.original_name ?? "", p.audio_deleted_at != nil ? "audio deleted" : ""]
             .filter { !$0.isEmpty }.joined(separator: " · ")
@@ -519,11 +543,7 @@ struct RecordingPage: View {
                 RecordingStatusPill(status: p.status, progress: p.progress)
                 if (p.status == "failed" || p.status == "transcribed") && p.audio_deleted_at == nil {
                     Button {
-                        Task {
-                            do { try await APIClient.shared?.ok("POST", "/parts/\(p.id)/retry") }
-                            catch { self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't retry." }
-                            await poll()
-                        }
+                        if (p.lines ?? []).contains(where: { $0.original != nil }) { retrying = p } else { retry(p) }
                     } label: { Image(systemName: "arrow.clockwise").frame(width: 36, height: 36) }
                         .foregroundStyle(Theme.ink.opacity(0.65))
                         .accessibilityLabel(p.status == "failed" ? "Try again" : "Transcribe again")
@@ -693,11 +713,20 @@ struct RecordingPage: View {
         }
         let marks = rec.marks
         return VStack(alignment: .leading, spacing: 12) {
-            CardTitle(text: "Transcript")
+            HStack {
+                CardTitle(text: "Transcript")
+                Spacer()
+                if !lines.isEmpty {
+                    Button { withAnimation(.snappy) { fixing.toggle() } } label: {
+                        if fixing { Text("Done") } else { Label("Fix typos", systemImage: "pencil") }
+                    }
+                    .buttonStyle(.ghost)
+                }
+            }
             if lines.isEmpty {
                 transcriptPlaceholder(rec)
             } else {
-                Text("Tap a line to play from there. Tap a speaker's name to rename them.")
+                Text(fixing ? "Tap a line to correct it." : "Tap a line to play from there. Tap a speaker's name to rename them.")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
                 LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(blocks.enumerated()), id: \.offset) { _, b in
@@ -725,13 +754,17 @@ struct RecordingPage: View {
                             ForEach(b.items) { l in
                                 let on = l.id == active
                                 let marked = marks.contains { l.start <= $0 && l.start >= $0 - 30 }
-                                Button { player.seek(l.start) } label: {
+                                Button { if fixing { fixLine = l } else { player.seek(l.start) } } label: {
                                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                                         Text(timestamp(l.start)).font(.caption).monospacedDigit()
                                             .foregroundStyle(Theme.ink.opacity(0.45))
                                             .frame(width: 48, alignment: .trailing)
                                         (marked ? Text(Image(systemName: "star.fill")).foregroundStyle(Theme.accent).font(.caption) + Text(" ") : Text(""))
                                         + Text(l.text).foregroundStyle(Theme.ink.opacity(on ? 1 : 0.85))
+                                        if fixing {
+                                            Spacer(minLength: 0)
+                                            Image(systemName: "pencil").font(.caption).foregroundStyle(Theme.accent)
+                                        }
                                     }
                                     .font(.body)
                                     .multilineTextAlignment(.leading)
@@ -742,9 +775,10 @@ struct RecordingPage: View {
                                 .buttonStyle(.plain)
                                 .id("line-\(l.id)")
                                 .accessibilityLabel("\(timestamp(l.start)), \(l.text)")
-                                .accessibilityHint("Double-tap to play from here")
+                                .accessibilityHint(fixing ? "Double-tap to correct this line" : "Double-tap to play from here")
                                 .contextMenu {
                                     Button { player.seek(l.start) } label: { Label("Play from here", systemImage: "play") }
+                                    Button { fixLine = l } label: { Label("Fix typos", systemImage: "pencil") }
                                     Button { UIPasteboard.general.string = l.text } label: { Label("Copy", systemImage: "doc.on.doc") }
                                     Button { Task { await patch(["marks": rec.marks + [l.start.rounded()]]) } } label: {
                                         Label("Mark as important", systemImage: "star")
@@ -779,6 +813,111 @@ struct RecordingPage: View {
         }
         .font(.subheadline)
         .foregroundStyle(Theme.ink.opacity(0.6))
+    }
+}
+
+// MARK: fixing typos
+
+/// Corrects one transcript line, then offers the same correction for the rest of the lecture
+/// (LineEditor in TranscriptView.jsx).
+private struct FixLineSheet: View {
+    let recordingId: String
+    let line: FullRecording.FlatLine
+    let onListen: () -> Void
+    let onChange: (FullRecording) -> Void
+
+    private struct Again: Decodable { var find: String; var replace: String; var lines: Int }
+    private struct Fixed: Decodable { var recording: FullRecording; var again: Again? }
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var text = ""
+    @State private var busy = false
+    @State private var error: String?
+    @State private var again: Again?
+    @FocusState private var typing: Bool
+
+    private var clean: String { text.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let again { rest(again) } else { editor }
+                    if let error {
+                        Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Theme.danger)
+                    }
+                }
+                .padding(20)
+            }
+            .paperBackground()
+            .navigationTitle(again == nil ? "Fix the line at \(timestamp(line.start))" : "Saved")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                if again == nil {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") { Task { await save(clean) } }.fontWeight(.semibold).disabled(busy || clean.isEmpty)
+                    }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .interactiveDismissDisabled(again == nil && clean != line.text && !text.isEmpty)
+        .onAppear { text = line.text; typing = true }
+    }
+
+    @ViewBuilder private var editor: some View {
+        TextField("What was said", text: $text, axis: .vertical)
+            .focused($typing)
+            .font(.body).foregroundStyle(Theme.ink)
+            .padding(14)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.line))
+        HStack(spacing: 10) {
+            Button(action: onListen) { Label("Listen", systemImage: "play") }.buttonStyle(.ghost)
+            if let original = line.original {
+                Button { Task { await save(original) } } label: { Label("Put back the original", systemImage: "arrow.uturn.backward") }
+                    .buttonStyle(.ghost).disabled(busy)
+            }
+        }
+        if let original = line.original {
+            Text("Originally: \(original)").font(.footnote).foregroundStyle(Theme.ink.opacity(0.6))
+        }
+    }
+
+    @ViewBuilder private func rest(_ a: Again) -> some View {
+        let one = a.lines == 1
+        Text("“\(a.find)” is in \(a.lines) other \(one ? "line" : "lines"). Change \(one ? "it" : "them") to “\(a.replace)” too?")
+            .font(.body).foregroundStyle(Theme.ink)
+        Button(one ? "Fix it" : "Fix all \(a.lines)") { Task { await fixRest(a) } }
+            .buttonStyle(.primary(fullWidth: true)).disabled(busy)
+        Button("No, just that line") { dismiss() }.buttonStyle(.ghost(fullWidth: true))
+    }
+
+    private func save(_ value: String) async {
+        guard value != line.text else { dismiss(); return }
+        guard let api = APIClient.shared, let lineId = line.lineId else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            let r = try await api.ok("PATCH", "/recordings/\(recordingId)/lines/\(lineId)", json: ["was": line.text, "text": value]).decode(Fixed.self)
+            onChange(r.recording)
+            if let more = r.again { typing = false; withAnimation(.snappy) { again = more } } else { dismiss() }
+        } catch { self.error = errorText(error) }
+    }
+
+    private func fixRest(_ a: Again) async {
+        struct Changed: Decodable { var recording: FullRecording }
+        guard let api = APIClient.shared else { return }
+        busy = true
+        error = nil
+        defer { busy = false }
+        do {
+            let r = try await api.ok("POST", "/recordings/\(recordingId)/lines/replace", json: ["find": a.find, "replace": a.replace]).decode(Changed.self)
+            onChange(r.recording)
+            dismiss()
+        } catch { self.error = errorText(error) }
     }
 }
 

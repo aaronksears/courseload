@@ -98,6 +98,10 @@ def run_light_migrations():
         if "claimed_by" not in {c["name"] for c in insp.get_columns("recording_parts")}:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE recording_parts ADD COLUMN claimed_by VARCHAR"))
+    if "transcript_lines" in insp.get_table_names():
+        if "original" not in {c["name"] for c in insp.get_columns("transcript_lines")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE transcript_lines ADD COLUMN original TEXT"))
     if "explanations" in insp.get_table_names():
         if "source" not in {c["name"] for c in insp.get_columns("explanations")}:
             with engine.begin() as conn:
