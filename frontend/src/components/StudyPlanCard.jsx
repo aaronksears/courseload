@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { format, parseISO } from "date-fns";
-import { CalendarClock, RefreshCw, Sparkles } from "lucide-react";
+import { CalendarClock, RefreshCw, CalendarPlus } from "lucide-react";
 import { useData } from "../context/DataContext";
 import { useAppearance } from "../lib/theme";
 import { countdown, planNeedsRespread, sessionsOf, takeDay, todayISO, TONE_STYLE } from "../lib/studyplan";
@@ -52,7 +52,7 @@ export default function StudyPlanCard({ exam }) {
       {sessions.length === 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line p-4">
           <p className="text-sm text-quiet">Spread review sessions over your lightest days before the test.</p>
-          <button onClick={() => setOpen(true)} className="btn-primary"><Sparkles size={15} /> Make a study plan</button>
+          <button onClick={() => setOpen(true)} className="btn-primary"><CalendarPlus size={15} /> Make a study plan</button>
         </div>
       ) : (
         <>
@@ -84,7 +84,7 @@ export default function StudyPlanCard({ exam }) {
             ))}
           </ul>
           <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={() => setOpen(true)} className="btn-ghost"><Sparkles size={15} /> Redo plan</button>
+            <button onClick={() => setOpen(true)} className="btn-ghost"><CalendarPlus size={15} /> Redo plan</button>
             {!needsRespread && (
               <button onClick={respread} disabled={busy} className="btn-ghost"><RefreshCw size={15} /> Re-spread</button>
             )}
