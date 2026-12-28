@@ -37,7 +37,7 @@ function place(anchor, height) {
 
 function Panel({ id, anchor, onClose }) {
   const navigate = useNavigate();
-  const { allAssignments, allClasses, updateAssignment } = useData();
+  const { allAssignments, allClasses, updateAssignment, changeAssignment } = useData();
   const ref = useRef(null);
   const [pos, setPos] = useState(() => place(anchor, 360));
   const a = allAssignments.find((x) => x.id === id);
@@ -145,10 +145,10 @@ function Panel({ id, anchor, onClose }) {
 
         <div className="rounded-2xl border border-line bg-wash/40 p-3.5">
           <div className="mb-3 flex items-center gap-2.5">
-            <StatusButton status={a.status} onChange={(s) => updateAssignment(a.id, { status: s })} size={22} />
+            <StatusButton status={a.status} onChange={(s) => changeAssignment(a.id, { status: s })} size={22} />
             <span className="text-sm font-semibold text-ink">{STATUS[a.status]?.label}</span>
           </div>
-          <ProgressSlider assignment={a} onSave={(patch) => updateAssignment(a.id, patch)} />
+          <ProgressSlider assignment={a} onSave={(patch) => changeAssignment(a.id, patch)} />
         </div>
 
         <section>

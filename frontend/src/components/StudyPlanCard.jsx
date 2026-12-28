@@ -10,7 +10,7 @@ import StudyPlanModal from "./StudyPlanModal";
 
 // On an exam or quiz page: its countdown, take-it day vs. window, and the study plan.
 export default function StudyPlanCard({ exam }) {
-  const { allAssignments, updateAssignment, respreadStudyPlan } = useData();
+  const { allAssignments, changeAssignment, respreadStudyPlan } = useData();
   const { prefs } = useAppearance();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,7 +72,7 @@ export default function StudyPlanCard({ exam }) {
           <ul className="space-y-1.5">
             {sessions.map((s) => (
               <li key={s.id} className="flex items-center gap-3 rounded-xl px-1 py-1">
-                <StatusButton status={s.status} onChange={(st) => updateAssignment(s.id, { status: st })} size={18} />
+                <StatusButton status={s.status} onChange={(st) => changeAssignment(s.id, { status: st })} size={18} />
                 <span className={`w-24 flex-shrink-0 text-sm font-semibold tabular-nums ${s.status !== "done" && s.due_date < today ? "text-danger" : "text-ink"}`}>
                   {format(parseISO(s.scheduled_date || s.due_date), "EEE MMM d")}
                 </span>

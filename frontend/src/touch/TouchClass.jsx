@@ -20,7 +20,7 @@ const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fr
 export default function TouchClass() {
   const { classId } = useParams();
   const navigate = useNavigate();
-  const { allClasses: classes, allAssignments: assignments, setClassArchived, updateClass, deleteClass, createAssignment, updateAssignment, importXml } = useData();
+  const { allClasses: classes, allAssignments: assignments, setClassArchived, updateClass, deleteClass, createAssignment, changeAssignment, importXml } = useData();
   const fileInput = useRef(null);
   const [editOpen, setEditOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -144,7 +144,7 @@ export default function TouchClass() {
         ) : (
           <div className="space-y-2">
             {list.map((a) => (
-              <TouchRow key={a.id} assignment={a} klass={klass} onStatus={(id, s) => updateAssignment(id, { status: s })} />
+              <TouchRow key={a.id} assignment={a} klass={klass} onStatus={(id, s) => changeAssignment(id, { status: s })} />
             ))}
           </div>
         )}

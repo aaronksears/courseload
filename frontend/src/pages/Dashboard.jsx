@@ -15,13 +15,14 @@ import { useAppearance } from "../lib/theme";
 import { toISODate, isWithinInterval, startOfDay, startOfWeek, endOfWeek } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import PageHeader from "../components/PageHeader";
+import LoadState from "../components/LoadState";
 import CurrentTermCard from "../components/CurrentTermCard";
 import { TodayEvents } from "../components/DayEvents";
 import TodoCard from "../components/Todos";
 import { useBackdrop } from "../lib/backdrop";
 
 export default function Dashboard() {
-  const { classes, assignments, allAssignments, createClass, createAssignment, updateAssignment } = useData();
+  const { classes, assignments, allAssignments, createClass, createAssignment, changeAssignment, loaded } = useData();
   useBackdrop(classes);
   const { prefs } = useAppearance();
   const { user } = useAuth();
@@ -54,7 +55,7 @@ export default function Dashboard() {
     [assignments, sortKey, sortDir]
   );
 
-  const handleStatus = (id, status) => updateAssignment(id, { status });
+  const handleStatus = (id, status) => changeAssignment(id, { status });
 
   const openCount = (id) => assignments.filter((a) => a.class_id === id && a.status !== "done").length;
   const hour = new Date().getHours();
@@ -73,7 +74,7 @@ export default function Dashboard() {
 
       <TodayEvents />
 
-      {classes.length === 0 ? (
+      {!loaded ? <LoadState /> : classes.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
           <BookOpen className="text-accent" size={36} strokeWidth={1.6} />
           <p className="font-display text-2xl text-ink">No classes yet</p>

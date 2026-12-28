@@ -8,6 +8,7 @@ export default function RichDescription({ value, onSave, compact = false }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value || "");
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(false);
   const [link, setLink] = useState(null); // { start, end, url } while adding a link
   const ref = useRef(null);
   const linkInput = useRef(null);
@@ -92,9 +93,12 @@ export default function RichDescription({ value, onSave, compact = false }) {
 
   const publish = async () => {
     setSaving(true);
+    setError(false);
     try {
       if (draft !== (value || "")) await onSave(draft);
       setEditing(false);
+    } catch {
+      setError(true); // stays open, so nothing typed is lost
     } finally {
       setSaving(false);
     }
@@ -187,6 +191,7 @@ export default function RichDescription({ value, onSave, compact = false }) {
         placeholder="Instructions, links, chapters to read, what done looks like..."
         className="block w-full resize-y bg-transparent px-3.5 py-3 text-sm leading-relaxed text-ink outline-none placeholder:text-ink/40"
       />
+      {error && <p role="alert" className="mx-3 mb-2 text-sm text-danger">Couldn't save that. Check your connection, then publish again.</p>}
       <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
         {!compact && <span className="hidden text-xs text-ink/55 sm:inline">Ctrl/Cmd+Enter to publish</span>}
         <div className="ml-auto flex gap-2">

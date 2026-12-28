@@ -106,7 +106,7 @@ function DayColumn({ day, iso, items, events, render }) {
 }
 
 export default function TouchWeek() {
-  const { classes, assignments, updateAssignment, todos, updateTodo } = useData();
+  const { classes, assignments, changeAssignment, todos, moveTodo } = useData();
   useBackdrop(classes);
   const { prefs } = useAppearance();
   const quickView = useQuickView();
@@ -177,7 +177,7 @@ export default function TouchWeek() {
   const weekPct = averageProgress(weekItems);
   const weekDone = weekItems.filter((a) => a.status === "done").length;
 
-  const onStatus = (id, status) => updateAssignment(id, { status });
+  const onStatus = (id, status) => changeAssignment(id, { status });
 
   // Hold for a moment to pick a card up, so a normal swipe still scrolls.
   const sensors = useSensors(
@@ -191,14 +191,14 @@ export default function TouchWeek() {
     const todo = draggedTodo(todos, active.id);
     if (todo) {
       if (isos.includes(over.id) && over.id !== todo.date) {
-        updateTodo(todo.id, { date: over.id });
+        moveTodo(todo.id, over.id);
         setSelected(over.id);
       }
       return;
     }
     const a = assignments.find((x) => x.id === active.id);
     if (a && isos.includes(over.id) && over.id !== plannedDate(a)) {
-      updateAssignment(a.id, { scheduled_date: over.id });
+      changeAssignment(a.id, { scheduled_date: over.id });
       setSelected(over.id);
     }
   };

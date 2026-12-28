@@ -5,6 +5,7 @@ import ShortcutGuide from "./components/ShortcutGuide";
 import GlobalCreate from "./components/GlobalCreate";
 import Celebrations from "./components/Celebrations";
 import QuickAdd from "./components/QuickAdd";
+import Toasts from "./components/Toasts";
 import { ShortcutsProvider } from "./lib/shortcuts";
 import { QuickViewProvider } from "./components/QuickView";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -43,6 +44,7 @@ function Shell({ children }) {
       <NoteDrafts />
       <ShortcutGuide />
       <Celebrations />
+      <Toasts />
       </QuickViewProvider>
       </ShortcutsProvider>
     </ProtectedRoute>

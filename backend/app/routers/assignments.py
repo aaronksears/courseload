@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, auth, study_guides
 from ..recurrence import occurrence_dates, numbered_title
 from ..database import get_db
-from ..progress import apply_status_to_items, progress_items, recompute_progress
+from ..progress import apply_status_to_items, progress_items, recompute_progress, restore_items
 from .classes import get_owned_class
 from .templates import get_owned_template, apply_template_extras
 
@@ -156,6 +156,7 @@ def update_assignment(
 ):
     a = get_owned_assignment(assignment_id, db, current_user)
     changes = payload.model_dump(exclude_unset=True)
+    done_items = changes.pop("done_items", None)
     if "type" in changes:
         changes["type"] = schemas.AssignmentIn.validate_type(changes["type"])
     if progress_items(a):
@@ -163,7 +164,10 @@ def update_assignment(
     for key, value in changes.items():
         setattr(a, key, value)
     if "status" in changes:
-        apply_status_to_items(a, changes["status"])
+        if done_items is None:
+            apply_status_to_items(a, changes["status"])
+        else:
+            restore_items(a, done_items)
         # A finished or reopened study session moves its exam's progress.
         if a.study_for is not None:
             db.flush()

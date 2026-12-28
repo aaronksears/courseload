@@ -103,7 +103,7 @@ function Meeting({ klass, date, geo, recordingId }) {
 }
 
 export default function TouchDay() {
-  const { classes, assignments, updateAssignment } = useData();
+  const { classes, assignments, changeAssignment } = useData();
   const quickView = useQuickView();
   const wide = useWide();
   const [params, setParams] = useSearchParams();
@@ -235,7 +235,7 @@ export default function TouchDay() {
   };
 
   const setStatus = (block, assignment, status) => {
-    if (assignment) updateAssignment(assignment.id, { status });
+    if (assignment) changeAssignment(assignment.id, { status });
     else saveBlock(block.id, { done: status === "done" });
   };
 
@@ -294,7 +294,7 @@ export default function TouchDay() {
         key={a.id}
         assignment={a}
         klass={classesById[a.class_id]}
-        onStatus={(id, s) => updateAssignment(id, { status: s })}
+        onStatus={(id, s) => changeAssignment(id, { status: s })}
         showDate={plannedDate(a) !== iso}
         sub={
           planned > 0 && (

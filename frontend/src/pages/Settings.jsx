@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { KeyRound, Sparkles, ArrowRight } from "lucide-react";
+import { KeyRound, LogOut, Sparkles, ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
@@ -41,7 +41,7 @@ const settingsTabs = (owner, mac) => [
 ];
 
 export default function Settings() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   // Only touch-capable computers (a touchscreen laptop, an iPad with a trackpad)
   // see the layout picker; on a regular desktop this page is unchanged.
   const { hasTouch } = useLayout();
@@ -152,10 +152,20 @@ export default function Settings() {
           <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-accent font-display text-2xl text-accent-ink">
             {user?.name?.[0]?.toUpperCase() || "?"}
           </span>
-          <div>
-            <p className="font-display text-2xl text-ink">{user?.name}</p>
-            <p className="text-sm text-ink/60">@{user?.username}</p>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-2xl text-ink">{user?.name}</p>
+            <p className="truncate text-sm text-ink/60">@{user?.username}</p>
           </div>
+          <button
+            type="button"
+            onClick={async () => {
+              await logout();
+              navigate("/login");
+            }}
+            className="btn-ghost flex-shrink-0"
+          >
+            <LogOut size={16} /> Log out
+          </button>
         </div>
           <PeopleCard />
         <div className="card p-6">

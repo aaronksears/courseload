@@ -34,7 +34,7 @@ function OtherWeeksDrop({ children }) {
 }
 
 export default function WeekPlanner() {
-  const { classes, assignments, updateAssignment, todos, updateTodo } = useData();
+  const { classes, assignments, changeAssignment, todos, moveTodo } = useData();
   useBackdrop(classes);
   // ?d=2027-01-12 opens the week holding that date (the workload heatmap links here).
   const [params, setParams] = useSearchParams();
@@ -99,7 +99,7 @@ export default function WeekPlanner() {
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }));
 
-  const handleStatus = (id, status) => updateAssignment(id, { status });
+  const handleStatus = (id, status) => changeAssignment(id, { status });
 
   const handleDragEnd = (event) => {
     const { active, over } = event;
@@ -107,19 +107,19 @@ export default function WeekPlanner() {
     if (!over) return;
     const todo = draggedTodo(todos, active.id);
     if (todo) {
-      if (weekIsoSet.has(over.id) && over.id !== todo.date) updateTodo(todo.id, { date: over.id });
-      else if (over.id === "sidebar" && weekIsoSet.has(todo.date)) updateTodo(todo.id, { date: null });
+      if (weekIsoSet.has(over.id) && over.id !== todo.date) moveTodo(todo.id, over.id);
+      else if (over.id === "sidebar" && weekIsoSet.has(todo.date)) moveTodo(todo.id, null);
       return;
     }
     const assignment = assignments.find((a) => a.id === active.id);
     if (!assignment) return;
 
     if (over.id === "sidebar") {
-      updateAssignment(assignment.id, { scheduled_date: assignment.due_date });
+      changeAssignment(assignment.id, { scheduled_date: assignment.due_date });
       return;
     }
     if (weekIsoSet.has(over.id) && over.id !== assignment.scheduled_date) {
-      updateAssignment(assignment.id, { scheduled_date: over.id });
+      changeAssignment(assignment.id, { scheduled_date: over.id });
     }
   };
 

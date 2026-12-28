@@ -21,7 +21,7 @@ import { StatusPicker } from "./ui";
 // useQuickView().open(id) gets the sheet in the touch layout.
 function Details({ id, onClose, onMove }) {
   const navigate = useNavigate();
-  const { allAssignments, allClasses, updateAssignment } = useData();
+  const { allAssignments, allClasses, updateAssignment, changeAssignment } = useData();
   const a = allAssignments.find((x) => x.id === id);
   if (!a) return null;
   const klass = allClasses.find((c) => c.id === a.class_id);
@@ -79,8 +79,8 @@ function Details({ id, onClose, onMove }) {
       </div>
 
       <div className="space-y-4 rounded-2xl border border-line bg-wash/40 p-3.5">
-        <StatusPicker status={a.status} onChange={(s) => updateAssignment(a.id, { status: s })} />
-        <ProgressSlider assignment={a} onSave={(patch) => updateAssignment(a.id, patch)} />
+        <StatusPicker status={a.status} onChange={(s) => changeAssignment(a.id, { status: s })} />
+        <ProgressSlider assignment={a} onSave={(patch) => changeAssignment(a.id, patch)} />
       </div>
 
       <section>

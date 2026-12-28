@@ -4,6 +4,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove, s
 import { CSS } from "@dnd-kit/utilities";
 import { Check, GripVertical, Plus, Trash2 } from "lucide-react";
 import { useData } from "../context/DataContext";
+import { showToast } from "../lib/toast";
 
 // A checklist inside an assignment. Once it has items, ticking them sets the
 // assignment's progress (2 of 5 ticked = 40%) and its status.
@@ -105,7 +106,12 @@ export default function Checklist({ assignment, compact = false }) {
     const t = draft.trim();
     if (!t) return;
     setDraft("");
-    await addSubtask(assignment.id, t);
+    try {
+      await addSubtask(assignment.id, t);
+    } catch {
+      setDraft(t);
+      showToast({ error: true, text: "Couldn't add that step. Check your connection." });
+    }
   };
 
   const onDragEnd = async ({ active, over }) => {
@@ -115,6 +121,8 @@ export default function Checklist({ assignment, compact = false }) {
     setOrder(next);
     try {
       await reorderSubtasks(assignment.id, next);
+    } catch {
+      showToast({ error: true, text: "Couldn't save the new order. Check your connection." });
     } finally {
       setOrder(null);
     }

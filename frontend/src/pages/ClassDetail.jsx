@@ -21,7 +21,7 @@ const DAY_LABELS = { Su: "Sun", M: "Mon", Tu: "Tue", W: "Wed", Th: "Thu", F: "Fr
 export default function ClassDetail() {
   const { classId } = useParams();
   const navigate = useNavigate();
-  const { allClasses: classes, allAssignments: assignments, setClassArchived, updateClass, deleteClass, createAssignment, updateAssignment, importXml } = useData();
+  const { allClasses: classes, allAssignments: assignments, setClassArchived, updateClass, deleteClass, createAssignment, changeAssignment, importXml } = useData();
   const fileInput = useRef(null);
 
   const [editOpen, setEditOpen] = useState(false);
@@ -53,7 +53,7 @@ export default function ClassDetail() {
     );
   }
 
-  const handleStatus = (id, status) => updateAssignment(id, { status });
+  const handleStatus = (id, status) => changeAssignment(id, { status });
 
   const handleDeleteClass = async (id) => {
     if (!confirm(`Delete "${klass.name}" and all of its assignments? This can't be undone.`)) return;

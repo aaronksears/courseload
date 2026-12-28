@@ -281,7 +281,7 @@ function AddBlockForm({ start, top, onAdd, onCancel }) {
 /* ---------- Page ---------- */
 
 export default function DayPlanner() {
-  const { classes, assignments, updateAssignment } = useData();
+  const { classes, assignments, changeAssignment } = useData();
   const [params, setParams] = useSearchParams();
   const [day, setDay] = useState(() => (params.get("d") ? parseISO(params.get("d")) : new Date()));
   const [blocks, setBlocks] = useState([]);
@@ -414,7 +414,7 @@ export default function DayPlanner() {
   };
 
   const setStatus = (block, assignment, status) => {
-    if (assignment) updateAssignment(assignment.id, { status });
+    if (assignment) changeAssignment(assignment.id, { status });
     else saveBlock(block.id, { done: status === "done" });
   };
 
@@ -481,7 +481,7 @@ export default function DayPlanner() {
     const planned = plannedMinutes(a.id);
     return (
       <div key={a.id}>
-        <DraggableAssignment assignment={a} klass={classesById[a.class_id]} onStatusChange={(id, status) => updateAssignment(id, { status })} />
+        <DraggableAssignment assignment={a} klass={classesById[a.class_id]} onStatusChange={(id, status) => changeAssignment(id, { status })} />
         {planned > 0 && (
           <p className="mt-1 flex items-center gap-1 pl-1 text-[11px] font-semibold text-accent">
             <Clock size={11} /> {formatDuration(planned)} on the timeline

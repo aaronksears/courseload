@@ -152,6 +152,10 @@ body::after {
     @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-ink/35 focus:border-accent/60 focus:shadow-focus;
   }
 
+  /* Safari colors each part of the date itself, so hiding the whole takes every part. */
+  .date-empty::-webkit-date-and-time-value, .date-empty::-webkit-datetime-edit, .date-empty::-webkit-datetime-edit-fields-wrapper { color: transparent; opacity: 0; }
+  .date-empty::-webkit-datetime-edit-year-field, .date-empty::-webkit-datetime-edit-month-field, .date-empty::-webkit-datetime-edit-day-field, .date-empty::-webkit-datetime-edit-text { color: transparent; }
+
   /* Dropdowns look like the other fields instead of the system's control
      (Safari and the Mac app otherwise draw a small native pop-up button). */
   .rich-edit > * + * { margin-top: 0.75rem; }
@@ -308,7 +312,7 @@ body::after {
   user-select: none;
 }
 /* Toasts sit above the bottom tab bar. */
-[data-layout="touch"] [role="status"].fixed {
+[data-layout="touch"] :is([role="status"].fixed, [data-toast]) {
   bottom: calc(5.75rem + env(safe-area-inset-bottom));
 }
 /* Rows you swipe sideways don't need a scrollbar under them. */

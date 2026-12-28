@@ -109,6 +109,8 @@ class AssignmentUpdate(BaseModel):
     progress: Optional[int] = None
     estimated_minutes: Optional[int] = None
     window_start: Optional[datetime.date] = None
+    # Undo: exactly these checklist items end up ticked, instead of all or none following the status.
+    done_items: Optional[list[str]] = None
 
 
 class SubtaskOut(BaseModel):

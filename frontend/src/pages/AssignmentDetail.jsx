@@ -23,7 +23,7 @@ const SOURCE_LABEL = { canvas: "Canvas", learning_suite: "Learning Suite" };
 export default function AssignmentDetail() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
-  const { allClasses: classes, allAssignments: assignments, updateAssignment, deleteAssignment, deleteSeries } = useData();
+  const { allClasses: classes, allAssignments: assignments, updateAssignment, changeAssignment, deleteAssignment, deleteSeries } = useData();
   const [editOpen, setEditOpen] = useState(false);
   const [seriesDeleteOpen, setSeriesDeleteOpen] = useState(false);
   const [planDeleteOpen, setPlanDeleteOpen] = useState(false);
@@ -129,7 +129,7 @@ export default function AssignmentDetail() {
       <div className="card p-6">
         <h2 className="mb-4 font-display text-xl text-ink">Status & progress</h2>
         <div className="mb-4 flex items-center gap-3">
-          <StatusButton status={assignment.status} onChange={(s) => updateAssignment(assignment.id, { status: s })} size={30} />
+          <StatusButton status={assignment.status} onChange={(s) => changeAssignment(assignment.id, { status: s })} size={30} />
           <div>
             <p className="text-sm font-semibold text-ink">{STATUS[assignment.status]?.label}</p>
             <p className="text-xs text-ink/60">
@@ -139,7 +139,7 @@ export default function AssignmentDetail() {
             </p>
           </div>
         </div>
-        <ProgressSlider assignment={assignment} onSave={(patch) => updateAssignment(assignment.id, patch)} />
+        <ProgressSlider assignment={assignment} onSave={(patch) => changeAssignment(assignment.id, patch)} />
       </div>
 
       {isTest(assignment) && <StudyPlanCard exam={assignment} />}

@@ -1,22 +1,39 @@
-import { createContext, useContext, useEffect, useMemo, useState, useCallback } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useCallback } from "react";
 import api from "../lib/api";
 import { useAuth } from "./AuthContext";
 import { termSortKey } from "../lib/termStatus";
 import { loadTerms } from "../lib/terms";
+import { makeSaver, undoPatch } from "../lib/saving";
+import { showToast, TOAST_MS } from "../lib/toast";
+import { STATUS } from "../lib/constants";
 
 const DataContext = createContext(null);
 
 const FILTER_KEY = "hwt.semesterFilter";
+
+// State whose newest value can be read at any time, so quick clicks build on each other.
+function useLatest(initial) {
+  const [value, setValue] = useState(initial);
+  const latest = useRef(initial);
+  const set = useCallback((next) => {
+    latest.current = typeof next === "function" ? next(latest.current) : next;
+    setValue(latest.current);
+  }, []);
+  return [value, set, latest];
+}
+const replaceIn = (set) => (id, item) => set((prev) => prev.map((x) => (x.id === id ? item : x)));
 
 export function DataProvider({ children }) {
   const { user } = useAuth();
   // allClasses / allAssignments hold everything; `classes` and `assignments` below are
   // filtered by the semester picker, so every page follows it automatically.
   const [classes, setClasses] = useState([]);
-  const [assignments, setAssignments] = useState([]);
+  const [assignments, setAssignments, latestAssignments] = useLatest([]);
   const [templates, setTemplates] = useState([]);
-  const [todos, setTodos] = useState([]);
+  const [todos, setTodos, latestTodos] = useLatest([]);
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false); // the classes have arrived at least once
+  const [loadError, setLoadError] = useState(false);
   const [semesterFilter, setSemesterFilterState] = useState(() => localStorage.getItem(FILTER_KEY) || "current");
   const setSemesterFilter = (v) => {
     localStorage.setItem(FILTER_KEY, v);
@@ -36,6 +53,11 @@ export function DataProvider({ children }) {
       setAssignments(a.data);
       setTemplates(t.data);
       if (td) setTodos(td.data);
+      setLoaded(true);
+      setLoadError(false);
+    } catch (e) {
+      setLoadError(true);
+      throw e;
     } finally {
       setLoading(false);
     }
@@ -43,12 +65,13 @@ export function DataProvider({ children }) {
 
   useEffect(() => {
     if (user) {
-      loadAll();
+      loadAll().catch(() => {}); // components/LoadState.jsx says so
     } else {
       setClasses([]);
       setAssignments([]);
       setTemplates([]);
       setTodos([]);
+      setLoaded(false);
       setLoading(false);
     }
   }, [user, loadAll]);
@@ -122,22 +145,62 @@ export function DataProvider({ children }) {
     return res.data;
   };
 
+  const saveAssignment = useRef(null);
+  saveAssignment.current ||= makeSaver({
+    read: (id) => latestAssignments.current.find((a) => a.id === id),
+    write: replaceIn(setAssignments),
+    send: async (id, patch) => (await api.put(`/assignments/${id}`, patch)).data,
+  });
+
+  // Throws if it can't be saved, for forms that show the problem themselves.
   const updateAssignment = async (id, payload) => {
-    const before = assignments.find((a) => a.id === id);
-    const res = await api.put(`/assignments/${id}`, payload);
-    setAssignments((prev) => prev.map((a) => (a.id === id ? res.data : a)));
+    const { item, before } = await saveAssignment.current(id, payload);
     // Tell components/Celebrations.jsx when something just got finished.
-    if (before && before.status !== "done" && res.data.status === "done") {
-      const after = assignments.map((a) => (a.id === id ? res.data : a));
-      window.dispatchEvent(new CustomEvent("courseload:finished", { detail: { assignment: res.data, assignments: after } }));
+    if (before && before.status !== "done" && item.status === "done") {
+      window.dispatchEvent(new CustomEvent("courseload:finished", { detail: { assignment: item, assignments: latestAssignments.current } }));
     }
     // Finishing a study session moves its exam's progress, so fetch the exam again.
-    if (res.data.study_for_id && "status" in payload) {
-      const parent = await api.get(`/assignments/${res.data.study_for_id}`);
-      setAssignments((prev) => prev.map((a) => (a.id === parent.data.id ? parent.data : a)));
+    if (item.study_for_id && "status" in payload) {
+      await api.get(`/assignments/${item.study_for_id}`).then((r) => replaceIn(setAssignments)(r.data.id, r.data)).catch(() => {});
     }
-    return res.data;
+    return item;
   };
+
+  // For clicks and drags: never throws. A failed save says so and offers another try,
+  // and a new status can be undone, checklist and all.
+  const undoing = useRef(null); // { id, before, until }: clicks in a row go back to where they started
+  const changeAssignment = async (id, patch) => {
+    const before = latestAssignments.current.find((a) => a.id === id);
+    if (!before) return false;
+    if ("status" in patch && patch.status !== before.status) {
+      const last = undoing.current;
+      const start = last?.id === id && Date.now() < last.until ? last.before : before;
+      undoing.current = { id, before: start, until: Date.now() + TOAST_MS };
+      showToast({
+        text: `${before.title}: ${STATUS[patch.status].label.toLowerCase()}`,
+        action: {
+          label: "Undo",
+          run: () => {
+            undoing.current = null;
+            saveOrSay(id, undoPatch(start), before.title);
+          },
+        },
+      });
+    }
+    return saveOrSay(id, patch, before.title);
+  };
+  const saveOrSay = async (id, patch, title) => {
+    try {
+      await updateAssignment(id, patch);
+      return true;
+    } catch {
+      undoing.current = null;
+      couldNotSave(title, () => saveOrSay(id, patch, title));
+      return false;
+    }
+  };
+  const couldNotSave = (title, again) =>
+    showToast({ error: true, text: `Couldn't save "${title}"`, action: { label: "Try again", run: again } });
 
   // Merge a { assignments, deleted } answer: replace known rows, add new ones, drop deleted ones.
   const mergeChanged = ({ assignments: changed = [], deleted = [] }) => {
@@ -155,13 +218,22 @@ export function DataProvider({ children }) {
     const res = await api.post("/todos", payload);
     setTodos((prev) => [...prev, res.data]);
   };
-  const updateTodo = async (id, patch) => {
-    const res = await api.put(`/todos/${id}`, patch);
-    setTodos((prev) => prev.map((t) => (t.id === id ? res.data : t)));
-  };
+  const saveTodo = useRef(null);
+  saveTodo.current ||= makeSaver({
+    read: (id) => latestTodos.current.find((t) => t.id === id),
+    write: replaceIn(setTodos),
+    send: async (id, patch) => (await api.put(`/todos/${id}`, patch)).data,
+  });
+  const updateTodo = (id, patch) => saveTodo.current(id, patch);
+  // For drags, which have nowhere of their own to show a problem.
+  const moveTodo = (id, date) =>
+    updateTodo(id, { date }).catch(() => couldNotSave(latestTodos.current.find((t) => t.id === id)?.title, () => moveTodo(id, date)));
   const deleteTodo = async (id) => {
+    const { title, date, status } = latestTodos.current.find((t) => t.id === id);
     await api.delete(`/todos/${id}`);
     setTodos((prev) => prev.filter((t) => t.id !== id));
+    const restore = () => createTodo({ title, date, status }).catch(() => couldNotSave(title, restore));
+    showToast({ text: `Deleted "${title}"`, action: { label: "Undo", run: restore } });
   };
 
   // ---- Study plans ----
@@ -188,19 +260,31 @@ export function DataProvider({ children }) {
 
   const updateSubtask = async (assignmentId, subtaskId, patch) => {
     // Tick right away; the server's answer brings the new progress.
+    const old = latestAssignments.current.find((a) => a.id === assignmentId).subtasks.find((s) => s.id === subtaskId);
     setAssignments((prev) =>
       prev.map((a) =>
         a.id === assignmentId ? { ...a, subtasks: a.subtasks.map((s) => (s.id === subtaskId ? { ...s, ...patch } : s)) } : a
       )
     );
-    const res = await api.put(`/subtasks/${subtaskId}`, patch);
-    replaceAssignment(res.data);
-    return res.data;
+    try {
+      const res = await api.put(`/subtasks/${subtaskId}`, patch);
+      replaceAssignment(res.data);
+      return res.data;
+    } catch {
+      setAssignments((prev) =>
+        prev.map((a) => (a.id === assignmentId ? { ...a, subtasks: a.subtasks.map((s) => (s.id === subtaskId ? old : s)) } : a))
+      );
+      couldNotSave(old.title, () => updateSubtask(assignmentId, subtaskId, patch));
+    }
   };
 
   const deleteSubtask = async (assignmentId, subtaskId) => {
-    const res = await api.delete(`/subtasks/${subtaskId}`);
-    replaceAssignment(res.data);
+    try {
+      const res = await api.delete(`/subtasks/${subtaskId}`);
+      replaceAssignment(res.data);
+    } catch {
+      showToast({ error: true, text: "Couldn't delete that step", action: { label: "Try again", run: () => deleteSubtask(assignmentId, subtaskId) } });
+    }
   };
 
   const reorderSubtasks = async (assignmentId, ids) => {
@@ -296,17 +380,21 @@ export function DataProvider({ children }) {
         saveTerm,
         deleteTermDates,
         loading,
+        loaded,
+        loadError,
         loadAll,
         createClass,
         updateClass,
         deleteClass,
         createAssignment,
         updateAssignment,
+        changeAssignment,
         deleteAssignment,
         createSeries,
         todos,
         createTodo,
         updateTodo,
+        moveTodo,
         deleteTodo,
         templates,
         createTemplate,

@@ -12,7 +12,7 @@ export const plannedDate = (a) => a.scheduled_date || a.preferred_date || a.due_
 // pick a day of the week (flip weeks with the arrows), send it back to its due
 // date, or pick any date.
 export default function MoveSheet({ assignment, onClose }) {
-  const { assignments, updateAssignment } = useData();
+  const { assignments, changeAssignment } = useData();
   const { prefs } = useAppearance();
   const current = assignment ? plannedDate(assignment) : null;
   const [cursor, setCursor] = useState(() => (current ? parseISO(current) : new Date()));
@@ -22,7 +22,7 @@ export default function MoveSheet({ assignment, onClose }) {
   const count = (iso) => assignments.filter((a) => plannedDate(a) === iso).length;
 
   const move = (iso) => {
-    if (iso && iso !== current) updateAssignment(assignment.id, { scheduled_date: iso });
+    if (iso && iso !== current) changeAssignment(assignment.id, { scheduled_date: iso });
     onClose();
   };
 

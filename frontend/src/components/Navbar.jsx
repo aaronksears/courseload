@@ -1,5 +1,5 @@
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { LayoutDashboard, CalendarDays, CalendarClock, Settings, LogOut, AudioLines, Mic, NotebookPen } from "lucide-react";
+import { NavLink, useLocation } from "react-router-dom";
+import { LayoutDashboard, CalendarDays, CalendarClock, Settings, AudioLines, Mic, NotebookPen } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { APP_NAME } from "../lib/constants";
 import Logo from "./Logo";
@@ -60,14 +60,8 @@ function MacTabs({ items }) {
 // Three equal columns so the nav pill is truly centered; the left and right
 // groups sit flush with the page content edges.
 export default function Navbar() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
+  const { user } = useAuth();
   const mac = inMacApp();
-
-  const handleLogout = async () => {
-    await logout();
-    navigate("/login");
-  };
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
@@ -117,14 +111,6 @@ export default function Navbar() {
             <Settings size={16} />
             {user?.account_requests > 0 && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-accent" />}
           </NavLink>
-          <button
-            onClick={handleLogout}
-            aria-label="Log out"
-            title="Log out"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink/60 transition hover:bg-danger/10 hover:text-danger"
-          >
-            <LogOut size={16} />
-          </button>
         </div>
       </div>
     </header>

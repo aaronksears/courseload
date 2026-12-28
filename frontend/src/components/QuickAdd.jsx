@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import { CalendarDays, Clock, Award, Undo2, X, Zap } from "lucide-react";
+import { CalendarDays, Clock, Award, Zap } from "lucide-react";
 import Modal from "./Modal";
 import AssignmentFormModal from "./AssignmentFormModal";
 import { useData } from "../context/DataContext";
@@ -9,6 +8,7 @@ import { ASSIGNMENT_TYPES } from "../lib/constants";
 import { parseQuickAdd, prettyDate } from "../lib/quickadd";
 import { formatTime } from "../lib/dates";
 import { useLayout } from "../lib/layout";
+import { showToast } from "../lib/toast";
 
 // Anything can open quick add with this event (the top-bar button does).
 export const QUICK_ADD_EVENT = "courseload:quick-add";
@@ -28,15 +28,11 @@ export default function QuickAdd() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [details, setDetails] = useState(null); // prefilled full form
-  const [toast, setToast] = useState(null);
   const inputRef = useRef(null);
-  const toastTimer = useRef(null);
 
   const start = () => {
     if (!classes.length) return;
-    setText("");
-    setOver({});
-    setError("");
+    setError(""); // what was typed stays until it's saved or erased
     setOpen(true);
   };
   useShortcut("quick-add", start);
@@ -59,11 +55,13 @@ export default function QuickAdd() {
   const klass = allClasses.find((c) => c.id === draft.class_id);
   const ready = draft.title && draft.class_id && draft.due_date;
 
-  const showToast = (t) => {
-    clearTimeout(toastTimer.current);
-    setToast(t);
-    toastTimer.current = setTimeout(() => setToast(null), 7000);
+  const clear = () => {
+    setText("");
+    setOver({});
+    setError("");
   };
+  const undo = (id) =>
+    deleteAssignment(id).catch(() => showToast({ error: true, text: "Couldn't undo that", action: { label: "Try again", run: () => undo(id) } }));
 
   const save = async (again = false) => {
     if (!ready) {
@@ -74,24 +72,15 @@ export default function QuickAdd() {
     try {
       const { class_id, ...payload } = draft;
       const a = await createAssignment(class_id, payload);
-      showToast({ id: a.id, text: `Added ${a.title} to ${klass?.name}, due ${prettyDate(a.due_date)}` });
-      if (again) {
-        setText("");
-        setOver({});
-        setError("");
-        inputRef.current?.focus();
-      } else setOpen(false);
+      showToast({ text: `Added ${a.title} to ${klass?.name}, due ${prettyDate(a.due_date)}`, action: { label: "Undo", run: () => undo(a.id) } });
+      clear();
+      if (again) inputRef.current?.focus();
+      else setOpen(false);
     } catch (e) {
       setError(e.response?.data?.detail || "Couldn't save that one.");
     } finally {
       setSaving(false);
     }
-  };
-
-  const undo = async () => {
-    const id = toast?.id;
-    setToast(null);
-    if (id) await deleteAssignment(id);
   };
 
   const setOv = (k) => (e) => setOver((o) => ({ ...o, [k]: e.target.value }));
@@ -111,6 +100,7 @@ export default function QuickAdd() {
             value={text}
             onChange={(e) => {
               setText(e.target.value);
+              if (!e.target.value) setOver({});
               setError("");
             }}
             onKeyDown={(e) => {
@@ -197,22 +187,13 @@ export default function QuickAdd() {
         classes={classes}
         initial={details || undefined}
         defaultClassId={details?.class_id || undefined}
-        onSubmit={createAssignment}
+        onSubmit={async (...args) => {
+          const a = await createAssignment(...args);
+          clear();
+          return a;
+        }}
       />
 
-      {toast &&
-        createPortal(
-          <div role="status" className="fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 animate-pop items-center gap-3 rounded-full border border-line bg-ink px-4 py-2.5 text-sm text-paper shadow-lift">
-            <span className="max-w-[60vw] truncate">{toast.text}</span>
-            <button onClick={undo} className="inline-flex items-center gap-1 font-semibold text-paper/90 underline-offset-2 hover:underline">
-              <Undo2 size={14} /> Undo
-            </button>
-            <button onClick={() => setToast(null)} aria-label="Dismiss" className="text-paper/60 hover:text-paper">
-              <X size={14} />
-            </button>
-          </div>,
-          document.body
-        )}
     </>
   );
 }

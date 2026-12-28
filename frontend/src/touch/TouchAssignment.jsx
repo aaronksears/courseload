@@ -28,7 +28,7 @@ export default function TouchAssignment() {
   const { assignmentId } = useParams();
   const navigate = useNavigate();
   const quickView = useQuickView();
-  const { allClasses: classes, allAssignments: assignments, updateAssignment, deleteAssignment, deleteSeries } = useData();
+  const { allClasses: classes, allAssignments: assignments, updateAssignment, changeAssignment, deleteAssignment, deleteSeries } = useData();
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -119,8 +119,8 @@ export default function TouchAssignment() {
 
       <div className="card space-y-4 p-5">
         <h2 className="font-display text-xl text-ink">Status & progress</h2>
-        <StatusPicker status={assignment.status} onChange={(s) => updateAssignment(assignment.id, { status: s })} />
-        <ProgressSlider assignment={assignment} onSave={(patch) => updateAssignment(assignment.id, patch)} />
+        <StatusPicker status={assignment.status} onChange={(s) => changeAssignment(assignment.id, { status: s })} />
+        <ProgressSlider assignment={assignment} onSave={(patch) => changeAssignment(assignment.id, patch)} />
       </div>
 
       {isTest(assignment) && <StudyPlanCard exam={assignment} />}

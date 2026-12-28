@@ -37,3 +37,12 @@ def apply_status_to_items(a: models.Assignment, status: str) -> None:
             s.done = False
         if a.subtasks:
             a.progress = 0
+
+
+def restore_items(a: models.Assignment, done_ids: list[str]) -> None:
+    """Undoing a status change puts the checklist back exactly as it was."""
+    for s in a.subtasks:
+        s.done = s.id in done_ids
+    items = progress_items(a)
+    if items:
+        a.progress = round(100 * sum(items) / len(items))

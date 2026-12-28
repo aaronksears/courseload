@@ -12,6 +12,7 @@ import { useAppearance } from "../lib/theme";
 import { toISODate, startOfWeek, endOfWeek } from "../lib/dates";
 import { sortAssignments } from "../lib/sort";
 import { TouchRow, Segmented } from "./ui";
+import LoadState from "../components/LoadState";
 import CurrentTermCard from "../components/CurrentTermCard";
 import { TodayEvents } from "../components/DayEvents";
 import TodoCard from "../components/Todos";
@@ -36,7 +37,7 @@ function byDay(list, field) {
 }
 
 export default function TouchDashboard() {
-  const { classes, assignments, allAssignments, createClass, updateAssignment } = useData();
+  const { classes, assignments, allAssignments, createClass, changeAssignment, loaded } = useData();
   useBackdrop(classes);
   const { prefs } = useAppearance();
   const { user } = useAuth();
@@ -53,7 +54,7 @@ export default function TouchDashboard() {
   };
 
   const classesById = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, c])), [classes]);
-  const onStatus = (id, status) => updateAssignment(id, { status });
+  const onStatus = (id, status) => changeAssignment(id, { status });
 
   // What's due in the current calendar week (the week the weekly planner shows).
   const upcoming = useMemo(() => {
@@ -98,7 +99,7 @@ export default function TouchDashboard() {
 
       <TodayEvents />
 
-      {classes.length === 0 ? (
+      {!loaded ? <LoadState /> : classes.length === 0 ? (
         <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
           <BookOpen className="text-accent" size={36} strokeWidth={1.6} />
           <p className="font-display text-2xl text-ink">No classes yet</p>

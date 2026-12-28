@@ -28,6 +28,8 @@ export default function SearchBox({ touch = false }) {
   const [q, setQ] = useState("");
   const [res, setRes] = useState({ assignments: [], lectures: [], notes: [] });
   const [active, setActive] = useState(0);
+  const [state, setState] = useState("searching"); // searching | done | failed
+  const [attempt, setAttempt] = useState(0);
   const input = useRef(null);
   const box = useRef(null);
 
@@ -52,15 +54,21 @@ export default function SearchBox({ touch = false }) {
       return;
     }
     let live = true;
+    setState("searching");
     const t = setTimeout(() => {
       api.get("/search", { params: { q: query } }).then((r) => {
         if (!live) return;
         setRes(r.data);
         setActive(0);
-      }).catch(() => {});
+        setState("done");
+      }).catch(() => {
+        if (!live) return;
+        setRes({ assignments: [], lectures: [], notes: [] });
+        setState("failed");
+      });
     }, 250);
     return () => { live = false; clearTimeout(t); };
-  }, [q]);
+  }, [q, attempt]);
 
   const items = [
     ...res.assignments.map((a) => ({ kind: "assignment", key: `a${a.id}`, to: `/assignments/${a.id}`, a })),
@@ -129,7 +137,16 @@ export default function SearchBox({ touch = false }) {
           </label>
           {q.trim() && (
             <div className="mt-2 max-h-[60vh] overflow-y-auto">
-              {items.length === 0 && <p className="px-3 py-4 text-center text-sm text-ink/50">Nothing found.</p>}
+              {items.length === 0 && (
+                <p role="status" className="break-words px-3 py-4 text-center text-sm text-ink/70">
+                  {state === "searching" ? "Searching…" : state === "done" ? `Nothing found for "${q.trim()}".` : (
+                    <>
+                      Search didn't work.{" "}
+                      <button type="button" onClick={() => setAttempt(attempt + 1)} className="font-semibold text-accent hover:underline">Try again</button>
+                    </>
+                  )}
+                </p>
+              )}
               {res.assignments.length > 0 && <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ink/45">Assignments</p>}
               {items.map((item, i) =>
                 item.kind !== "assignment" ? null : row(item, i, (

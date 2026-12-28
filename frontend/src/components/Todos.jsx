@@ -5,6 +5,7 @@ import { useData } from "../context/DataContext";
 import { toISODate } from "../lib/dates";
 import { prettyDate } from "../lib/quickadd";
 import { doneTodos, dragId, isLate, openTodos, todosOn } from "../lib/todos";
+import DateField from "./DateField";
 import StatusButton from "./StatusButton";
 
 const problem = (e) => {
@@ -29,7 +30,7 @@ function TodoRow({ todo, showDate, drag, className = "" }) {
           onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setDraft(null); setError(""); } }}
         >
           <input autoFocus className="input" aria-label="To-do" maxLength={300} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} />
-          <input type="date" className="input" aria-label="Day (optional)" value={draft.date} onChange={(e) => setDraft({ ...draft, date: e.target.value })} />
+          <DateField label="Day (optional)" value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
           <div className="flex flex-wrap items-center gap-2">
             <button type="submit" className="btn-primary !px-4" disabled={!draft.title.trim()}>Save</button>
             <button type="button" className="btn-ghost !px-4" onClick={() => { setDraft(null); setError(""); }}>Cancel</button>
@@ -99,7 +100,7 @@ function AddTodo({ date, pickDate, onClose }) {
           autoFocus={!!onClose} className={`input !w-auto min-w-0 ${pickDate ? "flex-[1_1_100%] sm:flex-[1_1_9rem]" : "flex-[1_1_9rem]"}`} placeholder="Add a to-do" aria-label="New to-do"
           maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} onBlur={() => !title.trim() && onClose?.()}
         />
-        {pickDate && <input type="date" className="input !w-auto min-w-0 flex-1 sm:flex-[0_1_10rem]" aria-label="Day (optional)" title="Day (optional)" value={day} onChange={(e) => setDay(e.target.value)} />}
+        {pickDate && <DateField className="min-w-0 flex-1 sm:flex-[0_1_10rem]" label="Day (optional)" value={day} onChange={setDay} />}
         <button type="submit" className="btn-primary !px-4" disabled={!title.trim() || saving}>Add</button>
       </div>
       {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
