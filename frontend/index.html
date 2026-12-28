@@ -26,6 +26,7 @@
           if (c) {
             for (var k in c.vars) r.style.setProperty(k, c.vars[k]);
             r.dataset.dark = c.dark;
+            r.style.colorScheme = c.dark === "true" ? "dark" : "light";
             if (c.vars["--paper"]) document.querySelector('meta[name="theme-color"]').content = "rgb(" + c.vars["--paper"].split(" ").join(",") + ")";
             if (c.fonts) queries = c.fonts;
           }

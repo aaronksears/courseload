@@ -20,7 +20,7 @@ export default function SortBar({ sortKey, setSortKey, sortDir, setSortDir }) {
         type="button"
         onClick={() => setSortDir((d) => (d === "asc" ? "desc" : "asc"))}
         title={sortDir === "asc" ? "Ascending. Click for descending" : "Descending. Click for ascending"}
-        className="flex h-[2.375rem] w-[2.375rem] flex-shrink-0 items-center justify-center rounded-full border border-line bg-surface text-ink/60 transition hover:border-ink/25 hover:text-ink"
+        className="flex h-[2.375rem] w-[2.375rem] flex-shrink-0 items-center justify-center rounded-full border border-line bg-surface text-quiet transition hover:border-ink/25 hover:text-ink"
       >
         {sortDir === "asc" ? <ArrowUp size={14} /> : <ArrowDown size={14} />}
       </button>

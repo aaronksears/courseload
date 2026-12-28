@@ -19,13 +19,13 @@ function Row({ n, next }) {
         <Icon size={16} className={`mt-0.5 flex-shrink-0 ${n.written ? "text-accent" : "text-ink/30"}`} />
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-3">
-            <span className={`truncate text-sm font-semibold ${n.written ? "text-ink" : "text-ink/55"}`}>{noteTitle(n)}</span>
-            <span className="flex-shrink-0 text-xs tabular-nums text-ink/50">{formatShortDate(n.date)}</span>
+            <span className={`truncate text-sm font-semibold ${n.written ? "text-ink" : "text-quiet"}`}>{noteTitle(n)}</span>
+            <span className="flex-shrink-0 text-xs tabular-nums text-quiet">{formatShortDate(n.date)}</span>
           </span>
           {(about || n.preview) && (
-            <span className="block truncate text-xs text-ink/55">{[about, n.preview].filter(Boolean).join(" · ")}</span>
+            <span className="block truncate text-xs text-quiet">{[about, n.preview].filter(Boolean).join(" · ")}</span>
           )}
-          {!about && !n.preview && <span className="block text-xs text-ink/40">{n.written ? "" : "Blank"}</span>}
+          {!about && !n.preview && <span className="block text-xs text-quiet">{n.written ? "" : "Blank"}</span>}
         </span>
       </Link>
     </li>
@@ -36,7 +36,7 @@ function Row({ n, next }) {
 export default function NoteList({ notes, empty }) {
   const [all, setAll] = useState(false);
   const { own, lectures, blank, next } = splitNotes(notes, localISODate(new Date()), all);
-  if (!notes.length) return <p className="text-sm text-ink/55">{empty}</p>;
+  if (!notes.length) return <p className="text-sm text-quiet">{empty}</p>;
   return (
     <div className="space-y-4">
       {own.length > 0 && <ul className="divide-y divide-line/70">{own.map((n) => <Row key={n.id} n={n} />)}</ul>}

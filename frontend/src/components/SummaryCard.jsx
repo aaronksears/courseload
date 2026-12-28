@@ -101,7 +101,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
     api.put("/claude/settings", { auto_topics: on }).catch(() => {});
   };
   const topicsBox = topicsFree && (
-    <label className="flex items-center gap-2 text-sm text-ink/65" title="Lists the concepts this lecture taught and how much each was stressed, for the class's Topics tab">
+    <label className="flex items-center gap-2 text-sm text-quiet" title="Lists the concepts this lecture taught and how much each was stressed, for the class's Topics tab">
       <input type="checkbox" checked={!!withTopics} onChange={(e) => toggleTopics(e.target.checked)} />
       Tag topics too{topicsCost !== null ? ` (about ${formatEstimate(topicsCost)} more)` : ""}
     </label>
@@ -150,7 +150,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
               <AlertTriangle size={15} /> You've edited this summary. Re-summarizing replaces your edits with Claude's new version.
             </p>
           )}
-          <p className="text-xs text-ink/50">
+          <p className="text-xs text-quiet">
             {estimate?.instructions_source?.from === "class"
               ? <>These start from {estimate.instructions_source.class_name}'s own instructions. </>
               : estimate?.instructions_source?.from === "recording"
@@ -166,7 +166,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
               {status === "done" ? "Re-summarize" : "Summarize"}
             </button>
             <button className="btn-ghost" onClick={() => setEditing(false)} disabled={busy}>Cancel</button>
-            <span className="text-sm text-ink/55">{cost}</span>
+            <span className="text-sm text-quiet">{cost}</span>
           </div>
           {topicsBox}
         </div>
@@ -180,7 +180,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
       )}
 
       {status === "queued" ? (
-        <p className="flex items-center gap-2 text-sm text-ink/65">
+        <p className="flex items-center gap-2 text-sm text-quiet">
           <Loader2 size={15} className="animate-spin text-accent" />
           {lastJob?.mode === "standard"
             ? "Claude is writing the summary. It should be ready in about a minute; you can leave this page."
@@ -194,7 +194,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
         recording.summary_md && status !== "queued" && (
           <ExplainSelection recording={recording} settings={settings}>
             <Markdown source={recording.summary_md} onTime={onSeek} />
-            <p className="mt-3 text-xs text-ink/45">
+            <p className="mt-3 text-xs text-quiet">
               {recording.summary_edited ? "Edited by you. " : ""}
               {settings?.has_key ? "Confused by something? Select it and press Explain this." : ""}
             </p>
@@ -209,10 +209,10 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
         <p className="mt-3 text-xs text-danger">The last re-summary didn't work: {lastJob.error}</p>
       )}
 
-      {!hasLines && <p className="text-sm text-ink/55">Once the transcript is ready, you can summarize it with Claude here.</p>}
+      {!hasLines && <p className="text-sm text-quiet">Once the transcript is ready, you can summarize it with Claude here.</p>}
 
       {hasLines && noKey && (
-        <p className="text-sm text-ink/65">
+        <p className="text-sm text-quiet">
           To summarize with Claude, add your Anthropic API key in{" "}
           <Link to="/settings#claude" className="font-semibold text-accent underline">Settings → Claude</Link>.
         </p>
@@ -225,7 +225,7 @@ export default function SummaryCard({ recording, hasLines, onChange, onSeek }) {
               {busy ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}
               {status === "failed" ? "Try again" : "Summarize with Claude"}
             </button>
-            <span className="text-sm text-ink/55">{cost}</span>
+            <span className="text-sm text-quiet">{cost}</span>
           </div>
           {topicsBox}
           <div className="flex flex-wrap gap-4">

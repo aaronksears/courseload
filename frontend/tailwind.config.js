@@ -18,6 +18,7 @@ export default {
         paper: v("paper"),
         surface: v("surface"),
         ink: v("ink"),
+        quiet: v("quiet"), // secondary text, always readable (lib/palette.js)
         line: v("line"),
         wash: v("wash"),
         accent: v("accent"),

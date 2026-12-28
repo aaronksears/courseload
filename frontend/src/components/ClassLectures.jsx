@@ -55,11 +55,11 @@ export default function ClassLectures({ klass }) {
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 font-display text-xl text-ink"><FileText size={17} /> Other notes</h2>
-            <p className="text-sm text-ink/55">For this class, but not one lecture. <Link to="/notes" className="font-semibold text-accent hover:underline">All notes</Link></p>
+            <p className="text-sm text-quiet">For this class, but not one lecture. <Link to="/notes" className="font-semibold text-accent hover:underline">All notes</Link></p>
           </div>
           <button type="button" className="btn-ghost" onClick={add}><Plus size={16} /> New note</button>
         </div>
-        {notes === null ? (!error && <p className="text-sm text-ink/50">Loading…</p>) : <NoteList notes={own} empty="None yet. Use these for exam plans, formulas or anything else." />}
+        {notes === null ? (!error && <p className="text-sm text-quiet">Loading…</p>) : <NoteList notes={own} empty="None yet. Use these for exam plans, formulas or anything else." />}
       </div>
       <UploadRecording open={uploadOpen} onClose={() => setUploadOpen(false)} defaultClassId={klass.id} onDone={uploaded} />
     </section>

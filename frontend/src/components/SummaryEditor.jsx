@@ -71,7 +71,7 @@ export default function SummaryEditor({ source, onSave, onCancel, saving }) {
               aria-pressed={Boolean(active[id])}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => run(cmd)}
-              className={`rounded-md p-1.5 transition ${active[id] ? "bg-accent/15 text-accent" : "text-ink/60 hover:bg-ink/5 hover:text-ink"}`}
+              className={`rounded-md p-1.5 transition ${active[id] ? "bg-accent/15 text-accent" : "text-quiet hover:bg-ink/5 hover:text-ink"}`}
             >
               <Icon size={16} />
             </button>
@@ -93,7 +93,7 @@ export default function SummaryEditor({ source, onSave, onCancel, saving }) {
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} Save
         </button>
         <button className="btn-ghost" onClick={onCancel} disabled={saving}>Cancel</button>
-        <span className="text-xs text-ink/50">Times like [12:34] stay clickable if you keep the brackets.</span>
+        <span className="text-xs text-quiet">Times like [12:34] stay clickable if you keep the brackets.</span>
       </div>
     </div>
   );

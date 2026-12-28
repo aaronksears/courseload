@@ -34,7 +34,7 @@ export default function AssignmentDetail() {
 
   if (!assignment || !klass) {
     return (
-      <div className="page page-narrow py-16 text-center text-ink/60">
+      <div className="page page-narrow py-16 text-center text-quiet">
         Assignment not found. <Link to="/" className="text-accent underline">Back to dashboard</Link>
       </div>
     );
@@ -79,11 +79,11 @@ export default function AssignmentDetail() {
         <div className="detail-strip" style={{ backgroundColor: klass.color }} />
         <div className="p-6">
           <div className="detail-eyebrow">
-            <Link to={`/classes/${klass.id}`} className="inline-flex items-center gap-1.5 text-ink/70 hover:text-ink">
+            <Link to={`/classes/${klass.id}`} className="inline-flex items-center gap-1.5 text-quiet hover:text-ink">
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: klass.color }} />
               {klass.name}
             </Link>
-            <span className="type-chip inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.color }}>
+            <span className="inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.text }}>
               <Icon size={12} /> {t.label}
             </span>
             <CountdownBadge assignment={assignment} />
@@ -103,7 +103,7 @@ export default function AssignmentDetail() {
             <span className="flex items-center gap-1.5"><Calendar size={15} /> Due {formatPretty(assignment.due_date)}</span>
             {assignment.due_time && <span className="flex items-center gap-1.5"><Clock size={15} /> {formatTime(assignment.due_time)}</span>}
             {assignment.preferred_date && (
-              <span className="flex items-center gap-1.5"><Star size={15} /> Preferred {formatPretty(assignment.preferred_date)}</span>
+              <span className="flex items-center gap-1.5"><Star size={15} /> Planned {formatPretty(assignment.preferred_date)}</span>
             )}
             {assignment.points && <span className="flex items-center gap-1.5"><Award size={15} /> {assignment.points} pts</span>}
             {studyFor && (
@@ -132,7 +132,7 @@ export default function AssignmentDetail() {
           <StatusButton status={assignment.status} onChange={(s) => changeAssignment(assignment.id, { status: s })} size={30} />
           <div>
             <p className="text-sm font-semibold text-ink">{STATUS[assignment.status]?.label}</p>
-            <p className="text-xs text-ink/60">
+            <p className="text-xs text-quiet">
               {assignment.subtasks?.length || sessionCount
                 ? `Click the circle to change it, or tick off ${assignment.subtasks?.length ? "checklist items" : "study sessions"}.`
                 : "Click the circle to change it, or drag the slider."}
@@ -172,7 +172,7 @@ export default function AssignmentDetail() {
       />
 
       <Modal open={planDeleteOpen} onClose={() => setPlanDeleteOpen(false)} title="Delete a test with a study plan">
-        <p className="mb-5 text-sm text-ink/70">"{assignment.title}" has {sessionCount} study {sessionCount === 1 ? "session" : "sessions"} on your planner.</p>
+        <p className="mb-5 text-sm text-quiet">"{assignment.title}" has {sessionCount} study {sessionCount === 1 ? "session" : "sessions"} on your planner.</p>
         <div className="flex flex-col gap-2">
           <button
             className="btn-danger justify-start"
@@ -198,7 +198,7 @@ export default function AssignmentDetail() {
       </Modal>
 
       <Modal open={seriesDeleteOpen} onClose={() => setSeriesDeleteOpen(false)} title="Delete a repeating assignment">
-        <p className="mb-5 text-sm text-ink/70">"{assignment.title}" is part of a series of {series.length}.</p>
+        <p className="mb-5 text-sm text-quiet">"{assignment.title}" is part of a series of {series.length}.</p>
         <div className="flex flex-col gap-2">
           <button
             className="btn-ghost justify-start"

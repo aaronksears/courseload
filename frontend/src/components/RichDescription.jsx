@@ -120,7 +120,7 @@ export default function RichDescription({ value, onSave, compact = false }) {
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-6 text-sm font-semibold row-link text-ink/55 hover:text-ink"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-line py-6 text-sm font-semibold row-link text-quiet hover:text-ink"
         >
           <Pencil size={15} /> Add a description
         </button>
@@ -151,7 +151,7 @@ export default function RichDescription({ value, onSave, compact = false }) {
             aria-label={label}
             onMouseDown={(e) => e.preventDefault()}
             onClick={run}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink/65 transition hover:bg-surface hover:text-ink"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-quiet transition hover:bg-surface hover:text-ink"
           >
             <Icon size={15} />
           </button>
@@ -189,11 +189,11 @@ export default function RichDescription({ value, onSave, compact = false }) {
         onKeyDown={onKeyDown}
         rows={compact ? 6 : 10}
         placeholder="Instructions, links, chapters to read, what done looks like..."
-        className="block w-full resize-y bg-transparent px-3.5 py-3 text-sm leading-relaxed text-ink outline-none placeholder:text-ink/40"
+        className="block w-full resize-y bg-transparent px-3.5 py-3 text-sm leading-relaxed text-ink outline-none placeholder:text-quiet"
       />
       {error && <p role="alert" className="mx-3 mb-2 text-sm text-danger">Couldn't save that. Check your connection, then publish again.</p>}
       <div className="flex items-center justify-between gap-2 border-t border-line px-3 py-2">
-        {!compact && <span className="hidden text-xs text-ink/55 sm:inline">Ctrl/Cmd+Enter to publish</span>}
+        {!compact && <span className="hidden text-xs text-quiet sm:inline">Ctrl/Cmd+Enter to publish</span>}
         <div className="ml-auto flex gap-2">
           <button
             type="button"

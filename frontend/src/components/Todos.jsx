@@ -47,10 +47,10 @@ function TodoRow({ todo, showDate, drag, className = "" }) {
   return (
     <li ref={drag?.setNodeRef} {...drag?.listeners} className={`rounded-xl bg-wash/60 px-2.5 py-2 ${className} ${drag?.isDragging ? "opacity-30" : ""}`}>
       <div className="flex items-center gap-2.5">
-        <StatusButton status={todo.status} size={20} onChange={(status) => run(() => updateTodo(todo.id, { status }))} />
+        <StatusButton name={todo.title} status={todo.status} size={20} onChange={(status) => run(() => updateTodo(todo.id, { status }))} />
         <button type="button" title="Change" className="min-w-0 flex-1 text-left" onClick={() => setDraft({ title: todo.title, date: todo.date || "" })}>
-          <span className={`block break-words text-[13px] font-semibold leading-snug ${done ? "text-ink/50 line-through" : "text-ink"}`}>{todo.title}</span>
-          {showDate && todo.date && <span className={`block text-[11px] ${late ? "font-semibold text-danger" : "text-ink/60"}`}>{prettyDate(todo.date)}</span>}
+          <span className={`block break-words text-[13px] font-semibold leading-snug ${done ? "text-quiet line-through" : "text-ink"}`}>{todo.title}</span>
+          {showDate && todo.date && <span className={`block text-[11px] ${late ? "font-semibold text-danger" : "text-quiet"}`}>{prettyDate(todo.date)}</span>}
         </button>
       </div>
       {error && <p role="alert" className="mt-1 text-xs text-danger">{error}</p>}
@@ -118,7 +118,7 @@ export function DayTodos({ iso, handle, className = "" }) {
     <div className={`space-y-1.5 ${className}`}>
       {list.length > 0 && <ul aria-label="To-dos" className="space-y-1.5">{list.map((t) => (handle ? <DraggableTodo key={t.id} todo={t} handle={handle} /> : <TodoRow key={t.id} todo={t} />))}</ul>}
       {adding ? <AddTodo date={iso} onClose={() => setAdding(false)} /> : (
-        <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-semibold text-ink/60 transition hover:text-ink">
+        <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-8 items-center gap-1 rounded-full px-2 text-xs font-semibold text-quiet transition hover:text-ink">
           <Plus size={14} /> To-do
         </button>
       )}

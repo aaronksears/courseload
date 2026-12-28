@@ -27,7 +27,7 @@ function Status({ kind, children }) {
     good: [CheckCircle2, "text-success"],
     warn: [AlertTriangle, "text-[#c98a00]"],
     bad: [XCircle, "text-danger"],
-    unknown: [HelpCircle, "text-ink/45"],
+    unknown: [HelpCircle, "text-quiet"],
   };
   const [Icon, cls] = map[kind];
   return (
@@ -41,7 +41,7 @@ function Section({ icon: Icon, title, status, children }) {
   return (
     <div className="space-y-3 border-t border-line/70 pt-4 first:border-0 first:pt-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-2 font-semibold text-ink"><Icon size={16} className="text-ink/60" /> {title}</p>
+        <p className="flex items-center gap-2 font-semibold text-ink"><Icon size={16} className="text-quiet" /> {title}</p>
         {status}
       </div>
       {children}
@@ -72,20 +72,20 @@ function DiskMeter({ disk }) {
           <div key={p.id} className={`flex items-center gap-2 ${hover && hover !== p.id ? "opacity-50" : ""}`}
             onMouseEnter={() => setHover(p.id)} onMouseLeave={() => setHover(null)}>
             <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: PART_COLORS[p.id] }} />
-            <span className="flex-1 text-ink/70">{p.label}</span>
+            <span className="flex-1 text-quiet">{p.label}</span>
             <span className="tabular-nums text-ink">{formatBytes(p.bytes)}</span>
           </div>
         ))}
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full border border-line bg-wash" />
-          <span className="flex-1 text-ink/70">Free</span>
+          <span className="flex-1 text-quiet">Free</span>
           <span className="tabular-nums text-ink">{formatBytes(disk.free)}</span>
         </div>
       </div>
       {disk.low && (
         <div className="alert-error space-y-1 text-sm">
           <p>The disk is {disk.percent}% full. Recordings stop uploading when it runs out.</p>
-          <p className="text-ink/70">
+          <p className="text-quiet">
             To grow it, in Proxmox select the CourseLoad container, open <b>Resources</b>, select <b>Root Disk</b> and
             choose <b>Volume Action &gt; Resize</b>. It takes effect right away. Or download and delete last term's audio
             and photos.
@@ -124,7 +124,7 @@ export default function ServerHealthCard() {
 
   if (error === "owner") {
     return (
-      <div className="card p-6 text-sm text-ink/60">Only the app's owner can see the server's health.</div>
+      <div className="card p-6 text-sm text-quiet">Only the app's owner can see the server's health.</div>
     );
   }
 
@@ -149,14 +149,14 @@ export default function ServerHealthCard() {
           <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink">
             <Server size={17} /> Server health
           </h2>
-          <p className="text-sm text-ink/60">How the homelab server running CourseLoad is doing.</p>
+          <p className="text-sm text-quiet">How the homelab server running CourseLoad is doing.</p>
         </div>
         <button className="btn-ghost !px-2.5 !py-1.5" onClick={load} disabled={!!busy} title="Check again">
           <RefreshCw size={15} className={busy === "load" ? "animate-spin" : ""} />
         </button>
       </div>
 
-      {!h && !error && <p className="text-sm text-ink/50">Checking…</p>}
+      {!h && !error && <p className="text-sm text-quiet">Checking…</p>}
       {error && <p className="alert-error">{error}</p>}
 
       {h && (
@@ -166,7 +166,7 @@ export default function ServerHealthCard() {
           </Section>
 
           <Section icon={DatabaseBackup} title="Backups" status={backupStatus}>
-            <p className="text-sm text-ink/60">
+            <p className="text-sm text-quiet">
               {b.nightly_hour >= 0
                 ? `The database is copied every night after ${b.nightly_hour}:00 and the last ${b.keep_nightly} are kept, plus one before each update. `
                 : "Nightly backups are off. "}
@@ -178,8 +178,8 @@ export default function ServerHealthCard() {
                 {b.recent.slice(0, 4).map((r) => (
                   <div key={r.name} className="flex items-center gap-3 px-4 py-2">
                     <span className="flex-1 text-ink">{r.kind}</span>
-                    <span className="text-ink/55">{ago(r.at)}</span>
-                    <span className="w-16 text-right tabular-nums text-ink/55">{formatBytes(r.size)}</span>
+                    <span className="text-quiet">{ago(r.at)}</span>
+                    <span className="w-16 text-right tabular-nums text-quiet">{formatBytes(r.size)}</span>
                     <a className="btn-ghost !px-2 !py-1" href={`/api/server/backups/${encodeURIComponent(r.name)}`} title="Download">
                       <Download size={14} />
                     </a>
@@ -194,7 +194,7 @@ export default function ServerHealthCard() {
           </Section>
 
           <Section icon={Cloud} title="Cloudflare tunnel" status={tunnelStatus}>
-            <p className="text-sm text-ink/60">
+            <p className="text-sm text-quiet">
               {t.state === "connected" && `Your web address works: ${t.connections} live link${t.connections === 1 ? "" : "s"} to Cloudflare.`}
               {t.state === "down" && "cloudflared is running but can't reach Cloudflare, so your web address won't load from outside your home network. Check the tunnel in the Cloudflare dashboard."}
               {t.state === "unknown" && (
@@ -209,7 +209,7 @@ export default function ServerHealthCard() {
             </p>
           </Section>
 
-          <p className="border-t border-line/70 pt-4 text-xs text-ink/50">
+          <p className="border-t border-line/70 pt-4 text-xs text-quiet">
             CourseLoad {h.app.version ? <span className="font-mono">{h.app.version.slice(0, 7)}</span> : "(local build)"} · running for {uptime(h.app.uptime_sec)}
           </p>
         </div>

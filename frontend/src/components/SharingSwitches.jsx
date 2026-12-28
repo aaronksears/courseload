@@ -28,7 +28,7 @@ export default function SharingSwitches() {
     <div className="space-y-3 border-t border-line pt-4">
       <div>
         <h3 className="font-semibold text-ink">Share your schedule</h3>
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-quiet">
           {others.join(" and ")} can look but not change anything. Notes, points, files and recordings are never shared.
         </p>
       </div>
@@ -37,7 +37,7 @@ export default function SharingSwitches() {
           <input type="checkbox" className="mt-1 h-4 w-4 flex-shrink-0 accent-current" checked={me[key]} onChange={(e) => set(key, e.target.checked)} />
           <span>
             <span className="block text-sm font-semibold text-ink">{label}</span>
-            <span className="block text-xs text-ink/60">{hint}</span>
+            <span className="block text-xs text-quiet">{hint}</span>
           </span>
         </label>
       ))}

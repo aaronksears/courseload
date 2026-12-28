@@ -96,20 +96,23 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
   const tipWeek = hover?.kind === "week" ? data.weekTotals[hover.key] : null;
   const months = [];
   data.weekTotals.forEach((wk, i) => {
-    const label = format(addDays(wk.start, 6), "MMM");
+    const label = format(wk.start, "MMM");
     if (!months.length || months[months.length - 1].label !== label) months.push({ label, w: i });
   });
+
+  // No room for two labels a week apart: the month that's nearly over gives way.
+  if (months.length > 1 && (months[1].w - months[0].w) * (CELL + GAP) < 28) months.shift();
 
   return (
     <section className="card p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl text-ink">Semester workload</h2>
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-quiet">
             What's due each day, weighted so exams and projects count more. Click a week to plan it.
           </p>
         </div>
-        <div className="flex items-center gap-1.5 text-xs font-semibold text-ink/60" aria-hidden="true">
+        <div className="flex items-center gap-1.5 text-xs font-semibold text-quiet" aria-hidden="true">
           Lighter
           {LEVEL_ALPHA.map((_, l) => (
             <span key={l} className="h-3 w-3 rounded-[4px]" style={{ backgroundColor: cellColor(l) }} />
@@ -120,19 +123,14 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
 
       <div ref={wrapRef} className="relative" onMouseLeave={() => setHover(null)}>
         <div className="overflow-x-auto pb-1" onScroll={() => setHover(null)}>
-        <svg width={width} height={height} role="img" aria-label="Workload by day across the semester" className="block">
+        <div className="relative" style={{ width }}>
+        <svg width={width} height={height} aria-hidden="true" className="block">
           {/* Week totals */}
           {data.weekTotals.map((wk) => {
             const h = wk.total ? Math.max(3, (wk.total / data.maxWeek) * (BAR_H - 10)) : 0;
             const current = toISODate(wk.start) === data.thisWeek;
             return (
-              <g
-                key={wk.w}
-                className="cursor-pointer"
-                onMouseEnter={(e) => show(e, "week", wk.w)}
-                onClick={() => openWeek(wk.start)}
-              >
-                <rect x={xOf(wk.w) - 1} y={0} width={CELL + 2} height={BAR_H} fill="transparent" />
+              <g key={wk.w}>
                 {h > 0 && (
                   <rect
                     x={xOf(wk.w) + Math.max(1, (CELL - Math.min(CELL, 22)) / 2)}
@@ -149,14 +147,14 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
           })}
           {/* Month labels */}
           {months.map((m) => (
-            <text key={m.w} x={xOf(m.w)} y={BAR_H + 17} className="fill-ink/55 text-[10px] font-semibold">
+            <text key={m.w} x={xOf(m.w)} y={BAR_H + 17} className="fill-quiet text-[11px] font-semibold">
               {m.label}
             </text>
           ))}
           {/* Day labels */}
           {rows.map((d, r) =>
             d % 2 === 1 || rows.length === 6 ? (
-              <text key={d} x={0} y={gridTop + r * (ROW_H + GAP) + ROW_H - 5} className="fill-ink/55 text-[10px] font-semibold">
+              <text key={d} x={0} y={gridTop + r * (ROW_H + GAP) + ROW_H - 5} className="fill-quiet text-[11px] font-semibold">
                 {DAY_LABELS[d]}
               </text>
             ) : null
@@ -187,6 +185,21 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
               );
             })}
         </svg>
+        {/* Each week's bar, as a real button. */}
+        {data.weekTotals.map((wk) => (
+          <button
+            key={wk.w}
+            type="button"
+            aria-label={`Week of ${weekLabel(wk.start)}: ${wk.count} due, ${wk.open} still to do${data.heavy.has(wk.w) ? ", one of your heaviest weeks" : ""}`}
+            onMouseEnter={(e) => show(e, "week", wk.w)}
+            onFocus={(e) => show(e, "week", wk.w)}
+            onBlur={() => setHover(null)}
+            onClick={() => openWeek(wk.start)}
+            className="absolute top-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            style={{ left: xOf(wk.w) - 1, width: CELL + 2, height: BAR_H }}
+          />
+        ))}
+        </div>
         </div>
 
         {(tipDay || tipWeek) && (
@@ -205,7 +218,7 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
                   {data.heavy.has(tipWeek.w) && <Flame size={12} className="text-bloom" />}
                   Week of {weekLabel(tipWeek.start)}
                 </p>
-                <p className="mt-0.5 text-xs text-ink/60">
+                <p className="mt-0.5 text-xs text-quiet">
                   {tipWeek.count} due, {tipWeek.open} still to do{data.heavy.has(tipWeek.w) ? ". One of your heaviest weeks." : ""}
                 </p>
                 <TipList items={tipWeek.items} classesById={classesById} />
@@ -216,7 +229,7 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
       </div>
 
       {data.heavy.size > 0 && (
-        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink/65">
+        <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-quiet">
           <span className="inline-flex items-center gap-1.5 font-semibold">
             <span className="h-2.5 w-2.5 rounded-sm bg-bloom" /> Heavy weeks ahead:
           </span>
@@ -238,7 +251,7 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
 }
 
 function TipList({ items, classesById, empty }) {
-  if (!items.length) return empty ? <p className="mt-1 text-xs text-ink/55">{empty}</p> : null;
+  if (!items.length) return empty ? <p className="mt-1 text-xs text-quiet">{empty}</p> : null;
   const shown = [...items].sort((a, b) => weightOf(b) - weightOf(a)).slice(0, 5);
   return (
     <ul className="mt-2 space-y-1">
@@ -246,10 +259,10 @@ function TipList({ items, classesById, empty }) {
         <li key={a.id} className="flex items-center gap-2 text-xs">
           <span className="h-2 w-2 flex-shrink-0 rounded-full" style={{ backgroundColor: classesById[a.class_id]?.color }} />
           <span className={`min-w-0 flex-1 truncate text-ink/80 ${a.status === "done" ? "line-through opacity-60" : ""}`}>{a.title}</span>
-          <span className="flex-shrink-0 text-[10px] font-semibold uppercase text-ink/50">{typeInfo(a.type).label}</span>
+          <span className="flex-shrink-0 text-[11px] font-semibold uppercase text-quiet">{typeInfo(a.type).label}</span>
         </li>
       ))}
-      {items.length > shown.length && <li className="text-xs text-ink/50">and {items.length - shown.length} more</li>}
+      {items.length > shown.length && <li className="text-xs text-quiet">and {items.length - shown.length} more</li>}
     </ul>
   );
 }

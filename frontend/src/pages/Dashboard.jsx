@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, List, CalendarRange, BookOpen, ChevronRight, Sparkles } from "lucide-react";
+import { Plus, List, CalendarRange, BookOpen, ChevronRight, CalendarPlus } from "lucide-react";
 import { format } from "date-fns";
 import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
 import CalendarMonth from "../components/CalendarMonth";
 import AssignmentRow from "../components/AssignmentRow";
 import ClassFormModal from "../components/ClassFormModal";
-import AssignmentFormModal from "../components/AssignmentFormModal";
+import { openQuickAdd } from "../components/QuickAdd";
+import { useShortcuts } from "../lib/shortcuts";
 import SortBar from "../components/SortBar";
 import WorkloadHeatmap from "../components/WorkloadHeatmap";
 import UpcomingTests from "../components/UpcomingTests";
@@ -21,19 +22,32 @@ import { TodayEvents } from "../components/DayEvents";
 import TodoCard from "../components/Todos";
 import { useBackdrop } from "../lib/backdrop";
 
+// A choice kept on this device between visits.
+function useRemembered(name, initial) {
+  const key = `courseload.dashboard.${name}`;
+  const [value, setValue] = useState(() => localStorage.getItem(key) || initial);
+  const set = (v) => {
+    const next = typeof v === "function" ? v(value) : v;
+    localStorage.setItem(key, next);
+    setValue(next);
+  };
+  return [value, set];
+}
+
 export default function Dashboard() {
-  const { classes, assignments, allAssignments, createClass, createAssignment, changeAssignment, loaded } = useData();
+  const { classes, assignments, allAssignments, createClass, changeAssignment, loaded } = useData();
   useBackdrop(classes);
   const { prefs } = useAppearance();
   const { user } = useAuth();
   const navigate = useNavigate();
 
-  const [view, setView] = useState("list"); // list | calendar
+  const [view, setView] = useRemembered("view", "list"); // list | calendar
   const [classModalOpen, setClassModalOpen] = useState(false);
-  const [assignmentModalOpen, setAssignmentModalOpen] = useState(false);
-  const [dateMode, setDateMode] = useState("due_date"); // due_date | preferred_date
-  const [sortKey, setSortKey] = useState("due_date");
-  const [sortDir, setSortDir] = useState("asc");
+  const { keysFor } = useShortcuts();
+  const hint = (text, action) => (keysFor(action) ? `${text} (${keysFor(action).toUpperCase()})` : text);
+  const [dateMode, setDateMode] = useRemembered("dates", "due_date"); // due_date | preferred_date
+  const [sortKey, setSortKey] = useRemembered("sort", "due_date");
+  const [sortDir, setSortDir] = useRemembered("direction", "asc");
 
   const classesById = useMemo(() => Object.fromEntries(classes.map((c) => [c.id, c])), [classes]);
 
@@ -47,7 +61,7 @@ export default function Dashboard() {
         const d = new Date((a[dateMode] || a.due_date) + "T00:00:00");
         return isWithinInterval(d, { start: weekStart, end: weekEnd });
       })
-      .sort((a, b) => (a[dateMode] || a.due_date).localeCompare(b[dateMode] || b.due_date));
+      .sort((a, b) => (a[dateMode] || a.due_date).localeCompare(b[dateMode] || b.due_date) || (a.due_time || "99").localeCompare(b.due_time || "99"));
   }, [assignments, dateMode]);
 
   const sortedAll = useMemo(
@@ -64,11 +78,11 @@ export default function Dashboard() {
   return (
     <div className="page space-y-8 py-8">
       <PageHeader eyebrow={format(new Date(), "EEEE, MMMM d")} title={`${greeting}, ${user?.name?.split(" ")[0] || ""}`}>
-        <button onClick={() => setAssignmentModalOpen(true)} className="btn-ghost" disabled={classes.length === 0}>
-          <Plus size={16} /> Assignment
+        <button onClick={() => setClassModalOpen(true)} className="btn-ghost" title={hint("Add class", "new-class")}>
+          <Plus size={16} /> Class
         </button>
-        <button onClick={() => setClassModalOpen(true)} className="btn-primary">
-          <Plus size={16} /> Add class
+        <button onClick={openQuickAdd} className="btn-primary" disabled={classes.length === 0} title={hint("Add an assignment", "quick-add")}>
+          <Plus size={16} /> Assignment
         </button>
       </PageHeader>
 
@@ -78,12 +92,12 @@ export default function Dashboard() {
         <div className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
           <BookOpen className="text-accent" size={36} strokeWidth={1.6} />
           <p className="font-display text-2xl text-ink">No classes yet</p>
-          <p className="max-w-sm text-sm text-ink/60">
+          <p className="max-w-sm text-sm text-quiet">
             Add your first class to start tracking readings, homework and exams for it.
           </p>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             <button onClick={() => navigate("/setup")} className="btn-primary">
-              <Sparkles size={16} /> Set up a semester
+              <CalendarPlus size={16} /> Set up a semester
             </button>
             <button onClick={() => setClassModalOpen(true)} className="btn-ghost">
               <Plus size={16} /> Add one class
@@ -94,7 +108,7 @@ export default function Dashboard() {
         <>
         <CurrentTermCard />
         <section>
-          <h2 className="mb-4 font-display text-2xl text-ink">Your classes</h2>
+          <h2 className="over-dots mb-4 font-display text-2xl text-ink">Your classes</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {classes.map((c) => (
               <button
@@ -105,11 +119,11 @@ export default function Dashboard() {
                 <span className="h-10 w-1.5 flex-shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-ink">{c.name}</span>
-                  <span className="block text-xs text-ink/55">
+                  <span className="block text-xs text-quiet">
                     {openCount(c.id)} open {openCount(c.id) === 1 ? "assignment" : "assignments"}
                   </span>
                 </span>
-                <ChevronRight size={16} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5 group-hover:text-ink/60" />
+                <ChevronRight size={16} className="flex-shrink-0 text-quiet transition group-hover:translate-x-0.5 group-hover:text-ink/60" />
               </button>
             ))}
           </div>
@@ -129,15 +143,15 @@ export default function Dashboard() {
             <h2 className="font-display text-2xl text-ink">Due this week</h2>
             <div className="segmented">
               <button aria-pressed={dateMode === "due_date"} onClick={() => setDateMode("due_date")}>
-                Actual due date
+                Due date
               </button>
               <button aria-pressed={dateMode === "preferred_date"} onClick={() => setDateMode("preferred_date")}>
-                My preferred date
+                My planned date
               </button>
             </div>
           </div>
           {upcoming.length === 0 ? (
-            <p className="py-8 text-center text-sm text-ink/55">Nothing due this week. Enjoy the breather.</p>
+            <p className="py-8 text-center text-sm text-quiet">Nothing due this week. Enjoy the breather.</p>
           ) : (
             <div className="space-y-2">
               {upcoming.map((a) => (
@@ -155,7 +169,7 @@ export default function Dashboard() {
       {classes.length > 0 && (
         <section>
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-2xl text-ink">All assignments</h2>
+            <h2 className="over-dots font-display text-2xl text-ink">All assignments</h2>
             <div className="flex flex-wrap items-center gap-2">
               {view === "list" && (
                 <SortBar sortKey={sortKey} setSortKey={setSortKey} sortDir={sortDir} setSortDir={setSortDir} />
@@ -173,7 +187,7 @@ export default function Dashboard() {
 
           {view === "list" ? (
             sortedAll.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink/55">No assignments yet.</p>
+              <p className="py-8 text-center text-sm text-quiet">No assignments yet.</p>
             ) : (
               <div className="space-y-2">
                 {sortedAll.map((a) => (
@@ -188,12 +202,6 @@ export default function Dashboard() {
       )}
 
       <ClassFormModal open={classModalOpen} onClose={() => setClassModalOpen(false)} onSubmit={createClass} />
-      <AssignmentFormModal
-        open={assignmentModalOpen}
-        onClose={() => setAssignmentModalOpen(false)}
-        classes={classes}
-        onSubmit={createAssignment}
-      />
     </div>
   );
 }

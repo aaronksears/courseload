@@ -32,14 +32,14 @@ export default function SemesterExportCard() {
       <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink">
         <Archive size={17} /> Wrap up a semester
       </h2>
-      <p className="mb-4 text-sm text-ink/60">
+      <p className="mb-4 text-sm text-quiet">
         Download everything from a term as one zip, with a folder for each class: assignments as a spreadsheet, attached
         files, and each lecture's summary, transcript, audio and photos. Then delete the photos to free up space.
       </p>
       {terms === null ? (
-        <p className="text-sm text-ink/50">Loading…</p>
+        <p className="text-sm text-quiet">Loading…</p>
       ) : terms.length === 0 ? (
-        <p className="text-sm text-ink/50">No classes yet.</p>
+        <p className="text-sm text-quiet">No classes yet.</p>
       ) : (
         <>
           <label className="mb-3 flex items-center gap-2 text-sm text-ink/75">
@@ -54,9 +54,9 @@ export default function SemesterExportCard() {
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-ink">
                       {t.term}
-                      {t.archived && <span className="ml-2 text-xs font-normal text-ink/50">archived</span>}
+                      {t.archived && <span className="ml-2 text-xs font-normal text-quiet">archived</span>}
                     </p>
-                    <p className="text-xs text-ink/55">
+                    <p className="text-xs text-quiet">
                       {plural(t.classes, "class")} · {plural(t.assignments, "assignment")} · {plural(t.lectures, "lecture")}
                       {t.photos ? ` · ${plural(t.photos, "photo")} (${formatBytes(t.photo_bytes)})` : ""}
                       {size ? ` · about ${formatBytes(size)}` : ""}
@@ -82,7 +82,7 @@ export default function SemesterExportCard() {
               );
             })}
           </div>
-          <p className="mt-3 flex items-start gap-1.5 text-xs text-ink/50">
+          <p className="mt-3 flex items-start gap-1.5 text-xs text-quiet">
             <Image size={13} className="mt-0.5 flex-shrink-0" />
             Photos are lecture photos and images attached to assignments. Notes, transcripts, summaries and other files are kept.
             To delete a term's audio, use Recording storage under Recordings.

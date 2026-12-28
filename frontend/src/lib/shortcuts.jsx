@@ -24,6 +24,9 @@ export const ACTIONS = [
   { id: "prev", group: "Planners", label: "Previous week or day", keys: "[" },
   { id: "next", group: "Planners", label: "Next week or day", keys: "]" },
   { id: "today", group: "Planners", label: "Jump to today", keys: "t" },
+  { id: "row-next", group: "Lists", label: "Next assignment", keys: "j" },
+  { id: "row-prev", group: "Lists", label: "Previous assignment", keys: "k" },
+  { id: "row-status", group: "Lists", label: "Change its status", keys: "x" },
   { id: "help", group: "Help", label: "Show keyboard shortcuts", keys: "?" },
 ];
 export const GROUPS = [...new Set(ACTIONS.map((a) => a.group))];
@@ -81,6 +84,16 @@ function isTyping(el) {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
 }
 
+// J and K go through the assignment rows on the page, starting with the first one in view.
+function moveRow(step) {
+  const rows = [...document.querySelectorAll("[data-row]")];
+  const at = rows.indexOf(document.activeElement?.closest("[data-row]"));
+  const row = at < 0 ? rows.find((r) => r.getBoundingClientRect().top >= 64) : rows[at + step];
+  if (!row) return;
+  row.querySelector("[data-row-open]").focus({ preventScroll: true });
+  row.scrollIntoView({ block: "nearest" });
+}
+
 const ShortcutsContext = createContext(null);
 
 export function ShortcutsProvider({ children }) {
@@ -128,6 +141,9 @@ export function ShortcutsProvider({ children }) {
       register("go-day", () => navigate("/day")),
       register("go-settings", () => navigate("/settings")),
       register("go-recordings", () => navigate("/recordings")),
+      register("row-next", () => moveRow(1)),
+      register("row-prev", () => moveRow(-1)),
+      register("row-status", () => document.activeElement?.closest("[data-row]")?.querySelector("[data-row-status]")?.click()),
       register("help", () => setHelpOpen((o) => !o)),
     ];
     return () => offs.forEach((off) => off());

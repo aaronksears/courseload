@@ -78,10 +78,10 @@ export default function StudyPlanModal({ open, onClose, exam, hasPlan }) {
           <label className="block">
             <span className="label">I'll take it on</span>
             <input type="date" className="input" required value={form.take_date} max={exam.due_date} min={form.window_start || undefined} onChange={set("take_date")} />
-            <span className="mt-1 block text-[11px] text-ink/55">Due (last day) {format(parseISO(exam.due_date), "EEE MMM d")}</span>
+            <span className="mt-1 block text-[11px] text-quiet">Due (last day) {format(parseISO(exam.due_date), "EEE MMM d")}</span>
           </label>
           <label className="block">
-            <span className="label">Window opens <span className="font-normal text-ink/45">(optional)</span></span>
+            <span className="label">Window opens <span className="font-normal text-quiet">(optional)</span></span>
             <input type="date" className="input" value={form.window_start} max={exam.due_date} onChange={set("window_start")} />
           </label>
           <label className="block">
@@ -98,18 +98,18 @@ export default function StudyPlanModal({ open, onClose, exam, hasPlan }) {
           </label>
         </div>
         <label className="block">
-          <span className="label">Topics <span className="font-normal text-ink/45">(optional, one per line, one per session)</span></span>
+          <span className="label">Topics <span className="font-normal text-quiet">(optional, one per line, one per session)</span></span>
           <textarea className="input min-h-[76px]" value={form.topics} onChange={set("topics")} placeholder={"Ch. 4 cell respiration\nCh. 5 photosynthesis"} />
         </label>
 
         <div className="rounded-2xl border border-line bg-wash/40 p-3.5">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-ink/60">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-quiet">
             <CalendarCheck size={13} /> Sessions go on your lightest days
           </p>
           {error ? (
             <p className="text-sm text-danger">{error}</p>
           ) : !preview ? (
-            <p className="text-sm text-ink/50">Working it out…</p>
+            <p className="text-sm text-quiet">Working it out…</p>
           ) : (
             <ol className="space-y-1">
               {preview.map((s, i) => (
@@ -119,11 +119,11 @@ export default function StudyPlanModal({ open, onClose, exam, hasPlan }) {
                 </li>
               ))}
               {preview.length < Number(form.sessions) && (
-                <li className="pt-1 text-xs text-ink/55">Only {preview.length} days fit before the test, so that's how many sessions you'll get.</li>
+                <li className="pt-1 text-xs text-quiet">Only {preview.length} days fit before the test, so that's how many sessions you'll get.</li>
               )}
             </ol>
           )}
-          {hasPlan && <p className="mt-2 text-xs text-ink/55">Sessions you've finished are kept; unfinished ones are replaced.</p>}
+          {hasPlan && <p className="mt-2 text-xs text-quiet">Sessions you've finished are kept; unfinished ones are replaced.</p>}
         </div>
 
         <div className="flex justify-end gap-2">

@@ -209,7 +209,7 @@ export default function Celebrations() {
               className="w-full max-w-[26rem] rounded-card border border-line bg-surface px-5 py-4 text-center shadow-lift"
             >
               <p className="font-display text-2xl text-ink">{note.title}</p>
-              <p className="mt-0.5 text-sm text-ink/65">{note.body}</p>
+              <p className="mt-0.5 text-sm text-quiet">{note.body}</p>
             </motion.div>
           </div>
         )}

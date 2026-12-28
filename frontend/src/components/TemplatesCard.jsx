@@ -21,7 +21,7 @@ export default function TemplatesCard() {
           <Plus size={15} /> New template
         </button>
       </div>
-      <p className="mb-4 text-sm text-ink/60">
+      <p className="mb-4 text-sm text-quiet">
         Save a setup you use a lot, like a lab report with its usual steps. Pick it at the top of the new-assignment form.
       </p>
 
@@ -40,7 +40,7 @@ export default function TemplatesCard() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-ink">{t.name}</span>
-                    <span className="flex items-center gap-1 text-xs text-ink/55">
+                    <span className="flex items-center gap-1 text-xs text-quiet">
                       {info.label}
                       {t.subtasks.length > 0 && (
                         <>
@@ -65,7 +65,7 @@ export default function TemplatesCard() {
               <button
                 key={s.name}
                 onClick={() => setEditing(s)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-ink/25 px-3.5 py-1.5 text-sm font-semibold text-ink/70 transition hover:border-ink/40 hover:text-ink"
+                className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-ink/25 px-3.5 py-1.5 text-sm font-semibold text-quiet transition hover:border-ink/40 hover:text-ink"
               >
                 <Plus size={14} /> {s.name}
               </button>

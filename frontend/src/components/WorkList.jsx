@@ -10,7 +10,7 @@ export default function WorkList({ items }) {
           <span className="mt-1 w-1 flex-shrink-0 self-stretch rounded-full" style={{ backgroundColor: w.color }} />
           <span className="min-w-0">
             <span className="block break-words text-[13px] font-semibold leading-snug text-ink">{w.title}</span>
-            <span className="block break-words text-[11px] text-ink/60">
+            <span className="block break-words text-[11px] text-quiet">
               {w.class} · {typeInfo(w.type).label} · {w.due ? `due${w.due_time ? ` ${formatTime(w.due_time)}` : ""}` : `planned, due ${formatPretty(w.due_date)}`}
             </span>
           </span>

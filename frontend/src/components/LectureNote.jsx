@@ -34,7 +34,7 @@ export default function LectureNote({ classId, date }) {
         {note && <Link to={`/notes/${note.id}`} className="icon-btn" aria-label="Open the note on its own page" title="Open the note on its own page"><Maximize2 size={16} /></Link>}
       </div>
       {error && <p className="alert-error">{error}</p>}
-      {note === undefined && !error && <p className="text-sm text-ink/50">Loading…</p>}
+      {note === undefined && !error && <p className="text-sm text-quiet">Loading…</p>}
       {note === null && (
         <button type="button" className="btn-ghost" onClick={start}><NotebookPen size={15} /> Write notes for this lecture</button>
       )}

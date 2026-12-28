@@ -36,12 +36,12 @@ export default function Lecture() {
     return lectureDates(klass, term).find((l) => l.date === date)?.number || null;
   }, [klass, terms, date]);
 
-  if (recs === null || !allClasses.length) return <div className="page page-narrow py-8 text-sm text-ink/50">Loading…</div>;
+  if (recs === null || !allClasses.length) return <div className="page page-narrow py-8 text-sm text-quiet">Loading…</div>;
   if (recs.length) {
     const best = [...recs].sort((a, b) => (b.duration_sec || 0) - (a.duration_sec || 0))[0];
     return <Navigate to={`/recordings/${best.id}`} replace />;
   }
-  if (!klass) return <div className="page page-narrow py-8 text-sm text-ink/60">Class not found. <Link to="/" className="text-accent underline">Home</Link></div>;
+  if (!klass) return <div className="page page-narrow py-8 text-sm text-quiet">Class not found. <Link to="/" className="text-accent underline">Home</Link></div>;
 
   const title = number ? `Lecture ${number}` : "Lecture";
   const isToday = date === today;
@@ -70,7 +70,7 @@ export default function Lecture() {
               <span>{formatLongDate(date)}</span>
               {klass.start_time && <span className="inline-flex items-center gap-1"><Clock size={13} /> {formatTime(klass.start_time)}{klass.end_time ? `–${formatTime(klass.end_time)}` : ""}</span>}
               {(klass.location || klass.room) && <span className="inline-flex items-center gap-1"><MapPin size={13} /> {[klass.location, klass.room].filter(Boolean).join(" ")}</span>}
-              <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs font-semibold text-ink/55">{future ? "Upcoming" : "Not recorded"}</span>
+              <span className="rounded-full bg-ink/5 px-2 py-0.5 text-xs font-semibold text-quiet">{future ? "Upcoming" : "Not recorded"}</span>
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -88,7 +88,7 @@ export default function Lecture() {
         </div>
       </div>
 
-      <div className="card p-6 text-sm text-ink/60">
+      <div className="card p-6 text-sm text-quiet">
         {future
           ? "This lecture hasn't happened yet. On the day, you can record it here in the Mac or Android app."
           : isToday

@@ -38,7 +38,7 @@ export default function TouchAssignment() {
 
   if (!assignment || !klass) {
     return (
-      <div className="px-4 py-16 text-center text-ink/60">
+      <div className="px-4 py-16 text-center text-quiet">
         Assignment not found. <Link to="/" className="text-accent underline">Back home</Link>
       </div>
     );
@@ -70,7 +70,7 @@ export default function TouchAssignment() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 pt-3 md:px-6">
-      <button onClick={() => navigate(-1)} className="-ml-2 flex h-11 items-center gap-1.5 px-2 text-sm font-semibold text-ink/60">
+      <button onClick={() => navigate(-1)} className="-ml-2 flex h-11 items-center gap-1.5 px-2 text-sm font-semibold text-quiet">
         <ArrowLeft size={18} /> Back
       </button>
 
@@ -78,17 +78,17 @@ export default function TouchAssignment() {
         <div className="h-2" style={{ backgroundColor: klass.color }} />
         <div className="p-5">
           <div className="mb-2.5 flex flex-wrap items-center gap-2">
-            <Link to={`/classes/${klass.id}`} className="inline-flex min-h-[2rem] items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-ink/70">
+            <Link to={`/classes/${klass.id}`} className="inline-flex min-h-[2rem] items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.08em] text-quiet">
               <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: klass.color }} />
               {klass.name}
             </Link>
-            <span className="type-chip inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.color }}>
+            <span className="inline-flex h-6 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.text }}>
               <Icon size={12} /> {t.label}
             </span>
             <CountdownBadge assignment={assignment} />
           </div>
           <h1 className="font-display text-[1.9rem] leading-tight text-ink">{assignment.title}</h1>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink/65">
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-quiet">
             {meta.map(([I, text], i) => (
               <span key={i} className="flex items-center gap-1.5">
                 <I size={15} /> {text}
@@ -169,7 +169,7 @@ export default function TouchAssignment() {
         <div className="flex flex-col gap-2 pb-1">
           {series.length > 1 ? (
             <>
-              <p className="mb-2 text-sm text-ink/70">It's part of a series of {series.length}.</p>
+              <p className="mb-2 text-sm text-quiet">It's part of a series of {series.length}.</p>
               <button className="btn-ghost h-12 justify-start" onClick={() => run(() => deleteAssignment(assignment.id))}>
                 Just this one
               </button>
@@ -184,7 +184,7 @@ export default function TouchAssignment() {
             </>
           ) : sessionCount > 0 ? (
             <>
-              <p className="mb-2 text-sm text-ink/70">
+              <p className="mb-2 text-sm text-quiet">
                 It has {sessionCount} study {sessionCount === 1 ? "session" : "sessions"} on your planner.
               </p>
               <button className="btn-danger h-12 justify-start" onClick={() => run(() => deleteAssignment(assignment.id, { withSessions: true }))}>
@@ -196,7 +196,7 @@ export default function TouchAssignment() {
             </>
           ) : (
             <>
-              <p className="mb-2 text-sm text-ink/70">This can't be undone.</p>
+              <p className="mb-2 text-sm text-quiet">This can't be undone.</p>
               <button className="btn-danger h-12" onClick={() => run(() => deleteAssignment(assignment.id))}>
                 <Trash2 size={16} /> Delete
               </button>

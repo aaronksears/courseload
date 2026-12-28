@@ -35,7 +35,7 @@ export default function SpreadsheetImport() {
       <h2 className="mb-2 flex items-center gap-2 font-display text-xl text-ink">
         <FileSpreadsheet size={17} /> Import from a spreadsheet
       </h2>
-      <p className="mb-4 text-sm text-ink/55">
+      <p className="mb-4 text-sm text-quiet">
         Fill in the template in Excel, Google Sheets or Numbers, save it as CSV, and upload it here.
         Use the class column to say which class each assignment belongs to. Re-uploading the same
         sheet only adds the new rows.

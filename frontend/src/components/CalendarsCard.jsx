@@ -55,7 +55,7 @@ export default function CalendarsCard() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink"><CalendarDays size={17} /> Google Calendar</h2>
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-quiet">
             Events show in your day, week and Home, apart from homework. CourseLoad checks for changes every 30 minutes,
             but Google can take a few hours to pass them on. Nothing here changes your Google Calendar.
           </p>
@@ -75,7 +75,7 @@ export default function CalendarsCard() {
                 <span className="h-9 w-1.5 flex-shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                 <div className="min-w-0 flex-1">
                   <p className="break-words text-sm font-semibold text-ink">{c.name}</p>
-                  <p className="text-xs text-ink/60">{c.events} {c.events === 1 ? "event" : "events"}{c.last_synced_at ? ` · updated ${updated(c.last_synced_at)}` : ""}</p>
+                  <p className="text-xs text-quiet">{c.events} {c.events === 1 ? "event" : "events"}{c.last_synced_at ? ` · updated ${updated(c.last_synced_at)}` : ""}</p>
                 </div>
                 <button type="button" className="icon-btn hover:!bg-danger/10 hover:!text-danger" aria-label={`Remove ${c.name}`} title="Remove" disabled={busy}
                   onClick={() => window.confirm(`Remove ${c.name} from CourseLoad? Your Google Calendar isn't changed.`) && act(() => api.delete(`/calendars/${c.id}`))}>
@@ -92,12 +92,12 @@ export default function CalendarsCard() {
 
       {form ? (
         <form onSubmit={add} className="space-y-4">
-          <ol className="list-decimal space-y-1 pl-5 text-sm text-ink/70">
+          <ol className="list-decimal space-y-1 pl-5 text-sm text-quiet">
             <li>On a computer, open calendar.google.com.</li>
             <li>Point at the calendar's name on the left, click the three dots, then <strong>Settings and sharing</strong>.</li>
             <li>Scroll to <strong>Integrate calendar</strong> and copy <strong>Secret address in iCal format</strong>.</li>
           </ol>
-          <p className="text-xs text-ink/60">Some school and work accounts don't offer that address. Anyone with it can read the calendar, so CourseLoad keeps it private.</p>
+          <p className="text-xs text-quiet">Some school and work accounts don't offer that address. Anyone with it can read the calendar, so CourseLoad keeps it private.</p>
           <label className="block"><span className="label">Secret address</span>
             <input className="input" required autoFocus autoComplete="off" autoCapitalize="none" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />
           </label>
@@ -148,19 +148,19 @@ function Repeating({ calendar, onHidden }) {
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-8 items-center gap-1 text-sm font-semibold text-accent hover:underline">
         Repeating events{calendar.hidden > 0 && ` (${calendar.hidden} hidden)`} <ChevronDown size={14} className={`transition ${open ? "rotate-180" : ""}`} />
       </button>
-      {open && !list && !error && <p className="py-2 text-sm text-ink/55">Loading…</p>}
+      {open && !list && !error && <p className="py-2 text-sm text-quiet">Loading…</p>}
       {open && list && (
         <>
-          <p className="mt-1 text-xs text-ink/60">Uncheck the ones you don't want in CourseLoad, like classes it already has. New dates stay hidden too.</p>
-          {list.length === 0 && <p className="py-2 text-sm text-ink/55">Nothing in this calendar repeats.</p>}
+          <p className="mt-1 text-xs text-quiet">Uncheck the ones you don't want in CourseLoad, like classes it already has. New dates stay hidden too.</p>
+          {list.length === 0 && <p className="py-2 text-sm text-quiet">Nothing in this calendar repeats.</p>}
           <ul className="mt-1 max-h-80 overflow-y-auto">
             {list.map((s) => (
               <li key={s.key}>
                 <label className="row-link -mx-2 flex items-start gap-2.5 rounded-lg px-2 py-2">
                   <input type="checkbox" className="mt-0.5 h-4 w-4 flex-shrink-0 accent-current" checked={!s.hidden} onChange={(e) => set(s, !e.target.checked)} />
                   <span className="min-w-0">
-                    <span className={`block break-words text-sm font-semibold ${s.hidden ? "text-ink/50 line-through" : "text-ink"}`}>{s.title}</span>
-                    <span className="block text-xs text-ink/60">{s.when}{s.same_as && <span className="font-semibold text-accent"> · same time as {s.same_as}</span>}</span>
+                    <span className={`block break-words text-sm font-semibold ${s.hidden ? "text-quiet line-through" : "text-ink"}`}>{s.title}</span>
+                    <span className="block text-xs text-quiet">{s.when}{s.same_as && <span className="font-semibold text-accent"> · same time as {s.same_as}</span>}</span>
                   </span>
                 </label>
               </li>

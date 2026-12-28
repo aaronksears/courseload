@@ -32,7 +32,7 @@ export default function CurrentTermCard({ compact = false }) {
         <CalendarRange className="text-accent" size={24} />
         <div className="min-w-0 flex-1">
           <p className="font-display text-xl text-ink">Put your classes in a term</p>
-          <p className="text-sm text-ink/60">Add the term's dates to see what week it is, your next day off and when finals start.</p>
+          <p className="text-sm text-quiet">Add the term's dates to see what week it is, your next day off and when finals start.</p>
         </div>
         <button className="btn-primary" onClick={() => setEditing(null)}><Plus size={16} /> Add a term</button>
         {editor}
@@ -96,7 +96,7 @@ export default function CurrentTermCard({ compact = false }) {
         </div>
         <div className={compact ? "w-full" : "text-right"}>
           <p className={`font-display text-ink ${compact ? "text-lg" : "text-2xl"}`}>{headline}</p>
-          <p className="text-sm text-ink/60">{sub}</p>
+          <p className="text-sm text-quiet">{sub}</p>
         </div>
       </div>
 
@@ -108,7 +108,7 @@ export default function CurrentTermCard({ compact = false }) {
           {facts.length > 0 && (
             <ul className="mt-3 flex flex-wrap gap-2">
               {(compact ? facts.slice(0, 1) : facts).map((f) => (
-                <li key={f} className="rounded-full bg-wash px-3 py-1 text-xs font-semibold text-ink/70">{f}</li>
+                <li key={f} className="rounded-full bg-wash px-3 py-1 text-xs font-semibold text-quiet">{f}</li>
               ))}
             </ul>
           )}
@@ -141,7 +141,7 @@ function TermBar({ term, status }) {
           />
         ))}
       </div>
-      <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-ink/50">
+      <div className="mt-1.5 flex justify-between text-[11px] font-semibold text-quiet">
         <span>{short(term.start_date)}</span>
         <span className="flex items-center gap-3">
           {status.segments.some((g) => g.kind === "off") && (

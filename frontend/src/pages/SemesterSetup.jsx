@@ -60,7 +60,7 @@ function StepDots({ step, setStep, canGo }) {
             disabled={!canGo(i)}
             onClick={() => setStep(i)}
             className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold transition disabled:cursor-not-allowed ${
-              i === step ? "bg-ink text-paper" : i < step ? "bg-accent/15 text-accent" : "text-ink/50"
+              i === step ? "bg-ink text-paper" : i < step ? "bg-accent/15 text-accent" : "text-quiet"
             }`}
           >
             <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${i === step ? "bg-paper/20" : i < step ? "bg-accent text-accent-ink" : "border border-line"}`}>
@@ -102,7 +102,7 @@ function ClassCard({ c, index, onChange, onRemove, canRemove }) {
                 aria-pressed={c.meeting_days.includes(d)}
                 onClick={() => toggleDay(d)}
                 className={`h-8 w-8 rounded-full text-[11px] font-semibold transition ${
-                  c.meeting_days.includes(d) ? "bg-accent text-accent-ink" : "border border-line bg-surface text-ink/60 hover:text-ink"
+                  c.meeting_days.includes(d) ? "bg-accent text-accent-ink" : "border border-line bg-surface text-quiet hover:text-ink"
                 }`}
               >
                 {d}
@@ -146,11 +146,11 @@ function ClassCard({ c, index, onChange, onRemove, canRemove }) {
       </div>
 
       <div className="mt-3 flex items-center justify-between">
-        <button type="button" onClick={() => onChange({ open: !c.open })} className="inline-flex items-center gap-1 text-xs font-semibold text-ink/60 hover:text-ink">
+        <button type="button" onClick={() => onChange({ open: !c.open })} className="inline-flex items-center gap-1 text-xs font-semibold text-quiet hover:text-ink">
           <ChevronDown size={14} className={`transition ${c.open ? "rotate-180" : ""}`} /> {c.open ? "Fewer details" : "Professor, room, course site"}
         </button>
         {canRemove && (
-          <button type="button" onClick={onRemove} className="inline-flex items-center gap-1 text-xs font-semibold text-ink/50 hover:text-danger">
+          <button type="button" onClick={onRemove} className="inline-flex items-center gap-1 text-xs font-semibold text-quiet hover:text-danger">
             <Trash2 size={13} /> Remove
           </button>
         )}
@@ -318,7 +318,7 @@ export default function SemesterSetup() {
               <li key={i} className="flex items-start gap-3">
                 <span className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-wash">
                   {s.state === "working" ? (
-                    <Loader2 size={14} className="animate-spin text-ink/60" />
+                    <Loader2 size={14} className="animate-spin text-quiet" />
                   ) : s.state === "ok" ? (
                     <Check size={14} strokeWidth={3} className="text-success" />
                   ) : (
@@ -327,7 +327,7 @@ export default function SemesterSetup() {
                 </span>
                 <span>
                   <span className="block text-sm font-semibold text-ink">{s.label}</span>
-                  {s.detail && <span className={`block text-xs ${s.state === "error" ? "text-danger" : "text-ink/60"}`}>{s.detail}</span>}
+                  {s.detail && <span className={`block text-xs ${s.state === "error" ? "text-danger" : "text-quiet"}`}>{s.detail}</span>}
                 </span>
               </li>
             ))}
@@ -353,7 +353,7 @@ export default function SemesterSetup() {
     <div className="page page-narrow space-y-6 py-8">
       <div>
         <PageHeader eyebrow="New semester" title={`Set up ${term || "your semester"}`} />
-        <p className="mt-3 text-sm text-ink/60">Classes, course links, feeds and colors in one go. You can change any of it later.</p>
+        <p className="mt-3 text-sm text-quiet">Classes, course links, feeds and colors in one go. You can change any of it later.</p>
       </div>
 
       <StepDots step={step} setStep={setStep} canGo={canGo} />
@@ -372,16 +372,16 @@ export default function SemesterSetup() {
               </div>
               <input className="input !w-28" inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))} aria-label="Year" />
             </div>
-            {terms.includes(term) && <p className="mt-2 text-xs text-ink/60">You already have classes in {term}. New ones will join them.</p>}
+            {terms.includes(term) && <p className="mt-2 text-xs text-quiet">You already have classes in {term}. New ones will join them.</p>}
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label><span className="label">First day of class <span className="font-normal text-ink/50">(optional)</span></span>
+            <label><span className="label">First day of class <span className="font-normal text-quiet">(optional)</span></span>
               <input type="date" className="input" value={dates.start_date} onChange={(e) => setDates((d) => ({ ...d, start_date: e.target.value }))} />
             </label>
             <label><span className="label">Last day of class</span>
               <input type="date" className="input" value={dates.end_date} min={dates.start_date || undefined} onChange={(e) => setDates((d) => ({ ...d, end_date: e.target.value }))} />
             </label>
-            <p className="text-xs text-ink/55 sm:col-span-2">
+            <p className="text-xs text-quiet sm:col-span-2">
               These show what week it is on your dashboard and list each class's lectures. Add finals and days off later from the dashboard.
             </p>
           </div>
@@ -392,7 +392,7 @@ export default function SemesterSetup() {
                 <span className="block text-sm font-semibold text-ink">
                   Archive last semester's {oldCount} {oldCount === 1 ? "class" : "classes"}
                 </span>
-                <span className="block text-xs text-ink/60">
+                <span className="block text-xs text-quiet">
                   {oldTerms.filter(Boolean).join(", ") || "Classes without a term"} will move to Archived, out of your planners. Nothing is deleted.
                 </span>
               </span>
@@ -416,7 +416,7 @@ export default function SemesterSetup() {
           <button type="button" className="btn-ghost w-full border-dashed" onClick={() => setClasses((list) => [...list, newClass(list.length)])}>
             <Plus size={16} /> Add another class
           </button>
-          <p className="text-center text-xs text-ink/55">Tip: include the class number. Canvas matches its courses to your classes by name or number.</p>
+          <p className="text-center text-xs text-quiet">Tip: include the class number. Canvas matches its courses to your classes by name or number.</p>
         </div>
       )}
 
@@ -427,12 +427,12 @@ export default function SemesterSetup() {
               <Link2 size={17} /> Canvas
             </h2>
             {hasCanvasFeed ? (
-              <p className="mt-2 text-sm text-ink/65">
+              <p className="mt-2 text-sm text-quiet">
                 Your Canvas feed is already connected. It covers every course, so it will bring in {term} assignments on its own.
               </p>
             ) : (
               <>
-                <p className="mb-3 mt-1 text-sm text-ink/60">{KINDS.canvas_feed.help}</p>
+                <p className="mb-3 mt-1 text-sm text-quiet">{KINDS.canvas_feed.help}</p>
                 <input className="input" value={canvasFeed} onChange={(e) => setCanvasFeed(e.target.value)} placeholder={KINDS.canvas_feed.placeholder} />
               </>
             )}
@@ -441,7 +441,7 @@ export default function SemesterSetup() {
             <h2 className="flex items-center gap-2 font-display text-xl text-ink">
               <Link2 size={17} /> Learning Suite
             </h2>
-            <p className="mb-4 mt-1 text-sm text-ink/60">{KINDS.learning_suite_feed.help} Leave any class empty if it doesn't use Learning Suite.</p>
+            <p className="mb-4 mt-1 text-sm text-quiet">{KINDS.learning_suite_feed.help} Leave any class empty if it doesn't use Learning Suite.</p>
             <div className="space-y-3">
               {named.map((c) => (
                 <div key={c.key} className="grid items-center gap-2 sm:grid-cols-[12rem_1fr]">
@@ -453,7 +453,7 @@ export default function SemesterSetup() {
               ))}
             </div>
           </div>
-          <p className="text-center text-xs text-ink/55">Feeds are optional. You can add them later in Settings.</p>
+          <p className="text-center text-xs text-quiet">Feeds are optional. You can add them later in Settings.</p>
         </div>
       )}
 
@@ -463,7 +463,7 @@ export default function SemesterSetup() {
             <h2 className="flex items-center gap-2 font-display text-xl text-ink">
               <Palette size={17} /> A fresh look for a fresh semester?
             </h2>
-            <p className="mb-4 mt-1 text-sm text-ink/60">Optional. Fonts and your own palettes are in Settings.</p>
+            <p className="mb-4 mt-1 text-sm text-quiet">Optional. Fonts and your own palettes are in Settings.</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {allPalettes(prefs).map((p) => (
                 <button

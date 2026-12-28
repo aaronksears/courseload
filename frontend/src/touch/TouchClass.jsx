@@ -41,7 +41,7 @@ export default function TouchClass() {
 
   if (!klass) {
     return (
-      <div className="px-4 py-16 text-center text-ink/55">
+      <div className="px-4 py-16 text-center text-quiet">
         Class not found. <button onClick={() => navigate("/")} className="text-accent underline">Back home</button>
       </div>
     );
@@ -68,7 +68,7 @@ export default function TouchClass() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 pt-3 md:px-6">
-      <button onClick={() => navigate("/")} className="-ml-2 flex h-11 items-center gap-1.5 px-2 text-sm font-semibold text-ink/60">
+      <button onClick={() => navigate("/")} className="-ml-2 flex h-11 items-center gap-1.5 px-2 text-sm font-semibold text-quiet">
         <ArrowLeft size={18} /> Home
       </button>
 
@@ -81,7 +81,7 @@ export default function TouchClass() {
             </p>
           )}
           <h1 className="font-display text-[2rem] leading-tight text-ink">{klass.name}</h1>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-ink/60">
+          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-quiet">
             {klass.professor && <span className="flex items-center gap-1.5"><User size={14} /> {klass.professor}</span>}
             {(klass.location || klass.room) && <span className="flex items-center gap-1.5"><MapPin size={14} /> {klass.location} {klass.room && `Rm ${klass.room}`}</span>}
             {(days.length > 0 || klass.start_time) && (
@@ -93,8 +93,8 @@ export default function TouchClass() {
             {klass.credits && <span className="flex items-center gap-1.5"><Hash size={14} /> {klass.credits} credits</span>}
             {klass.term && <span>{klass.term}</span>}
           </div>
-          {klass.notes && <p className="mt-3 text-sm text-ink/60">{klass.notes}</p>}
-          {klass.archived && <p className="mt-3 text-sm text-ink/50">Archived. This class is hidden from home and the planners.</p>}
+          {klass.notes && <p className="mt-3 text-sm text-quiet">{klass.notes}</p>}
+          {klass.archived && <p className="mt-3 text-sm text-quiet">Archived. This class is hidden from home and the planners.</p>}
 
           <div className={`mt-4 grid gap-2 ${site ? "grid-cols-3" : "grid-cols-2"}`}>
             {site && (
@@ -125,7 +125,7 @@ export default function TouchClass() {
 
       <section className="pt-2">
         <h2 className="mb-3 font-display text-2xl text-ink">
-          Assignments <span className="text-sm font-normal text-ink/50">({mine.length})</span>
+          Assignments <span className="text-sm font-normal text-quiet">({mine.length})</span>
         </h2>
         <Segmented
           className="mb-4"
@@ -140,7 +140,7 @@ export default function TouchClass() {
         {view === "calendar" ? (
           <CalendarMonth assignments={mine} classesById={{ [classId]: klass }} />
         ) : list.length === 0 ? (
-          <p className="card py-10 text-center text-sm text-ink/55">{view === "done" ? "Nothing finished yet." : "Nothing to do here."}</p>
+          <p className="card py-10 text-center text-sm text-quiet">{view === "done" ? "Nothing finished yet." : "Nothing to do here."}</p>
         ) : (
           <div className="space-y-2">
             {list.map((a) => (
@@ -164,7 +164,7 @@ export default function TouchClass() {
       />
       <AssignmentFormModal open={addOpen} onClose={() => setAddOpen(false)} classes={[klass]} defaultClassId={klass.id} lockClass onSubmit={createAssignment} />
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title={`Delete ${klass.name}?`}>
-        <p className="mb-4 text-sm text-ink/70">This deletes the class and all {mine.length} of its assignments. It can't be undone.</p>
+        <p className="mb-4 text-sm text-quiet">This deletes the class and all {mine.length} of its assignments. It can't be undone.</p>
         <div className="flex flex-col gap-2 pb-1">
           <button
             className="btn-danger h-12"

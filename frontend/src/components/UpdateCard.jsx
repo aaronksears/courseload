@@ -98,7 +98,7 @@ export default function UpdateCard() {
       <h2 className="mb-2 flex items-center gap-2 font-display text-xl text-ink">
         <DownloadCloud size={17} /> App updates
       </h2>
-      <p className="mb-4 text-sm text-ink/60">
+      <p className="mb-4 text-sm text-quiet">
         Running version <span className="font-mono">{short(info.version)}</span>.
         {" "}Updating backs up your data first, then downloads the latest version from GitHub and restarts the app. It takes a few minutes.
       </p>
@@ -154,7 +154,7 @@ export default function UpdateCard() {
         </button>
       </div>
       {last.backup && (
-        <p className="mt-3 text-xs text-ink/50">Latest backup: {last.backup}</p>
+        <p className="mt-3 text-xs text-quiet">Latest backup: {last.backup}</p>
       )}
     </div>
   );

@@ -64,8 +64,8 @@ export default function Note() {
     }
   };
 
-  if (missing) return <div className="page page-narrow py-16 text-center text-ink/55">{missing} <Link to="/notes" className="text-accent underline">All notes</Link></div>;
-  if (!note) return <div className="page page-narrow py-16 text-center text-sm text-ink/50">Loading…</div>;
+  if (missing) return <div className="page page-narrow py-16 text-center text-quiet">{missing} <Link to="/notes" className="text-accent underline">All notes</Link></div>;
+  if (!note) return <div className="page page-narrow py-16 text-center text-sm text-quiet">Loading…</div>;
 
   const klass = allClasses.find((c) => c.id === note.class_id);
   const color = klass?.color || "rgb(var(--accent))";

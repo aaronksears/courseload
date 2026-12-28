@@ -30,21 +30,21 @@ export default function RecordingStorageCard() {
       <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink">
         <HardDrive size={17} /> Recording storage
       </h2>
-      <p className="mb-4 text-sm text-ink/60">
+      <p className="mb-4 text-sm text-quiet">
         Audio is kept on your server for the semester. At the end, download a term's audio for your backup, then delete it here. Transcripts and summaries stay.
         {rows?.length ? ` Using ${formatBytes(total)} in total.` : ""}
       </p>
       {rows === null ? (
-        <p className="text-sm text-ink/50">Loading…</p>
+        <p className="text-sm text-quiet">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="text-sm text-ink/50">No recordings yet.</p>
+        <p className="text-sm text-quiet">No recordings yet.</p>
       ) : (
         <div className="divide-y divide-line rounded-xl border border-line">
           {rows.map((r) => (
             <div key={r.term} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold text-ink">{r.term}</p>
-                <p className="text-xs text-ink/55">
+                <p className="text-xs text-quiet">
                   {formatBytes(r.bytes)} · {r.parts} audio file{r.parts === 1 ? "" : "s"}
                   {r.deleted_parts ? ` · ${r.deleted_parts} already deleted` : ""}
                 </p>

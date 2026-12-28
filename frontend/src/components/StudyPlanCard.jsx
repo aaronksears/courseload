@@ -36,7 +36,7 @@ export default function StudyPlanCard({ exam }) {
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-display text-xl text-ink">Study plan</h2>
-          <p className="mt-1 text-sm text-ink/65">
+          <p className="mt-1 text-sm text-quiet">
             Taking it {format(parseISO(take), "EEE MMM d")}
             {take !== exam.due_date && <> · window closes {format(parseISO(exam.due_date), "EEE MMM d")}</>}
             {exam.window_start && <> · opens {format(parseISO(exam.window_start), "EEE MMM d")}</>}
@@ -51,7 +51,7 @@ export default function StudyPlanCard({ exam }) {
 
       {sessions.length === 0 ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line p-4">
-          <p className="text-sm text-ink/65">Spread review sessions over your lightest days before the test.</p>
+          <p className="text-sm text-quiet">Spread review sessions over your lightest days before the test.</p>
           <button onClick={() => setOpen(true)} className="btn-primary"><Sparkles size={15} /> Make a study plan</button>
         </div>
       ) : (
@@ -68,7 +68,7 @@ export default function StudyPlanCard({ exam }) {
               </button>
             </div>
           )}
-          <p className="mb-2 text-xs font-semibold text-ink/60">{done} of {sessions.length} sessions done</p>
+          <p className="mb-2 text-xs font-semibold text-quiet">{done} of {sessions.length} sessions done</p>
           <ul className="space-y-1.5">
             {sessions.map((s) => (
               <li key={s.id} className="flex items-center gap-3 rounded-xl px-1 py-1">
@@ -76,10 +76,10 @@ export default function StudyPlanCard({ exam }) {
                 <span className={`w-24 flex-shrink-0 text-sm font-semibold tabular-nums ${s.status !== "done" && s.due_date < today ? "text-danger" : "text-ink"}`}>
                   {format(parseISO(s.scheduled_date || s.due_date), "EEE MMM d")}
                 </span>
-                <Link to={`/assignments/${s.id}`} className={`min-w-0 flex-1 truncate text-sm hover:underline ${s.status === "done" ? "text-ink/45 line-through" : "text-ink/80"}`}>
+                <Link to={`/assignments/${s.id}`} className={`min-w-0 flex-1 truncate text-sm hover:underline ${s.status === "done" ? "text-quiet line-through" : "text-ink/80"}`}>
                   {s.title.replace(`${exam.title} · `, "")}
                 </Link>
-                {s.estimated_minutes && <span className="text-xs tabular-nums text-ink/50">{s.estimated_minutes} min</span>}
+                {s.estimated_minutes && <span className="text-xs tabular-nums text-quiet">{s.estimated_minutes} min</span>}
               </li>
             ))}
           </ul>

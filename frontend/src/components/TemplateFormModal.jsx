@@ -97,7 +97,7 @@ export default function TemplateFormModal({ open, onClose, initial, onSubmit, on
             <label className="label">Plan to finish</label>
             <div className="flex items-center gap-2">
               <input type="number" min={0} max={60} className="input" value={form.lead_days} onChange={set("lead_days")} placeholder="0" />
-              <span className="whitespace-nowrap text-xs text-ink/60">days early</span>
+              <span className="whitespace-nowrap text-xs text-quiet">days early</span>
             </div>
           </div>
         </div>
@@ -108,11 +108,11 @@ export default function TemplateFormModal({ open, onClose, initial, onSubmit, on
 
         <div>
           <label className="label">Subtasks</label>
-          <p className="mb-2 text-xs text-ink/60">The usual steps. Each new assignment made from this template starts with them as its subtasks.</p>
+          <p className="mb-2 text-xs text-quiet">The usual steps. Each new assignment made from this template starts with them as its subtasks.</p>
           <ul className="space-y-1.5">
             {steps.map((s, i) => (
               <li key={i} className="flex items-center gap-2 rounded-xl border border-line bg-surface px-2 py-1.5">
-                <span className="w-5 text-right text-xs font-semibold tabular-nums text-ink/50">{i + 1}</span>
+                <span className="w-5 text-right text-xs font-semibold tabular-nums text-quiet">{i + 1}</span>
                 <input
                   className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
                   value={s.title}

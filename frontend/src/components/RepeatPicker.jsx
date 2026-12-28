@@ -45,7 +45,7 @@ export default function RepeatPicker({ value, onChange, dueDate }) {
                       className={`h-9 w-9 rounded-full text-xs font-semibold transition ${
                         days.includes(i)
                           ? "bg-accent text-accent-ink"
-                          : "border border-line bg-surface text-ink/65 hover:border-ink/30 hover:text-ink"
+                          : "border border-line bg-surface text-quiet hover:border-ink/30 hover:text-ink"
                       }`}
                     >
                       {d}
@@ -59,7 +59,7 @@ export default function RepeatPicker({ value, onChange, dueDate }) {
               <input type="date" className="input" value={value.until} min={dueDate} onChange={(e) => set({ until: e.target.value })} />
             </div>
           </div>
-          <p className="text-xs text-ink/60">
+          <p className="text-xs text-quiet">
             {!dueDate || !value.until
               ? "Pick a first due date and an end date."
               : `Makes ${dates.length} assignment${dates.length === 1 ? "" : "s"}, the last due ${format(dates[dates.length - 1], "EEE, MMM d")}${

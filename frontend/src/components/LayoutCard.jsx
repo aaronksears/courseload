@@ -13,7 +13,7 @@ export default function LayoutCard() {
   return (
     <div className="card p-6">
       <h2 className="font-display text-xl text-ink">Layout on this device</h2>
-      <p className="mb-4 text-sm text-ink/60">
+      <p className="mb-4 text-sm text-quiet">
         Automatic is using the {autoTouch ? "touch" : "desktop"} layout here.
       </p>
       <div className="grid gap-2 sm:grid-cols-3">
@@ -30,7 +30,7 @@ export default function LayoutCard() {
             <span className="flex items-center gap-2 text-sm font-semibold text-ink">
               <Icon size={16} /> {label}
             </span>
-            <span className="text-xs text-ink/60">{hint}</span>
+            <span className="text-xs text-quiet">{hint}</span>
           </button>
         ))}
       </div>

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Clock, Award, Zap } from "lucide-react";
+import { CalendarDays, Clock, Award, Plus } from "lucide-react";
 import Modal from "./Modal";
 import AssignmentFormModal from "./AssignmentFormModal";
 import { useData } from "../context/DataContext";
@@ -16,6 +16,7 @@ export const openQuickAdd = () => window.dispatchEvent(new Event(QUICK_ADD_EVENT
 
 const chip = "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition";
 const missing = "border-danger/40 bg-danger/10 text-danger";
+const empty = "border-dashed border-ink/30 bg-surface text-quiet"; // not filled in yet, and not yet a problem
 
 // One line like "Bio lab report Thu 11:59" becomes an assignment. The chips show
 // what was understood; click one to change it before saving.
@@ -115,7 +116,7 @@ export default function QuickAdd() {
           />
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <label className={`${chip} relative cursor-pointer ${klass ? "border-line bg-surface text-ink" : missing}`}>
+            <label className={`${chip} relative cursor-pointer ${klass ? "border-line bg-surface text-ink" : error ? missing : empty}`}>
               <span className="h-2 w-2 rounded-full" style={{ backgroundColor: klass?.color || "currentColor" }} />
               {klass ? klass.name : "Pick a class"}
               <select value={draft.class_id} onChange={setOv("class_id")} aria-label="Class" className="absolute inset-0 cursor-pointer opacity-0">
@@ -126,7 +127,7 @@ export default function QuickAdd() {
               </select>
             </label>
 
-            <label className={`${chip} relative cursor-pointer ${draft.due_date ? "border-line bg-surface text-ink" : missing}`}>
+            <label className={`${chip} relative cursor-pointer ${draft.due_date ? "border-line bg-surface text-ink" : error ? missing : empty}`}>
               <CalendarDays size={13} /> {draft.due_date ? prettyDate(draft.due_date) : "Pick a date"}
               <input type="date" value={draft.due_date} onChange={setOv("due_date")} aria-label="Due date" className="absolute inset-0 cursor-pointer opacity-0" />
             </label>
@@ -138,7 +139,7 @@ export default function QuickAdd() {
 
             <label
               className={`${chip} relative cursor-pointer border-transparent`}
-              style={{ backgroundColor: ASSIGNMENT_TYPES[draft.type]?.soft, color: ASSIGNMENT_TYPES[draft.type]?.color }}
+              style={{ backgroundColor: ASSIGNMENT_TYPES[draft.type]?.soft, color: ASSIGNMENT_TYPES[draft.type]?.text }}
             >
               {ASSIGNMENT_TYPES[draft.type]?.label}
               <select value={draft.type} onChange={setOv("type")} aria-label="Type" className="absolute inset-0 cursor-pointer opacity-0">
@@ -155,14 +156,14 @@ export default function QuickAdd() {
             )}
           </div>
 
-          <p className="mt-3 min-h-[1.5rem] text-sm text-ink/70">
-            {draft.title ? <>Title: <span className="font-semibold text-ink">{draft.title}</span></> : <span className="text-ink/45">Type a class, what it is, and when it's due.</span>}
+          <p className="mt-3 min-h-[1.5rem] text-sm text-quiet">
+            {draft.title ? <>Title: <span className="font-semibold text-ink">{draft.title}</span></> : <span className="text-quiet">Type a class, what it is, and when it's due.</span>}
           </p>
           {error && <p className="alert-error mt-2">{error}</p>}
 
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-ink/55">{touch ? "Tap a chip to change it · no time means 11:59 pm" : "Enter saves · Shift+Enter saves and adds another · no time means 11:59 pm"}</p>
-            <div className="flex gap-2">
+            <p className="text-xs text-quiet">{touch ? "Tap a chip to change it · no time means 11:59 pm" : "Enter saves · Shift+Enter saves and adds another · no time means 11:59 pm"}</p>
+            <div className="ml-auto flex gap-2">
               <button
                 type="button"
                 className="btn-ghost"
@@ -208,9 +209,9 @@ export function QuickAddButton() {
       onClick={openQuickAdd}
       title={keys ? `Quick add (${keys.toUpperCase()})` : "Quick add"}
       aria-label="Quick add"
-      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-semibold text-ink/70 transition hover:bg-surface hover:text-ink"
+      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-semibold text-quiet transition hover:bg-surface hover:text-ink"
     >
-      <Zap size={15} />
+      <Plus size={17} />
     </button>
   );
 }

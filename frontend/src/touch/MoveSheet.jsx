@@ -56,12 +56,12 @@ export default function MoveSheet({ assignment, onClose }) {
                     on ? "border-accent bg-accent text-accent-ink" : "border-line bg-surface text-ink active:bg-wash"
                   }`}
                 >
-                  <span className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${on ? "opacity-80" : "text-ink/55"}`}>
+                  <span className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${on ? "opacity-80" : "text-quiet"}`}>
                     {isToday(d) ? "Today" : format(d, "EEEE")}
                   </span>
                   <span className="flex w-full items-center justify-between">
                     <span className="font-display text-lg leading-tight">{format(d, "MMM d")}</span>
-                    {on ? <Check size={16} /> : n > 0 && <span className="text-xs font-semibold tabular-nums text-ink/50">{n}</span>}
+                    {on ? <Check size={16} /> : n > 0 && <span className="text-xs font-semibold tabular-nums text-quiet">{n}</span>}
                   </span>
                 </button>
               );

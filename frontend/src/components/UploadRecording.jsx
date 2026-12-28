@@ -128,7 +128,7 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
           <FileAudio size={22} className="flex-shrink-0 text-accent" />
           <span className="min-w-0">
             <span className="block truncate font-semibold text-ink">{file ? file.name : "Choose an audio or video file"}</span>
-            <span className="block text-xs text-ink/55">
+            <span className="block text-xs text-quiet">
               {file ? [formatDuration(duration), `${(file.size / 1024 / 1024).toFixed(1)} MB`].filter(Boolean).join(" · ") : "Voice Memos (m4a), mp3, wav, mov, mp4 and more"}
             </span>
           </span>
@@ -182,7 +182,7 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
             <div className="h-2 overflow-hidden rounded-full bg-wash">
               <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
             </div>
-            <p className="mt-1.5 text-xs text-ink/55">Uploading… {Math.round(progress * 100)}%. Keep this page open.</p>
+            <p className="mt-1.5 text-xs text-quiet">Uploading… {Math.round(progress * 100)}%. Keep this page open.</p>
           </div>
         )}
         {error && <p className="alert-error">{error}</p>}
@@ -193,7 +193,7 @@ export default function UploadRecording({ open, onClose, recordingId, defaultCla
             <Upload size={16} /> {error && resume.current ? "Try again" : "Upload"}
           </button>
         </div>
-        <p className="text-xs text-ink/50">It's transcribed on {macOwner ? `${macOwner}'s Mac` : "your Mac"} the next time the CourseLoad app is open there.</p>
+        <p className="text-xs text-quiet">It's transcribed on {macOwner ? `${macOwner}'s Mac` : "your Mac"} the next time the CourseLoad app is open there.</p>
       </form>
     </Modal>
   );

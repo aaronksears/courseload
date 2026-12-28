@@ -30,7 +30,7 @@ export default function ClaudeSettings() {
     const id = (hash || "").slice(1);
     if (settings && id.startsWith("claude-")) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 50);
   }, [settings, hash]);
-  if (!settings) return <p className="text-sm text-ink/50">Loading…</p>;
+  if (!settings) return <p className="text-sm text-quiet">Loading…</p>;
   return (
     <>
       <KeyCard settings={settings} onSaved={setSettings} />
@@ -59,7 +59,7 @@ function ModelCard({ settings, usage, newModels, onSaved }) {
       <h2 className="flex items-center gap-2 font-display text-xl text-ink">
         <Cpu size={17} /> Model and speed {saved && <span className="font-sans text-sm font-normal text-success">Saved.</span>}
       </h2>
-      <p className="text-sm text-ink/60">
+      <p className="text-sm text-quiet">
         The default for the Summarize button. You can still pick another for any one lecture. <strong className="font-semibold text-ink/80">Batch</strong> is
         half price and usually takes a few minutes; <strong className="font-semibold text-ink/80">Standard</strong> is full price and done in about a minute.
       </p>
@@ -108,7 +108,7 @@ function ClassInstructionsCard({ settings }) {
   return (
     <div id="claude-instructions" className="card scroll-mt-24 space-y-3 p-6">
       <h2 className="flex items-center gap-2 font-display text-xl text-ink"><BookOpen size={17} /> Instructions for each class</h2>
-      <p className="text-sm text-ink/60">
+      <p className="text-sm text-quiet">
         Give a class its own instructions, like "list every reaction mechanism" for Chemistry. Classes without their own use your default above.
       </p>
       <ul className="divide-y divide-line/70">
@@ -117,7 +117,7 @@ function ClassInstructionsCard({ settings }) {
             <div className="flex items-center gap-3">
               <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: c.color }} />
               <span className="min-w-0 flex-1 truncate font-semibold text-ink">{c.name}</span>
-              <span className={`text-xs ${c.summary_instructions ? "font-semibold text-accent" : "text-ink/45"}`}>
+              <span className={`text-xs ${c.summary_instructions ? "font-semibold text-accent" : "text-quiet"}`}>
                 {c.summary_instructions ? "Own instructions" : "Uses default"}
               </span>
               {open !== c.id && (
@@ -169,7 +169,7 @@ function KeyCard({ settings, onSaved }) {
       <h2 className="flex items-center gap-2 font-display text-xl text-ink"><KeyRound size={17} /> Anthropic API key</h2>
       {owner && <FamilyKeyNote owner={owner} ownKey={ownKey} ownerHasKey={settings.family_has_key} />}
       {showForm && (
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-quiet">
           {owner ? "With a key of your own, Claude requests" : "Summaries"} are billed to your own Anthropic account, using the model you pick below. Make a key at{" "}
           <a className="font-semibold text-accent hover:underline" href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer">
             console.anthropic.com <ExternalLink size={11} className="inline" />
@@ -224,7 +224,7 @@ function InstructionsCard({ settings, onSaved }) {
   return (
     <div className="card space-y-3 p-6">
       <h2 className="flex items-center gap-2 font-display text-xl text-ink"><Sparkles size={17} /> Default summary instructions</h2>
-      <p className="text-sm text-ink/60">
+      <p className="text-sm text-quiet">
         What Claude is asked to write for every lecture, unless the class has its own (below). You can also change them for one
         recording when you press Summarize. Times like [12:34] in a summary play the lecture from there.
       </p>
@@ -285,7 +285,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
       </div>
 
       {usage.family?.length > 0 && (
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-quiet">
           Includes {usage.family.map((f) => `${f.name}: ${formatCost(f.spent_usd)} for ${f.requests} ${f.requests === 1 ? "request" : "requests"}`).join(", ")}.
         </p>
       )}
@@ -295,7 +295,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
           <div className="h-2.5 overflow-hidden rounded-full bg-wash" title={`${formatCost(usage.remaining_usd)} of ${formatCost(usage.added_usd)} left`}>
             <div className={`h-full rounded-full ${usage.low ? "bg-danger" : "bg-accent"}`} style={{ width: `${share * 100}%` }} />
           </div>
-          <p className="mt-1 text-xs text-ink/50">
+          <p className="mt-1 text-xs text-quiet">
             Anthropic doesn't share your balance with apps, so this is the top-ups you've entered minus what CourseLoad has spent.
             Check the real balance in the <a className="underline" href="https://console.anthropic.com/settings/billing" target="_blank" rel="noreferrer">Console</a>.
           </p>
@@ -308,7 +308,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
           <div className="flex h-32 items-end gap-3 border-b border-line pb-px">
             {usage.by_month.map((m) => (
               <div key={m.month} className="group relative flex h-full flex-1 max-w-[4rem] flex-col justify-end">
-                <span className="mb-1 text-center text-[11px] tabular-nums text-ink/60">{formatCost(m.cost_usd)}</span>
+                <span className="mb-1 text-center text-[11px] tabular-nums text-quiet">{formatCost(m.cost_usd)}</span>
                 <div className="rounded-t bg-accent/80 transition group-hover:bg-accent" style={{ height: `${Math.max(2, (m.cost_usd / maxMonth) * 80)}%` }} />
                 <span className="pointer-events-none absolute -top-12 left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-ink px-2 py-1 text-xs text-paper group-hover:block">
                   {m.summaries} summaries · {formatTokens(m.input_tokens + m.output_tokens)} tokens
@@ -317,7 +317,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
             ))}
           </div>
           <div className="mt-1 flex gap-3">
-            {usage.by_month.map((m) => <span key={m.month} className="flex-1 max-w-[4rem] text-center text-[11px] text-ink/50">{monthLabel(m.month)}</span>)}
+            {usage.by_month.map((m) => <span key={m.month} className="flex-1 max-w-[4rem] text-center text-[11px] text-quiet">{monthLabel(m.month)}</span>)}
           </div>
         </div>
       )}
@@ -328,7 +328,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-ink/50">
+                <tr className="text-left text-xs text-quiet">
                   <th className="py-1 pr-3 font-semibold">Recording</th>
                   <th className="py-1 pr-3 font-semibold">Date</th>
                   <th className="py-1 pr-3 text-right font-semibold">Tokens in / out</th>
@@ -339,12 +339,12 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
                 {jobs.map((j) => (
                   <tr key={j.id}>
                     <td className="max-w-[14rem] truncate py-1.5 pr-3 text-ink">
-                      {j.recording_id ? <Link to={`/recordings/${j.recording_id}`} className="hover:text-accent">{j.recording_title || "Recording"}</Link> : j.study_guide_id ? <span>{j.recording_title || "Study guide"}</span> : <span className="text-ink/50">{j.recording_title || "Deleted"}</span>}
-                      {j.status !== "done" && <span className={`ml-2 text-xs ${j.status === "failed" ? "text-danger" : "text-ink/50"}`}>{j.status === "queued" ? "in progress" : "failed"}</span>}
-                      <div className="text-xs text-ink/45">{JOB_KINDS[j.kind] || "Summary"} · {settings.models?.find((m) => m.id === j.model)?.name || j.model}, {j.mode === "standard" ? "standard" : "batch"}</div>
+                      {j.recording_id ? <Link to={`/recordings/${j.recording_id}`} className="hover:text-accent">{j.recording_title || "Recording"}</Link> : j.study_guide_id ? <span>{j.recording_title || "Study guide"}</span> : <span className="text-quiet">{j.recording_title || "Deleted"}</span>}
+                      {j.status !== "done" && <span className={`ml-2 text-xs ${j.status === "failed" ? "text-danger" : "text-quiet"}`}>{j.status === "queued" ? "in progress" : "failed"}</span>}
+                      <div className="text-xs text-quiet">{JOB_KINDS[j.kind] || "Summary"} · {settings.models?.find((m) => m.id === j.model)?.name || j.model}, {j.mode === "standard" ? "standard" : "batch"}</div>
                     </td>
-                    <td className="whitespace-nowrap py-1.5 pr-3 text-ink/60">{new Date(j.created_at + "Z").toLocaleDateString()}</td>
-                    <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums text-ink/60">{formatTokens(j.input_tokens)} / {formatTokens(j.output_tokens)}</td>
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-quiet">{new Date(j.created_at + "Z").toLocaleDateString()}</td>
+                    <td className="whitespace-nowrap py-1.5 pr-3 text-right tabular-nums text-quiet">{formatTokens(j.input_tokens)} / {formatTokens(j.output_tokens)}</td>
                     <td className="whitespace-nowrap py-1.5 text-right tabular-nums text-ink">{j.status === "queued" ? "…" : formatCost(j.cost_usd)}</td>
                   </tr>
                 ))}
@@ -369,7 +369,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
           <ul className="divide-y divide-line/70 text-sm">
             {usage.topups.map((t) => (
               <li key={t.id} className="flex items-center justify-between py-1.5">
-                <span className="text-ink">{formatCost(t.amount_usd)} <span className="text-ink/50">· {t.date}</span></span>
+                <span className="text-ink">{formatCost(t.amount_usd)} <span className="text-quiet">· {t.date}</span></span>
                 <button className="icon-btn hover:!text-danger" aria-label="Remove this top-up" onClick={() => api.delete(`/claude/topups/${t.id}`).then(onChange)}>
                   <Trash2 size={15} />
                 </button>
@@ -377,7 +377,7 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
             ))}
           </ul>
         )}
-        <label className="flex flex-wrap items-center gap-2 text-sm text-ink/70">
+        <label className="flex flex-wrap items-center gap-2 text-sm text-quiet">
           Warn me when credit is below $
           <input className="input !w-24 !py-1" type="number" min="0" step="0.5" value={warn} onChange={(e) => setWarn(e.target.value)} onBlur={saveWarn} />
         </label>
@@ -389,9 +389,9 @@ function UsageCard({ usage, settings, onChange, onSettings }) {
 function Stat({ label, value, sub }) {
   return (
     <div className="rounded-xl bg-wash/60 p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-ink/50">{label}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-quiet">{label}</p>
       <p className="mt-1 font-display text-3xl tabular-nums text-ink">{value}</p>
-      <p className="mt-0.5 text-xs text-ink/55">{sub}</p>
+      <p className="mt-0.5 text-xs text-quiet">{sub}</p>
     </div>
   );
 }

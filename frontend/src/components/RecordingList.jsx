@@ -13,7 +13,7 @@ export function StatusPill({ status, progress }) {
     transcribed: "bg-success/15 text-success",
     failed: "bg-danger/10 text-danger",
     transcribing: "bg-accent/15 text-accent",
-  }[status] || "bg-ink/10 text-ink/60";
+  }[status] || "bg-ink/10 text-quiet";
   const label = status === "transcribing" && progress ? `${STATUS_LABELS.transcribing} ${progress}%` : STATUS_LABELS[status] || status;
   return <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>;
 }
@@ -43,8 +43,8 @@ export default function RecordingList({ classId, filter, showClass = true, reloa
   }, [classId, reloadKey]);
 
   const shown = (rows || []).filter((r) => !filter || filter(r));
-  if (rows === null) return <p className="py-6 text-center text-sm text-ink/50">Loading…</p>;
-  if (!shown.length) return <p className="py-8 text-center text-sm text-ink/55">{emptyText}</p>;
+  if (rows === null) return <p className="py-6 text-center text-sm text-quiet">Loading…</p>;
+  if (!shown.length) return <p className="py-8 text-center text-sm text-quiet">{emptyText}</p>;
 
   return (
     <div className="space-y-2">
@@ -64,7 +64,7 @@ export default function RecordingList({ classId, filter, showClass = true, reloa
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-semibold text-ink">{r.title || "Untitled recording"}</span>
-              <span className="block truncate text-xs text-ink/55">
+              <span className="block truncate text-xs text-quiet">
                 {[formatShortDate(r.date), showClass && (klass ? klass.name : "No class"), formatDuration(r.duration_sec),
                   r.parts_count > 1 && `${r.parts_count} parts`, r.kind !== "lecture" && (r.kind === "review" ? "Review" : "Other")]
                   .filter(Boolean).join(" · ")}

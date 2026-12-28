@@ -18,9 +18,9 @@ export default function DateField({ value, onChange, label, className = "" }) {
         onBlur={() => setFocused(false)}
         className={`input ${empty ? "date-empty" : ""} ${value ? "!pr-9" : ""}`}
       />
-      {empty && <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-ink/70">No date</span>}
+      {empty && <span aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-quiet">No date</span>}
       {value && (
-        <button type="button" onClick={() => onChange("")} aria-label="Clear the date" title="Clear the date" className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface text-ink/70 hover:text-ink">
+        <button type="button" onClick={() => onChange("")} aria-label="Clear the date" title="Clear the date" className="absolute right-1.5 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-surface text-quiet hover:text-ink">
           <X size={14} />
         </button>
       )}

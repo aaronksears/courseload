@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { useDialogFocus } from "../lib/dialogFocus";
 import { useLayout } from "../lib/layout";
 import Sheet from "../touch/Sheet";
 
@@ -14,6 +15,7 @@ export default function Modal(props) {
 
 function DesktopModal({ open, onClose, title, children, wide }) {
   const ref = useRef(null);
+  useDialogFocus(ref, open);
   // Esc closes the dialog on top (keyboard shortcuts pause while one is open).
   useEffect(() => {
     if (!open) return;
@@ -35,11 +37,12 @@ function DesktopModal({ open, onClose, title, children, wide }) {
       {open && (
         <motion.div
           ref={ref}
+          tabIndex={-1}
           data-modal-open
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 outline-none flex items-center justify-center bg-ink/30 p-4 backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

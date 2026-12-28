@@ -10,7 +10,7 @@ const isAndroid = () => /android/i.test(navigator.userAgent);
 function Step({ icon: Icon, children }) {
   return (
     <li className="flex items-start gap-3">
-      <span className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-wash text-ink/70">
+      <span className="mt-0.5 flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-wash text-quiet">
         <Icon size={14} />
       </span>
       <span className="text-sm text-ink/75">{children}</span>
@@ -33,7 +33,7 @@ export default function InstallCard() {
       <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink">
         <Smartphone size={17} /> Install on your phone
       </h2>
-      <p className="mb-4 text-sm text-ink/60">
+      <p className="mb-4 text-sm text-quiet">
         CourseLoad can live on your home screen and open full screen like an app. It keeps the last assignments you
         loaded, so you can still read them with no signal.
       </p>
@@ -70,7 +70,7 @@ function AndroidInstall({ apk }) {
       <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink">
         <Smartphone size={17} /> CourseLoad for Android
       </h2>
-      <p className="mb-4 text-sm text-ink/60">
+      <p className="mb-4 text-sm text-quiet">
         Everything here, plus a recorder that keeps going with the screen off and works with no signal.
       </p>
       <div className="mb-5 flex flex-wrap gap-2">
@@ -82,7 +82,7 @@ function AndroidInstall({ apk }) {
         <Step icon={Check}>On a Samsung phone, if it says Auto Blocker stopped it, turn that off in Settings, then Security and privacy. You can turn it back on afterward.</Step>
         <Step icon={Smartphone}>Come back here and tap Open it, then sign in. The server address is filled in for you.</Step>
       </ol>
-      <p className="mt-4 text-xs text-ink/50">Build {apk.build}, {Math.max(1, Math.round(apk.size / 1048576))} MB</p>
+      <p className="mt-4 text-xs text-quiet">Build {apk.build}, {Math.max(1, Math.round(apk.size / 1048576))} MB</p>
     </div>
   );
 }

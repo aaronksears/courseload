@@ -154,7 +154,7 @@ export default function AssignmentFormModal({
                   aria-pressed={templateId === t.id}
                   onClick={() => pickTemplate(t)}
                   className={`rounded-full px-3.5 py-1.5 text-sm font-semibold transition ${
-                    templateId === t.id ? "bg-accent text-accent-ink" : "border border-line bg-surface text-ink/70 hover:border-ink/30 hover:text-ink"
+                    templateId === t.id ? "bg-accent text-accent-ink" : "border border-line bg-surface text-quiet hover:border-ink/30 hover:text-ink"
                   }`}
                 >
                   {t.name}
@@ -162,7 +162,7 @@ export default function AssignmentFormModal({
               ))}
             </div>
             {template?.subtasks?.length > 0 && (
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-ink/60">
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-quiet">
                 <ListChecks size={13} /> Starts with {template.subtasks.length} subtasks: {template.subtasks.map((s) => s.title).join(", ")}
               </p>
             )}
@@ -213,9 +213,9 @@ export default function AssignmentFormModal({
         </div>
 
         <div>
-          <label className="label">My preferred due date (optional)</label>
+          <label className="label">My planned date (optional)</label>
           <input type="date" className="input" value={form.preferred_date} onChange={set("preferred_date")} />
-          <p className="mt-1 text-xs text-ink/55">Get it done before the real deadline, this drives the "preferred date" toggle.</p>
+          <p className="mt-1 text-xs text-quiet">The day you want it done by, if that is before the real deadline.</p>
         </div>
 
         <div>
@@ -242,7 +242,7 @@ export default function AssignmentFormModal({
               <span className="flex items-center gap-1.5 text-sm font-semibold text-ink">
                 <Repeat size={14} /> Also change the later ones in this series
               </span>
-              <span className="block text-xs text-ink/60">
+              <span className="block text-xs text-quiet">
                 Copies the title, type, time, points and notes. Dates stay as they are. Use {"{n}"} in the title to keep them numbered.
               </span>
             </span>
@@ -278,7 +278,7 @@ export default function AssignmentFormModal({
                   subtasks: template?.subtasks || [],
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-ink/60 transition hover:bg-wash hover:text-ink"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold text-quiet transition hover:bg-wash hover:text-ink"
             >
               <LayoutTemplate size={15} /> Save as template
             </button>

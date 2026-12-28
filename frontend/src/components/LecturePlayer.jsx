@@ -113,7 +113,7 @@ const LecturePlayer = forwardRef(function LecturePlayer({ parts, marks = [], pho
   if (!anyPlayable) {
     const uploading = parts.some((p) => p.status === "recording");
     return (
-      <div className="card p-6 text-sm text-ink/55">
+      <div className="card p-6 text-sm text-quiet">
         {parts.length === 0 ? "No audio yet." : uploading ? "The audio is still uploading." : "The audio for this recording was deleted. The transcript is kept below."}
       </div>
     );
@@ -149,7 +149,7 @@ const LecturePlayer = forwardRef(function LecturePlayer({ parts, marks = [], pho
 
         {/* On a phone the scrubber gets its own row under the buttons. */}
         <div className="order-last flex w-full items-center gap-2 sm:order-none sm:w-auto sm:flex-1 sm:gap-3">
-          <span className="w-12 text-right text-xs tabular-nums text-ink/60">{formatTimestamp(time)}</span>
+          <span className="w-12 text-right text-xs tabular-nums text-quiet">{formatTimestamp(time)}</span>
           <div className="relative flex-1">
             <input
               type="range"
@@ -175,12 +175,12 @@ const LecturePlayer = forwardRef(function LecturePlayer({ parts, marks = [], pho
               </div>
             )}
           </div>
-          <span className="w-12 text-xs tabular-nums text-ink/60">{formatTimestamp(total)}</span>
+          <span className="w-12 text-xs tabular-nums text-quiet">{formatTimestamp(total)}</span>
         </div>
 
         <span className="ml-auto flex items-center gap-1 sm:ml-0">
           <button
-            className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold tabular-nums text-ink/70 transition hover:text-ink"
+            className="rounded-full border border-line px-2.5 py-1 text-xs font-semibold tabular-nums text-quiet transition hover:text-ink"
             onClick={() => setRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])}
             title="Playback speed"
           >

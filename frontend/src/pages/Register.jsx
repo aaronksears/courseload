@@ -50,7 +50,7 @@ export default function Register() {
         </div>
 
         {sent ? (
-          <div className="card space-y-2 p-6 text-center text-sm text-ink/70 sm:p-7">
+          <div className="card space-y-2 p-6 text-center text-sm text-quiet sm:p-7">
             <p>The owner of this CourseLoad has to approve your account first.</p>
             <p>After that, log in as <strong className="font-semibold text-ink">{username.trim().toLowerCase()}</strong> with the password you just chose.</p>
           </div>
@@ -68,7 +68,7 @@ export default function Register() {
               <label className="label">Password</label>
               <input type="password" className="input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" />
             </div>
-            {needsApproval && <p className="text-sm text-ink/60">The owner of this CourseLoad approves each new account.</p>}
+            {needsApproval && <p className="text-sm text-quiet">The owner of this CourseLoad approves each new account.</p>}
             {error && <p className="alert-error">{error}</p>}
             <button type="submit" disabled={busy} className="btn-primary w-full justify-center">
               {needsApproval ? (busy ? "Sending…" : "Send request") : busy ? "Creating…" : "Create account"}
@@ -76,7 +76,7 @@ export default function Register() {
           </form>
         )}
 
-        <p className="mt-5 text-center text-sm text-ink/50">
+        <p className="mt-5 text-center text-sm text-quiet">
           Already have one?{" "}
           <Link to="/login" className="font-semibold text-accent hover:underline">
             Log in

@@ -60,10 +60,10 @@ export default function Notes() {
         <button type="button" className="btn-primary" onClick={() => add(null)} disabled={!data}><Plus size={16} /> New note</button>
       </PageHeader>
       {error && <p className="alert-error">{error}</p>}
-      {!data && !error && <p className="py-8 text-center text-sm text-ink/50">Loading…</p>}
+      {!data && !error && <p className="py-8 text-center text-sm text-quiet">Loading…</p>}
 
       {data && groups.length === 0 && (
-        <div className="card p-8 text-center text-sm text-ink/60">
+        <div className="card p-8 text-center text-sm text-quiet">
           <NotebookPen size={22} className="mx-auto mb-2 text-ink/40" />
           No notes yet. Add a class with its meeting days, and set the semester's dates, to get a note for each lecture.
         </div>
@@ -88,18 +88,18 @@ export default function Notes() {
 
       {data && (
         <div>
-          <button type="button" className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-ink/55 hover:text-ink" onClick={showDeleted}>
+          <button type="button" className="inline-flex items-center gap-1.5 py-2 text-sm font-semibold text-quiet hover:text-ink" onClick={showDeleted}>
             <Trash2 size={14} /> {deleted ? "Hide recently deleted" : "Recently deleted"}
           </button>
           {deleted && (
             <div className="card mt-2 p-6">
-              {deleted.length === 0 ? <p className="text-sm text-ink/55">Nothing deleted in the last 30 days.</p> : (
+              {deleted.length === 0 ? <p className="text-sm text-quiet">Nothing deleted in the last 30 days.</p> : (
                 <ul className="divide-y divide-line/70">
                   {deleted.map((n) => (
                     <li key={n.id} className="flex items-center gap-3 py-2.5">
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">{noteTitle(n)}</span>
-                        <span className="block truncate text-xs text-ink/55">{[allClasses.find((c) => c.id === n.class_id)?.name || "General", n.preview].filter(Boolean).join(" · ")}</span>
+                        <span className="block truncate text-xs text-quiet">{[allClasses.find((c) => c.id === n.class_id)?.name || "General", n.preview].filter(Boolean).join(" · ")}</span>
                       </span>
                       <button type="button" className="btn-ghost !px-3.5 !py-1.5 text-sm" onClick={() => restore(n)}><RotateCcw size={14} /> Restore</button>
                     </li>

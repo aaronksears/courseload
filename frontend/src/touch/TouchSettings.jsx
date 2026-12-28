@@ -73,7 +73,7 @@ export default function TouchSettings() {
           <button
             type="button"
             onClick={() => (state?.fromMenu ? navigate(-1) : navigate("/settings", { replace: true }))}
-            className="-ml-2 inline-flex h-11 items-center gap-1 rounded-full pl-1 pr-3 text-sm font-semibold text-ink/60 active:bg-wash"
+            className="-ml-2 inline-flex h-11 items-center gap-1 rounded-full pl-1 pr-3 text-sm font-semibold text-quiet active:bg-wash"
           >
             <ChevronLeft size={18} /> Settings
           </button>
@@ -94,7 +94,7 @@ export default function TouchSettings() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-display text-xl leading-tight text-ink">{user?.name}</p>
-          <p className="truncate text-sm text-ink/60">@{user?.username}</p>
+          <p className="truncate text-sm text-quiet">@{user?.username}</p>
         </div>
         <button
           type="button"
@@ -118,7 +118,7 @@ export default function TouchSettings() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold leading-snug text-ink">{r.label}</span>
-                <span className="block truncate text-xs text-ink/60">{r.dot ? "Someone is waiting for your approval" : r.hint}</span>
+                <span className="block truncate text-xs text-quiet">{r.dot ? "Someone is waiting for your approval" : r.hint}</span>
               </span>
               <ChevronRight size={17} className="flex-shrink-0 text-ink/40" />
             </Link>
@@ -137,9 +137,9 @@ function SetupLink() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-display text-xl text-ink">Start a new semester</span>
-        <span className="block text-sm text-ink/60">Archive last term and add your classes in one go.</span>
+        <span className="block text-sm text-quiet">Archive last term and add your classes in one go.</span>
       </span>
-      <ChevronRight size={18} className="flex-shrink-0 text-ink/45" />
+      <ChevronRight size={18} className="flex-shrink-0 text-quiet" />
     </Link>
   );
 }

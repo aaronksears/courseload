@@ -27,7 +27,7 @@ const INLINE = [
           {label}
         </button>
       ) : (
-        <span key={k} className="whitespace-nowrap rounded bg-ink/5 px-1 text-ink/65">{label}</span>
+        <span key={k} className="whitespace-nowrap rounded bg-ink/5 px-1 text-quiet">{label}</span>
       );
     },
   },

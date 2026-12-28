@@ -109,7 +109,7 @@ export default function SearchBox({ touch = false }) {
         onClick={() => (open ? setOpen(false) : show())}
         aria-label="Search"
         title="Search (/)"
-        className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition ${open ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"}`}
+        className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition ${open ? "bg-ink text-paper" : "text-quiet hover:text-ink"}`}
       >
         <Search size={16} />
       </button>
@@ -138,7 +138,7 @@ export default function SearchBox({ touch = false }) {
           {q.trim() && (
             <div className="mt-2 max-h-[60vh] overflow-y-auto">
               {items.length === 0 && (
-                <p role="status" className="break-words px-3 py-4 text-center text-sm text-ink/70">
+                <p role="status" className="break-words px-3 py-4 text-center text-sm text-quiet">
                   {state === "searching" ? "Searching…" : state === "done" ? `Nothing found for "${q.trim()}".` : (
                     <>
                       Search didn't work.{" "}
@@ -147,40 +147,40 @@ export default function SearchBox({ touch = false }) {
                   )}
                 </p>
               )}
-              {res.assignments.length > 0 && <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-ink/45">Assignments</p>}
+              {res.assignments.length > 0 && <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-quiet">Assignments</p>}
               {items.map((item, i) =>
                 item.kind !== "assignment" ? null : row(item, i, (
                   <>
                     <ClipboardList size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.a.class_id]?.color }} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-ink">{item.a.title}</span>
-                      <span className="block truncate text-xs text-ink/50">
+                      <span className="block truncate text-xs text-quiet">
                         {[classesById[item.a.class_id]?.name, item.a.due_date && `Due ${formatShortDate(item.a.due_date)}`].filter(Boolean).join(" · ")}
                       </span>
                     </span>
                   </>
                 ))
               )}
-              {res.notes.length > 0 && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-ink/45">Notes</p>}
+              {res.notes.length > 0 && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-quiet">Notes</p>}
               {items.map((item, i) =>
                 item.kind !== "note" ? null : row(item, i, (
                   <>
                     <NotebookPen size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.n.class_id]?.color }} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-ink">{item.n.title}</span>
-                      <span className="block truncate text-xs text-ink/50">{[classesById[item.n.class_id]?.name || "General", item.n.snippet].filter(Boolean).join(" · ")}</span>
+                      <span className="block truncate text-xs text-quiet">{[classesById[item.n.class_id]?.name || "General", item.n.snippet].filter(Boolean).join(" · ")}</span>
                     </span>
                   </>
                 ))
               )}
-              {res.lectures.length > 0 && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-ink/45">Lectures</p>}
+              {res.lectures.length > 0 && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-quiet">Lectures</p>}
               {items.map((item, i) =>
                 item.kind !== "lecture" ? null : row(item, i, (
                   <>
                     <AudioLines size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.l.class_id]?.color }} />
                     <span className="min-w-0 flex-1">
                       <span className="block text-ink/75"><Snippet text={item.l.snippet} /></span>
-                      <span className="block truncate text-xs text-ink/50">
+                      <span className="block truncate text-xs text-quiet">
                         {[item.l.title, formatShortDate(item.l.date), formatTimestamp(item.l.start), item.l.speaker].filter(Boolean).join(" · ")}
                       </span>
                     </span>

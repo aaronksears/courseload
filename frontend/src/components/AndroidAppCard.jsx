@@ -26,7 +26,7 @@ export default function AndroidAppCard() {
     <div id="android-app" className="card scroll-mt-24 space-y-5 p-6">
       <div>
         <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink"><Smartphone size={17} /> This app</h2>
-        <p className="text-sm text-ink/60">Build {state.build}. Recordings are saved on this phone first, then uploaded.</p>
+        <p className="text-sm text-quiet">Build {state.build}. Recordings are saved on this phone first, then uploaded.</p>
       </div>
 
       <div className="space-y-3">
@@ -41,10 +41,10 @@ export default function AndroidAppCard() {
       </div>
 
       {state.batteryOk ? (
-        <p className="flex items-center gap-2 text-sm text-ink/65"><Check size={15} /> Android won't stop long recordings to save battery.</p>
+        <p className="flex items-center gap-2 text-sm text-quiet"><Check size={15} /> Android won't stop long recordings to save battery.</p>
       ) : (
         <div className="space-y-2">
-          <p className="text-sm text-ink/65">Android may stop a long recording to save battery. Let CourseLoad run without limits.</p>
+          <p className="text-sm text-quiet">Android may stop a long recording to save battery. Let CourseLoad run without limits.</p>
           <button className="btn-ghost" onClick={() => run("battery", "battery")} disabled={!!busy}>
             <BatteryCharging size={15} /> Allow long recordings
           </button>
@@ -54,7 +54,7 @@ export default function AndroidAppCard() {
       <div className="space-y-2">
         {state.update ? (
           <>
-            <p className="text-sm text-ink/65">Build {state.update.build} is ready.{state.update.notes ? ` ${state.update.notes}` : ""}</p>
+            <p className="text-sm text-quiet">Build {state.update.build} is ready.{state.update.notes ? ` ${state.update.notes}` : ""}</p>
             <button className="btn-primary" onClick={() => run("update", "update.install")} disabled={!!busy}>
               {busy === "update" ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
               {busy === "update" ? "Downloading…" : "Update the app"}

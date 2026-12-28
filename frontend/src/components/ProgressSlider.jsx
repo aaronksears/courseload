@@ -16,8 +16,8 @@ export default function ProgressSlider({ assignment, onSave }) {
   if (source) {
     return (
       <div>
-        <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink/65">
-          <span>Progress <span className="font-normal text-ink/50">· set by {source}</span></span>
+        <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-quiet">
+          <span>Progress <span className="font-normal text-quiet">· set by {source}</span></span>
           <span className="tabular-nums">{saved}%</span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-wash" role="progressbar" aria-valuenow={saved} aria-valuemin={0} aria-valuemax={100} aria-label="Progress">
@@ -33,7 +33,7 @@ export default function ProgressSlider({ assignment, onSave }) {
 
   return (
     <div>
-      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-ink/65">
+      <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-quiet">
         <span>Progress</span>
         <span className="tabular-nums">{value}%</span>
       </div>

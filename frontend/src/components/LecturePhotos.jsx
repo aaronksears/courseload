@@ -33,7 +33,7 @@ export default function LecturePhotos({ recording, currentTime, onSeek, onChange
     <section className="card p-4 sm:p-5">
       <div className="mb-3 flex items-baseline justify-between gap-2">
         <h2 className="flex items-center gap-2 font-display text-lg text-ink"><Camera size={18} /> Photos</h2>
-        <span className="text-xs text-ink/50">Added from the iPhone app. Click one to see it, or play from that moment.</span>
+        <span className="text-xs text-quiet">Added from the iPhone app. Click one to see it, or play from that moment.</span>
       </div>
       <div className="flex gap-3 overflow-x-auto pb-1">
         {photos.map((p, i) => (

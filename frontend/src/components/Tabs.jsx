@@ -21,7 +21,7 @@ export default function Tabs({ tabs, value, onChange, className = "" }) {
           className="whitespace-nowrap"
         >
           {Icon && <Icon size={15} />} {label}
-          {count ? <span className="ml-0.5 rounded-full bg-ink/10 px-1.5 text-[0.7rem] leading-4 text-ink/60">{count}</span> : null}
+          {count ? <span className="ml-0.5 rounded-full bg-ink/10 px-1.5 text-[0.7rem] leading-4 text-quiet">{count}</span> : null}
         </button>
       ))}
     </div>

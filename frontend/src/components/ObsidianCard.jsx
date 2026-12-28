@@ -20,7 +20,7 @@ function NotesVault() {
   const v = state?.vaults;
   if (available && state && !v) {
     return (
-      <div className="mb-5 rounded-xl border border-line bg-wash/40 p-4 text-sm text-ink/60">
+      <div className="mb-5 rounded-xl border border-line bg-wash/40 p-4 text-sm text-quiet">
         <p className="font-semibold text-ink">Your notes in Obsidian</p>
         Update the Mac app (Settings, Updates) to keep your notes in step with a vault.
       </div>
@@ -28,7 +28,7 @@ function NotesVault() {
   }
   if (!available) {
     return (
-      <p className="mb-5 rounded-xl border border-line bg-wash/40 p-4 text-sm text-ink/60">
+      <p className="mb-5 rounded-xl border border-line bg-wash/40 p-4 text-sm text-quiet">
         <span className="font-semibold text-ink">Your notes in Obsidian: </span>
         open this page in the CourseLoad Mac app to pick a vault. Notes you write here or there then show up in both.
       </p>
@@ -44,7 +44,7 @@ function NotesVault() {
   return (
     <div className="mb-5 space-y-3 rounded-xl border border-line bg-wash/40 p-4">
       <p className="text-sm font-semibold text-ink">Your notes, both ways</p>
-      <p className="text-sm text-ink/60">
+      <p className="text-sm text-quiet">
         Pick a vault, and CourseLoad keeps a folder in it for each semester, with a folder for each class and a note for
         every lecture. Write in Obsidian or in CourseLoad and it shows up in both while the Mac app is open. Summaries and
         topics go in each class's CourseLoad folder. The rest of the vault is never read or changed.
@@ -53,7 +53,7 @@ function NotesVault() {
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm font-semibold text-ink">
             <input type="checkbox" checked={v.enabled} onChange={(e) => call("vaults.set", { enabled: e.target.checked })} />
-            Sync with <span className="font-mono text-xs font-normal text-ink/70" title={v.folder}>{name}</span>
+            Sync with <span className="font-mono text-xs font-normal text-quiet" title={v.folder}>{name}</span>
           </label>
           <button className="btn-ghost !py-1.5 text-sm" onClick={() => call("vaults.reveal")}><FolderOpen size={14} /> Show in Finder</button>
           <button className="btn-ghost !py-1.5 text-sm" onClick={() => call("vaults.choose")}>Change</button>
@@ -67,7 +67,7 @@ function NotesVault() {
         <button className="btn-primary" onClick={() => call("vaults.choose")}><FolderOpen size={16} /> Choose your vault</button>
       )}
       {v.folder && (
-        <label className="flex items-center gap-2 text-sm text-ink/70">
+        <label className="flex items-center gap-2 text-sm text-quiet">
           <input type="checkbox" checked={v.transcripts} onChange={(e) => call("vaults.set", { transcripts: e.target.checked })} />
           Include full transcripts with the summaries
         </label>
@@ -96,12 +96,12 @@ function NotesVault() {
         </div>
       )}
       {v.enabled && !p && (v.lastSync || v.lastError) && (
-        <p className={`text-xs ${v.lastError ? "text-danger" : "text-ink/50"}`}>
+        <p className={`text-xs ${v.lastError ? "text-danger" : "text-quiet"}`}>
           {v.lastError ? `Not synced: ${v.lastError}` : `In step ${timeAgo(v.lastSync)}: ${plural(v.notes, "note")}.`}
         </p>
       )}
       {v.enabled && v.skipped?.length > 0 && (
-        <details className="text-xs text-ink/60">
+        <details className="text-xs text-quiet">
           <summary className="cursor-pointer font-semibold">{plural(v.skipped.length, "file")} not synced</summary>
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             {v.skipped.map((s) => <li key={s.path}>{s.path}: {s.reason}</li>)}
@@ -127,7 +127,7 @@ function VaultSync() {
   return (
     <div className="mb-5 space-y-3 rounded-xl border border-line bg-wash/40 p-4">
       <p className="text-sm font-semibold text-ink">Lectures only, one way</p>
-      <p className="text-sm text-ink/60">
+      <p className="text-sm text-quiet">
         The Mac app writes your lecture summaries and topics into a CourseLoad folder in your vault and updates them every
         15 minutes while it's open. If you use the option above, you don't need this one too. Notes you edit in Obsidian are left alone; delete one to get CourseLoad's version back.
       </p>
@@ -135,7 +135,7 @@ function VaultSync() {
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm font-semibold text-ink">
             <input type="checkbox" checked={o.enabled} onChange={(e) => call("obsidian.set", { enabled: e.target.checked })} />
-            Sync to <span className="font-mono text-xs font-normal text-ink/70" title={o.folder}>{folderName}/CourseLoad</span>
+            Sync to <span className="font-mono text-xs font-normal text-quiet" title={o.folder}>{folderName}/CourseLoad</span>
           </label>
           <button className="btn-ghost !py-1.5 text-sm" onClick={() => call("obsidian.choose")}><FolderOpen size={14} /> Change</button>
           {o.enabled && (
@@ -148,13 +148,13 @@ function VaultSync() {
         <button className="btn-primary" onClick={() => call("obsidian.choose")}><FolderOpen size={16} /> Choose your vault</button>
       )}
       {o.folder && (
-        <label className="flex items-center gap-2 text-sm text-ink/70">
+        <label className="flex items-center gap-2 text-sm text-quiet">
           <input type="checkbox" checked={o.transcripts} onChange={(e) => call("obsidian.set", { transcripts: e.target.checked })} />
           Include full transcripts
         </label>
       )}
       {o.enabled && (o.lastSync || o.lastError) && (
-        <p className={`text-xs ${o.lastError ? "text-danger" : "text-ink/50"}`}>
+        <p className={`text-xs ${o.lastError ? "text-danger" : "text-quiet"}`}>
           {o.lastError
             ? `Last sync didn't work: ${o.lastError}`
             : `Synced ${timeAgo(o.lastSync)}: ${o.notes} notes${o.written ? `, ${o.written} updated` : ", nothing new"}.`}
@@ -182,7 +182,7 @@ export default function ObsidianCard() {
       <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink">
         <NotebookPen size={17} /> Obsidian
       </h2>
-      <p className="mb-4 text-sm text-ink/60">
+      <p className="mb-4 text-sm text-quiet">
         Download your lectures as linked Markdown notes: one note per lecture with its summary, one per topic with every
         moment it came up, and one per class. Unzip it into your vault (or open the folder as a new vault) and Obsidian's
         graph view shows how each class's topics connect. Times in the notes open the lecture in CourseLoad.
@@ -194,14 +194,14 @@ export default function ObsidianCard() {
           <option value="">Every class</option>
           {terms.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        <label className="flex items-center gap-2 text-sm text-ink/70">
+        <label className="flex items-center gap-2 text-sm text-quiet">
           <input type="checkbox" checked={transcripts} onChange={(e) => setTranscripts(e.target.checked)} /> Include full transcripts
         </label>
         <a className="btn-primary" href={`/api/obsidian.zip${qs ? `?${qs}` : ""}`}>
           <Download size={16} /> Download vault
         </a>
       </div>
-      <p className="mt-3 text-xs text-ink/45">Downloading again later replaces the same notes, so re-export after new lectures to keep the vault current.</p>
+      <p className="mt-3 text-xs text-quiet">Downloading again later replaces the same notes, so re-export after new lectures to keep the vault current.</p>
     </div>
   );
 }

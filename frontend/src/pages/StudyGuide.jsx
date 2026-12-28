@@ -159,9 +159,9 @@ export default function StudyGuide() {
   };
 
   if (error && !guide) {
-    return <div className="page page-narrow py-16 text-center text-ink/60">{error} <button onClick={() => navigate(-1)} className="text-accent underline">Go back</button></div>;
+    return <div className="page page-narrow py-16 text-center text-quiet">{error} <button onClick={() => navigate(-1)} className="text-accent underline">Go back</button></div>;
   }
-  if (!guide || !pick) return <div className="page page-narrow py-16 text-center text-ink/50">Loading…</div>;
+  if (!guide || !pick) return <div className="page page-narrow py-16 text-center text-quiet">Loading…</div>;
 
   const exam = guide.exam;
   const hasGuide = Boolean(guide.content_md) && status !== "queued";
@@ -213,7 +213,7 @@ export default function StudyGuide() {
       )}
 
       {status === "queued" && (
-        <section className="card flex items-center gap-3 p-6 text-sm text-ink/70">
+        <section className="card flex items-center gap-3 p-6 text-sm text-quiet">
           <Loader2 size={18} className="animate-spin text-accent" />
           {lastJob?.mode === "standard"
             ? "Claude is writing the study guide. It usually takes a minute or two; you can leave this page."
@@ -227,7 +227,7 @@ export default function StudyGuide() {
             <h2 className="flex items-center gap-2 font-display text-xl text-ink">
               <Sparkles size={17} /> {hasGuide ? "Rewrite the study guide" : "Make the study guide"}
             </h2>
-            <p className="mt-1 text-sm text-ink/60">
+            <p className="mt-1 text-sm text-quiet">
               {start ? `Starting with the lectures since the last exam (${day(start, "MMM d")}).` : "Starting with every lecture before the exam."} Change anything below; nothing is sent until you press the button.
             </p>
           </div>
@@ -242,7 +242,7 @@ export default function StudyGuide() {
               </div>
             </div>
             {lectures.length === 0 ? (
-              <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-ink/60">
+              <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-quiet">
                 No lectures in {klass?.name || "this class"} have a transcript or summary yet. Record or upload lectures first.
               </p>
             ) : (
@@ -250,7 +250,7 @@ export default function StudyGuide() {
                 {(inside.length ? inside : []).map((l) => (
                   <LectureRow key={l.id} lecture={l} source={pick.source} checked={picked.has(l.id)} onChange={() => toggle("recording_ids", l.id)} />
                 ))}
-                {inside.length === 0 && <li className="px-4 py-3 text-sm text-ink/55">No lectures recorded since the last exam.</li>}
+                {inside.length === 0 && <li className="px-4 py-3 text-sm text-quiet">No lectures recorded since the last exam.</li>}
                 {outside.length > 0 && (
                   <li>
                     <button type="button" className="w-full px-4 py-2.5 text-left text-sm font-semibold text-accent row-link" onClick={() => setShowOthers((v) => !v)}>
@@ -271,7 +271,7 @@ export default function StudyGuide() {
               <button type="button" aria-pressed={pick.source === "summaries"} onClick={() => update({ source: "summaries" })}>Summaries</button>
               <button type="button" aria-pressed={pick.source === "transcripts"} onClick={() => update({ source: "transcripts" })}>Full transcripts</button>
             </div>
-            <p className="mt-1.5 text-xs text-ink/55">
+            <p className="mt-1.5 text-xs text-quiet">
               {pick.source === "summaries"
                 ? "Cheaper and focused. Lectures without a summary use their transcript."
                 : "Catches every detail and example, but costs several times more."}
@@ -290,13 +290,13 @@ export default function StudyGuide() {
               )}
             </div>
             {notes.length === 0 ? (
-              <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-ink/60">
+              <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-quiet">
                 Notes you write for {klass?.name || "this class"}, here or in Obsidian, can go into the guide too. Blank ones are left out.
               </p>
             ) : (
               <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line">
                 {notesInside.map((n) => <NoteRow key={n.id} note={n} checked={pick.note_ids.includes(n.id)} onChange={() => toggle("note_ids", n.id)} />)}
-                {notesInside.length === 0 && <li className="px-4 py-3 text-sm text-ink/55">No notes written since the last exam.</li>}
+                {notesInside.length === 0 && <li className="px-4 py-3 text-sm text-quiet">No notes written since the last exam.</li>}
                 {notesOutside.length > 0 && (
                   <li>
                     <button type="button" className="w-full px-4 py-2.5 text-left text-sm font-semibold text-accent row-link" onClick={() => setShowOtherNotes((v) => !v)}>
@@ -315,7 +315,7 @@ export default function StudyGuide() {
               <Link to={`/classes/${guide.class_id}?tab=study#materials`} className="text-sm font-semibold text-accent hover:underline">Add materials</Link>
             </div>
             {materials.length === 0 ? (
-              <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-ink/60">
+              <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-quiet">
                 Add slides, readings or old exams on the class's Study tab and they can go into the guide too. Old exams help Claude write practice questions in the same style.
               </p>
             ) : (
@@ -326,7 +326,7 @@ export default function StudyGuide() {
                       <input type="checkbox" className="h-4 w-4 accent-accent" checked={pick.material_ids.includes(m.id)} onChange={() => toggle("material_ids", m.id)} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">{m.title}</span>
-                        <span className="block text-xs text-ink/55">{m.kind_label} · {m.words.toLocaleString()} words</span>
+                        <span className="block text-xs text-quiet">{m.kind_label} · {m.words.toLocaleString()} words</span>
                       </span>
                     </label>
                   </li>
@@ -342,7 +342,7 @@ export default function StudyGuide() {
             {showInstructions && (
               <div className="mt-2 space-y-2">
                 <textarea className="input min-h-[11rem] font-mono text-xs leading-relaxed" value={pick.instructions} onChange={(e) => update({ instructions: e.target.value })} />
-                <button type="button" className="text-xs text-ink/55 underline" onClick={() => update({ instructions: guide.default_instructions })}>Back to the default</button>
+                <button type="button" className="text-xs text-quiet underline" onClick={() => update({ instructions: guide.default_instructions })}>Back to the default</button>
               </div>
             )}
           </div>
@@ -354,7 +354,7 @@ export default function StudyGuide() {
           )}
 
           {noKey ? (
-            <p className="text-sm text-ink/65">
+            <p className="text-sm text-quiet">
               To write study guides with Claude, add your Anthropic API key in{" "}
               <Link to="/settings#claude" className="font-semibold text-accent underline">Settings → Claude</Link>.
             </p>
@@ -377,7 +377,7 @@ export default function StudyGuide() {
                   {hasGuide ? "Rewrite study guide" : "Write study guide"}
                 </button>
                 {hasGuide && <button className="btn-ghost" onClick={() => setBuilding(false)}>Cancel</button>}
-                <span className="text-sm text-ink/55">{cost}</span>
+                <span className="text-sm text-quiet">{cost}</span>
                 <button type="button" className="text-sm font-semibold text-accent hover:underline" onClick={() => setShowPicker((v) => !v)}>
                   {showPicker ? "Hide models" : "Change model"}
                 </button>
@@ -414,7 +414,7 @@ function NoteRow({ note, checked, onChange }) {
         <input type="checkbox" className="h-4 w-4 accent-accent" checked={checked} onChange={onChange} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-ink">{noteTitle(note)}</span>
-          <span className="block text-xs text-ink/55">{day(note.date)} · {note.words.toLocaleString()} word{note.words === 1 ? "" : "s"}</span>
+          <span className="block text-xs text-quiet">{day(note.date)} · {note.words.toLocaleString()} word{note.words === 1 ? "" : "s"}</span>
         </span>
       </label>
     </li>
@@ -429,9 +429,9 @@ function LectureRow({ lecture, source, checked, onChange }) {
         <input type="checkbox" className="h-4 w-4 accent-accent" checked={checked} onChange={onChange} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold text-ink">{lecture.title}</span>
-          <span className="block text-xs text-ink/55">{day(lecture.date)} · {words.toLocaleString()} words</span>
+          <span className="block text-xs text-quiet">{day(lecture.date)} · {words.toLocaleString()} words</span>
         </span>
-        <span className={`rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${kind === "summary" ? "bg-success/15 text-success" : "bg-ink/5 text-ink/55"}`}>
+        <span className={`rounded-full px-2 py-0.5 text-[0.7rem] font-semibold ${kind === "summary" ? "bg-success/15 text-success" : "bg-ink/5 text-quiet"}`}>
           {kind === "summary" ? "Summary" : "Transcript"}
         </span>
       </label>

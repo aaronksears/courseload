@@ -4,7 +4,7 @@ import { STATUS } from "../lib/constants";
 const order = ["not_started", "in_progress", "done"];
 
 // Empty ring = not started, half-filled ring = in progress, filled with a check = done.
-export default function StatusButton({ status, onChange, size = 22 }) {
+export default function StatusButton({ status, onChange, size = 22, name }) {
   const next = () => {
     const idx = order.indexOf(status);
     onChange(order[(idx + 1) % order.length]);
@@ -21,7 +21,8 @@ export default function StatusButton({ status, onChange, size = 22 }) {
         next();
       }}
       title={`${info.label}. Click to change`}
-      aria-label={`Status: ${info.label}. Click to change`}
+      data-row-status
+      aria-label={`${name ? `${name}, status` : "Status"}: ${info.label}. Click to change`}
       className="relative flex flex-shrink-0 items-center justify-center overflow-hidden rounded-full transition hover:scale-110"
       style={{
         width: size,

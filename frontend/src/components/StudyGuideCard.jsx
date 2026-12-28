@@ -18,7 +18,7 @@ export default function StudyGuideCard({ exam, className = "card" }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-display text-lg text-ink">Study guide</span>
-        <span className="block text-sm text-ink/60">
+        <span className="block text-sm text-quiet">
           {info?.status && info.status !== "none"
             ? "Open the guide Claude wrote from your lectures."
             : n === undefined ? "Have Claude write one from your lectures." : `Have Claude write one from ${n === 1 ? "the 1 lecture" : `the ${n} lectures`} since the last exam.`}

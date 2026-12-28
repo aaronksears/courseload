@@ -169,11 +169,11 @@ export default function ConceptMap({ overview, color, selected, onSelect, withLe
         </g>
       </svg>
       <div className="absolute bottom-3 right-3 flex flex-col overflow-hidden rounded-lg border border-line bg-surface shadow-card">
-        <button className="p-2 text-ink/65 hover:bg-wash hover:text-ink" onClick={() => zoomBy(0.75)} aria-label="Zoom in"><Plus size={15} /></button>
-        <button className="border-t border-line p-2 text-ink/65 hover:bg-wash hover:text-ink" onClick={() => zoomBy(1.33)} aria-label="Zoom out"><Minus size={15} /></button>
-        <button className="border-t border-line p-2 text-ink/65 hover:bg-wash hover:text-ink" onClick={() => setView(graphBounds(Object.entries(pos).map(([, v]) => v)))} aria-label="Fit everything"><Maximize2 size={14} /></button>
+        <button className="p-2 text-quiet hover:bg-wash hover:text-ink" onClick={() => zoomBy(0.75)} aria-label="Zoom in"><Plus size={15} /></button>
+        <button className="border-t border-line p-2 text-quiet hover:bg-wash hover:text-ink" onClick={() => zoomBy(1.33)} aria-label="Zoom out"><Minus size={15} /></button>
+        <button className="border-t border-line p-2 text-quiet hover:bg-wash hover:text-ink" onClick={() => setView(graphBounds(Object.entries(pos).map(([, v]) => v)))} aria-label="Fit everything"><Maximize2 size={14} /></button>
       </div>
-      <div className="pointer-events-none absolute left-3 top-3 rounded-lg bg-surface/85 px-2.5 py-1.5 text-[11px] leading-relaxed text-ink/55 backdrop-blur">
+      <div className="pointer-events-none absolute left-3 top-3 rounded-lg bg-surface/85 px-2.5 py-1.5 text-[11px] leading-relaxed text-quiet backdrop-blur">
         Bigger, darker dots were stressed more{laid.nodes.some((n) => n.exam) ? "; red rings came up for a test" : ""}.
         {withLectures ? " Small gray dots are lectures." : ""}
       </div>

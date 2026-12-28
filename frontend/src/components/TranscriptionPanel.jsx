@@ -19,7 +19,7 @@ function QueueItem({ item, strong = false }) {
       </span>
       <span className={`block truncate text-ink group-hover:text-accent ${strong ? "font-display text-lg" : "text-sm font-semibold"}`}>
         {item.recording_title || "Recording"}
-        {item.recording_date && <span className="font-sans text-xs font-normal text-ink/50"> · {formatShortDate(item.recording_date)}</span>}
+        {item.recording_date && <span className="font-sans text-xs font-normal text-quiet"> · {formatShortDate(item.recording_date)}</span>}
       </span>
     </Row>
   );
@@ -44,7 +44,7 @@ export default function TranscriptionPanel({ state, compact = false }) {
       </h2>
 
       {uploads?.pendingBytes > 0 && (
-        <p className="flex items-center gap-2 text-sm text-ink/70">
+        <p className="flex items-center gap-2 text-sm text-quiet">
           <CloudUpload size={15} className="text-accent" /> Uploading {formatBytes(uploads.pendingBytes)}
           {uploads.lastError && <span className="text-danger">· {uploads.lastError}</span>}
         </p>
@@ -52,16 +52,16 @@ export default function TranscriptionPanel({ state, compact = false }) {
 
       {engine.status === "transcribing" && current ? (
         <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink/50">Transcribing now</p>
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-quiet">Transcribing now</p>
           <QueueItem item={engine.current} strong />
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-wash">
             <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${engine.progress || 0}%` }} />
           </div>
-          <p className="mt-1 text-xs text-ink/55">{engine.progress || 0}%</p>
+          <p className="mt-1 text-xs text-quiet">{engine.progress || 0}%</p>
         </div>
       ) : engine.status === "paused" ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-sm text-ink/70">
+          <p className="flex items-center gap-2 text-sm text-quiet">
             <BatteryCharging size={15} /> {engine.reason}
           </p>
           {waiting.length > 0 && !/recording/i.test(engine.reason) && (
@@ -71,11 +71,11 @@ export default function TranscriptionPanel({ state, compact = false }) {
           )}
         </div>
       ) : (
-        <p className="text-sm text-ink/60">{waiting.length ? `${waiting.length} waiting` : "Nothing waiting. New recordings are transcribed automatically."}</p>
+        <p className="text-sm text-quiet">{waiting.length ? `${waiting.length} waiting` : "Nothing waiting. New recordings are transcribed automatically."}</p>
       )}
 
       {!compact && waiting.length > 0 && (
-        <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-ink/50">Up next</p>
+        <p className="pt-1 text-xs font-semibold uppercase tracking-wide text-quiet">Up next</p>
       )}
       {!compact && waiting.length > 0 && (
         <ul className="divide-y divide-line/70 text-sm">
@@ -114,7 +114,7 @@ export function TranscriptionSetup({ engine }) {
         <h2 className="flex items-center gap-2 font-display text-xl text-ink">
           <AudioLines size={17} /> Set up transcription
         </h2>
-        <p className="mt-1 text-sm text-ink/60">
+        <p className="mt-1 text-sm text-quiet">
           Transcripts are made on this Mac, free. It needs a one-time download of about 3 GB, and a free
           Hugging Face account for the model that tells speakers apart.
         </p>
@@ -157,9 +157,9 @@ export function TranscriptionSetup({ engine }) {
           {installing ? "Installing…" : "Install"}
         </button>
       </div>
-      {(installing || engine?.setupLog) && engine?.reason && <p className="text-sm text-ink/70">{engine.reason}</p>}
+      {(installing || engine?.setupLog) && engine?.reason && <p className="text-sm text-quiet">{engine.reason}</p>}
       {engine?.setupLog && (installing || engine.status === "setupNeeded") && (
-        <pre className="max-h-40 overflow-auto rounded-lg bg-wash p-3 text-[11px] leading-snug text-ink/60">{engine.setupLog}</pre>
+        <pre className="max-h-40 overflow-auto rounded-lg bg-wash p-3 text-[11px] leading-snug text-quiet">{engine.setupLog}</pre>
       )}
       {error && <p className="alert-error">{error}</p>}
     </form>

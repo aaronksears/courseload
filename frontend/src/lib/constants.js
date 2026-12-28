@@ -1,18 +1,20 @@
 import { BookOpen, PenLine, FlaskConical, GraduationCap, HelpCircle, ClipboardList, Brain } from "lucide-react";
+import { TYPE_COLORS } from "./palette.js";
 
 // Fixed color-coding per assignment type, used across every view so a
 // "reading" always looks like a reading no matter which class it belongs to.
 // `soft` is the same color at low opacity so it works on light and dark themes.
-const soft = (hex) => `${hex}24`;
+// `text` is the same color made readable on the current palette.
+const look = (type) => ({ color: TYPE_COLORS[type], soft: `${TYPE_COLORS[type]}24`, text: `rgb(var(--type-${type}))` });
 
 export const ASSIGNMENT_TYPES = {
-  homework: { label: "Homework", color: "#6B7F3A", soft: soft("#6B7F3A"), icon: PenLine },
-  reading: { label: "Reading", color: "#4F7088", soft: soft("#4F7088"), icon: BookOpen },
-  exam: { label: "Exam", color: "#B04A3C", soft: soft("#B04A3C"), icon: GraduationCap },
-  quiz: { label: "Quiz", color: "#B47F1C", soft: soft("#B47F1C"), icon: ClipboardList },
-  project: { label: "Project", color: "#85608F", soft: soft("#85608F"), icon: FlaskConical },
-  study: { label: "Study", color: "#2D6E6A", soft: soft("#2D6E6A"), icon: Brain },
-  other: { label: "Other", color: "#7A746A", soft: soft("#7A746A"), icon: HelpCircle },
+  homework: { label: "Homework", ...look("homework"), icon: PenLine },
+  reading: { label: "Reading", ...look("reading"), icon: BookOpen },
+  exam: { label: "Exam", ...look("exam"), icon: GraduationCap },
+  quiz: { label: "Quiz", ...look("quiz"), icon: ClipboardList },
+  project: { label: "Project", ...look("project"), icon: FlaskConical },
+  study: { label: "Study", ...look("study"), icon: Brain },
+  other: { label: "Other", ...look("other"), icon: HelpCircle },
 };
 
 export const STATUS = {

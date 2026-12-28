@@ -127,7 +127,7 @@ export default function SchoolSync() {
       <h2 className="mb-2 flex items-center gap-2 font-display text-xl text-ink">
         <Link2 size={17} /> Canvas and Learning Suite
       </h2>
-      <p className="mb-4 text-sm text-ink/55">
+      <p className="mb-4 text-sm text-quiet">
         New and changed assignments come in automatically every few hours. Your progress, status and
         planner days are never overwritten.
       </p>
@@ -142,7 +142,7 @@ export default function SchoolSync() {
                   {s.label || KINDS[s.kind]?.name}
                   {s.class_id && className(s.class_id) ? `, ${className(s.class_id)}` : ""}
                 </p>
-                <p className={`truncate text-xs ${s.last_status?.startsWith("Error") ? "text-danger" : "text-ink/60"}`}>
+                <p className={`truncate text-xs ${s.last_status?.startsWith("Error") ? "text-danger" : "text-quiet"}`}>
                   Last sync {timeAgo(s.last_synced_at)}
                   {s.last_status ? `, ${s.last_status.replace(/^(OK|Error): /, "")}` : ""}
                 </p>
@@ -177,7 +177,7 @@ export default function SchoolSync() {
             <select className="input" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
               {Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
             </select>
-            <p className="mt-1.5 text-xs text-ink/50">{kind.help}</p>
+            <p className="mt-1.5 text-xs text-quiet">{kind.help}</p>
           </div>
           <div>
             <label className="label">{kind.urlLabel}</label>
@@ -232,12 +232,12 @@ function SourceDetails({ s, classes, busy, onCourse, onIncludeNew }) {
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-line bg-wash/40 p-4">
       {last ? (
-        <p className="text-xs text-ink/60">
+        <p className="text-xs text-quiet">
           Last sync: {last.added} new, {last.updated} updated{last.skipped ? `, ${last.skipped} skipped` : ""}.
           {last.new_courses?.length ? ` First seen: ${last.new_courses.join(", ")}.` : ""}
         </p>
       ) : (
-        <p className="text-xs text-ink/60">Click sync to see which courses this link brings in.</p>
+        <p className="text-xs text-quiet">Click sync to see which courses this link brings in.</p>
       )}
 
       {s.courses.length > 0 && (
@@ -255,10 +255,10 @@ function SourceDetails({ s, classes, busy, onCourse, onIncludeNew }) {
                     onChange={() => onCourse(s, c, { skip: !c.skip })}
                   />
                   <span className="min-w-0">
-                    <span className={`block truncate text-sm font-semibold ${c.skip ? "text-ink/45 line-through" : "text-ink"}`}>
+                    <span className={`block truncate text-sm font-semibold ${c.skip ? "text-quiet line-through" : "text-ink"}`}>
                       {c.course}
                     </span>
-                    <span className="block text-xs text-ink/55">
+                    <span className="block text-xs text-quiet">
                       {c.skip
                         ? `Skipped${c.in_feed ? `, ${c.in_feed} in the feed` : ""}`
                         : `${c.count} assignment${c.count === 1 ? "" : "s"} imported`}
@@ -286,7 +286,7 @@ function SourceDetails({ s, classes, busy, onCourse, onIncludeNew }) {
       )}
 
       {multi && (
-        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink/70">
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-quiet">
           <input type="checkbox" className="h-4 w-4 accent-current" checked={s.include_new} onChange={() => onIncludeNew(s)} />
           Automatically include courses that show up later
         </label>

@@ -162,12 +162,12 @@ export default function TranscriptView({ recording, currentTime, playing, onSeek
       {blocks.map((b, bi) => (
         <div key={bi}>
           {b.newPart && (
-            <div className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-ink/40">
+            <div className="mb-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-quiet">
               <span className="h-px flex-1 bg-line" /> Recording resumed <span className="h-px flex-1 bg-line" />
             </div>
           )}
           <div className="mb-1 select-none">
-            <SpeakerName id={b.speaker} names={names} tone={tones[b.speaker] || "text-ink/70"} onRename={onRenameSpeaker} />
+            <SpeakerName id={b.speaker} names={names} tone={tones[b.speaker] || "text-quiet"} onRename={onRenameSpeaker} />
           </div>
           <div className="space-y-0.5">
             {b.items.map(({ l, i }) => (
@@ -196,7 +196,7 @@ export default function TranscriptView({ recording, currentTime, playing, onSeek
                   i === active ? "bg-accent/15" : "row-link"
                 }`}
               >
-                <span className="select-none pt-0.5 text-right text-xs tabular-nums text-ink/45 group-hover:text-ink/70">
+                <span className="select-none pt-0.5 text-right text-xs tabular-nums text-quiet group-hover:text-ink/70">
                   {formatTimestamp(l.start)}
                 </span>
                 <span className={`leading-relaxed ${i === active ? "text-ink" : "text-ink/85"}`}>
@@ -206,7 +206,7 @@ export default function TranscriptView({ recording, currentTime, playing, onSeek
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); edit(l); }}
-                  className={`flex h-6 w-6 select-none items-center justify-center rounded-md text-ink/60 transition hover:text-accent focus-visible:opacity-100 ${
+                  className={`flex h-6 w-6 select-none items-center justify-center rounded-md text-quiet transition hover:text-accent focus-visible:opacity-100 ${
                     fixing ? "opacity-60" : "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-60"
                   }`}
                   aria-label={`Fix the line at ${formatTimestamp(l.start)}`}

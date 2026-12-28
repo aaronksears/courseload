@@ -9,7 +9,7 @@ export default function LoadState() {
       <div role="alert" className="card flex flex-col items-center gap-3 px-6 py-14 text-center">
         <CloudOff className="text-accent" size={36} strokeWidth={1.6} />
         <p className="font-display text-2xl text-ink">Couldn't load your classes</p>
-        <p className="max-w-sm text-sm text-ink/70">Your work is still saved. Check your connection, then try again.</p>
+        <p className="max-w-sm text-sm text-quiet">Your work is still saved. Check your connection, then try again.</p>
         <button type="button" onClick={() => loadAll().catch(() => {})} className="btn-primary mt-2">Try again</button>
       </div>
     );

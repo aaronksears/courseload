@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Check, ListChecks, Paperclip } from "lucide-react";
 import { STATUS, typeInfo } from "../lib/constants";
-import { formatPretty, formatTime } from "../lib/dates";
+import DueText from "../components/DueText";
 import { effectiveProgress } from "../lib/progress";
 import CountdownBadge from "../components/CountdownBadge";
 import { useQuickView } from "../components/QuickView";
@@ -9,7 +9,7 @@ import { useQuickView } from "../components/QuickView";
 const ORDER = ["not_started", "in_progress", "done"];
 
 // The status ring from the desktop, inside a 44px tap target.
-export function TouchStatus({ status, onChange, size = 24 }) {
+export function TouchStatus({ status, onChange, size = 24, name }) {
   const info = STATUS[status] || STATUS.not_started;
   return (
     <button
@@ -19,7 +19,8 @@ export function TouchStatus({ status, onChange, size = 24 }) {
         e.stopPropagation();
         onChange(ORDER[(ORDER.indexOf(status) + 1) % ORDER.length]);
       }}
-      aria-label={`Status: ${info.label}. Tap to change`}
+      data-row-status
+      aria-label={`${name ? `${name}, status` : "Status"}: ${info.label}. Tap to change`}
       className="-m-2.5 flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full active:bg-ink/5"
     >
       <span
@@ -46,7 +47,7 @@ export function StatusPicker({ status, onChange }) {
             role="radio"
             aria-checked={on}
             onClick={() => onChange(s)}
-            className={`flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1 text-[13px] font-semibold transition sm:text-sm ${on ? "bg-surface text-ink shadow-card" : "text-ink/55"}`}
+            className={`flex h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-1 text-[13px] font-semibold transition sm:text-sm ${on ? "bg-surface text-ink shadow-card" : "text-quiet"}`}
           >
             <span
               className="relative h-3 w-3 flex-shrink-0 overflow-hidden rounded-full"
@@ -73,23 +74,21 @@ export function TouchRow({ assignment: a, klass, onStatus, dateField = "due_date
   const pct = effectiveProgress(a);
   return (
     <div
-      role="button"
-      tabIndex={0}
+      data-row
       onClick={(e) => quickView.open(a.id, e.currentTarget)}
-      className={`relative flex min-h-[4.25rem] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface py-2.5 pl-5 pr-2 transition active:scale-[0.99] active:bg-wash/60 ${done ? "opacity-60" : ""}`}
+      className="row-focus relative flex min-h-[4.25rem] items-center gap-3 overflow-hidden rounded-2xl border border-line bg-surface py-2.5 pl-5 pr-2 transition active:scale-[0.99] active:bg-wash/60"
     >
       <span className="absolute inset-y-0 left-0 w-2.5" style={{ backgroundColor: klass?.color || t.color }} />
-      <TouchStatus status={a.status} onChange={(s) => onStatus(a.id, s)} />
+      <TouchStatus name={a.title} status={a.status} onChange={(s) => onStatus(a.id, s)} />
       <div className="min-w-0 flex-1">
-        <p className={`line-clamp-2 text-[15px] font-semibold leading-snug text-ink ${done ? "line-through" : ""}`}>{a.title}</p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-ink/60">
-          <span className="inline-flex items-center gap-1" style={{ color: t.color }}>
+        <button type="button" data-row-open className={`line-clamp-2 text-left text-[15px] font-semibold leading-snug outline-none ${done ? "text-quiet line-through" : "text-ink"}`}>{a.title}</button>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-quiet">
+          <span className="inline-flex items-center gap-1" style={{ color: t.text }}>
             <Icon size={12} strokeWidth={2} />
-            <span className="type-chip font-semibold">{t.label}</span>
+            <span className="font-semibold">{t.label}</span>
           </span>
-          {klass && <span className="truncate font-medium text-ink/70">{klass.name}</span>}
-          {showDate && <span>{formatPretty(a[dateField] || a.due_date)}</span>}
-          {a.due_time && <span>{formatTime(a.due_time)}</span>}
+          {klass && <span className="truncate font-medium text-quiet">{klass.name}</span>}
+          <DueText assignment={a} dateField={dateField} showDate={showDate} />
           <CountdownBadge assignment={a} compact />
           {a.subtasks?.length > 0 && (
             <span className="inline-flex items-center gap-0.5 tabular-nums">
@@ -125,7 +124,7 @@ export function RoundButton({ label, onClick, children, className = "", ...rest 
         e.stopPropagation();
         onClick?.(e);
       }}
-      className={`inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink/60 transition active:bg-wash ${className}`}
+      className={`inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-quiet transition active:bg-wash ${className}`}
       {...rest}
     >
       {children}
@@ -138,8 +137,8 @@ export function PageHeader({ eyebrow, title, right }) {
   return (
     <div className="flex items-end justify-between gap-3">
       <div className="min-w-0">
-        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-        <h1 className="font-display text-[2rem] leading-tight text-ink md:text-4xl">{title}</h1>
+        {eyebrow && <p className="eyebrow over-dots">{eyebrow}</p>}
+        <h1 className="over-dots font-display text-[2rem] leading-tight text-ink md:text-4xl">{title}</h1>
       </div>
       {right}
     </div>
@@ -156,7 +155,7 @@ export function Segmented({ value, onChange, options, className = "" }) {
           type="button"
           aria-pressed={value === v}
           onClick={() => onChange(v)}
-          className={`h-10 truncate rounded-full px-3 text-sm font-semibold transition ${value === v ? "bg-surface text-ink shadow-card" : "text-ink/55"}`}
+          className={`h-10 truncate rounded-full px-3 text-sm font-semibold transition ${value === v ? "bg-surface text-ink shadow-card" : "text-quiet"}`}
         >
           {label}
         </button>

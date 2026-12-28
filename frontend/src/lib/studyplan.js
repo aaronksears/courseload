@@ -33,8 +33,8 @@ export function countdown(a, today = todayISO()) {
 
 export const TONE_STYLE = {
   danger: { color: "rgb(var(--danger))", backgroundColor: "rgb(var(--danger) / 0.12)" },
-  warn: { color: "#B47F1C", backgroundColor: "#B47F1C24" },
-  calm: { color: "rgb(var(--ink) / 0.7)", backgroundColor: "rgb(var(--ink) / 0.06)" },
+  warn: { color: "rgb(var(--type-quiz))", backgroundColor: "#B47F1C24" },
+  calm: { color: "rgb(var(--ink) / 0.8)", backgroundColor: "rgb(var(--ink) / 0.06)" },
 };
 
 // Plan form defaults: exams start a week out with 5 sessions, quizzes 3 days with 2.

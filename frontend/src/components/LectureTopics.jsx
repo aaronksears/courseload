@@ -85,7 +85,7 @@ export default function LectureTopics({ recording, hasLines, onSeek }) {
       </div>
 
       {data.status === "queued" && (
-        <p className="flex items-center gap-2 text-sm text-ink/65">
+        <p className="flex items-center gap-2 text-sm text-quiet">
           <Loader2 size={15} className="animate-spin text-accent" /> Claude is finding this lecture's topics. You can leave this page.
         </p>
       )}
@@ -93,7 +93,7 @@ export default function LectureTopics({ recording, hasLines, onSeek }) {
       {(retag || (!tags.length && data.status !== "queued")) && (
         <div className={tags.length ? "mb-5 border-b border-line/70 pb-5" : ""}>
           {!tags.length && (
-            <p className="mb-3 text-sm text-ink/60">
+            <p className="mb-3 text-sm text-quiet">
               Claude can list the concepts this lecture taught, how long each took and how much the professor stressed it,
               so you can browse the class by concept.
             </p>
@@ -114,10 +114,10 @@ export default function LectureTopics({ recording, hasLines, onSeek }) {
                   <span className="font-semibold text-ink">{t.name}</span>
                   <EmphasisDots level={t.emphasis} />
                   {t.exam && <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-semibold text-danger">On a test</span>}
-                  {t.minutes > 0 && <span className="text-xs text-ink/45">about {Math.max(1, Math.round(t.minutes))} min</span>}
+                  {t.minutes > 0 && <span className="text-xs text-quiet">about {Math.max(1, Math.round(t.minutes))} min</span>}
                 </div>
                 {(t.why || t.description) && (
-                  <p className="mt-0.5 text-sm text-ink/60">{t.why ? `${t.why[0].toUpperCase()}${t.why.slice(1)}. ` : ""}{t.description}</p>
+                  <p className="mt-0.5 text-sm text-quiet">{t.why ? `${t.why[0].toUpperCase()}${t.why.slice(1)}. ` : ""}{t.description}</p>
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-1.5">

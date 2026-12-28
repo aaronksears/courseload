@@ -64,7 +64,7 @@ export default function ShareLinks({ guideId, onCount }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-ink/65">
+      <p className="text-sm text-quiet">
         Anyone with a link can read this guide. They don't need an account, and they can't see anything else: not your lectures, recordings or other classes. Turn a link off any time.
       </p>
       <form onSubmit={create} className="flex flex-wrap items-center gap-2">
@@ -88,7 +88,7 @@ export default function ShareLinks({ guideId, onCount }) {
             <li key={l.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold text-ink">{l.label || "Link"}</span>
-                <span className={`block text-xs ${l.expired ? "text-danger" : "text-ink/55"}`}>
+                <span className={`block text-xs ${l.expired ? "text-danger" : "text-quiet"}`}>
                   Made {when(l.created_at)}
                   {" · "}
                   {l.views ? `opened ${l.views === 1 ? "once" : `${l.views} times`}, last ${when(l.last_viewed_at)}` : "not opened yet"}

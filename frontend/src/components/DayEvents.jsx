@@ -15,7 +15,7 @@ export default function DayEvents({ events, className = "" }) {
           <span className="w-1 flex-shrink-0 rounded-full" style={{ backgroundColor: e.color }} />
           <span className="min-w-0">
             <span className="block break-words text-[13px] font-semibold leading-snug text-ink">{e.title}</span>
-            <span className="block break-words text-[11px] text-ink/60">{eventTime(e)}{e.place ? ` · ${e.place}` : ""}</span>
+            <span className="block break-words text-[11px] text-quiet">{eventTime(e)}{e.place ? ` · ${e.place}` : ""}</span>
           </span>
         </li>
       ))}
@@ -38,7 +38,7 @@ export function TimelineEvent({ event, geo }) {
         <CalendarDays size={12} className="flex-shrink-0" style={{ color: event.color }} /> <span className="truncate">{event.title}</span>
       </p>
       {geo.height > 36 && (
-        <p className="flex items-center gap-1 truncate text-[11px] text-ink/60">
+        <p className="flex items-center gap-1 truncate text-[11px] text-quiet">
           {event.place ? <><MapPin size={10} className="flex-shrink-0" /> <span className="truncate">{event.place}</span></> : eventTime(event)}
         </p>
       )}

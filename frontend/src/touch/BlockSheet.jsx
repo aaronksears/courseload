@@ -69,7 +69,7 @@ export default function BlockSheet({ target, live, onClose, onSave, onRemove, on
     >
       {target && (
         <div className="space-y-5">
-          {kind === "schedule" && a && <p className="-mt-1 text-sm font-semibold text-ink/70">{a.title}</p>}
+          {kind === "schedule" && a && <p className="-mt-1 text-sm font-semibold text-quiet">{a.title}</p>}
           {kind === "new" && (
             <input className="input h-12" autoFocus value={title} onChange={(e) => setTitle(e.target.value)} placeholder="What's this time for? Study group, gym..." />
           )}
@@ -105,7 +105,7 @@ export default function BlockSheet({ target, live, onClose, onSave, onRemove, on
                   key={m}
                   type="button"
                   onClick={() => setMinutes(m)}
-                  className={`h-10 rounded-full border px-3.5 text-sm font-semibold transition ${minutes === m ? "border-ink bg-ink text-paper" : "border-line bg-surface text-ink/70"}`}
+                  className={`h-10 rounded-full border px-3.5 text-sm font-semibold transition ${minutes === m ? "border-ink bg-ink text-paper" : "border-line bg-surface text-quiet"}`}
                 >
                   {formatDuration(m)}
                 </button>
@@ -113,7 +113,7 @@ export default function BlockSheet({ target, live, onClose, onSave, onRemove, on
             </div>
           </div>
 
-          <p className="text-center text-sm text-ink/60">{formatRange(start, minutes)}</p>
+          <p className="text-center text-sm text-quiet">{formatRange(start, minutes)}</p>
 
           {kind === "edit" && (
             <div className="grid grid-cols-2 gap-2 border-t border-line pt-4">

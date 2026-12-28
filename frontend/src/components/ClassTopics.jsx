@@ -48,7 +48,7 @@ export function TopicDetail({ topic, overview, onSelect, onRenamed }) {
       {renaming ? (
         <form onSubmit={save} className="space-y-2">
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          <p className="text-xs text-ink/50">Use another topic's name to merge the two.</p>
+          <p className="text-xs text-quiet">Use another topic's name to merge the two.</p>
           <div className="flex gap-2">
             <button type="submit" className="btn-primary !py-1.5 text-sm">Save</button>
             <button type="button" className="btn-ghost !py-1.5 text-sm" onClick={() => setRenaming(false)}>Cancel</button>
@@ -61,8 +61,8 @@ export function TopicDetail({ topic, overview, onSelect, onRenamed }) {
             <h3 className="font-display text-xl text-ink">{topic.name}</h3>
             <button className="icon-btn !h-8 !w-8" onClick={() => setRenaming(true)} title="Rename or merge" aria-label="Rename"><Pencil size={14} /></button>
           </div>
-          {topic.description && <p className="mt-1 text-sm text-ink/65">{topic.description}</p>}
-          <p className="mt-2 text-xs text-ink/50">
+          {topic.description && <p className="mt-1 text-sm text-quiet">{topic.description}</p>}
+          <p className="mt-2 text-xs text-quiet">
             {levelLabel(topic.level)} · about {Math.max(1, Math.round(topic.minutes))} min over {topic.lectures.length} lecture{topic.lectures.length === 1 ? "" : "s"}
             {topic.exam ? " · came up for a test" : ""}
           </p>
@@ -71,11 +71,11 @@ export function TopicDetail({ topic, overview, onSelect, onRenamed }) {
 
       {related.length > 0 && (
         <div>
-          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink/45">Connected to</p>
+          <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-quiet">Connected to</p>
           <div className="flex flex-wrap gap-1.5">
             {related.map(({ other, how }) => (
               <button key={other.id} onClick={() => onSelect(other.id)} className="rounded-full border border-line px-2.5 py-1 text-xs text-ink/75 transition hover:border-accent/40 hover:text-accent" title={how}>
-                {other.name}{how ? <span className="text-ink/40"> · {how}</span> : null}
+                {other.name}{how ? <span className="text-quiet"> · {how}</span> : null}
               </button>
             ))}
           </div>
@@ -83,7 +83,7 @@ export function TopicDetail({ topic, overview, onSelect, onRenamed }) {
       )}
 
       <div>
-        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink/45">In lectures</p>
+        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-quiet">In lectures</p>
         <ul className="space-y-2.5">
           {topic.lectures.map((l) => (
             <li key={l.recording_id} className="text-sm">
@@ -94,14 +94,14 @@ export function TopicDetail({ topic, overview, onSelect, onRenamed }) {
                 <EmphasisDots level={l.emphasis} />
                 {l.exam && <span className="rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-semibold text-danger">On a test</span>}
               </div>
-              {l.why && <p className="text-xs text-ink/55">{l.why[0].toUpperCase() + l.why.slice(1)}</p>}
+              {l.why && <p className="text-xs text-quiet">{l.why[0].toUpperCase() + l.why.slice(1)}</p>}
               {l.moments.length > 0 && (
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {l.moments.map((m) => (
                     <Link
                       key={m.t}
                       to={`/recordings/${l.recording_id}?t=${Math.round(m.t)}`}
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-wash/60 px-2.5 py-1 text-xs text-ink/70 transition hover:border-accent/40 hover:text-accent"
+                      className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line bg-wash/60 px-2.5 py-1 text-xs text-quiet transition hover:border-accent/40 hover:text-accent"
                     >
                       <span className="font-semibold tabular-nums">{formatTimestamp(m.t)}</span>
                       {m.note && <span className="truncate">{m.note}</span>}
@@ -159,7 +159,7 @@ export default function ClassTopics({ klass }) {
   };
 
   const shown = useMemo(() => (data ? sortTopics(filterTopics(data.topics, query), sort) : []), [data, query, sort]);
-  if (!data) return <p className="text-sm text-ink/50">Loading…</p>;
+  if (!data) return <p className="text-sm text-quiet">Loading…</p>;
 
   const topics = data.topics;
   const selectedTopic = topics.find((t) => t.id === selected);
@@ -172,7 +172,7 @@ export default function ClassTopics({ klass }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2 font-display text-xl text-ink"><Tags size={17} /> Topics</h2>
-            <p className="text-sm text-ink/55">
+            <p className="text-sm text-quiet">
               {topics.length
                 ? `${topics.length} topics from ${tagged} lecture${tagged === 1 ? "" : "s"}, ranked by how much the professor stressed them.`
                 : data.transcribed
@@ -194,7 +194,7 @@ export default function ClassTopics({ klass }) {
           </div>
         </div>
         {data.queued > 0 && (
-          <p className="mt-3 flex items-center gap-2 text-sm text-ink/65">
+          <p className="mt-3 flex items-center gap-2 text-sm text-quiet">
             <Loader2 size={15} className="animate-spin text-accent" />
             Claude is tagging {data.queued} lecture{data.queued === 1 ? "" : "s"}. Batches usually take a few minutes; you can leave this page.
           </p>
@@ -208,7 +208,7 @@ export default function ClassTopics({ klass }) {
               <TagTopicsPanel settings={settings} estimate={data.estimate_all} onStart={(m, md) => start(m, md, true)} busy={busy}
                 label={`Tag all ${data.estimate_all.count} again`} />
             )}
-            <p className="mt-2 text-xs text-ink/50">
+            <p className="mt-2 text-xs text-quiet">
               Topics keep their names from lecture to lecture, so later lectures add to the same topics.
               {settings?.auto_topics ? " New summaries tag their lecture's topics automatically." : ""}
             </p>
@@ -237,7 +237,7 @@ export default function ClassTopics({ klass }) {
               </select>
             </div>
           ) : (
-            <label className="flex items-center gap-2 text-sm text-ink/70">
+            <label className="flex items-center gap-2 text-sm text-quiet">
               <input type="checkbox" checked={withLectures} onChange={(e) => setWithLectures(e.target.checked)} /> Show lectures
             </label>
           )}
@@ -246,7 +246,7 @@ export default function ClassTopics({ klass }) {
 
       {topics.length > 0 && view === "list" && (
         <div className="card divide-y divide-line/70 p-2">
-          <div className="flex items-center gap-2 px-3 pb-2 pt-2 text-xs text-ink/50">
+          <div className="flex items-center gap-2 px-3 pb-2 pt-2 text-xs text-quiet">
             <Gauge size={14} /> Emphasis meter: how strongly and how long the professor covered each topic, across every lecture.
           </div>
           {shown.map((t) => {
@@ -261,12 +261,12 @@ export default function ClassTopics({ klass }) {
                   <span className="min-w-0 flex-1">
                     <span className="font-semibold text-ink">{t.name}</span>
                     {t.exam && <span className="ml-2 rounded-full bg-danger/10 px-2 py-0.5 text-[11px] font-semibold text-danger">On a test</span>}
-                    <span className="block truncate text-xs text-ink/50">
+                    <span className="block truncate text-xs text-quiet">
                       {t.lectures.length} lecture{t.lectures.length === 1 ? "" : "s"} · about {Math.max(1, Math.round(t.minutes))} min
                       {t.description ? ` · ${t.description}` : ""}
                     </span>
                   </span>
-                  <span className="w-24 text-right text-xs font-semibold text-ink/55">{levelLabel(t.level)}</span>
+                  <span className="w-24 text-right text-xs font-semibold text-quiet">{levelLabel(t.level)}</span>
                   <Meter level={t.level} color={color} />
                   <ChevronDown size={16} className={`text-ink/40 transition ${isOpen ? "rotate-180" : ""}`} />
                 </button>
@@ -278,7 +278,7 @@ export default function ClassTopics({ klass }) {
               </div>
             );
           })}
-          {!shown.length && <p className="px-3 py-6 text-center text-sm text-ink/50">No topics match “{query}”.</p>}
+          {!shown.length && <p className="px-3 py-6 text-center text-sm text-quiet">No topics match “{query}”.</p>}
         </div>
       )}
 
@@ -292,10 +292,10 @@ export default function ClassTopics({ klass }) {
                 <TopicDetail topic={selectedTopic} overview={data} onSelect={setSelected} onRenamed={(id) => { load(); setSelected(id); }} />
               </>
             ) : (
-              <div className="space-y-3 text-sm text-ink/60">
+              <div className="space-y-3 text-sm text-quiet">
                 <p className="font-semibold text-ink">Click a topic to see where it was taught.</p>
                 <p>Lines are connections a lecture made between two topics. Drag to move the map or a dot, and scroll to zoom.</p>
-                <p className="text-xs text-ink/45">
+                <p className="text-xs text-quiet">
                   Want this in Obsidian? <a className="font-semibold text-accent underline" href={`/api/classes/${klass.id}/obsidian.zip`}>Download the notes</a> and
                   open the folder as a vault; its graph view shows the same web.
                 </p>

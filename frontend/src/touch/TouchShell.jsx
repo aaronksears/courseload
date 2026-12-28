@@ -48,7 +48,7 @@ function TopBar() {
             to="/recordings"
             aria-label="Recordings"
             className={({ isActive }) =>
-              `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-ink/60"}`
+              `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-quiet"}`
             }
           >
             <AudioLines size={17} />
@@ -57,7 +57,7 @@ function TopBar() {
             to="/notes"
             aria-label="Notes"
             className={({ isActive }) =>
-              `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-ink/60"}`
+              `inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-quiet"}`
             }
           >
             <NotebookPen size={17} />
@@ -68,7 +68,7 @@ function TopBar() {
               to="/settings"
               aria-label="Settings"
               className={({ isActive }) =>
-                `relative inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-ink/60"}`
+                `relative inline-flex h-8 w-8 items-center justify-center rounded-full transition ${isActive ? "bg-ink text-paper" : "text-quiet"}`
               }
             >
               <Settings size={17} />
@@ -97,7 +97,7 @@ function TabBar() {
               to={t.to}
               end={t.end}
               className={({ isActive }) =>
-                `flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${isActive ? "text-ink" : "text-ink/45"}`
+                `flex h-full flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition ${isActive ? "text-ink" : "text-quiet"}`
               }
             >
               {({ isActive }) => (

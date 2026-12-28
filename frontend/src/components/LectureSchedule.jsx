@@ -40,7 +40,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
 
   const jumpToToday = () => listRef.current?.querySelector("[data-now]")?.scrollIntoView({ behavior: "smooth", block: "center" });
 
-  if (rows === null) return <p className="text-sm text-ink/50">Loading…</p>;
+  if (rows === null) return <p className="text-sm text-quiet">Loading…</p>;
 
   const noDates = !term?.start_date || !term?.end_date;
   const nowIndex = rows.findIndex((r) => r.date >= today);
@@ -50,7 +50,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="flex items-center gap-2 font-display text-xl text-ink"><CalendarRange size={17} /> Lectures</h2>
-          <p className="text-sm text-ink/55">
+          <p className="text-sm text-quiet">
             {scheduled.length > 0 ? `${recorded} of ${past.length} so far recorded · ${noted} with notes · ${scheduled.length} this term. ` : ""}
             {nowIndex > 3 && (
               <button type="button" className="font-semibold text-accent hover:underline" onClick={jumpToToday}>Jump to today</button>
@@ -61,7 +61,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
       </div>
 
       {noDates ? (
-        <p className="text-sm text-ink/65">
+        <p className="text-sm text-quiet">
           {klass.term ? (
             <><button type="button" className="font-semibold text-accent underline" onClick={() => setEditTerm(true)}>Add the first and last day of class</button>{" "}
               for <b>{klass.term}</b> to list every lecture here.
@@ -72,7 +72,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
           )}
         </p>
       ) : !klass.meeting_days ? (
-        <p className="text-sm text-ink/65">Add this class's meeting days (Edit) to list its lectures.</p>
+        <p className="text-sm text-quiet">Add this class's meeting days (Edit) to list its lectures.</p>
       ) : null}
 
       {rows.length > 0 && (
@@ -85,7 +85,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
             const offer = notes && !written && (row.date <= today || i === nowIndex);
             const stop = (e) => e.stopPropagation();
             const addNotes = (show) => (
-              <button type="button" className={`min-h-[1.75rem] items-center gap-1.5 text-sm font-semibold text-ink/50 hover:text-accent ${show}`} onClick={(e) => { stop(e); write(row.date); }}>
+              <button type="button" className={`min-h-[1.75rem] items-center gap-1.5 text-sm font-semibold text-quiet hover:text-accent ${show}`} onClick={(e) => { stop(e); write(row.date); }}>
                 <NotebookPen size={14} /> Add notes
               </button>
             );
@@ -96,23 +96,23 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
                 onClick={() => navigate(open)}
                 className={`-mx-3 flex min-h-[3.25rem] flex-col gap-x-3 rounded-lg px-3 py-2.5 row-link sm:flex-row ${row.state === "today" ? "bg-accent/10" : ""}`}
               >
-                <span className={`flex-shrink-0 text-xs font-semibold tabular-nums text-ink/55 sm:w-24 sm:pt-0.5 sm:text-sm sm:text-ink ${row.state === "upcoming" ? "sm:text-ink/60" : ""}`}>{formatShortDate(row.date)}</span>
+                <span className={`flex-shrink-0 text-xs font-semibold tabular-nums text-quiet sm:w-24 sm:pt-0.5 sm:text-sm sm:text-ink ${row.state === "upcoming" ? "sm:text-ink/60" : ""}`}>{formatShortDate(row.date)}</span>
                 <span className="min-w-0 flex-1 space-y-1">
                   {(dayRecs.length ? dayRecs : [null]).map((rec, j) => (
                     <span key={rec?.id || "none"} className="flex min-h-[1.5rem] items-center gap-3">
                       <span className="min-w-0 flex-1 truncate text-sm">
-                        <Link to={rec ? `/recordings/${rec.id}` : open} onClick={stop} className={`font-semibold hover:text-accent ${rec || written ? "text-ink" : row.state === "upcoming" ? "text-ink/55" : "text-ink/75"}`}>
+                        <Link to={rec ? `/recordings/${rec.id}` : open} onClick={stop} className={`font-semibold hover:text-accent ${rec || written ? "text-ink" : row.state === "upcoming" ? "text-quiet" : "text-ink/75"}`}>
                           {rec ? rec.title : row.number ? `Lecture ${row.number}` : "Not on the schedule"}
                         </Link>
-                        {!rec && klass.start_time && row.number && <span className="hidden text-ink/45 sm:inline"> · {formatTime(klass.start_time)}</span>}
-                        {rec?.duration_sec > 0 && <span className="text-ink/45"> · {formatDuration(rec.duration_sec)}</span>}
-                        {rec?.topics?.length > 0 && <span className="text-ink/45" title={rec.topics.join(", ")}> · {rec.topics.slice(0, 3).join(", ")}</span>}
+                        {!rec && klass.start_time && row.number && <span className="hidden text-quiet sm:inline"> · {formatTime(klass.start_time)}</span>}
+                        {rec?.duration_sec > 0 && <span className="text-quiet"> · {formatDuration(rec.duration_sec)}</span>}
+                        {rec?.topics?.length > 0 && <span className="text-quiet" title={rec.topics.join(", ")}> · {rec.topics.slice(0, 3).join(", ")}</span>}
                       </span>
                       <span className="flex flex-shrink-0 items-center gap-2" onClick={stop}>
                         {offer && j === 0 && addNotes("mr-3 hidden sm:flex")}
                         {rec && <StatusPill status={rec.status} />}
                         {rec && rec.status === "transcribed" && <Check size={15} className="text-success" />}
-                        {row.state === "missed" && <span className="hidden text-xs font-semibold text-ink/45 sm:inline">Not recorded</span>}
+                        {row.state === "missed" && <span className="hidden text-xs font-semibold text-quiet sm:inline">Not recorded</span>}
                         {!rec && row.date === today && mac && (
                           <button className="btn-primary !px-3.5 !py-1 text-sm" onClick={() => navigate(`/record?class=${klass.id}&title=${encodeURIComponent(titleFor(row))}`)}>
                             <Mic size={14} /> Record
@@ -127,7 +127,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
                     </span>
                   ))}
                   {written && (
-                    <Link to={`/notes/${row.note.id}`} onClick={stop} className="group flex min-h-[1.75rem] items-center gap-2 text-sm text-ink/65 hover:text-ink">
+                    <Link to={`/notes/${row.note.id}`} onClick={stop} className="group flex min-h-[1.75rem] items-center gap-2 text-sm text-quiet hover:text-ink">
                       <NotebookPen size={14} className="flex-shrink-0 text-accent" />
                       <span className="truncate group-hover:underline">{row.note.preview || "Notes"}</span>
                     </Link>
@@ -140,7 +140,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
         </ul>
       )}
 
-      {rows.length === 0 && !noDates && klass.meeting_days && <p className="text-sm text-ink/55">No lectures in this term's dates.</p>}
+      {rows.length === 0 && !noDates && klass.meeting_days && <p className="text-sm text-quiet">No lectures in this term's dates.</p>}
 
       <UploadRecording
         open={!!upload}

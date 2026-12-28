@@ -77,7 +77,7 @@ export default function ShortcutSettings() {
           <span className={`absolute top-1 h-5 w-5 rounded-full bg-surface shadow transition-all ${enabled ? "left-6" : "left-1"}`} />
         </button>
       </div>
-      <p className="mb-5 text-sm text-ink/60">
+      <p className="mb-5 text-sm text-quiet">
         Press <Kbd keys="?" className="mx-0.5 align-middle" /> anywhere to see these. Click Change, then press the new key
         (or two keys in a row, like G then D). Shortcuts never fire while you're typing in a box.
       </p>
@@ -96,7 +96,7 @@ export default function ShortcutSettings() {
                     {editing === a.id ? (
                       <>
                         <Recorder onDone={(keys) => save(a.id, keys)} onCancel={stop} />
-                        <button className="text-xs font-semibold text-ink/60 hover:text-ink" onClick={stop}>
+                        <button className="text-xs font-semibold text-quiet hover:text-ink" onClick={stop}>
                           Cancel
                         </button>
                       </>
@@ -104,7 +104,7 @@ export default function ShortcutSettings() {
                       <>
                         <Kbd keys={keysFor(a.id)} />
                         <button
-                          className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-ink/70 transition hover:border-ink/30 hover:text-ink"
+                          className="rounded-full border border-line px-3 py-1 text-xs font-semibold text-quiet transition hover:border-ink/30 hover:text-ink"
                           onClick={() => startEdit(a.id)}
                         >
                           Change
@@ -115,7 +115,7 @@ export default function ShortcutSettings() {
                           </button>
                         )}
                         {keysFor(a.id) && (
-                          <button className="text-xs font-semibold text-ink/50 hover:text-danger" onClick={() => setKeys(a.id, "")}>
+                          <button className="text-xs font-semibold text-quiet hover:text-danger" onClick={() => setKeys(a.id, "")}>
                             Clear
                           </button>
                         )}

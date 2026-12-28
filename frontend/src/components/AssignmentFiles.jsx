@@ -58,12 +58,12 @@ export default function AssignmentFiles({ assignmentId, compact = false }) {
             const Icon = iconFor(f.content_type);
             return (
               <li key={f.id} className="flex items-center gap-3 bg-surface px-3 py-2.5">
-                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-wash text-ink/60">
+                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-wash text-quiet">
                   <Icon size={16} />
                 </span>
                 <a href={`/api/files/${f.id}`} target="_blank" rel="noopener noreferrer" className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold text-ink hover:text-accent">{f.filename}</span>
-                  <span className="block text-xs text-ink/55">{fmtSize(f.size)}</span>
+                  <span className="block text-xs text-quiet">{fmtSize(f.size)}</span>
                 </a>
                 <a href={`/api/files/${f.id}?download=true`} aria-label={`Download ${f.filename}`} title="Download" className="icon-btn !h-8 !w-8">
                   <Download size={15} />
@@ -93,7 +93,7 @@ export default function AssignmentFiles({ assignmentId, compact = false }) {
         disabled={busy}
         className={`flex w-full items-center justify-center gap-2 rounded-xl row-link border border-dashed text-sm font-semibold ${
           compact ? "py-3" : "py-6"
-        } ${over ? "border-accent bg-accent/10 text-accent" : "border-line text-ink/55 hover:border-ink/30 hover:text-ink"}`}
+        } ${over ? "border-accent bg-accent/10 text-accent" : "border-line text-quiet hover:border-ink/30 hover:text-ink"}`}
       >
         {busy ? <Upload size={15} className="animate-pulse" /> : <Paperclip size={15} />}
         {busy ? "Uploading..." : compact ? "Attach files" : "Drop files here or click to attach"}

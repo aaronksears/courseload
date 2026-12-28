@@ -25,7 +25,7 @@ export default function ShortcutGuide() {
           </div>
         ))}
       </div>
-      <p className="mt-6 text-xs text-ink/60">
+      <p className="mt-6 text-xs text-quiet">
         Press Esc to close.{" "}
         <Link to="/settings#shortcuts" onClick={close} className="font-semibold text-accent hover:underline">
           Change shortcuts in Settings

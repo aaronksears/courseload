@@ -155,12 +155,12 @@ export default function WeekPlanner() {
       <div className="card flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
         <div className="flex items-baseline gap-2.5">
           <span className="font-display text-5xl leading-none tabular-nums text-ink">{weekPct}%</span>
-          <span className="text-sm font-semibold text-ink/60">done this week</span>
+          <span className="text-sm font-semibold text-quiet">done this week</span>
         </div>
         <div className="h-2.5 min-w-[12rem] flex-1 overflow-hidden rounded-full bg-wash">
           <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${weekPct}%` }} />
         </div>
-        <span className="text-sm font-semibold tabular-nums text-ink/70">
+        <span className="text-sm font-semibold tabular-nums text-quiet">
           {weekDone} of {weekItems.length} {weekItems.length === 1 ? "assignment" : "assignments"}
         </span>
       </div>
@@ -176,7 +176,7 @@ export default function WeekPlanner() {
           <h2 className="mb-4 font-display text-xl text-ink">Bring in from other weeks</h2>
           {otherWeeks.length + trayTodos.length === 0 ? (
             <OtherWeeksDrop>
-              <p className="w-full py-4 text-center text-xs text-ink/55">Nothing else pending.</p>
+              <p className="w-full py-4 text-center text-xs text-quiet">Nothing else pending.</p>
             </OtherWeeksDrop>
           ) : (
             <OtherWeeksDrop>

@@ -28,8 +28,8 @@ function Status({ state, info }) {
       </span>
     );
   }
-  if (state === "typing" || state === "saving") return <span className="inline-flex items-center gap-1 text-ink/45"><Loader2 size={13} className="animate-spin" /> Saving</span>;
-  return <span className="inline-flex items-center gap-1 text-ink/45"><Check size={13} /> Saved</span>;
+  if (state === "typing" || state === "saving") return <span className="inline-flex items-center gap-1 text-quiet"><Loader2 size={13} className="animate-spin" /> Saving</span>;
+  return <span className="inline-flex items-center gap-1 text-quiet"><Check size={13} /> Saved</span>;
 }
 
 /* One note's text. It opens to read, with an Edit button; a blank note opens ready to type in.
@@ -123,7 +123,7 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
   };
 
   const size = touch ? "h-10 w-10" : "h-8 w-8";
-  const button = (on) => `inline-flex items-center justify-center rounded-lg transition ${size} ${on ? "bg-accent/15 text-accent" : "text-ink/65 hover:bg-ink/10 hover:text-ink"}`;
+  const button = (on) => `inline-flex items-center justify-center rounded-lg transition ${size} ${on ? "bg-accent/15 text-accent" : "text-quiet hover:bg-ink/10 hover:text-ink"}`;
   const pill = `inline-flex items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${touch ? "h-10" : "h-8"}`;
   const cmd = /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
   const keep = (e) => e.preventDefault(); // the text keeps its selection while a button is pressed
@@ -147,7 +147,7 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
             {state !== "saved" && <Status state={state} info={info} />}
             <button type="button" className={`${pill} border border-line bg-surface text-ink/75 hover:border-ink/25 hover:text-ink`} onClick={edit}><Pencil size={14} /> Edit</button>
           </div>
-          {text.trim() ? <NoteView text={text} onTask={(line) => change(toggleTask(text, line))} /> : <p className="text-sm text-ink/45">Nothing written yet.</p>}
+          {text.trim() ? <NoteView text={text} onTask={(line) => change(toggleTask(text, line))} /> : <p className="text-sm text-quiet">Nothing written yet.</p>}
         </>
       ) : (
         <>
@@ -159,7 +159,7 @@ export default function NoteEditor({ note: opened, onNote, minHeight = "16rem", 
               </button>
             ))}
             <span className="flex items-center" role="group" aria-label="Highlight">
-              <Highlighter size={17} className="mx-1 flex-shrink-0 text-ink/65" aria-hidden="true" />
+              <Highlighter size={17} className="mx-1 flex-shrink-0 text-quiet" aria-hidden="true" />
               {HIGHLIGHTS.map(({ id, label }) => (
                 <button key={id} type="button" title={`${label} highlight`} aria-label={`${label} highlight`} aria-pressed={active.highlight === id}
                   className={`flex items-center justify-center ${touch ? "h-10 w-8" : "h-8 w-7"}`} onMouseDown={keep} onClick={() => area.current.apply("highlight", id)}>

@@ -25,8 +25,8 @@ function Item({ x, dayStart, left, width }) {
       title={`${x.title}, ${formatRange(x.start, x.end - x.start)}${x.sub ? `, ${x.sub}` : ""}`}
     >
       <p className="truncate text-[12px] font-semibold leading-[18px] text-ink">{x.title}</p>
-      {height > 38 && <p className="truncate text-[11px] leading-4 text-ink/60">{formatRange(x.start, x.end - x.start)}</p>}
-      {height > 56 && x.sub && <p className="truncate text-[11px] leading-4 text-ink/60">{x.sub}</p>}
+      {height > 38 && <p className="truncate text-[11px] leading-4 text-quiet">{formatRange(x.start, x.end - x.start)}</p>}
+      {height > 56 && x.sub && <p className="truncate text-[11px] leading-4 text-quiet">{x.sub}</p>}
     </div>
   );
 }
@@ -35,7 +35,7 @@ function Item({ x, dayStart, left, width }) {
 export default function SharedDay({ iso, ids }) {
   const { data, error } = useSchedules({ ids, view: "day", start: iso, end: iso });
   if (error && !data) return <p className="alert-error">{error}</p>;
-  if (!data) return <p className="py-16 text-center text-sm text-ink/55">Loading...</p>;
+  if (!data) return <p className="py-16 text-center text-sm text-quiet">Loading...</p>;
 
   const days = data.map((s) => s.days[0]);
   const many = data.length > 1;
@@ -57,7 +57,7 @@ export default function SharedDay({ iso, ids }) {
     <div className="space-y-5">
       {error && <p className="alert-error">{error}</p>}
       {limited.map((s) => (
-        <p key={s.person.id} className="rounded-xl bg-wash/70 px-4 py-3 text-sm text-ink/70">
+        <p key={s.person.id} className="rounded-xl bg-wash/70 px-4 py-3 text-sm text-quiet">
           {s.shares.classes ? `${firstName(s.person.name)} shares only class times for this view.` : `${firstName(s.person.name)} doesn't share their day.`}
           {many && " Times you're both free can't be shown."}
         </p>
@@ -70,7 +70,7 @@ export default function SharedDay({ iso, ids }) {
               {free.map((f) => <li key={f.start} className="rounded-full bg-success/15 px-3 py-1.5 text-sm font-semibold text-ink">{formatRange(f.start, f.end - f.start)}</li>)}
             </ul>
           ) : (
-            <p className="mt-1 text-sm text-ink/60">{nowMin == null ? "No shared free time of 30 minutes or more" : "No more shared free time today"} between 8 AM and 10 PM.</p>
+            <p className="mt-1 text-sm text-quiet">{nowMin == null ? "No shared free time of 30 minutes or more" : "No more shared free time today"} between 8 AM and 10 PM.</p>
           )}
         </div>
       )}
@@ -93,7 +93,7 @@ export default function SharedDay({ iso, ids }) {
           <div className="w-12 flex-shrink-0 select-none" aria-hidden="true">
             {hours.map((h) => (
               <div key={h} className="relative" style={{ height: 60 * PX }}>
-                <span className="absolute -top-2 right-2 text-[11px] font-semibold tabular-nums text-ink/55">{formatClock(h * 60)}</span>
+                <span className="absolute -top-2 right-2 text-[11px] font-semibold tabular-nums text-quiet">{formatClock(h * 60)}</span>
               </div>
             ))}
           </div>
@@ -129,7 +129,7 @@ export default function SharedDay({ iso, ids }) {
         {data.map((s, i) => s.shares.day && (
           <section key={s.person.id} className="card p-5">
             <h2 className="mb-3 font-display text-xl text-ink">{many && i === 0 ? "Your work" : `${firstName(s.person.name)}'s work`}</h2>
-            {days[i].work.length ? <WorkList items={days[i].work} /> : <p className="text-sm text-ink/55">Nothing left to do for this day.</p>}
+            {days[i].work.length ? <WorkList items={days[i].work} /> : <p className="text-sm text-quiet">Nothing left to do for this day.</p>}
           </section>
         ))}
       </div>

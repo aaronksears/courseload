@@ -153,7 +153,7 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
                 className={`h-10 w-10 rounded-full text-xs font-semibold transition ${
                   selectedDays.includes(d)
                     ? "bg-accent text-accent-ink"
-                    : "border border-line bg-surface text-ink/65 hover:border-ink/30 hover:text-ink"
+                    : "border border-line bg-surface text-quiet hover:border-ink/30 hover:text-ink"
                 }`}
               >
                 {d}
@@ -182,7 +182,7 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
               return (
                 <label
                   title="Pick any color"
-                  className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-ink/30 text-ink/60 transition hover:scale-110"
+                  className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-2 border-dashed border-ink/30 text-quiet transition hover:scale-110"
                   style={custom ? { backgroundColor: form.color, borderStyle: "solid", borderColor: "transparent", boxShadow: `0 0 0 2px rgb(var(--surface)), 0 0 0 4px ${form.color}` } : undefined}
                 >
                   {!custom && <Plus size={14} />}
@@ -200,7 +200,7 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
         </div>
 
         <div>
-          <label className="label">Nicknames <span className="font-normal text-ink/45">(for quick add, comma-separated)</span></label>
+          <label className="label">Nicknames <span className="font-normal text-quiet">(for quick add, comma-separated)</span></label>
           <input className="input" value={form.nicknames || ""} onChange={set("nicknames")} placeholder="orgo, ochem" />
         </div>
 
@@ -222,7 +222,7 @@ export default function ClassFormModal({ open, onClose, initial, onSubmit, onDel
         </div>
 
         <details className="text-sm" open={!!form.summary_instructions}>
-          <summary className="cursor-pointer font-semibold text-ink/70">Lecture summary instructions</summary>
+          <summary className="cursor-pointer font-semibold text-quiet">Lecture summary instructions</summary>
           <textarea
             className="input mt-2 min-h-[90px] font-mono text-xs"
             value={form.summary_instructions || ""}

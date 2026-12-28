@@ -65,7 +65,7 @@ export default function Login() {
 
         {canRegister !== null && (
           <div className="mt-6 space-y-2 text-center">
-            <p className="text-sm text-ink/50">New here?</p>
+            <p className="text-sm text-quiet">New here?</p>
             <Link to="/register" className="btn-ghost w-full justify-center">
               {canRegister ? "Create an account" : "Request an account"}
             </Link>

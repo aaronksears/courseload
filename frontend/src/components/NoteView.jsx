@@ -13,7 +13,7 @@ function pieces(nodes, key) {
     if (n.kind === "highlight") return <mark key={k} className={`hl hl-${n.color}`}>{inner}</mark>;
     if (n.kind === "code" || n.kind === "math") return <code key={k}>{inner}</code>;
     if (n.kind === "wiki") return <span key={k} className="font-medium text-accent">{inner}</span>;
-    if (n.kind === "embed") return <span key={k} className="rounded bg-wash px-1.5 py-0.5 text-[0.88em] text-ink/60">{inner} (in Obsidian)</span>;
+    if (n.kind === "embed") return <span key={k} className="rounded bg-wash px-1.5 py-0.5 text-[0.88em] text-quiet">{inner} (in Obsidian)</span>;
     if (n.href) return <a key={k} href={n.href} target="_blank" rel="noopener noreferrer">{n.kind === "image" && !n.children[0] ? "Image" : inner}</a>;
     return <span key={k}>{inner}</span>;
   });
@@ -33,11 +33,11 @@ function Item({ item, onTask }) {
           </span>
         </button>
       ) : item.number !== null ? (
-        <span className="min-w-[1.3em] flex-shrink-0 text-right tabular-nums text-ink/50">{item.number}.</span>
+        <span className="min-w-[1.3em] flex-shrink-0 text-right tabular-nums text-quiet">{item.number}.</span>
       ) : (
         <span aria-hidden="true" className={`ml-[0.35em] mr-[0.15em] mt-[0.68em] h-[0.36em] w-[0.36em] flex-shrink-0 rounded-full ${item.depth % 2 ? "border border-ink/50" : "bg-ink/45"}`} />
       )}
-      <span className={`min-w-0 flex-1 ${item.checked ? "text-ink/45 line-through decoration-ink/30" : ""}`}><Text>{item.text}</Text></span>
+      <span className={`min-w-0 flex-1 ${item.checked ? "text-quiet line-through decoration-ink/30" : ""}`}><Text>{item.text}</Text></span>
     </li>
   );
 }

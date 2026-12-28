@@ -11,7 +11,7 @@ export default function TagTopicsPanel({ settings, estimate, label, onStart, bus
   if (!settings) return null;
   if (!settings.has_key) {
     return (
-      <p className="text-sm text-ink/65">
+      <p className="text-sm text-quiet">
         To tag topics with Claude, add your Anthropic API key in{" "}
         <Link to="/settings#claude" className="font-semibold text-accent underline">Settings → Claude</Link>.
       </p>
@@ -30,7 +30,7 @@ export default function TagTopicsPanel({ settings, estimate, label, onStart, bus
           {busy ? <Loader2 size={16} className="animate-spin" /> : <Tags size={16} />} {label}
         </button>
         {cost !== null && (
-          <span className="text-sm text-ink/55">
+          <span className="text-sm text-quiet">
             {m.name}, {md?.name.toLowerCase()} · about {formatEstimate(cost)}{count > 1 ? ` for ${count} lectures` : ""}
           </span>
         )}

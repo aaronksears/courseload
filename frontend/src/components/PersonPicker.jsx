@@ -12,7 +12,7 @@ export default function PersonPicker({ others, who, setWho, className = "" }) {
           type="button"
           aria-pressed={who === id}
           onClick={() => setWho(id)}
-          className={`h-10 min-w-[5rem] flex-1 truncate rounded-full px-4 text-sm font-semibold transition ${who === id ? "bg-surface text-ink shadow-card" : "text-ink/60 hover:text-ink"}`}
+          className={`h-10 min-w-[5rem] flex-1 truncate rounded-full px-4 text-sm font-semibold transition ${who === id ? "bg-surface text-ink shadow-card" : "text-quiet hover:text-ink"}`}
         >
           {label}
         </button>

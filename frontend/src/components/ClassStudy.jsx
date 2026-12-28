@@ -67,7 +67,7 @@ export default function ClassStudy({ klass }) {
   };
 
   if (!data) {
-    return error ? <p className="alert-error">{error}</p> : <p className="py-8 text-center text-sm text-ink/50">Loading…</p>;
+    return error ? <p className="alert-error">{error}</p> : <p className="py-8 text-center text-sm text-quiet">Loading…</p>;
   }
   const kinds = data.kinds || {};
 
@@ -77,11 +77,11 @@ export default function ClassStudy({ klass }) {
         <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink">
           <GraduationCap size={18} /> Exam study guides
         </h2>
-        <p className="mb-4 text-sm text-ink/60">
+        <p className="mb-4 text-sm text-quiet">
           Claude writes each guide from your lectures since the exam before it, plus any materials you pick. You see the cost before anything is sent.
         </p>
         {data.exams.length === 0 ? (
-          <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-ink/60">
+          <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-quiet">
             No exams or quizzes in {klass.name} yet. Add one as an assignment with the type Exam or Quiz and it shows up here.
           </p>
         ) : (
@@ -91,7 +91,7 @@ export default function ClassStudy({ klass }) {
                 <Link to={`/exams/${e.id}/guide`} className="flex items-center gap-3 px-4 py-3 row-link">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-ink">{e.title}</span>
-                    <span className="block text-xs text-ink/55">
+                    <span className="block text-xs text-quiet">
                       {e.type === "quiz" ? "Quiz" : "Exam"} {format(parseISO(e.date), "EEE MMM d")}
                       {" · "}
                       {e.lectures_in_range === 1 ? "1 lecture" : `${e.lectures_in_range} lectures`}
@@ -125,7 +125,7 @@ export default function ClassStudy({ klass }) {
             </button>
           </div>
         </div>
-        <p className="mb-4 text-sm text-ink/60">
+        <p className="mb-4 text-sm text-quiet">
           Slides, readings, old exams and notes. PDFs, PowerPoint (.pptx), Word (.docx) and text files are read for study guides.
         </p>
 
@@ -148,17 +148,17 @@ export default function ClassStudy({ klass }) {
         {error && <p className="alert-error mb-3">{error}</p>}
 
         {data.materials.length === 0 ? (
-          <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-ink/60">Nothing added yet.</p>
+          <p className="rounded-xl bg-wash/60 px-4 py-3 text-sm text-quiet">Nothing added yet.</p>
         ) : (
           <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line">
             {data.materials.map((m) => {
               const Icon = KIND_ICON[m.kind] || FileText;
               return (
                 <li key={m.id} className="flex items-center gap-3 px-4 py-3">
-                  <Icon size={18} className="flex-shrink-0 text-ink/45" />
+                  <Icon size={18} className="flex-shrink-0 text-quiet" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold text-ink">{m.title}</span>
-                    <span className={`block text-xs ${m.usable ? "text-ink/55" : "text-danger"}`}>
+                    <span className={`block text-xs ${m.usable ? "text-quiet" : "text-danger"}`}>
                       {m.usable ? `${m.words.toLocaleString()} words` : m.note}
                       {m.filename && m.filename !== m.title ? ` · ${m.filename}` : ""}
                     </span>
@@ -184,6 +184,6 @@ export default function ClassStudy({ klass }) {
 
 export function GuideBadge({ guide }) {
   const s = guideStatusLabel(guide);
-  if (!s) return <span className="rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold text-ink/50">No guide yet</span>;
+  if (!s) return <span className="rounded-full bg-ink/5 px-2.5 py-1 text-xs font-semibold text-quiet">No guide yet</span>;
   return <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${s.tone}`}>{s.label}</span>;
 }

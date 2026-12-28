@@ -12,6 +12,7 @@ import {
 } from "../lib/dates";
 import { format, isSameMonth, addMonths, isToday } from "date-fns";
 import { typeInfo } from "../lib/constants";
+import { textOn } from "../lib/palette";
 
 export default function CalendarMonth({ assignments, classesById, dateField = "due_date" }) {
   const [cursor, setCursor] = useState(new Date());
@@ -56,7 +57,7 @@ export default function CalendarMonth({ assignments, classesById, dateField = "d
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-[0.1em] text-ink/60">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-[0.1em] text-quiet">
         {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
           <div key={d} className="py-1">
             {d}
@@ -78,7 +79,7 @@ export default function CalendarMonth({ assignments, classesById, dateField = "d
             >
               <p
                 className={`mb-1 inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${
-                  isToday(day) ? "bg-accent text-accent-ink" : inMonth ? "text-ink/70" : "text-ink/40"
+                  isToday(day) ? "bg-accent text-accent-ink" : inMonth ? "text-quiet" : "text-ink/40"
                 }`}
               >
                 {format(day, "d")}
@@ -92,17 +93,17 @@ export default function CalendarMonth({ assignments, classesById, dateField = "d
                       key={a.id}
                       onClick={(e) => quickView.open(a.id, e.currentTarget)}
                       title={a.title}
-                      className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[10px] font-semibold text-white ${
-                        a.status === "done" ? "opacity-40 line-through" : ""
+                      className={`block w-full truncate rounded-md px-1.5 py-0.5 text-left text-[11px] font-semibold ${
+                        a.status === "done" ? "text-quiet line-through" : ""
                       }`}
-                      style={{ backgroundColor: klass?.color || t.color }}
+                      style={a.status === "done" ? { backgroundColor: "rgb(var(--wash))" } : { backgroundColor: klass?.color || t.color, color: textOn(klass?.color || t.color) }}
                     >
                       {a.title}
                     </button>
                   );
                 })}
                 {items.length > 3 && (
-                  <p className="px-1 text-[10px] font-semibold text-ink/50">+{items.length - 3} more</p>
+                  <p className="px-1 text-[11px] font-semibold text-quiet">+{items.length - 3} more</p>
                 )}
               </div>
             </div>

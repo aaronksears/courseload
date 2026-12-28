@@ -4,13 +4,14 @@ import { useNavigate } from "react-router-dom";
 import { X, Maximize2, Calendar, Clock, ExternalLink, ArrowUpRight } from "lucide-react";
 import { useData } from "../context/DataContext";
 import { typeInfo, STATUS } from "../lib/constants";
-import { formatPretty, formatTime } from "../lib/dates";
+import { formatTime } from "../lib/dates";
 import StatusButton from "./StatusButton";
 import ProgressSlider from "./ProgressSlider";
 import RichDescription from "./RichDescription";
 import AssignmentFiles from "./AssignmentFiles";
 import Checklist from "./Checklist";
 import { siteHref } from "../lib/links";
+import { dayName } from "../lib/due";
 
 // Clicking an assignment card opens a small panel beside it with the details,
 // so you can check or update something without leaving the planner or dashboard.
@@ -51,6 +52,17 @@ function Panel({ id, anchor, onClose }) {
     return () => ro.disconnect();
   }, [anchor]);
 
+  // The keyboard follows into the panel, and goes back to the row when it closes.
+  useEffect(() => {
+    const from = document.activeElement;
+    const panel = ref.current;
+    panel?.focus({ preventScroll: true });
+    return () => {
+      const now = document.activeElement;
+      if (from?.isConnected && (!now || now === document.body || panel?.contains(now))) from.focus({ preventScroll: true });
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     const onDown = (e) => {
@@ -78,8 +90,9 @@ function Panel({ id, anchor, onClose }) {
     <div
       ref={ref}
       role="dialog"
+      tabIndex={-1}
       aria-label={`${a.title} details`}
-      className="fixed z-50 flex max-h-[calc(100vh-24px)] animate-pop flex-col overflow-hidden rounded-card border border-line bg-surface shadow-lift"
+      className="fixed z-50 flex max-h-[calc(100vh-24px)] outline-none animate-pop flex-col overflow-hidden rounded-card border border-line bg-surface shadow-lift"
       style={{ left: pos.left, top: pos.top, width: pos.width }}
     >
       <div className="h-1.5 flex-shrink-0" style={{ backgroundColor: klass?.color || t.color }} />
@@ -87,12 +100,12 @@ function Panel({ id, anchor, onClose }) {
         <div className="min-w-0 flex-1">
           <div className="mb-1.5 flex flex-wrap items-center gap-2">
             {klass && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/65">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-quiet">
                 <span className="h-2 w-2 rounded-full" style={{ backgroundColor: klass.color }} />
                 {klass.name}
               </span>
             )}
-            <span className="type-chip inline-flex h-5 items-center rounded-full px-2 text-[10px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.color }}>
+            <span className="inline-flex h-5 items-center rounded-full px-2 text-[11px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.text }}>
               {t.label}
             </span>
           </div>
@@ -133,8 +146,8 @@ function Panel({ id, anchor, onClose }) {
       </div>
 
       <div className="flex-1 space-y-5 overflow-y-auto px-5 pb-5">
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/65">
-          <span className="flex items-center gap-1.5"><Calendar size={14} /> Due {formatPretty(a.due_date)}</span>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-quiet">
+          <span className="flex items-center gap-1.5"><Calendar size={14} /> Due {dayName(a.due_date, { inside: true })}</span>
           {a.due_time && <span className="flex items-center gap-1.5"><Clock size={14} /> {formatTime(a.due_time)}</span>}
           {assignmentLink && courseSite && (
             <a href={courseSite} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 font-semibold text-accent hover:underline">
@@ -145,7 +158,7 @@ function Panel({ id, anchor, onClose }) {
 
         <div className="rounded-2xl border border-line bg-wash/40 p-3.5">
           <div className="mb-3 flex items-center gap-2.5">
-            <StatusButton status={a.status} onChange={(s) => changeAssignment(a.id, { status: s })} size={22} />
+            <StatusButton name={a.title} status={a.status} onChange={(s) => changeAssignment(a.id, { status: s })} size={22} />
             <span className="text-sm font-semibold text-ink">{STATUS[a.status]?.label}</span>
           </div>
           <ProgressSlider assignment={a} onSave={(patch) => changeAssignment(a.id, patch)} />

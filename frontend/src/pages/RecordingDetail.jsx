@@ -96,18 +96,18 @@ function DownloadMenu({ recording }) {
         <div className="absolute left-0 z-40 mt-2 w-64 sm:left-auto sm:right-0 rounded-xl border border-line bg-surface p-1.5 shadow-lift" onClick={() => setOpen(false)}>
           {audioParts.map((p, i) => (
             <a key={p.id} className={item} href={`/api/parts/${p.id}/audio?download=1`}>
-              Audio{audioParts.length > 1 ? `, part ${i + 1}` : ""} <span className="ml-auto text-xs text-ink/45">{p.ext} · {formatBytes(p.size)}</span>
+              Audio{audioParts.length > 1 ? `, part ${i + 1}` : ""} <span className="ml-auto text-xs text-quiet">{p.ext} · {formatBytes(p.size)}</span>
             </a>
           ))}
           {!audioParts.length && <span className={`${item} ${off}`}>Audio (deleted)</span>}
           <a className={`${item} ${hasLines ? "" : off}`} href={`/api/recordings/${recording.id}/transcript.txt`}>
-            Transcript <span className="ml-auto text-xs text-ink/45">text</span>
+            Transcript <span className="ml-auto text-xs text-quiet">text</span>
           </a>
           <a className={`${item} ${hasLines ? "" : off}`} href={`/api/recordings/${recording.id}/transcript.srt`}>
-            Transcript <span className="ml-auto text-xs text-ink/45">subtitles (.srt)</span>
+            Transcript <span className="ml-auto text-xs text-quiet">subtitles (.srt)</span>
           </a>
           <a className={`${item} ${recording.summary_md ? "" : off}`} href={`/api/recordings/${recording.id}/summary.md`}>
-            Summary <span className="ml-auto text-xs text-ink/45">Markdown</span>
+            Summary <span className="ml-auto text-xs text-quiet">Markdown</span>
           </a>
         </div>
       )}
@@ -122,7 +122,7 @@ function PartStatus({ part, index, count, onRetry, onDelete }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm">
       <span className="font-semibold text-ink">{label}</span>
-      <span className="text-ink/55">
+      <span className="text-quiet">
         {[formatDuration(part.duration_sec), part.original_name, part.audio_deleted_at && "audio deleted"].filter(Boolean).join(" · ")}
       </span>
       <span className="ml-auto flex items-center gap-2">
@@ -157,18 +157,18 @@ function TranscriptPlaceholder({ recording }) {
   const s = recording.status;
   const busy = recording.parts.find((p) => p.status === "transcribing");
   if (s === "empty" || s === "recording") {
-    return <p className="text-sm text-ink/55">The audio is still uploading. The transcript appears here once it's transcribed.</p>;
+    return <p className="text-sm text-quiet">The audio is still uploading. The transcript appears here once it's transcribed.</p>;
   }
   if (busy) {
     return (
-      <p className="flex items-center gap-2 text-sm text-ink/60">
+      <p className="flex items-center gap-2 text-sm text-quiet">
         <Loader2 size={16} className="animate-spin" /> Transcribing on {mac}… {busy.progress ? `${busy.progress}%` : ""}
       </p>
     );
   }
   if (s === "waiting") {
     return (
-      <p className="flex items-start gap-2 text-sm text-ink/60">
+      <p className="flex items-start gap-2 text-sm text-quiet">
         <Laptop size={16} className="mt-0.5 flex-shrink-0" />
         Waiting for {mac}. It's transcribed the next time the CourseLoad app is open there and the Mac is plugged in or above 40% battery.
       </p>
@@ -177,7 +177,7 @@ function TranscriptPlaceholder({ recording }) {
   if (s === "failed") {
     return <p className="flex items-center gap-2 text-sm text-danger"><AlertTriangle size={16} /> Transcription failed. Use the retry button above to try again.</p>;
   }
-  return <p className="text-sm text-ink/55">No speech was found in this recording.</p>;
+  return <p className="text-sm text-quiet">No speech was found in this recording.</p>;
 }
 
 export default function RecordingDetail() {
@@ -286,12 +286,12 @@ export default function RecordingDetail() {
 
   if (missing) {
     return (
-      <div className="page page-narrow py-16 text-center text-ink/50">
+      <div className="page page-narrow py-16 text-center text-quiet">
         Recording not found. <Link to="/recordings" className="text-accent underline">All recordings</Link>
       </div>
     );
   }
-  if (!rec) return <div className="py-16 text-center text-sm text-ink/50">Loading…</div>;
+  if (!rec) return <div className="py-16 text-center text-sm text-quiet">Loading…</div>;
 
   const hasLines = rec.parts.some((p) => p.lines?.length);
   const color = klass?.color || "rgb(var(--accent))";
@@ -371,7 +371,7 @@ export default function RecordingDetail() {
 
       {rec.marks?.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-ink/50">Important moments</span>
+          <span className="mr-1 text-xs font-semibold uppercase tracking-wide text-quiet">Important moments</span>
           {rec.marks.map((m) => (
             <span key={m} className="inline-flex items-center rounded-full border border-accent/30 bg-accent/10 text-sm font-semibold text-accent">
               <button className="inline-flex items-center gap-1 py-1 pl-3 pr-1.5" onClick={() => player.current?.seek(Math.max(0, m - 30))} title="Play from 30 seconds before">
@@ -404,7 +404,7 @@ export default function RecordingDetail() {
             )}
           </div>
           {hasLines && (
-            <p className="mt-1 text-xs text-ink/50">
+            <p className="mt-1 text-xs text-quiet">
               {fixing ? <>Pick a line to correct it.<span className="hidden [@media(hover:hover)]:inline"> Enter saves, and Escape cancels.</span></>
                 : "Click a line to play from there, or select text to have it explained. Click a speaker's name to rename them."}
             </p>

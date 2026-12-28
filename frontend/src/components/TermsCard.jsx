@@ -28,16 +28,16 @@ export default function TermsCard() {
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink"><CalendarRange size={17} /> Terms</h2>
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-quiet">
             Each term's dates set the week shown on your dashboard and the lectures listed on each class page.
           </p>
         </div>
         <button className="btn-ghost" onClick={() => setEditing(null)}><Plus size={16} /> New term</button>
       </div>
       {terms === null ? (
-        <p className="text-sm text-ink/50">Loading…</p>
+        <p className="text-sm text-quiet">Loading…</p>
       ) : sorted.length === 0 ? (
-        <p className="text-sm text-ink/50">No terms yet. Add one, or give a class a term, and it shows up here.</p>
+        <p className="text-sm text-quiet">No terms yet. Add one, or give a class a term, and it shows up here.</p>
       ) : (
         <ul className="divide-y divide-line rounded-xl border border-line">
           {sorted.map((t) => (
@@ -45,9 +45,9 @@ export default function TermsCard() {
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-2 font-semibold text-ink">
                   {t.name}
-                  {t.archived && <span className="rounded-full bg-wash px-2 py-0.5 text-[11px] font-semibold text-ink/60">Archived</span>}
+                  {t.archived && <span className="rounded-full bg-wash px-2 py-0.5 text-[11px] font-semibold text-quiet">Archived</span>}
                 </p>
-                <p className="text-sm text-ink/60">{summary(t)}</p>
+                <p className="text-sm text-quiet">{summary(t)}</p>
               </div>
               <button className="btn-ghost !py-1.5" onClick={() => setEditing(t.name)} aria-label={`Edit ${t.name}`}>
                 <Pencil size={14} /> Edit

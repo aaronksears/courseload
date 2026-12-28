@@ -38,7 +38,7 @@ function Shell({ children }) {
       <QuickViewProvider>
       <Navbar />
       <OfflineBanner />
-      {children}
+      <main>{children}</main>
       <GlobalCreate />
       <QuickAdd />
       <NoteDrafts />

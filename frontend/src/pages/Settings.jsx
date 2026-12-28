@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { KeyRound, LogOut, Sparkles, ArrowRight } from "lucide-react";
+import { KeyRound, LogOut, CalendarPlus, ArrowRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
@@ -91,13 +91,13 @@ export default function Settings() {
         <>
           <Link to="/setup" className="card group flex items-center gap-4 p-6 lift">
             <span className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-full bg-bloom/20 text-ink">
-              <Sparkles size={20} />
+              <CalendarPlus size={20} />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block font-display text-xl text-ink">Start a new semester</span>
-              <span className="block text-sm text-ink/60">Archive last term and add your classes, course links, feeds and colors in one go.</span>
+              <span className="block text-sm text-quiet">Archive last term and add your classes, course links, feeds and colors in one go.</span>
             </span>
-            <ArrowRight size={18} className="flex-shrink-0 text-ink/45 transition group-hover:translate-x-0.5" />
+            <ArrowRight size={18} className="flex-shrink-0 text-quiet transition group-hover:translate-x-0.5" />
           </Link>
           <TermsCard />
           <SemesterExportCard />
@@ -154,7 +154,7 @@ export default function Settings() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="truncate font-display text-2xl text-ink">{user?.name}</p>
-            <p className="truncate text-sm text-ink/60">@{user?.username}</p>
+            <p className="truncate text-sm text-quiet">@{user?.username}</p>
           </div>
           <button
             type="button"

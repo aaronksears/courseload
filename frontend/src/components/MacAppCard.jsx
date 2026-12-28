@@ -30,7 +30,7 @@ function Reminders({ reminders, onSaved }) {
         <Bell size={15} /> Remind me to record when a class starts
       </label>
       {reminders.enabled && (
-        <label className="ml-6 flex items-center gap-2 text-sm text-ink/70">
+        <label className="ml-6 flex items-center gap-2 text-sm text-quiet">
           <select
             className="input !w-auto !py-1"
             value={reminders.minutesBefore}
@@ -77,7 +77,7 @@ function Updates({ updater: live }) {
   if (!u) return null;
   return (
     <div className="space-y-2">
-      <p className="text-sm text-ink/65">
+      <p className="text-sm text-quiet">
         This copy is version <span className="font-mono">{u.current}</span>.
         {u.latest && (u.available
           ? <> Your CourseLoad folder has <span className="font-mono">{u.latest}</span>.</>
@@ -91,12 +91,12 @@ function Updates({ updater: live }) {
           </button>
         )}
         <button className="btn-ghost" onClick={check} disabled={u.building}>Check again</button>
-        {u.available && u.blockedBy && <span className="text-xs text-ink/55">{u.blockedBy}</span>}
+        {u.available && u.blockedBy && <span className="text-xs text-quiet">{u.blockedBy}</span>}
       </div>
-      {u.building && u.log && <pre className="max-h-40 overflow-auto rounded-lg bg-wash p-3 text-[11px] leading-snug text-ink/60">{u.log}</pre>}
+      {u.building && u.log && <pre className="max-h-40 overflow-auto rounded-lg bg-wash p-3 text-[11px] leading-snug text-quiet">{u.log}</pre>}
       {(u.error || error) && <p className="text-sm text-danger">{u.error || error}</p>}
-      {!u.building && u.log && u.error && <pre className="max-h-40 overflow-auto rounded-lg bg-wash p-3 text-[11px] leading-snug text-ink/60">{u.log}</pre>}
-      <details className="text-sm text-ink/60">
+      {!u.building && u.log && u.error && <pre className="max-h-40 overflow-auto rounded-lg bg-wash p-3 text-[11px] leading-snug text-quiet">{u.log}</pre>}
+      <details className="text-sm text-quiet">
         <summary className="cursor-pointer">CourseLoad folder</summary>
         <div className="mt-2 flex gap-2">
           <input className="input flex-1 font-mono text-xs" value={repo} onChange={(e) => setRepo(e.target.value)} />

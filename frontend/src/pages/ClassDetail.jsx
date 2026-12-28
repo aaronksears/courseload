@@ -47,7 +47,7 @@ export default function ClassDetail() {
 
   if (!klass) {
     return (
-      <div className="page page-narrow py-16 text-center text-ink/50">
+      <div className="page page-narrow py-16 text-center text-quiet">
         Class not found. <button onClick={() => navigate("/")} className="text-accent underline">Back to dashboard</button>
       </div>
     );
@@ -116,9 +116,9 @@ export default function ClassDetail() {
                 </a>
               )}
             </div>
-            {klass.notes && <p className="mt-3 max-w-2xl text-sm text-ink/60">{klass.notes}</p>}
+            {klass.notes && <p className="mt-3 max-w-2xl text-sm text-quiet">{klass.notes}</p>}
             {klass.archived && (
-              <p className="mt-3 text-sm text-ink/50">Archived. This class is hidden from the dashboard and planner.</p>
+              <p className="mt-3 text-sm text-quiet">Archived. This class is hidden from the dashboard and planner.</p>
             )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -175,7 +175,7 @@ export default function ClassDetail() {
         <section>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-display text-2xl text-ink">
-              Assignments <span className="text-sm font-normal text-ink/50">({classAssignments.length})</span>
+              Assignments <span className="text-sm font-normal text-quiet">({classAssignments.length})</span>
             </h2>
             <div className="flex flex-wrap items-center gap-2">
               {view === "list" && (
@@ -194,7 +194,7 @@ export default function ClassDetail() {
 
           {view === "list" ? (
             classAssignments.length === 0 ? (
-              <p className="py-8 text-center text-sm text-ink/55">No assignments yet. Import a spreadsheet or add one above.</p>
+              <p className="py-8 text-center text-sm text-quiet">No assignments yet. Import a spreadsheet or add one above.</p>
             ) : (
               <div className="space-y-2">
                 {classAssignments.map((a) => (

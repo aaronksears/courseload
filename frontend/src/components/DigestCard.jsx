@@ -80,13 +80,13 @@ export default function DigestCard() {
         <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink">
           <Sunrise size={17} /> Morning digest
         </h2>
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-quiet">
           One notification each morning with what you planned for today, what's due soon, your classes and the next test.
         </p>
       </div>
 
       {s === null ? (
-        <p className="text-sm text-ink/50">Loading…</p>
+        <p className="text-sm text-quiet">Loading…</p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -95,7 +95,7 @@ export default function DigestCard() {
               Send me a morning digest
             </label>
             {s.enabled && (
-              <label className="flex items-center gap-2 text-sm text-ink/70">
+              <label className="flex items-center gap-2 text-sm text-quiet">
                 at
                 <input
                   type="time"
@@ -114,7 +114,7 @@ export default function DigestCard() {
                 <img src="/icon-192.png" alt="" className="h-10 w-10 flex-shrink-0 rounded-[0.6rem]" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink">{preview.title}</p>
-                  <p className="whitespace-pre-line text-sm leading-snug text-ink/70">{preview.body}</p>
+                  <p className="whitespace-pre-line text-sm leading-snug text-quiet">{preview.body}</p>
                 </div>
               </div>
             </div>
@@ -125,7 +125,7 @@ export default function DigestCard() {
             <div className="divide-y divide-line rounded-xl border border-line">
               {mac.available && (
                 <label className="flex items-center gap-3 px-4 py-3 text-sm">
-                  <Laptop size={16} className="text-ink/55" />
+                  <Laptop size={16} className="text-quiet" />
                   <span className="flex-1 font-semibold text-ink">This Mac</span>
                   <input
                     type="checkbox"
@@ -136,7 +136,7 @@ export default function DigestCard() {
               )}
               {android.available && (
                 <label className="flex items-center gap-3 px-4 py-3 text-sm">
-                  <Smartphone size={16} className="text-ink/55" />
+                  <Smartphone size={16} className="text-quiet" />
                   <span className="flex-1 font-semibold text-ink">This phone</span>
                   <input
                     type="checkbox"
@@ -150,10 +150,10 @@ export default function DigestCard() {
               )}
               {devices.map((d) => (
                 <div key={d.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-                  <Smartphone size={16} className="text-ink/55" />
+                  <Smartphone size={16} className="text-quiet" />
                   <span className="min-w-0 flex-1">
                     <span className="font-semibold text-ink">{d.label}</span>
-                    {d.endpoint === mine && <span className="ml-2 text-xs text-ink/50">this device</span>}
+                    {d.endpoint === mine && <span className="ml-2 text-xs text-quiet">this device</span>}
                   </span>
                   <button
                     className="btn-ghost !px-2 !py-1"
@@ -165,7 +165,7 @@ export default function DigestCard() {
                 </div>
               ))}
               {!mac.available && !android.available && devices.length === 0 && (
-                <p className="px-4 py-3 text-sm text-ink/50">No devices yet.</p>
+                <p className="px-4 py-3 text-sm text-quiet">No devices yet.</p>
               )}
             </div>
 
@@ -176,13 +176,13 @@ export default function DigestCard() {
               </button>
             )}
             {support === "install-first" && (
-              <p className="text-sm text-ink/65">
+              <p className="text-sm text-quiet">
                 To get it on this iPhone, add CourseLoad to your Home Screen (Share, then Add to Home Screen), open it
                 from there and come back to this page.
               </p>
             )}
             {support === "mac-app" && (
-              <p className="text-xs text-ink/55">
+              <p className="text-xs text-quiet">
                 For your iPhone, open CourseLoad from its Home Screen icon, go to Settings and tap Get it on this device.
               </p>
             )}
@@ -193,7 +193,7 @@ export default function DigestCard() {
               {busy === "test" ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
               Send a test now
             </button>
-            <span className="text-xs text-ink/50">Times are in {s.timezone.replace("_", " ")}.</span>
+            <span className="text-xs text-quiet">Times are in {s.timezone.replace("_", " ")}.</span>
           </div>
         </>
       )}

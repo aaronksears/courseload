@@ -85,7 +85,7 @@ function Block({ block, assignment, klass, top, height, left, width, onResize, o
             {assignment ? assignment.title : block.title}
           </p>
           {!short && (
-            <p className="truncate text-[11px] text-ink/65">
+            <p className="truncate text-[11px] text-quiet">
               {formatRange(start, block.minutes)}
               {assignment && ` · ${t.label}`}
             </p>
@@ -101,7 +101,7 @@ function Block({ block, assignment, klass, top, height, left, width, onResize, o
               }}
               aria-label="Take off the timeline"
               title="Take off the timeline"
-              className="hidden h-5 w-5 items-center justify-center rounded-full text-ink/55 hover:bg-ink/10 hover:text-ink group-hover:flex"
+              className="hidden h-5 w-5 items-center justify-center rounded-full text-quiet hover:bg-ink/10 hover:text-ink group-hover:flex"
             >
               <X size={12} />
             </button>
@@ -119,7 +119,7 @@ function Block({ block, assignment, klass, top, height, left, width, onResize, o
           className="absolute inset-x-0 bottom-0 flex h-2.5 cursor-ns-resize items-center justify-center opacity-0 transition group-hover:opacity-100"
           title="Drag to change the length"
         >
-          <GripHorizontal size={12} className="text-ink/50" />
+          <GripHorizontal size={12} className="text-quiet" />
         </div>
       )}
     </div>
@@ -151,7 +151,7 @@ function ClassMeeting({ klass, date, top, height, left, width, recordingId }) {
       />
       <p className="truncate pr-6 text-[12px] font-semibold text-ink/75">{klass.name}</p>
       {height > 36 && (
-        <p className="flex items-center gap-1 truncate text-[11px] text-ink/55">
+        <p className="flex items-center gap-1 truncate text-[11px] text-quiet">
           <MapPin size={10} /> Class{klass.location || klass.room ? ` · ${[klass.location, klass.room].filter(Boolean).join(" ")}` : ""}
         </p>
       )}
@@ -178,7 +178,7 @@ function Timeline({ children, dayStart, dayEnd, timelineRef, onSlotClick, nowMin
       <div className="w-14 flex-shrink-0 select-none">
         {hours.map((h) => (
           <div key={h} className="relative" style={{ height: 60 * PX_PER_MIN }}>
-            <span className="absolute -top-2 right-2 text-[11px] font-semibold tabular-nums text-ink/50">{formatClock(h * 60)}</span>
+            <span className="absolute -top-2 right-2 text-[11px] font-semibold tabular-nums text-quiet">{formatClock(h * 60)}</span>
           </div>
         ))}
       </div>
@@ -518,9 +518,9 @@ export default function DayPlanner() {
       <div className="card flex flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5">
         <div className="flex items-baseline gap-2.5">
           <span className="font-display text-5xl leading-none tabular-nums text-ink">{formatDuration(totalPlanned) || "0m"}</span>
-          <span className="text-sm font-semibold text-ink/60">planned</span>
+          <span className="text-sm font-semibold text-quiet">planned</span>
         </div>
-        <span className="text-sm text-ink/65">
+        <span className="text-sm text-quiet">
           {forToday.length === 0
             ? "Nothing scheduled for this day yet. Drag work onto it in the weekly planner, or pick from what's due soon."
             : `${withTime} of ${forToday.length} ${forToday.length === 1 ? "assignment has" : "assignments have"} time set aside.`}
@@ -544,9 +544,9 @@ export default function DayPlanner() {
           <aside className="space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pb-2">
             <div className="card p-4">
               <h2 className="font-display text-xl text-ink">For this day</h2>
-              <p className="mb-3 text-xs text-ink/60">From your weekly planner. Drag onto the timeline to set the time.</p>
+              <p className="mb-3 text-xs text-quiet">From your weekly planner. Drag onto the timeline to set the time.</p>
               <Tray>
-                {forToday.length ? forToday.map(trayCard) : <p className="rounded-xl border border-dashed border-line py-6 text-center text-xs text-ink/50">Nothing here yet</p>}
+                {forToday.length ? forToday.map(trayCard) : <p className="rounded-xl border border-dashed border-line py-6 text-center text-xs text-quiet">Nothing here yet</p>}
               </Tray>
             </div>
             <section className="card p-4">
@@ -556,7 +556,7 @@ export default function DayPlanner() {
             {dueSoon.length > 0 && (
               <div className="card p-4">
                 <h2 className="font-display text-xl text-ink">Due soon</h2>
-                <p className="mb-3 text-xs text-ink/60">Due in the next three days and planned for another day.</p>
+                <p className="mb-3 text-xs text-quiet">Due in the next three days and planned for another day.</p>
                 <div className="space-y-2">{dueSoon.slice(0, 8).map(trayCard)}</div>
               </div>
             )}
@@ -624,7 +624,7 @@ export default function DayPlanner() {
                 )}
               </Timeline>
             </div>
-            <p className="mt-3 text-center text-xs text-ink/50">
+            <p className="mt-3 text-center text-xs text-quiet">
               Click an open time to add a block. Drag a block to move it, its bottom edge to change its length, or onto the list to take it off.
             </p>
           </section>

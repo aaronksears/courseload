@@ -1,4 +1,4 @@
-import { Archive, ChevronDown } from "lucide-react";
+import { Archive, ChevronDown, GraduationCap } from "lucide-react";
 import { useData } from "../context/DataContext";
 
 // Picks which semester the dashboard, planner and calendar show.
@@ -13,13 +13,15 @@ export default function SemesterFilter() {
 
   return (
     <div className="flex items-center gap-1">
-<span className="relative inline-flex items-center">
+      {/* In a narrow desktop window it folds down to an icon that opens the same menu. */}
+      <span className="semester-pick relative inline-flex items-center rounded-full focus-within:shadow-focus">
+        <GraduationCap size={16} aria-hidden="true" className="semester-icon pointer-events-none absolute left-2 hidden text-quiet" />
         <select
         aria-label="Semester"
         title="Which semester to show"
         value={semesterFilter}
         onChange={(e) => setSemesterFilter(e.target.value)}
-        className="h-8 cursor-pointer appearance-none rounded-full [field-sizing:content] border-0 bg-transparent pl-3.5 pr-8 text-sm font-semibold leading-8 text-ink/70 outline-none transition hover:bg-ink/5 hover:text-ink focus-visible:bg-ink/5"
+        className="h-8 cursor-pointer appearance-none rounded-full [field-sizing:content] border-0 bg-transparent pl-3.5 pr-8 text-sm font-semibold leading-8 text-quiet outline-none transition hover:bg-ink/5 hover:text-ink"
       >
         <option value="current">Current classes</option>
         {terms.map((t) => (
@@ -28,7 +30,7 @@ export default function SemesterFilter() {
         {hasArchived && <option value="archived">Archived</option>}
         <option value="all">All classes</option>
       </select>
-        <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-3 text-ink/50" />
+        <ChevronDown size={14} aria-hidden="true" className="pointer-events-none absolute right-3 text-quiet" />
       </span>
       {canArchiveTerm && (
         <button
@@ -38,7 +40,7 @@ export default function SemesterFilter() {
           }}
           title={`Archive ${selectedTerm}`}
           aria-label={`Archive ${selectedTerm}`}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-ink/60 transition hover:text-ink"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-quiet transition hover:text-ink"
         >
           <Archive size={15} />
         </button>

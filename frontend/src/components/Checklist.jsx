@@ -71,7 +71,7 @@ function Item({ item, onToggle, onRename, onDelete, compact }) {
           type="button"
           onClick={() => setEditing(true)}
           title="Click to rename"
-          className={`min-w-0 flex-1 truncate text-left text-sm ${item.done ? "text-ink/45 line-through" : "text-ink"}`}
+          className={`min-w-0 flex-1 truncate text-left text-sm ${item.done ? "text-quiet line-through" : "text-ink"}`}
         >
           {item.title}
         </button>
@@ -131,7 +131,7 @@ export default function Checklist({ assignment, compact = false }) {
   return (
     <div>
       {items.length > 0 && (
-        <p className="mb-1.5 text-xs font-semibold text-ink/60">
+        <p className="mb-1.5 text-xs font-semibold text-quiet">
           {doneCount} of {items.length} done
         </p>
       )}

@@ -93,7 +93,7 @@ export default function TermEditor({ open, onClose, name, onSaved }) {
           <span className="label">Name</span>
           <input className="input" value={form.name} onChange={set("name")} placeholder="Winter 2027" autoFocus={isNew} />
           {!isNew && form.name.trim() && form.name.trim() !== name && (
-            <span className="mt-1 block text-xs text-ink/60">
+            <span className="mt-1 block text-xs text-quiet">
               Renames it on {inTerm.length} {inTerm.length === 1 ? "class" : "classes"}.
             </span>
           )}
@@ -106,7 +106,7 @@ export default function TermEditor({ open, onClose, name, onSaved }) {
           <label><span className="label">Last day of class</span>
             <input type="date" className="input" value={form.end_date} onChange={set("end_date")} />
           </label>
-          <label><span className="label">Finals start <span className="font-normal text-ink/50">(optional)</span></span>
+          <label><span className="label">Finals start <span className="font-normal text-quiet">(optional)</span></span>
             <input type="date" className="input" value={form.finals_start} onChange={set("finals_start")} />
           </label>
           <label><span className="label">Finals end</span>
@@ -120,7 +120,7 @@ export default function TermEditor({ open, onClose, name, onSaved }) {
             {form.days_off.map((d, i) => (
               <div key={i} className="flex flex-wrap items-center gap-2">
                 <input type="date" className="input !w-auto" value={d.start} onChange={(e) => setDay(i, { start: e.target.value })} aria-label="From" />
-                <span className="text-sm text-ink/50">to</span>
+                <span className="text-sm text-quiet">to</span>
                 <input type="date" className="input !w-auto" value={d.end === d.start ? "" : d.end || ""} onChange={(e) => setDay(i, { end: e.target.value })} aria-label="To (optional)" />
                 <input className="input min-w-[8rem] flex-1" placeholder="Spring break" value={d.label} onChange={(e) => setDay(i, { label: e.target.value })} />
                 <button type="button" className="icon-btn hover:!text-danger" onClick={() => setForm((f) => ({ ...f, days_off: f.days_off.filter((_, j) => j !== i) }))} aria-label="Remove this day off"><X size={16} /></button>
@@ -151,7 +151,7 @@ export default function TermEditor({ open, onClose, name, onSaved }) {
                       <input type="checkbox" checked={adding.has(c.id)} onChange={() => toggle(c.id)} />
                       <span className="h-2 w-2 rounded-full" style={{ backgroundColor: c.color }} />
                       {c.name}
-                      {c.term && <span className="text-xs text-ink/50">now in {c.term}</span>}
+                      {c.term && <span className="text-xs text-quiet">now in {c.term}</span>}
                     </label>
                   ))}
                 </div>
@@ -183,7 +183,7 @@ export default function TermEditor({ open, onClose, name, onSaved }) {
                 <button type="button" className="btn-ghost !py-1.5" onClick={() => setConfirmRemove(false)}>Keep</button>
               </span>
             ) : (
-              <button type="button" className="ml-auto text-sm font-semibold text-ink/60 hover:text-danger" onClick={() => setConfirmRemove(true)}>
+              <button type="button" className="ml-auto text-sm font-semibold text-quiet hover:text-danger" onClick={() => setConfirmRemove(true)}>
                 {inTerm.length ? "Clear dates" : "Delete term"}
               </button>
             )

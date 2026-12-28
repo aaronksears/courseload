@@ -58,7 +58,7 @@ function DayPill({ day, iso, selected, count, pct, onSelect }) {
               : "border-line bg-surface/80 text-ink"
       }`}
     >
-      <span className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${selected ? "opacity-75" : today ? "text-accent" : "text-ink/55"}`}>
+      <span className={`text-[11px] font-semibold uppercase tracking-[0.08em] ${selected ? "opacity-75" : today ? "text-accent" : "text-quiet"}`}>
         {format(day, "EEE")}
       </span>
       <span className="font-display text-xl leading-tight">{format(day, "d")}</span>
@@ -69,7 +69,7 @@ function DayPill({ day, iso, selected, count, pct, onSelect }) {
               <span key={i} className={`h-1 w-1 rounded-full ${selected ? "bg-paper/80" : pct === 100 ? "bg-success" : "bg-ink/40"}`} />
             ))
           ) : (
-            <span className={`text-[10px] font-semibold leading-none tabular-nums ${selected ? "opacity-80" : "text-ink/55"}`}>{count}</span>
+            <span className={`text-[10px] font-semibold leading-none tabular-nums ${selected ? "opacity-80" : "text-quiet"}`}>{count}</span>
           ))}
       </span>
     </button>
@@ -85,12 +85,12 @@ function DayColumn({ day, iso, items, events, render }) {
     <div ref={setNodeRef} className={`flex flex-col rounded-card border p-2.5 transition ${isOver ? "border-accent bg-accent/10" : "border-line bg-surface/60"}`}>
       <div className="mb-2 flex items-center justify-between px-1.5">
         <div>
-          <p className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${today ? "text-accent" : "text-ink/55"}`}>{today ? "Today" : format(day, "EEEE")}</p>
+          <p className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${today ? "text-accent" : "text-quiet"}`}>{today ? "Today" : format(day, "EEEE")}</p>
           <p className="font-display text-xl leading-tight text-ink">{format(day, "MMM d")}</p>
         </div>
         <div className="flex items-center gap-1">
-          {items.length > 0 && <span className="text-xs font-semibold tabular-nums text-ink/55">{pct}%</span>}
-          <Link to={`/day?d=${iso}`} aria-label={`Plan the hours of ${format(day, "EEEE")}`} className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink/55 active:bg-wash">
+          {items.length > 0 && <span className="text-xs font-semibold tabular-nums text-quiet">{pct}%</span>}
+          <Link to={`/day?d=${iso}`} aria-label={`Plan the hours of ${format(day, "EEEE")}`} className="inline-flex h-11 w-11 items-center justify-center rounded-full text-quiet active:bg-wash">
             <CalendarClock size={18} />
           </Link>
         </div>
@@ -99,7 +99,7 @@ function DayColumn({ day, iso, items, events, render }) {
         <DayEvents events={events} />
         <DayTodos iso={iso} handle={TOUCH_DRAG} />
         {items.map(render)}
-        {items.length === 0 && <p className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-line py-6 text-xs text-ink/45">Nothing planned</p>}
+        {items.length === 0 && <p className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-line py-6 text-xs text-quiet">Nothing planned</p>}
       </div>
     </div>
   );
@@ -270,7 +270,7 @@ export default function TouchWeek() {
           <div className="h-2 overflow-hidden rounded-full bg-wash">
             <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${weekPct}%` }} />
           </div>
-          <p className="mt-1.5 text-xs font-semibold tabular-nums text-ink/60">
+          <p className="mt-1.5 text-xs font-semibold tabular-nums text-quiet">
             {weekDone} of {weekItems.length} done this week
           </p>
         </div>
@@ -316,7 +316,7 @@ export default function TouchWeek() {
           <section className="mt-3 min-h-[40vh]" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
             <div className="mb-3 flex items-center justify-between">
               <div>
-                <p className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${isToday(selDay) ? "text-accent" : "text-ink/55"}`}>
+                <p className={`text-[11px] font-semibold uppercase tracking-[0.1em] ${isToday(selDay) ? "text-accent" : "text-quiet"}`}>
                   {isToday(selDay) ? "Today" : format(selDay, "EEEE")}
                 </p>
                 <h2 className="font-display text-2xl leading-tight text-ink">{format(selDay, "MMMM d")}</h2>
@@ -328,7 +328,7 @@ export default function TouchWeek() {
             <DayEvents events={events[selected]} className="mb-3" />
             <DayTodos key={selected} iso={selected} handle={TOUCH_DRAG} className="mb-3" />
             {selItems.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-ink/50">
+              <p className="rounded-2xl border border-dashed border-line px-6 py-10 text-center text-sm text-quiet">
                 Nothing planned. Tap the calendar button on any assignment, or hold one and drag it onto a day.
               </p>
             ) : (
@@ -351,13 +351,13 @@ export default function TouchWeek() {
           <button type="button" onClick={() => setShowOther((v) => !v)} className="flex min-h-[3.5rem] w-full items-center justify-between gap-3 px-5 text-left">
             <span>
               <span className="block font-display text-xl text-ink">Bring in from other weeks</span>
-              <span className="block text-xs text-ink/55">{otherWeeks.length + trayTodos.length} still to do</span>
+              <span className="block text-xs text-quiet">{otherWeeks.length + trayTodos.length} still to do</span>
             </span>
-            <ChevronDown size={20} className={`flex-shrink-0 text-ink/50 transition ${showOther ? "rotate-180" : ""}`} />
+            <ChevronDown size={20} className={`flex-shrink-0 text-quiet transition ${showOther ? "rotate-180" : ""}`} />
           </button>
           {showOther && (
             <div className="space-y-2 px-3 pb-3">
-              {otherWeeks.length + trayTodos.length === 0 ? <p className="py-4 text-center text-xs text-ink/55">Nothing else pending.</p> : otherWeeks.map((a) => card(a, true))}
+              {otherWeeks.length + trayTodos.length === 0 ? <p className="py-4 text-center text-xs text-quiet">Nothing else pending.</p> : otherWeeks.map((a) => card(a, true))}
               {trayTodos.length > 0 && <ul aria-label="To-dos" className="space-y-1.5">{trayTodos.map((t) => <DraggableTodo key={t.id} todo={t} showDate handle={TOUCH_DRAG} />)}</ul>}
             </div>
           )}
@@ -368,7 +368,7 @@ export default function TouchWeek() {
           {active ? (
             <div className="w-48 rotate-2 rounded-2xl border border-line bg-surface px-4 py-3 shadow-lift">
               <p className="truncate text-sm font-semibold text-ink">{active.title}</p>
-              <p className="text-xs" style={{ color: typeInfo(active.type).color }}>
+              <p className="text-xs" style={{ color: typeInfo(active.type).text }}>
                 {classesById[active.class_id]?.name}
               </p>
             </div>

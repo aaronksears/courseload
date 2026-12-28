@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom";
-import { LayoutDashboard, CalendarDays, CalendarClock, Settings, AudioLines, Mic, NotebookPen } from "lucide-react";
+import { LayoutDashboard, CalendarDays, CalendarClock, Settings, AudioLines, Mic, NotebookPen, CircleHelp } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { APP_NAME } from "../lib/constants";
 import Logo from "./Logo";
@@ -8,6 +8,7 @@ import { QuickAddButton } from "./QuickAdd";
 import SearchBox from "./SearchBox";
 import RecordingIndicator from "./RecordingIndicator";
 import { inMacApp } from "../lib/macApp";
+import { useShortcuts } from "../lib/shortcuts";
 
 const links = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
@@ -45,7 +46,7 @@ function MacTabs({ items }) {
             const on = isOn(l, pathname);
             return (
               <NavLink key={l.to} to={l.to} end={l.end} aria-label={l.label}
-                className={`group relative after:absolute after:-inset-x-[3px] after:-inset-y-1 ${tab} transition-colors ${on ? "bg-ink text-paper" : "text-ink/60 hover:bg-ink/10 hover:text-ink"}`}>
+                className={`group relative after:absolute after:-inset-x-[3px] after:-inset-y-1 ${tab} transition-colors ${on ? "bg-ink text-paper" : "text-quiet hover:bg-ink/10 hover:text-ink"}`}>
                 <l.icon size={16} className="flex-shrink-0" />
                 {label(l.label, on, "group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr]")}
               </NavLink>
@@ -61,12 +62,13 @@ function MacTabs({ items }) {
 // groups sit flush with the page content edges.
 export default function Navbar() {
   const { user } = useAuth();
+  const { setHelpOpen } = useShortcuts();
   const mac = inMacApp();
 
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
       <div className="page grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <NavLink to="/" className="flex items-center gap-2.5 justify-self-start text-ink">
+        <NavLink to="/" aria-label={`${APP_NAME}, Dashboard`} className="flex items-center gap-2.5 justify-self-start text-ink">
           <Logo />
           <span className="hidden font-display text-[1.35rem] leading-none min-[1440px]:inline">{APP_NAME}</span>
         </NavLink>
@@ -81,7 +83,7 @@ export default function Navbar() {
               end={end}
               className={({ isActive }) =>
                 `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 min-[1440px]:px-4 font-semibold transition ${
-                  isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
+                  isActive ? "bg-ink text-paper" : "text-quiet hover:text-ink"
                 }`
               }
             >
@@ -104,13 +106,17 @@ export default function Navbar() {
             title={user?.account_requests ? "Someone wants an account" : "Settings"}
             className={({ isActive }) =>
               `relative inline-flex h-8 w-8 items-center justify-center rounded-full transition ${
-                isActive ? "bg-ink text-paper" : "text-ink/60 hover:text-ink"
+                isActive ? "bg-ink text-paper" : "text-quiet hover:text-ink"
               }`
             }
           >
             <Settings size={16} />
             {user?.account_requests > 0 && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-accent" />}
           </NavLink>
+          <button type="button" onClick={() => setHelpOpen(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)"
+            className="hidden h-8 w-8 items-center justify-center rounded-full text-quiet transition hover:text-ink min-[700px]:inline-flex">
+            <CircleHelp size={16} />
+          </button>
         </div>
       </div>
     </header>

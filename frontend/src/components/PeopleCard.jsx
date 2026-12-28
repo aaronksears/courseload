@@ -46,7 +46,7 @@ function RequestsCard({ onDone }) {
     <div className="card space-y-4 p-6">
       <div>
         <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink"><UserPlus size={17} /> Account requests</h2>
-        <p className="text-sm text-ink/60">
+        <p className="text-sm text-quiet">
           {requests.length ? "Approve only people you know. They can't see anything until you do."
             : "Nobody is waiting. Anyone can ask from the sign-in page, and they show up here for you to approve."}
         </p>
@@ -67,7 +67,7 @@ function Request({ r, busy, act }) {
     <li className="space-y-3 px-4 py-3">
       <div>
         <p className="break-words font-semibold text-ink">{r.name}</p>
-        <p className="break-words text-sm text-ink/60">@{r.username} · asked {new Date(r.created_at + "Z").toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p>
+        <p className="break-words text-sm text-quiet">@{r.username} · asked {new Date(r.created_at + "Z").toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}</p>
         {r.taken && <p className="mt-1 text-sm text-danger">That username is already in use. Decline this and ask them to pick another.</p>}
         {!r.taken && r.repeated && <p className="mt-1 text-sm text-danger">More than one request has this username. Check with them which is theirs; the time can help.</p>}
       </div>
@@ -111,7 +111,7 @@ function FamilyCard({ family, onChange }) {
       <div>
         <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink"><HeartHandshake size={17} /> Family</h2>
         {family.can_invite && (
-          <p className="text-sm text-ink/60">
+          <p className="text-sm text-quiet">
             People here use your Claude key, which they never see, and your Mac transcribes their recordings. Everything
             else stays private to each of you, except the schedules you choose to share. You see the titles of recordings your Mac is working on.
           </p>
@@ -138,7 +138,7 @@ function FamilyCard({ family, onChange }) {
             <li key={m.id} className="flex items-center gap-3 px-4 py-3">
               <div className="min-w-0 flex-1">
                 <p className="break-words font-semibold text-ink">{m.name}</p>
-                <p className="break-words text-sm text-ink/60">
+                <p className="break-words text-sm text-quiet">
                   @{m.username} · {m.status === "invited" ? "invited, hasn't joined yet" : `${formatCost(m.spent_usd)} spent with your key`}
                 </p>
               </div>

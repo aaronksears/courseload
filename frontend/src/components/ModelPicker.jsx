@@ -10,7 +10,7 @@ export default function ModelPicker({ settings, model, mode, onChange, tokensIn,
     <div className="space-y-2">
       <div className="overflow-hidden rounded-xl border border-line">
         <table className="w-full text-sm" role="grid" aria-label="Model and speed">
-          <thead className="bg-wash/60 text-left text-xs uppercase tracking-wide text-ink/50">
+          <thead className="bg-wash/60 text-left text-xs uppercase tracking-wide text-quiet">
             <tr>
               <th className="px-3 py-2 font-semibold">Model</th>
               {modes.map((m) => (
@@ -23,7 +23,7 @@ export default function ModelPicker({ settings, model, mode, onChange, tokensIn,
               <tr key={m.id} className={m.id === model ? "bg-accent/5" : ""}>
                 <td className="px-3 py-2">
                   <div className="font-semibold text-ink">{m.name}</div>
-                  <div className="text-xs text-ink/55">{m.blurb}</div>
+                  <div className="text-xs text-quiet">{m.blurb}</div>
                 </td>
                 {modes.map((md) => {
                   const on = m.id === model && md.id === mode;
@@ -48,7 +48,7 @@ export default function ModelPicker({ settings, model, mode, onChange, tokensIn,
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-ink/50">
+      <p className="text-xs text-quiet">
         {chosenMode ? `${chosenMode.name}: ${chosenMode.blurb} ` : ""}
         {note || `Estimates for about ${formatTokens(tokensIn)} tokens in and ${formatTokens(tokensOut)} out; the real cost shows on the usage page afterwards.`}
       </p>

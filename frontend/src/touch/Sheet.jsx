@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useDragControls } from "framer-motion";
 import { X } from "lucide-react";
+import { useDialogFocus } from "../lib/dialogFocus";
 
 // A panel that slides up from the bottom of the screen. Drag the handle (or the
 // title bar) down, tap outside, or tap the X to close it. On a tablet it sits
@@ -10,6 +11,7 @@ import { X } from "lucide-react";
 // because components/Modal.jsx hands off to it in touch mode.
 export default function Sheet({ open, onClose, title, children, footer, tall = false, bare = false }) {
   const ref = useRef(null);
+  useDialogFocus(ref, open);
   const drag = useDragControls();
   // The sheet fills the part of the screen the keyboard leaves free (iOS doesn't
   // shrink the page for the keyboard), so every field stays on screen.
@@ -60,12 +62,13 @@ export default function Sheet({ open, onClose, title, children, footer, tall = f
       {open && (
         <motion.div
           ref={ref}
+          tabIndex={-1}
           data-modal-open
           data-quickview-keep
           role="dialog"
           aria-modal="true"
           aria-label={title}
-          className="fixed inset-0 z-50 flex items-end justify-center bg-ink/30 backdrop-blur-[2px] md:items-center md:p-6"
+          className="fixed inset-0 z-50 outline-none flex items-end justify-center bg-ink/30 backdrop-blur-[2px] md:items-center md:p-6"
           style={view ? { top: view.top, height: view.height, bottom: "auto" } : undefined}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -103,7 +106,7 @@ export default function Sheet({ open, onClose, title, children, footer, tall = f
                     onPointerDown={(e) => e.stopPropagation()}
                     onClick={onClose}
                     aria-label="Close"
-                    className="-mr-2 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-ink/55 active:bg-wash"
+                    className="-mr-2 inline-flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-quiet active:bg-wash"
                   >
                     <X size={20} />
                   </button>

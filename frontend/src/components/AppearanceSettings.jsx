@@ -18,7 +18,7 @@ function Toggle({ checked, onChange, label, hint }) {
     <div className="flex items-center justify-between gap-4 py-3">
       <span>
         <span className="block text-sm font-semibold text-ink">{label}</span>
-        <span className="block text-xs text-ink/60">{hint}</span>
+        <span className="block text-xs text-quiet">{hint}</span>
       </span>
       <button
         type="button"
@@ -54,7 +54,7 @@ function Slider({ label, min, max, value, onChange }) {
     <label className="flex items-center gap-3">
       <span className="w-28 flex-shrink-0 text-sm font-semibold text-ink">{label}</span>
       <input type="range" min={min} max={max} step="10" value={value} onChange={(e) => onChange(Number(e.target.value))} className="min-w-0 flex-1 cursor-pointer accent-accent" />
-      <span className="w-12 text-right text-sm tabular-nums text-ink/60">{value === 0 ? "Off" : `${value}%`}</span>
+      <span className="w-12 text-right text-sm tabular-nums text-quiet">{value === 0 ? "Off" : `${value}%`}</span>
     </label>
   );
 }
@@ -110,12 +110,12 @@ function PaletteEditor({ palette, onChange, onDelete, onDone }) {
             />
             <span className="min-w-0">
               <span className="block text-xs font-semibold text-ink">{label}</span>
-              <span className="block font-mono text-[11px] uppercase text-ink/60">{palette.colors[key]}</span>
+              <span className="block font-mono text-[11px] uppercase text-quiet">{palette.colors[key]}</span>
             </span>
           </label>
         ))}
       </div>
-      <p className="mt-3 text-xs text-ink/60">
+      <p className="mt-3 text-xs text-quiet">
         Changes apply as you pick. Borders and hover colors are worked out from these five. Your palettes are saved to your
         account, so they show up on every device you sign in on.
       </p>
@@ -149,7 +149,7 @@ export default function AppearanceSettings() {
         <h2 className="flex items-center gap-2 font-display text-xl text-ink">
           <Palette size={18} /> Appearance
         </h2>
-        <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-ink/60 transition hover:bg-wash hover:text-ink">
+        <button onClick={reset} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-quiet transition hover:bg-wash hover:text-ink">
           <RotateCcw size={13} /> Reset
         </button>
       </div>
@@ -167,7 +167,7 @@ export default function AppearanceSettings() {
         { label: "Dark", list: palettes.filter((p) => isDark(p.colors)) },
       ].map(({ label, list }) => (
         <div key={label} className={label === "Dark" ? "mt-4" : ""}>
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink/50">{label}</p>
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-quiet">{label}</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {list.map((p) => (
               <Choice
@@ -209,7 +209,7 @@ export default function AppearanceSettings() {
             >
               {f.label}
             </span>
-            <span className="mt-1 block text-xs text-ink/60">{f.note}</span>
+            <span className="mt-1 block text-xs text-quiet">{f.note}</span>
           </Choice>
         ))}
       </div>
@@ -221,7 +221,7 @@ export default function AppearanceSettings() {
             <span className="block truncate pr-5 text-sm font-semibold text-ink" style={{ fontFamily: `${f.family}, sans-serif` }}>
               {f.label}
             </span>
-            <span className="block text-xs text-ink/60" style={{ fontFamily: `${f.family}, sans-serif` }}>
+            <span className="block text-xs text-quiet" style={{ fontFamily: `${f.family}, sans-serif` }}>
               Problem set 4
             </span>
           </Choice>
@@ -234,7 +234,7 @@ export default function AppearanceSettings() {
         {BACKGROUNDS.map((b) => (
           <Choice key={b.id} active={prefs.background === b.id} onClick={() => update({ background: b.id })} className="px-3 py-3">
             <span className="block pr-5 text-sm font-semibold text-ink">{b.label}</span>
-            <span className="mt-0.5 block text-xs text-ink/60">{b.note}</span>
+            <span className="mt-0.5 block text-xs text-quiet">{b.note}</span>
           </Choice>
         ))}
       </div>
@@ -287,7 +287,7 @@ export default function AppearanceSettings() {
         )}
         <div className="py-3">
           <Slider label="Card glow" min={0} max={300} value={prefs.glow} onChange={(v) => update({ glow: v })} />
-          <span className="block text-xs text-ink/60">How brightly cards light up under your cursor. Move the cursor over this card to see it. 0% is off.</span>
+          <span className="block text-xs text-quiet">How brightly cards light up under your cursor. Move the cursor over this card to see it. 0% is off.</span>
         </div>
         <Toggle checked={prefs.grain} onChange={(v) => update({ grain: v })} label="Paper texture" hint="A faint grain over the page, like printed paper." />
         <Toggle checked={prefs.celebrations} onChange={(v) => update({ celebrations: v })} label="Celebrations" hint="A small flourish when you finish an exam or project, or clear a whole week." />

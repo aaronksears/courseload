@@ -112,13 +112,13 @@ export default function ExplainSelection({ recording, settings, children, source
             aria-label="Explain the selected text"
           >
             <div className="mb-2 flex items-start justify-between gap-2">
-              <p className="line-clamp-3 border-l-2 border-accent/40 pl-2.5 text-xs italic text-ink/60">{popover.text}</p>
+              <p className="line-clamp-3 border-l-2 border-accent/40 pl-2.5 text-xs italic text-quiet">{popover.text}</p>
               <button className="icon-btn -mr-1 -mt-1 !h-7 !w-7 flex-shrink-0" onClick={() => setPopover(null)} aria-label="Close"><X size={14} /></button>
             </div>
             {answer ? (
               <div className="space-y-2">
                 <div className="text-sm"><Markdown source={answer.answer_md} /></div>
-                <p className="text-xs text-ink/45">{formatCost(answer.cost_usd)} · saved under the {recording.summary_md ? "summary" : "transcript"}</p>
+                <p className="text-xs text-quiet">{formatCost(answer.cost_usd)} · saved under the {recording.summary_md ? "summary" : "transcript"}</p>
                 <div className="flex gap-2">
                   <button className="btn-ghost !py-1 text-xs" onClick={() => setAnswer(null)}>Try another way</button>
                 </div>
@@ -142,7 +142,7 @@ export default function ExplainSelection({ recording, settings, children, source
                     {busy ? <Loader2 size={14} className="animate-spin" /> : <Lightbulb size={14} />} Explain
                   </button>
                 </div>
-                <p className="text-[11px] text-ink/45">
+                <p className="text-[11px] text-quiet">
                   Sends {source === "transcript" ? "the transcript around it" : "this summary"} and your selection to {chosen?.name || "Claude"} (standard, so it answers in seconds).
                 </p>
                 {error && <p className="alert-error text-xs">{error}</p>}
@@ -159,7 +159,7 @@ export default function ExplainSelection({ recording, settings, children, source
             {saved.items.map((e) => (
               <li key={e.id} className="group rounded-xl bg-wash/50 p-4">
                 <div className="mb-2 flex items-start justify-between gap-3">
-                  <p className="line-clamp-2 border-l-2 border-accent/40 pl-2.5 text-xs italic text-ink/60">{e.passage}</p>
+                  <p className="line-clamp-2 border-l-2 border-accent/40 pl-2.5 text-xs italic text-quiet">{e.passage}</p>
                   <span className="flex flex-shrink-0 items-center gap-1">
                     <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                       {STYLE_LABEL[e.style] || e.style}{e.source === "transcript" ? " · transcript" : ""}

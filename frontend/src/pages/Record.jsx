@@ -38,7 +38,7 @@ export default function Record() {
         </p>
       )}
       {!state ? (
-        <p className="text-sm text-ink/50">Connecting to the recorder…</p>
+        <p className="text-sm text-quiet">Connecting to the recorder…</p>
       ) : live ? (
         <LiveRecorder recorder={recorder} marks={marks} />
       ) : (
@@ -251,8 +251,8 @@ function LiveRecorder({ recorder, marks }) {
         <div className="min-w-0">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <span className={`h-2.5 w-2.5 rounded-full ${paused ? "bg-ink/30" : "animate-pulse bg-danger"}`} />
-            <span className={paused ? "text-ink/60" : "text-danger"}>{paused ? "Paused" : "Recording"}</span>
-            {partNo > 1 && <span className="text-ink/50">· part {partNo}</span>}
+            <span className={paused ? "text-quiet" : "text-danger"}>{paused ? "Paused" : "Recording"}</span>
+            {partNo > 1 && <span className="text-quiet">· part {partNo}</span>}
           </p>
           {rec && (
             <Link to={`/recordings/${rec.id}`} className="mt-1 block truncate font-display text-xl text-ink hover:text-accent">
@@ -260,7 +260,7 @@ function LiveRecorder({ recorder, marks }) {
             </Link>
           )}
         </div>
-        <p className="text-xs text-ink/50">{recorder.deviceName}</p>
+        <p className="text-xs text-quiet">{recorder.deviceName}</p>
       </div>
 
       <div className="flex flex-col items-center gap-4">
@@ -284,7 +284,7 @@ function LiveRecorder({ recorder, marks }) {
         </button>
       </div>
 
-      <p className="text-center text-xs text-ink/50">
+      <p className="text-center text-xs text-quiet">
         Mark important covers the 30 seconds before you tap it. From any app: ⌃⌥M marks, ⌃⌥P pauses.
         Recording carries on if you close this window.
       </p>
@@ -292,7 +292,7 @@ function LiveRecorder({ recorder, marks }) {
       {marks.length > 0 && (
         <div className="flex flex-wrap justify-center gap-2">
           {marks.map((t, i) => (
-            <span key={i} className="inline-flex items-center gap-1 rounded-full bg-wash px-2.5 py-1 text-xs font-semibold text-ink/70">
+            <span key={i} className="inline-flex items-center gap-1 rounded-full bg-wash px-2.5 py-1 text-xs font-semibold text-quiet">
               <Star size={11} className="text-accent" /> {formatTimestamp(Math.max(0, t - 30))}–{formatTimestamp(t)}
             </span>
           ))}
@@ -309,7 +309,7 @@ function NotInApp() {
       <PageHeader eyebrow="Lecture recorder" title="Record" />
       <div className="card space-y-4 p-6">
         <p className="flex items-center gap-2 font-semibold text-ink"><Laptop size={18} /> Recording happens in the CourseLoad apps</p>
-        <p className="text-sm text-ink/65">
+        <p className="text-sm text-quiet">
           Record with the CourseLoad app on a Mac, iPhone or Android phone. On this device you can record with another app and upload the file.
         </p>
         <button className="btn-primary" onClick={() => setOpen(true)}><Upload size={16} /> Upload a recording</button>

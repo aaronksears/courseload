@@ -7,7 +7,7 @@ export default function CountdownBadge({ assignment, compact = false }) {
   if (!c) return null;
   return (
     <span
-      className={`inline-flex flex-shrink-0 items-center gap-1 rounded-full font-semibold ${compact ? "h-5 px-1.5 text-[10px]" : "h-6 px-2 text-[11px]"}`}
+      className={`inline-flex flex-shrink-0 items-center gap-1 rounded-full font-semibold ${compact ? "h-5 px-1.5 text-[11px]" : "h-6 px-2 text-[11px]"}`}
       style={TONE_STYLE[c.tone]}
       title={c.closes ? `${c.label}; window closes ${c.closes}` : c.label}
     >

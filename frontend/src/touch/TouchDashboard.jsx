@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, BookOpen, Sparkles, ChevronRight, ChevronDown } from "lucide-react";
+import { Plus, BookOpen, CalendarPlus, ChevronRight, ChevronDown } from "lucide-react";
 import { format, isToday, isTomorrow, parseISO } from "date-fns";
 import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
@@ -85,12 +85,12 @@ export default function TouchDashboard() {
   return (
     <div className="mx-auto max-w-5xl space-y-8 px-4 pt-6 md:px-6">
       <div>
-        <p className="eyebrow">{format(new Date(), "EEEE, MMMM d")}</p>
-        <h1 className="mt-1 font-display text-[2rem] leading-tight text-ink md:text-4xl">
+        <p className="eyebrow over-dots">{format(new Date(), "EEEE, MMMM d")}</p>
+        <h1 className="over-dots mt-1 font-display text-[2rem] leading-tight text-ink md:text-4xl">
           {greeting}, {user?.name?.split(" ")[0]}
         </h1>
         {classes.length > 0 && (
-          <p className="mt-1 text-sm text-ink/60">
+          <p className="over-dots mt-1 text-sm text-quiet">
             {upcoming.filter((a) => a.status !== "done").length} left this week
             {overdue.length > 0 && <span className="font-semibold text-danger"> · {overdue.length} overdue</span>}
           </p>
@@ -103,10 +103,10 @@ export default function TouchDashboard() {
         <div className="card flex flex-col items-center gap-3 px-6 py-12 text-center">
           <BookOpen className="text-accent" size={36} strokeWidth={1.6} />
           <p className="font-display text-2xl text-ink">No classes yet</p>
-          <p className="max-w-sm text-sm text-ink/60">Add your first class to start tracking readings, homework and exams for it.</p>
+          <p className="max-w-sm text-sm text-quiet">Add your first class to start tracking readings, homework and exams for it.</p>
           <div className="mt-2 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
             <button onClick={() => navigate("/setup")} className="btn-primary h-12">
-              <Sparkles size={16} /> Set up a semester
+              <CalendarPlus size={16} /> Set up a semester
             </button>
             <button onClick={() => setClassModalOpen(true)} className="btn-ghost h-12">
               <Plus size={16} /> Add one class
@@ -117,7 +117,7 @@ export default function TouchDashboard() {
         <>
         <CurrentTermCard compact />
         <section>
-          <h2 className="mb-3 font-display text-2xl text-ink">Your classes</h2>
+          <h2 className="over-dots mb-3 font-display text-2xl text-ink">Your classes</h2>
           <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2.5 overflow-x-auto px-4 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 lg:grid-cols-4">
             {classes.map((c) => (
               <button
@@ -128,14 +128,14 @@ export default function TouchDashboard() {
                 <span className="h-10 w-1.5 flex-shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-sm font-semibold leading-snug text-ink">{c.name}</span>
-                  <span className="mt-0.5 block text-xs text-ink/55">{openCount(c.id)} open</span>
+                  <span className="mt-0.5 block text-xs text-quiet">{openCount(c.id)} open</span>
                 </span>
                 <ChevronRight size={16} className="flex-shrink-0 text-ink/40" />
               </button>
             ))}
             <button
               onClick={() => setClassModalOpen(true)}
-              className="flex w-[8.5rem] flex-shrink-0 snap-start items-center justify-center gap-1.5 rounded-card border border-dashed border-ink/20 p-4 text-sm font-semibold text-ink/60 active:bg-wash md:w-auto"
+              className="flex w-[8.5rem] flex-shrink-0 snap-start items-center justify-center gap-1.5 rounded-card border border-dashed border-ink/20 p-4 text-sm font-semibold text-quiet active:bg-wash md:w-auto"
             >
               <Plus size={16} /> Add class
             </button>
@@ -154,7 +154,7 @@ export default function TouchDashboard() {
 
       {overdue.length > 0 && (
         <section>
-          <h2 className="mb-3 font-display text-2xl text-danger">Overdue</h2>
+          <h2 className="over-dots mb-3 font-display text-2xl text-danger">Overdue</h2>
           <div className="space-y-2">
             {overdue.map((a) => (
               <TouchRow key={a.id} assignment={a} klass={classesById[a.class_id]} onStatus={onStatus} />
@@ -171,8 +171,8 @@ export default function TouchDashboard() {
             aria-expanded={weekOpen}
             className="-my-1 mb-2 flex min-h-[2.75rem] w-full items-center justify-between gap-3 text-left"
           >
-            <h2 className="font-display text-2xl text-ink">This week</h2>
-            <span className="flex items-center gap-1.5 text-sm font-semibold text-ink/55">
+            <h2 className="over-dots font-display text-2xl text-ink">This week</h2>
+            <span className="flex items-center gap-1.5 text-sm font-semibold text-quiet">
               {weekOpen ? "Hide" : `${upcoming.filter((a) => a.status !== "done").length} to do`}
               <ChevronDown size={20} className={`transition ${weekOpen ? "rotate-180" : ""}`} />
             </span>
@@ -189,12 +189,12 @@ export default function TouchDashboard() {
             ]}
           />
           {upcoming.length === 0 ? (
-            <p className="card py-10 text-center text-sm text-ink/55">Nothing due this week. Enjoy the breather.</p>
+            <p className="card py-10 text-center text-sm text-quiet">Nothing due this week. Enjoy the breather.</p>
           ) : (
             <div className="space-y-5">
               {byDay(upcoming, dateMode).map(({ iso, items }) => (
                 <div key={iso}>
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-ink/55">{dayLabel(iso)}</p>
+                  <p className="mb-2 text-xs font-semibold uppercase tracking-[0.1em] text-quiet">{dayLabel(iso)}</p>
                   <div className="space-y-2">
                     {items.map((a) => (
                       <TouchRow key={a.id} assignment={a} klass={classesById[a.class_id]} onStatus={onStatus} showDate={false} />
@@ -217,7 +217,7 @@ export default function TouchDashboard() {
 
       {classes.length > 0 && (
         <section>
-          <h2 className="mb-3 font-display text-2xl text-ink">All assignments</h2>
+          <h2 className="over-dots mb-3 font-display text-2xl text-ink">All assignments</h2>
           <Segmented
             className="mb-4"
             value={allView}
@@ -231,7 +231,7 @@ export default function TouchDashboard() {
           {allView === "calendar" ? (
             <CalendarMonth assignments={assignments} classesById={classesById} />
           ) : allList.length === 0 ? (
-            <p className="card py-10 text-center text-sm text-ink/55">{allView === "done" ? "Nothing finished yet." : "All caught up."}</p>
+            <p className="card py-10 text-center text-sm text-quiet">{allView === "done" ? "Nothing finished yet." : "All caught up."}</p>
           ) : (
             <div className="space-y-2">
               {allList.map((a) => (

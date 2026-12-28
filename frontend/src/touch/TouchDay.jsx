@@ -60,7 +60,7 @@ function TimelineBlock({ block, assignment, klass, geo, onTap }) {
       <div className={`flex h-full flex-col px-3 ${short ? "justify-center" : "py-2"}`}>
         <p className={`truncate text-sm font-semibold leading-tight text-ink ${done ? "line-through opacity-55" : ""}`}>{assignment ? assignment.title : block.title}</p>
         {!short && (
-          <p className="mt-0.5 truncate text-xs text-ink/65">
+          <p className="mt-0.5 truncate text-xs text-quiet">
             {formatRange(toMinutes(block.start), block.minutes)}
             {assignment && ` · ${t.label}`}
           </p>
@@ -94,7 +94,7 @@ function Meeting({ klass, date, geo, recordingId }) {
       />
       <p className="truncate pr-7 text-[13px] font-semibold text-ink/75">{klass.name}</p>
       {geo.height > 44 && (
-        <p className="flex items-center gap-1 truncate text-xs text-ink/55">
+        <p className="flex items-center gap-1 truncate text-xs text-quiet">
           <MapPin size={11} /> Class{klass.location || klass.room ? ` · ${[klass.location, klass.room].filter(Boolean).join(" ")}` : ""}
         </p>
       )}
@@ -319,15 +319,15 @@ export default function TouchDay() {
     <div className="space-y-6">
       <section>
         <h2 className="font-display text-xl text-ink">For this day</h2>
-        <p className="mb-3 text-xs text-ink/60">From your weekly planner. Tap the calendar button to give one a time.</p>
+        <p className="mb-3 text-xs text-quiet">From your weekly planner. Tap the calendar button to give one a time.</p>
         <div className="space-y-2">
-          {forToday.length ? forToday.map(listRow) : <p className="rounded-2xl border border-dashed border-line py-8 text-center text-sm text-ink/50">Nothing planned for this day</p>}
+          {forToday.length ? forToday.map(listRow) : <p className="rounded-2xl border border-dashed border-line py-8 text-center text-sm text-quiet">Nothing planned for this day</p>}
         </div>
       </section>
       {dueSoon.length > 0 && (
         <section>
           <h2 className="font-display text-xl text-ink">Due soon</h2>
-          <p className="mb-3 text-xs text-ink/60">Due in the next three days and planned for another day.</p>
+          <p className="mb-3 text-xs text-quiet">Due in the next three days and planned for another day.</p>
           <div className="space-y-2">{dueSoon.map(listRow)}</div>
         </section>
       )}
@@ -342,7 +342,7 @@ export default function TouchDay() {
           <div className="w-14 flex-shrink-0 select-none">
             {hours.map((h) => (
               <div key={h} className="relative" style={{ height: 60 * PX_PER_MIN }}>
-                <span className="absolute -top-2 right-2 text-xs font-semibold tabular-nums text-ink/50">{formatClock(h * 60)}</span>
+                <span className="absolute -top-2 right-2 text-xs font-semibold tabular-nums text-quiet">{formatClock(h * 60)}</span>
               </div>
             ))}
           </div>
@@ -387,7 +387,7 @@ export default function TouchDay() {
           </div>
         </div>
       </DndContext>
-      <p className="mt-3 px-2 text-center text-xs text-ink/50">Tap an open time to add a block. Tap a block to change it, or hold and drag to move it.</p>
+      <p className="mt-3 px-2 text-center text-xs text-quiet">Tap an open time to add a block. Tap a block to change it, or hold and drag to move it.</p>
     </section>
   );
 
@@ -416,13 +416,13 @@ export default function TouchDay() {
       <div className="card flex items-center gap-5 px-5 py-4">
         <div className="flex-shrink-0">
           <p className="whitespace-nowrap font-display text-4xl leading-none tabular-nums text-ink">{formatDuration(totalPlanned) || "0m"}</p>
-          <p className="mt-1 text-xs font-semibold text-ink/55">planned</p>
+          <p className="mt-1 text-xs font-semibold text-quiet">planned</p>
         </div>
         <div className="min-w-0 flex-1">
           <div className="h-2 overflow-hidden rounded-full bg-wash">
             <div className="h-full rounded-full bg-accent transition-all duration-500" style={{ width: `${forToday.length ? (100 * withTime) / forToday.length : 0}%` }} />
           </div>
-          <p className="mt-1.5 text-xs font-semibold tabular-nums text-ink/60">
+          <p className="mt-1.5 text-xs font-semibold tabular-nums text-quiet">
             {forToday.length === 0 ? "Nothing planned for this day" : `${withTime} of ${forToday.length} have time set aside`}
           </p>
         </div>

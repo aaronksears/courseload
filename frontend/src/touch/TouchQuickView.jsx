@@ -6,6 +6,7 @@ import { useData } from "../context/DataContext";
 import { typeInfo } from "../lib/constants";
 import { formatPretty, formatTime } from "../lib/dates";
 import { siteHref } from "../lib/links";
+import { dayName } from "../lib/due";
 import ProgressSlider from "../components/ProgressSlider";
 import RichDescription from "../components/RichDescription";
 import AssignmentFiles from "../components/AssignmentFiles";
@@ -33,24 +34,24 @@ function Details({ id, onClose, onMove }) {
   return (
     <div className="space-y-5">
       <div className="relative pr-10">
-        <button type="button" onClick={onClose} aria-label="Close" className="absolute -right-2 -top-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-ink/55 active:bg-wash">
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute -right-2 -top-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-quiet active:bg-wash">
           <X size={20} />
         </button>
         <div className="mb-2 flex flex-wrap items-center gap-2">
           {klass && (
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-ink/65">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-quiet">
               <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: klass.color }} />
               {klass.name}
             </span>
           )}
-          <span className="type-chip inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.color }}>
+          <span className="inline-flex h-6 items-center rounded-full px-2.5 text-[11px] font-semibold uppercase tracking-wide" style={{ backgroundColor: t.soft, color: t.text }}>
             {t.label}
           </span>
           <CountdownBadge assignment={a} />
         </div>
         <h2 className="font-display text-[1.65rem] leading-tight text-ink">{a.title}</h2>
-        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink/65">
-          <span className="flex items-center gap-1.5"><Calendar size={14} /> Due {formatPretty(a.due_date)}</span>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-quiet">
+          <span className="flex items-center gap-1.5"><Calendar size={14} /> Due {dayName(a.due_date, { inside: true })}</span>
           {a.due_time && <span className="flex items-center gap-1.5"><Clock size={14} /> {formatTime(a.due_time)}</span>}
         </div>
       </div>
