@@ -211,8 +211,9 @@ heaviest weeks ahead are marked. Click a day or week to open it in the weekly pl
 
 Press `?` anywhere to see them. The defaults: `G` then `D`, `W`, `T` or `S` to go to the
 dashboard, weekly planner, daily planner or settings; `N` new assignment; `C` new class;
-`[` and `]` previous and next week or day; `T` today. Change any of them, or turn them
-off, in **Settings > General > Keyboard shortcuts**.
+`Q` quick add; `[` and `]` previous and next week or day; `T` today; `J` and `K` next and
+previous assignment, `Enter` to open it and `X` to change its status. Change any of them, or
+turn them off, in **Settings > General > Keyboard shortcuts**.
 
 ## Install on your phone
 

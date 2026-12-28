@@ -53,6 +53,7 @@ and updates are native (see [android.md](../android.md)).
 | To-dos (private): Home, Week and Day | Todos (`lib/todos.js`) | Todos | Web window | Web page |
 | Notes both ways with an Obsidian vault | Settings card (in the Mac app) | — | VaultSync, VaultEngine | — |
 | Keyboard shortcuts | Yes | — | Hotkeys | — |
+| Undo after changing a status, checklist included (`done_items`) | Yes (`lib/saving.js`) | — | Web window | Web page |
 
 ## Checking a change
 
