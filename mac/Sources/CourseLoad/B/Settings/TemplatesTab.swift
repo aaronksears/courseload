@@ -71,7 +71,7 @@ private struct TemplateEditor: View {
         SetSheet(title: d.saved == nil ? "New template" : "Edit template") {
             ScrollView {
                 VStack(alignment: .leading, spacing: 9) {
-                    FormLine(name: "Name") { FormField(hint: "Lab report", text: $d.name, starts: d.saved == nil) }
+                    FormLine(name: "Name") { FormField(hint: "like Lab report", text: $d.name, starts: d.saved == nil) }
                     FormLine(name: "Type") { FormMenu(name: "Type", items: FormMenu.kinds, choice: d.type, wide: true) { d.type = $0 } }
                     FormLine(name: "Title") { FormField(hint: "Same as the template's name", text: $d.title) }
                     FormLine(name: "Due at") { HStack(spacing: 8) { TimePill(time: d.time, name: "Due time", none: "No time") { d.time = $0 }; FormField(hint: "Points", text: $d.points).frame(width: 110) } }

@@ -90,7 +90,7 @@ struct MonthGrid: View {
         let s = Day.string(d), on = s == chosen, inside = c.isDate(d, equalTo: month, toGranularity: .month), key = c.isDate(d, inSameDayAs: at)
         return Button { pick(s) } label: {
             Text("\(c.component(.day, from: d))").font(.system(size: 13, weight: on || s == Day.today ? .bold : .regular)).monospacedDigit()
-                .foregroundStyle(on ? Ink.onAccent : s == Day.today ? Ink.accent : inside ? Ink.ink : Ink.quiet.opacity(0.75)).frame(width: 32, height: 30)
+                .foregroundStyle(on ? Ink.onAccent : s == Day.today ? Ink.accent : inside ? Ink.ink : Ink.quiet).frame(width: 32, height: 30)
                 .background(on ? Ink.accent : over == d ? Ink.ink.opacity(0.12) : .clear, in: .capsule)
                 .overlay { if key, !on { Capsule().strokeBorder(Ink.accent.opacity(0.6), lineWidth: 1.5) } }.contentShape(.rect)
         }

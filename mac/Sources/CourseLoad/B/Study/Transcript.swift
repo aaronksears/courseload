@@ -408,7 +408,7 @@ private struct PhotoView: View {
                     Button("Later Photo", systemImage: "chevron.right") { step(1) }.disabled(i == all.count - 1)
                 }.labelStyle(.iconOnly)
                 if let img = images[all[i].id] { Image(nsImage: img).resizable().scaledToFit().clipShape(.rect(cornerRadius: 12)).frame(maxWidth: 820, maxHeight: 520).accessibilityLabel(caption.isEmpty ? "Photo from class" : caption) }
-                TextField("Add a caption", text: $caption).textFieldStyle(.roundedBorder).onSubmit { save(all[i]) }
+                FormField(hint: "Add a caption", text: $caption, submit: { save(all[i]) })
                 HStack {
                     Button("Delete…", role: .destructive) { deleting = true }
                     Button("Save a Copy…") { if let r = images[all[i].id] { copy(r, all[i]) } }

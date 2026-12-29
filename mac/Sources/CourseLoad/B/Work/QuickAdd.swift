@@ -39,7 +39,7 @@ struct QuickAdd: View {
                 Spacer()
                 if !store.templates.isEmpty { FormMenu(name: "Template", items: [("", "No template", "minus")] + store.templates.map { ($0.id, $0.name, AssignmentKind($0.type).symbol) }, choice: templateId) { use($0) } }
             }
-            TextField("Describe the assignment", text: $text, prompt: Text("")).modifier(Hint(text: "Bio lab report Thu 11:59", empty: text.isEmpty)).textFieldStyle(.plain).font(.system(size: 17)).foregroundStyle(Ink.ink).focused($focused)
+            TextField("Describe the assignment", text: $text, prompt: Text("")).modifier(Hint(text: "like Bio lab report Thu 11:59", empty: text.isEmpty)).textFieldStyle(.plain).font(.system(size: 17)).foregroundStyle(Ink.ink).focused($focused)
                 .padding(.horizontal, 14).frame(height: 44).background(Color(0xFFFFFF, 0x0F111B).opacity(0.55), in: .rect(cornerRadius: 16)).overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(focused ? Ink.accent : Ink.ink.opacity(0.18), lineWidth: focused ? 2 : 1) }
                 .onSubmit { save(title, klass, due, time, p, type) }.onChange(of: text) { problem = nil }
             VStack(spacing: 9) {

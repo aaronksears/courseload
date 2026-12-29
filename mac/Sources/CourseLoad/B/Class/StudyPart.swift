@@ -131,7 +131,7 @@ private struct PasteText: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Add text").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
             VStack(spacing: 9) {
-                FormLine(name: "Name") { FormField(hint: "Review sheet", text: $title, starts: true) }
+                FormLine(name: "Name") { FormField(hint: "like Review sheet", text: $title, starts: true) }
                 FormLine(name: "Kind") { FormMenu(name: "Kind", items: Materials.kinds.map { ($0.0, $0.1, Materials.symbol($0.0)) }, choice: kind, wide: true) { kind = $0 } }
             }
             TextEditor(text: $text).font(.system(size: 13)).scrollContentBackground(.hidden).foregroundStyle(Ink.ink).frame(height: 190).padding(8).background(Ink.ink.opacity(0.05), in: .rect(cornerRadius: 12)).accessibilityLabel("Text")

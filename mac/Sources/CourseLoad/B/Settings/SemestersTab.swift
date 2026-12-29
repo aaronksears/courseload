@@ -104,7 +104,7 @@ struct TermEditor: View {
                     Text("Days off").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.top, 8)
                     ForEach($off) { $d in
                         HStack(spacing: 8) {
-                            FormField(hint: "Spring break", text: $d.label)
+                            FormField(hint: "like Spring break", text: $d.label)
                             DatePill(date: d.start, name: "From") { d.start = $0; if !d.end.isEmpty, d.end < $0 { d.end = "" } }.frame(width: 142)
                             DateOrNone(date: $d.end, none: "One day", name: "To").frame(width: 142)
                             Button("Remove", systemImage: "xmark") { off.removeAll { $0.id == d.id } }.labelStyle(.iconOnly).buttonStyle(InPill()).frame(height: 32)
