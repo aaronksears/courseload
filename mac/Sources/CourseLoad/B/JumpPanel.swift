@@ -15,7 +15,7 @@ struct JumpPanel: View {
         var out = Page.main.map { p in Item(id: "page:\(p)", title: p.title, detail: "Page", symbol: p.symbol) { nav.go(p) } }
         out += store.visibleClasses.map { c in Item(id: "class:" + c.id, title: c.name, detail: "Class", symbol: "circle.fill", color: Color(hex: c.color)) { nav.go(.klass(c.id)) } }
         out.append(Item(id: "add", title: "New Assignment", detail: "Command", symbol: "plus") { nav.adding = true })
-        out.append(Item(id: "record", title: "New Recording", detail: "Command", symbol: "mic") { AppModel.shared.open(path: "/record") })
+        out.append(Item(id: "record", title: "New Recording", detail: "Command", symbol: "mic") { nav.recording = true })
         out.append(Item(id: "reload", title: "Reload", detail: "Command", symbol: "arrow.clockwise") { Task { await store.load() } })
         // The long lists only join in once there's something to look for.
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return out }
@@ -24,7 +24,7 @@ struct JumpPanel: View {
             Item(id: "work:" + a.id, title: a.title, detail: [named[a.class_id]?.name, "due " + Day.inline(a.due_date)].compactMap { $0 }.joined(separator: ", "), symbol: a.kind.symbol) { nav.show(a) }
         }
         out += notes.notes.values.sorted { $0.title < $1.title }.map { n in
-            Item(id: "note:" + n.id, title: n.title, detail: [n.class_id.flatMap { named[$0]?.name }, "note"].compactMap { $0 }.joined(separator: ", "), symbol: "note.text") { AppModel.shared.open(path: "/notes/\(n.id)") }
+            Item(id: "note:" + n.id, title: n.title, detail: [n.class_id.flatMap { named[$0]?.name }, "note"].compactMap { $0 }.joined(separator: ", "), symbol: "note.text") { nav.note = n.id; nav.go(.notes) }
         }
         return out
     }

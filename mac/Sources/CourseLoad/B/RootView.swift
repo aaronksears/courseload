@@ -6,6 +6,7 @@ struct RootView: View {
     @Environment(\.colorScheme) private var scheme
     @ObservedObject private var store = Store.shared
     @ObservedObject private var session = Session.shared
+    @ObservedObject private var recorder = AppModel.shared.recorder
 
     var body: some View {
         NavigationSplitView {
@@ -40,12 +41,17 @@ struct RootView: View {
                     case .today: TodayPage()
                     case .week: WeekPage()
                     case .day: DayPage()
+                    case .recordings: RecordingsPage()
+                    case .notes: NotesPage()
+                    case .note(let id): NotePage(id: id)
+                    case .lecture(let id): LecturePage(id: id).id(id)
                     case .work(let id): WorkPage(id: id)
                     default: page
                     }
                 } else { signIn }
             }
-            .overlay(alignment: .bottom) { NoticeBar().animation(.snappy, value: store.notice) }
+            .overlay(alignment: .bottom) { VStack(spacing: 0) { NoticeBar().animation(.snappy, value: store.notice); if !nav.onLecture { RecordingBar().animation(.snappy, value: recorder.state) } } }
+            .safeAreaInset(edge: .top, spacing: 0) { if nav.onLecture { RecordingBar().padding(.top, 8).padding(.bottom, -22) } }
             .toolbar { bar }
             .navigationTitle("")
         }
@@ -112,7 +118,8 @@ struct RootView: View {
         }
         ToolbarItemGroup(placement: .primaryAction) {
             Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Go to a page, class, assignment or note (Command-K)")
-            Button("Record", systemImage: "mic") { AppModel.shared.open(path: "/record") }.help("New recording")
+            Button("Record", systemImage: "mic") { nav.recording = true }.help("New recording").disabled(recorder.state != .idle)
+                .popover(isPresented: Binding(get: { nav.recording }, set: { nav.recording = $0 }), arrowEdge: .bottom) { RecordPanel().environment(nav) }
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {

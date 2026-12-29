@@ -2,12 +2,11 @@ import AppKit
 import SwiftUI
 
 /// Design A is the website in a window; design B is the native one. A stays the default,
-/// and the menu to switch stays hidden until B has pages worth switching to.
+/// and View > Design switches between them.
 @MainActor
 enum DesignSwitch {
     enum Design: String { case a, b }
     static var current: Design { Design(rawValue: UserDefaults.standard.string(forKey: "design") ?? "") ?? .a }
-    static var offered: Bool { UserDefaults.standard.bool(forKey: "designPreview") }
     private(set) static var windows: [BWindow] = []
     private static var app: AppDelegate? { NSApp.delegate as? AppDelegate }
 
@@ -30,6 +29,26 @@ enum DesignSwitch {
     }
     /// The design B window in front, if that's what's in front.
     static var front: BWindow? { windows.first { $0.window.isKeyWindow } ?? windows.first { $0.window.isMainWindow } }
+
+    /// Opens a web address's page in design B. False if B doesn't have it.
+    static func open(_ path: String) -> Bool {
+        guard let u = URLComponents(string: path) else { return false }
+        let parts = u.path.split(separator: "/").map(String.init), q = Dictionary((u.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
+        show()
+        guard let nav = (front ?? windows.last)?.nav else { return false }
+        switch (parts.first, parts.dropFirst().first) {
+        case (nil, _): nav.go(.today)
+        case ("week", _): nav.go(.week)
+        case ("day", _): nav.go(.day)
+        case ("record", _): if AppModel.shared.recorder.state == .idle { nav.recordClass = q["class"] ?? q["class_id"]; nav.recording = true }
+        case ("recordings", nil): nav.go(.recordings)
+        case ("recordings", let id?): nav.seek = q["t"].flatMap(Double.init); nav.go(.lecture(id))
+        case ("notes", let id): if let id { nav.note = id }; nav.go(.notes)
+        case ("assignments", let id?): if let a = Store.shared.assignment(id) { nav.show(a) } else { nav.go(.work(id)) }
+        default: return false
+        }
+        return true
+    }
 
     /// A page B doesn't have yet, in the website's window, marked so it's clear why it looks different.
     static func openInA(_ path: String) {

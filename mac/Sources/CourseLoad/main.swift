@@ -76,6 +76,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func goHome() { if let b = DesignSwitch.front { b.nav.go(.today) } else { main?.loadHome() } }
     @objc func showMain() { if DesignSwitch.current == .b { DesignSwitch.show() } else { main?.show() } }
     @objc func jump() { DesignSwitch.front?.nav.jumping.toggle() }
+    @objc func newNote() {
+        guard let nav = DesignSwitch.front?.nav else { return }
+        nav.go(.notes)
+        if let id = NoteStore.shared.create(classId: nil, term: NoteStore.shared.currentTerm, today: Day.today) { nav.naming = true; nav.note = id }
+    }
     @objc func newAssignment() { DesignSwitch.front?.nav.adding = true }
     @objc func newBWindow() { DesignSwitch.newWindow() }
     @objc func newBTab() { DesignSwitch.newWindow(tab: true) }
@@ -119,10 +124,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item("New Window", #selector(AppDelegate.newBWindow), "n"),
             item("New Tab", #selector(AppDelegate.newBTab), "t"),
             item("New Assignment", #selector(AppDelegate.newAssignment), "a", [.command, .shift]),
+            item("New Note", #selector(AppDelegate.newNote), "n", [.command, .option]),
         ] : []) + [
             item("New Recording", #selector(AppDelegate.newRecording), "n", [.command, .shift]),
             item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
         ])
+        let find = item("Find in Note…", #selector(NSTextView.performTextFinderAction(_:)), "f")
+        find.tag = NSTextFinder.Action.showFindInterface.rawValue
         // Without these, copy and paste don't work in the page.
         sub("Edit", [
             item("Undo", Selector(("undo:")), "z"),
@@ -132,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item("Copy", #selector(NSText.copy(_:)), "c"),
             item("Paste", #selector(NSText.paste(_:)), "v"),
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
-        ])
+        ] + (b ? [.separator(), find] : []))
         let design = NSMenuItem(title: "Design", action: nil, keyEquivalent: "")
         design.submenu = NSMenu(title: "Design")
         for (title, d) in [("A: the website's design", DesignSwitch.Design.a), ("B: Liquid Glass", .b)] {
@@ -141,7 +149,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             i.state = DesignSwitch.current == d ? .on : .off
             design.submenu?.addItem(i)
         }
-        sub("View", (DesignSwitch.offered || b ? [design, .separator()] : []) + [
+        sub("View", [design, .separator(),
             item("Reload", #selector(AppDelegate.reload), "r"),
             item("Actual Size", #selector(AppDelegate.actualSize), "0"),
             item("Zoom In", #selector(AppDelegate.zoomIn), "+"),

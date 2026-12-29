@@ -4,92 +4,6 @@ import SwiftUI
 // lecture's topics (LectureTopics.jsx). Nothing goes to Claude until you press
 // a button, and each button shows what it should cost.
 
-struct ClaudeSettings: Decodable {
-    struct Model: Decodable, Identifiable {
-        let id: String
-        var name: String
-        var blurb: String?
-        var input: Double
-        var output: Double
-        var long_input: Double?
-        var long_output: Double?
-    }
-    struct Mode: Decodable, Identifiable {
-        let id: String
-        var name: String
-        var blurb: String?
-    }
-    var has_key: Bool
-    var default_instructions: String?
-    var model: String
-    var mode: String
-    var auto_topics: Bool?
-    var models: [Model]
-    var modes: [Mode]
-    var guide_estimate: GuideEstimate?  // servers from Dec 2026 on
-
-    struct GuideEstimate: Decodable {
-        var input_tokens: Int
-        var output_tokens: Int
-        var chars_per_token: Double
-    }
-
-    /// Dollars for this many tokens (summaryCost in lib/usage.js). Batch is half price.
-    /// The tokens are totals; count is how many requests they are split over.
-    static func cost(_ m: Model?, mode: String, tokensIn: Int, tokensOut: Int, count: Int = 1) -> Double? {
-        guard let m else { return nil }
-        let long = tokensIn / max(1, count) > 100_000 && m.long_input != nil
-        let rin = long ? m.long_input! : m.input
-        let rout = long ? (m.long_output ?? m.output) : m.output
-        return (Double(tokensIn) / 1e6 * rin + Double(tokensOut) / 1e6 * rout) * (mode == "standard" ? 1 : 0.5)
-    }
-
-    /// "$1.20", "35¢", "0.42¢" (formatEstimate).
-    static func money(_ usd: Double?) -> String {
-        guard let v = usd else { return "" }
-        if v == 0 { return "$0" }
-        if v < 0.01 { return String(format: "%.2f¢", v * 100).replacingOccurrences(of: "0¢", with: "¢") }
-        if v < 1 { return "\(Int((v * 100).rounded()))¢" }
-        return String(format: "$%.2f", v)
-    }
-}
-
-private struct SummaryEstimate: Decodable {
-    struct Topics: Decodable {
-        var input_tokens: Int
-        var output_tokens: Int
-        var status: String
-        var auto: Bool?
-    }
-    struct Source: Decodable {
-        var from: String?
-        var class_name: String?
-    }
-    var input_tokens: Int
-    var output_tokens: Int
-    var words: Int?
-    var model: String
-    var mode: String
-    var topics: Topics?
-    var instructions: String?
-    var instructions_source: Source?
-}
-
-private struct SummaryJob: Decodable {
-    var status: String?
-    var mode: String?
-    var error: String?
-}
-
-/// Turns "[12:34]" and "[1:02:03]" into links the summary can play from.
-private func seekLinks(_ md: String) -> String {
-    md.replacing(/\[(\d{1,2}(?::\d{2}){1,2})\](?!\()/) { m in
-        let parts = m.1.split(separator: ":").compactMap { Int($0) }
-        let sec = parts.reduce(0) { $0 * 60 + $1 }
-        return "[\(m.1)](https://seek.courseload.invalid/\(sec))"
-    }
-}
-
 struct SummarySection: View {
     var recording: FullRecording
     var onChange: (FullRecording) -> Void
@@ -411,37 +325,11 @@ struct MarkdownEditSheet: View {
 
 // MARK: topics
 
-private struct TopicsData: Decodable {
-    struct Moment: Decodable, Hashable {
-        var t: Double
-        var note: String?
-    }
-    struct Tag: Decodable, Identifiable {
-        var topic_id: String
-        var name: String
-        var description: String?
-        var emphasis: Int?
-        var minutes: Double?
-        var exam: Bool?
-        var why: String?
-        var moments: [Moment]
-        var id: String { topic_id }
-    }
-    struct Estimate: Decodable {
-        var input_tokens: Int
-        var output_tokens: Int
-    }
-    var status: String
-    var tags: [Tag]
-    var estimate: Estimate?
-    var error: String?
-}
-
 struct TopicsSection: View {
     var recording: FullRecording
     var onSeek: (Double) -> Void
 
-    @State private var data: TopicsData?
+    @State private var data: LectureTopics?
     @State private var settings: ClaudeSettings?
     @State private var busy = false
     @State private var error: String?
@@ -461,7 +349,7 @@ struct TopicsSection: View {
             guard data?.status == "queued" else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(30))
-                if let r = try? await APIClient.shared?.ok("POST", "/recordings/\(recording.id)/topics/check").decode(TopicsData.self) {
+                if let r = try? await APIClient.shared?.ok("POST", "/recordings/\(recording.id)/topics/check").decode(LectureTopics.self) {
                     data = r
                     if r.status != "queued" { return }
                 }
@@ -469,7 +357,7 @@ struct TopicsSection: View {
         }
     }
 
-    private func content(_ data: TopicsData) -> some View {
+    private func content(_ data: LectureTopics) -> some View {
         let s = settings
         let cost = data.estimate.flatMap { e in
             s.flatMap { s in ClaudeSettings.cost(s.models.first { $0.id == s.model }, mode: s.mode, tokensIn: e.input_tokens, tokensOut: e.output_tokens) }
@@ -529,7 +417,7 @@ struct TopicsSection: View {
         .card(padding: 20)
     }
 
-    private func row(_ t: TopicsData.Tag) -> some View {
+    private func row(_ t: LectureTopics.Tag) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             FlowRow(spacing: 8, lineSpacing: 4) {
                 Text(t.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
@@ -578,7 +466,7 @@ struct TopicsSection: View {
 
     private func load() async {
         guard let api = APIClient.shared else { return }
-        data = try? await api.get("/recordings/\(recording.id)/topics", as: TopicsData.self)
+        data = try? await api.get("/recordings/\(recording.id)/topics", as: LectureTopics.self)
         if settings == nil { settings = try? await api.get("/claude/settings", as: ClaudeSettings.self) }
     }
 
@@ -588,14 +476,14 @@ struct TopicsSection: View {
         error = nil
         defer { busy = false }
         do {
-            data = try await api.ok("POST", "/recordings/\(recording.id)/topics", json: ["model": s.model, "mode": s.mode]).decode(TopicsData.self)
+            data = try await api.ok("POST", "/recordings/\(recording.id)/topics", json: ["model": s.model, "mode": s.mode]).decode(LectureTopics.self)
         } catch {
             self.error = (error as? LocalizedError)?.errorDescription ?? "Couldn't start tagging."
         }
     }
 
-    private func untag(_ t: TopicsData.Tag) async {
-        if let r = try? await APIClient.shared?.ok("DELETE", "/recordings/\(recording.id)/topics/\(t.topic_id)").decode(TopicsData.self) {
+    private func untag(_ t: LectureTopics.Tag) async {
+        if let r = try? await APIClient.shared?.ok("DELETE", "/recordings/\(recording.id)/topics/\(t.topic_id)").decode(LectureTopics.self) {
             data = r
         }
     }

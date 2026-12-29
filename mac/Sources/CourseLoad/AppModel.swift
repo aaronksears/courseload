@@ -52,7 +52,7 @@ final class AppModel: ObservableObject {
     /// Show the main window and open a page of CourseLoad in it.
     func open(path: String) {
         if DesignSwitch.current == .b {
-            if path.isEmpty { DesignSwitch.show() } else { DesignSwitch.openInA(path) }
+            if path.isEmpty { DesignSwitch.show() } else if !DesignSwitch.open(path) { DesignSwitch.openInA(path) }
             return
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -65,6 +65,7 @@ final class AppModel: ObservableObject {
 
     /// Tell the CourseLoad page about native state changes.
     func emit(_ type: String, _ payload: [String: Any]) {
+        if type == "notice", DesignSwitch.current == .b, let t = payload["text"] as? String { Store.shared.say(t) }
         guard let web = webView else { return }
         var detail = Bridge.plain(payload) as? [String: Any] ?? [:]
         detail["type"] = type

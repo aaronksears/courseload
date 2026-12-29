@@ -229,3 +229,118 @@ struct LectureLinksData: Decodable {
     var estimate: Estimate?
     var matched: Int?
 }
+
+// MARK: what Claude makes of a lecture
+
+struct ClaudeSettings: Decodable {
+    struct Model: Decodable, Identifiable {
+        let id: String
+        var name: String
+        var blurb: String?
+        var input: Double
+        var output: Double
+        var long_input: Double?
+        var long_output: Double?
+    }
+    struct Mode: Decodable, Identifiable {
+        let id: String
+        var name: String
+        var blurb: String?
+    }
+    var has_key: Bool
+    var default_instructions: String?
+    var model: String
+    var mode: String
+    var auto_topics: Bool?
+    var models: [Model]
+    var modes: [Mode]
+    var guide_estimate: GuideEstimate?  // servers from Dec 2026 on
+
+    struct GuideEstimate: Decodable {
+        var input_tokens: Int
+        var output_tokens: Int
+        var chars_per_token: Double
+    }
+
+    /// Dollars for this many tokens (summaryCost in lib/usage.js). Batch is half price.
+    /// The tokens are totals; count is how many requests they are split over.
+    static func cost(_ m: Model?, mode: String, tokensIn: Int, tokensOut: Int, count: Int = 1) -> Double? {
+        guard let m else { return nil }
+        let long = tokensIn / max(1, count) > 100_000 && m.long_input != nil
+        let rin = long ? m.long_input! : m.input
+        let rout = long ? (m.long_output ?? m.output) : m.output
+        return (Double(tokensIn) / 1e6 * rin + Double(tokensOut) / 1e6 * rout) * (mode == "standard" ? 1 : 0.5)
+    }
+
+    /// "$1.20", "35¢", "0.42¢" (formatEstimate).
+    static func money(_ usd: Double?) -> String {
+        guard let v = usd else { return "" }
+        if v == 0 { return "$0" }
+        if v < 0.01 { return String(format: "%.2f¢", v * 100).replacingOccurrences(of: "0¢", with: "¢") }
+        if v < 1 { return "\(Int((v * 100).rounded()))¢" }
+        return String(format: "$%.2f", v)
+    }
+}
+
+struct SummaryEstimate: Decodable {
+    struct Topics: Decodable {
+        var input_tokens: Int
+        var output_tokens: Int
+        var status: String
+        var auto: Bool?
+    }
+    struct Source: Decodable {
+        var from: String?
+        var class_name: String?
+    }
+    var input_tokens: Int
+    var output_tokens: Int
+    var words: Int?
+    var model: String
+    var mode: String
+    var topics: Topics?
+    var instructions: String?
+    var instructions_source: Source?
+}
+
+struct SummaryJob: Decodable {
+    var status: String?
+    var mode: String?
+    var error: String?
+}
+
+/// Turns "[12:34]" and "[1:02:03]" into links the summary can play from.
+func seekLinks(_ md: String) -> String {
+    md.replacing(/\[(\d{1,2}(?::\d{2}){1,2})\](?!\()/) { m in
+        let parts = m.1.split(separator: ":").compactMap { Int($0) }
+        let sec = parts.reduce(0) { $0 * 60 + $1 }
+        return "[\(m.1)](https://seek.courseload.invalid/\(sec))"
+    }
+}
+
+/// The topics tagged in one lecture.
+struct LectureTopics: Decodable {
+    struct Moment: Decodable, Hashable {
+        var t: Double
+        var note: String?
+    }
+    struct Tag: Decodable, Identifiable {
+        var topic_id: String
+        var name: String
+        var description: String?
+        var emphasis: Int?
+        var minutes: Double?
+        var exam: Bool?
+        var why: String?
+        var moments: [Moment]
+        var id: String { topic_id }
+    }
+    struct Estimate: Decodable {
+        var input_tokens: Int
+        var output_tokens: Int
+    }
+    var status: String
+    var tags: [Tag]
+    var estimate: Estimate?
+    var error: String?
+}

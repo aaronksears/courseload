@@ -1,0 +1,96 @@
+import SwiftUI
+
+struct RecordingsPage: View {
+    @Environment(Navigator.self) private var nav
+    @ObservedObject private var store = Store.shared
+    @ObservedObject private var recorder = AppModel.shared.recorder
+    @State private var rows: [ClassRecording]?
+    @State private var failed = false
+    @State private var only = ""
+    @State private var find = ""
+    @State private var deleting: ClassRecording?
+
+    /// A recording, or a lecture that went by without one.
+    private struct Row: Identifiable { var id: String, date: String, title: String, klass: ClassInfo?, rec: ClassRecording? }
+
+    private var all: [Row] {
+        let seen = Dictionary(store.visibleClasses.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a }), today = Day.today, q = find.trimmingCharacters(in: .whitespaces).lowercased()
+        let recs = (rows ?? []).filter { $0.class_id == nil || seen[$0.class_id!] != nil }
+        var out = recs.map { r in Row(id: r.id, date: r.date, title: r.title.isEmpty ? "Untitled recording" : r.title, klass: r.class_id.flatMap { seen[$0] }, rec: r) }
+        // Missed lectures only matter in classes you record.
+        for (c, mine) in Dictionary(grouping: recs.filter { $0.class_id != nil }, by: { $0.class_id! }) {
+            guard let k = seen[c], let first = mine.map(\.date).min() else { continue }
+            out += Lectures.schedule(k, store.terms.first { $0.name == k.term }, mine, today: today).filter { $0.state == .missed && $0.date > first }.map { l in Row(id: "missed:\(c):\(l.date)", date: l.date, title: l.number.map { "Lecture \($0)" } ?? "Lecture", klass: k, rec: nil) }
+        }
+        return out.filter { r in (only.isEmpty || r.klass?.id == only) && (q.isEmpty || ([r.title, r.klass?.name ?? ""] + (r.rec?.topics ?? [])).joined(separator: " ").lowercased().contains(q)) }.sorted { ($0.date, $0.id) > ($1.date, $1.id) }
+    }
+
+    var body: some View {
+        let list = all, weeks = Dictionary(grouping: list) { Day.weekStart($0.date) }.sorted { $0.key > $1.key }
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 18) {
+                HStack(alignment: .bottom, spacing: 10) {
+                    PageHead(title: "Recordings", line: line)
+                    Spacer()
+                    HStack(spacing: 7) { Image(systemName: "magnifyingglass").foregroundStyle(Ink.quiet); TextField("Find a lecture or topic", text: $find, prompt: Text("")).textFieldStyle(.plain).foregroundStyle(Ink.ink).modifier(Hint(text: "Find a lecture or topic", empty: find.isEmpty)) }
+                        .padding(.horizontal, 13).frame(width: 210, height: 34).glassEffect(.regular, in: .capsule)
+                    GlassMenu(label: store.klass(only)?.name ?? "All classes", size: 13, weight: .medium, items: [.init(id: "", title: "All classes", symbol: "square.stack", on: only.isEmpty)] + store.visibleClasses.map { .init(id: $0.id, title: $0.name, symbol: "book.closed", on: only == $0.id) }) { only = $0 }
+                }
+                if rows == nil {
+                    if failed { Panel(title: "Couldn't load your recordings") { Button("Try Again") { Task { await load() } } } } else { ProgressView().frame(maxWidth: .infinity).padding(60) }
+                } else if list.isEmpty {
+                    Panel(title: find.isEmpty && only.isEmpty ? "No recordings yet" : "Nothing matches") {
+                        Text(find.isEmpty && only.isEmpty ? "Record a lecture here or on your iPhone, or upload an audio file." : "Try another class or fewer words.").foregroundStyle(Ink.quiet).padding(.leading, 4)
+                        Button("Upload Audio…") { DesignSwitch.openInA("/recordings") }.controlSize(.large)
+                    }
+                }
+                ForEach(weeks, id: \.key) { start, items in Panel(title: name(start)) { ForEach(items) { row($0) } } }
+            }
+            .padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24)
+        }
+        .scrollIndicators(.never).modifier(EdgeFade())
+        .task(id: recorder.state) {
+            // While anything is uploading or being transcribed, check again every 15 seconds.
+            repeat { await load(); try? await Task.sleep(for: .seconds(15)) } while !Task.isCancelled && (rows ?? []).contains { FullRecording.busy.contains($0.status) }
+        }
+        .confirmationDialog("Delete \(deleting?.title ?? "this recording")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { r in
+            Button("Delete", role: .destructive) { Task { do { try await APIClient.shared?.ok("DELETE", "/recordings/\(r.id)"); await load() } catch { store.say("Couldn't delete it. Check your connection.", error: true) } } }
+        } message: { _ in Text("Its audio and transcript are deleted too. This can't be undone.") }
+    }
+
+    private func load() async { if let r = try? await APIClient.shared?.get("/recordings", as: [ClassRecording].self) { rows = r; failed = false } else { failed = true } }
+    private var line: String {
+        let r = (rows ?? []).filter { $0.class_id == nil || store.klass($0.class_id) != nil }, busy = r.filter { $0.status == "transcribing" }.count, wait = r.filter { $0.status == "waiting" }.count
+        var s = "\(r.count) recording\(r.count == 1 ? "" : "s"), \(Int((r.compactMap(\.duration_sec).reduce(0, +) / 3600).rounded())) hours."
+        if busy > 0 { s += " \(busy) being transcribed." }
+        if wait > 0 { s += " \(wait) waiting for \(MacOwner.mac)." }
+        return s
+    }
+    private func name(_ w: String) -> String { let n = Day.between(w, Day.weekStart(Day.today)) / 7; return n == 0 ? "This week" : n == 1 ? "Last week" : WeekPage.span(w) }
+
+    private func row(_ r: Row) -> some View {
+        let color = Color(hex: r.klass?.color), rec = r.rec, ready = rec?.status == "transcribed", topics = (rec?.topics ?? []).prefix(4).joined(separator: ", ")
+        return Button { open(r) } label: {
+            HStack(spacing: 14) {
+                ZStack { Circle().fill(color.opacity(rec == nil ? 0.15 : 1)); Image(systemName: rec == nil ? "mic.slash" : ready ? "play.fill" : rec?.status == "failed" ? "exclamationmark" : "waveform").font(.system(size: 13, weight: .semibold)).foregroundStyle(rec == nil ? Ink.quiet : .white) }.frame(width: 34, height: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(r.title).font(.body.weight(.semibold)).foregroundStyle(rec == nil ? Ink.quiet : Ink.ink).lineLimit(1)
+                    Text([r.klass?.name ?? "No class", topics].filter { !$0.isEmpty }.joined(separator: ": ")).font(.callout).foregroundStyle(Ink.quiet).lineLimit(1)
+                }
+                Spacer(minLength: 12)
+                Text(rec == nil ? "No recording" : ready ? lectureLength(rec!.duration_sec ?? 0) : (ClassRecording.statusLabels[rec!.status] ?? rec!.status) + (rec!.status == "transcribing" ? ", \(rec!.progress ?? 0)%" : ""))
+                    .font(.callout.monospacedDigit()).foregroundStyle(rec?.status == "failed" ? Ink.late : rec == nil || ready ? Ink.quiet : Ink.accent)
+                Text(Day.format(r.date, "EEEMMMd")).font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet).frame(width: 90, alignment: .trailing)
+            }
+            .padding(10).background(Ink.row, in: .rect(cornerRadius: 11)).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .contextMenu { if let rec { Button("Open in New Window") { DesignSwitch.newWindow(.lecture(rec.id)) }; Divider(); Button("Delete…", role: .destructive) { deleting = rec } } }
+    }
+    /// A lecture with no recording still has its notes.
+    private func open(_ r: Row) {
+        if let rec = r.rec { nav.go(.lecture(rec.id)); return }
+        guard let c = r.klass?.id else { return }
+        Task { do { nav.note = try await NoteStore.shared.openLecture(c, r.date); nav.go(.notes) } catch { store.say(error.localizedDescription, error: true) } }
+    }
+}

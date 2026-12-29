@@ -1,13 +1,13 @@
 import SwiftUI
 
 enum Page: Hashable {
-    case today, week, day, recordings, notes, klass(String), work(String)
+    case today, week, day, recordings, notes, klass(String), work(String), lecture(String), note(String)
 
     static let main: [Page] = [.today, .week, .day, .recordings, .notes]
-    var title: String { switch self { case .today: "Today"; case .week: "Week"; case .day: "Day"; case .recordings: "Recordings"; case .notes: "Notes"; case .klass: "Class"; case .work: "Assignment" } }
-    var symbol: String { switch self { case .today: "sun.max"; case .week: "calendar"; case .day: "calendar.day.timeline.left"; case .recordings: "waveform"; case .notes: "note.text"; case .klass: "book.closed"; case .work: "checklist" } }
+    var title: String { switch self { case .today: "Today"; case .week: "Week"; case .day: "Day"; case .recordings: "Recordings"; case .notes: "Notes"; case .klass: "Class"; case .work: "Assignment"; case .lecture: "Lecture"; case .note: "Note" } }
+    var symbol: String { switch self { case .today: "sun.max"; case .week: "calendar"; case .day: "calendar.day.timeline.left"; case .recordings: "waveform"; case .notes: "note.text"; case .klass: "book.closed"; case .work: "checklist"; case .lecture: "waveform"; case .note: "note.text" } }
     /// The same page on the website, for the ones design B doesn't have yet.
-    var webPath: String { switch self { case .today: "/"; case .week: "/week"; case .day: "/day"; case .recordings: "/recordings"; case .notes: "/notes"; case .klass(let id): "/classes/\(id)"; case .work(let id): "/assignments/\(id)" } }
+    var webPath: String { switch self { case .today: "/"; case .week: "/week"; case .day: "/day"; case .recordings: "/recordings"; case .notes: "/notes"; case .klass(let id): "/classes/\(id)"; case .work(let id): "/assignments/\(id)"; case .lecture(let id): "/recordings/\(id)"; case .note(let id): "/notes/\(id)" } }
 }
 
 /// Where one window is, and where it's been. Every window has its own.
@@ -20,6 +20,14 @@ final class Navigator {
     /// Undo and redo for changes made in this window, its pop-ups included.
     @ObservationIgnored let undo = UndoManager()
     var adding = false
+    /// The new recording panel, and the class it should start with.
+    var recording = false
+    var recordClass: String?
+    /// The note open on the Notes page, and whether it's new and waiting for a name.
+    var note: String?
+    var naming = false
+    /// Where the next lecture should start, in seconds.
+    var seek: Double?
     /// The Sunday of the week on screen.
     var week = Day.weekStart(Day.today)
     /// The day on screen in Day.
@@ -27,6 +35,8 @@ final class Navigator {
     /// The assignment chosen with the keyboard or a click, and the one whose pop-up is open.
     var picked: String?
     var open: String?
+
+    var onLecture: Bool { if case .lecture = page { true } else { false } }
 
     init(_ page: Page = .today) { self.page = page }
 
