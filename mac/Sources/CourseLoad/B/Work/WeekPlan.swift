@@ -8,9 +8,9 @@ struct WeekPlan {
     /// Not finished, with no day picked, and due in some other week; and anything left behind in the past.
     var unplanned: [Assignment] = []
 
-    /// `held` is a card in the air: it already counts on the day it's over (nil: Unplanned).
-    init(_ all: [Assignment], start: String, today: String, held: (id: String, day: String?)? = nil) {
-        days = (0..<7).map { Day.add($0, to: start) }
+    /// `start` is the week's Sunday, which can be left out. `held` is a card in the air: it already counts on the day it's over (nil: Unplanned).
+    init(_ all: [Assignment], start: String, today: String, held: (id: String, day: String?)? = nil, sunday: Bool = true) {
+        days = (sunday ? 0..<7 : 1..<7).map { Day.add($0, to: start) }
         for d in days { byDay[d] = [] }
         for a in all {
             let over = held?.id == a.id

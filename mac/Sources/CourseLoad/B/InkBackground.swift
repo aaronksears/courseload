@@ -54,11 +54,11 @@ final class InkLayer: CALayer {
         guard new != inks else { return }
         let first = inks == nil
         inks = new
-        CATransaction.begin(); CATransaction.setAnimationDuration(first ? 0 : 1.2)
+        CATransaction.begin(); CATransaction.setAnimationDuration(first ? 0 : 2.4)
         backgroundColor = NSColor(hex: new.paper).cgColor
         for (i, blob) in blobs.enumerated() {
             let (img, frame) = Self.render(Self.paths[i], NSColor(hex: new.shapes[i]).cgColor)
-            if !first { let t = CATransition(); t.type = .fade; t.duration = 1.2; blob.add(t, forKey: "ink") }
+            if !first { let t = CATransition(); t.type = .fade; t.duration = 2.4; blob.add(t, forKey: "ink") }
             blob.contents = img
             if first { blob.frame = frame }
         }

@@ -36,7 +36,7 @@ struct WorkForm: View {
                 Button("Delete", role: .destructive) { deleting = true }.controlSize(.large)
                 Spacer()
                 Button("Cancel", action: done).controlSize(.large).keyboardShortcut(.cancelAction)
-                Button { save() } label: { Text("Save").foregroundStyle(Ink.onAccent) }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut("s")
+                Button { save() } label: { Text("Save").modifier(OnFill()) }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut("s")
                     .disabled(saving || title.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         }

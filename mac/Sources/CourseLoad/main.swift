@@ -90,6 +90,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let nav = DesignSwitch.front?.nav
         switch i.action {
         case #selector(format(_:)): return nav?.tools != nil
+        case #selector(nextTab), #selector(lastTab): return (DesignSwitch.front?.tabs.list.count ?? 0) > 1
+        case #selector(toggleSunday): i.state = WeekPage.sunday ? .on : .off; return true
+        case #selector(closeTab): i.title = (DesignSwitch.front?.tabs.list.count ?? 0) > 1 ? "Close Tab" : "Close Window"; return true
         case #selector(toggleSidebarB): i.title = nav?.sidebar == .detailOnly ? "Show Sidebar" : "Hide Sidebar"; return nav?.small == false
         default: return true
         }
@@ -103,8 +106,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func newAssignment() { if DesignSwitch.current == .b { DesignSwitch.roomy().nav.adding = true } }
     @objc func newBWindow() { DesignSwitch.newWindow() }
     @objc func newBTab() { DesignSwitch.newWindow(tab: true) }
-    /// The + in the tab bar.
-    @objc func newWindowForTab(_ sender: Any?) { newBTab() }
+    @objc func nextTab() { DesignSwitch.front?.tabs.step(1) }
+    @objc func lastTab() { DesignSwitch.front?.tabs.step(-1) }
+    /// Command-W closes the tab you're in, or the window when it has just the one.
+    @objc func closeTab() { if let b = DesignSwitch.front, b.window.isKeyWindow, b.tabs.list.count > 1 { withAnimation(.snappy(duration: 0.25)) { b.tabs.close(b.nav) } } else { NSApp.keyWindow?.performClose(nil) } }
+    @objc func toggleSunday() { UserDefaults.standard.set(!WeekPage.sunday, forKey: "b.week.sunday") }
     @objc func goToPage(_ sender: NSMenuItem) { DesignSwitch.front?.nav.go(Page.main[sender.tag]) }
     @objc func useDesign(_ sender: NSMenuItem) {
         guard let d = (sender.representedObject as? String).flatMap(DesignSwitch.Design.init) else { return }
@@ -146,8 +152,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item("New Note", #selector(AppDelegate.newNote), "n", [.command, .option]),
         ] : []) + [
             item("New Recording", #selector(AppDelegate.newRecording), "n", [.command, .shift]),
-            item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
-        ])
+        ] + (b ? [item("Close Tab", #selector(AppDelegate.closeTab), "w"), item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift])]
+            : [item("Close Window", #selector(NSWindow.performClose(_:)), "w")]))
         let find = item("Find in Note…", #selector(NSTextView.performTextFinderAction(_:)), "f")
         find.tag = NSTextFinder.Action.showFindInterface.rawValue
         // Without these, copy and paste don't work in the page.
@@ -175,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         sub("View", [design, .separator(),
             item("Reload", #selector(AppDelegate.reload), "r"),
-        ] + (b ? [item("Hide Sidebar", #selector(AppDelegate.toggleSidebarB), "s", [.command, .control])] : [
+        ] + (b ? [item("Hide Sidebar", #selector(AppDelegate.toggleSidebarB), "s", [.command, .control]), item("Show Sunday in Week", #selector(AppDelegate.toggleSunday), "")] : [
             item("Actual Size", #selector(AppDelegate.actualSize), "0"),
             item("Zoom In", #selector(AppDelegate.zoomIn), "+"),
             item("Zoom Out", #selector(AppDelegate.zoomOut), "-"),
@@ -197,7 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item("CourseLoad", #selector(AppDelegate.showMain), b ? "" : "1"),
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:)), ""),
-        ])
+        ] + (b ? [.separator(), item("Next Tab", #selector(AppDelegate.nextTab), "\t", .control), item("Previous Tab", #selector(AppDelegate.lastTab), "\t", [.control, .shift])] : []))
         return bar
     }
 }

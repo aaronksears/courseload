@@ -77,7 +77,12 @@ struct Inks: Equatable {
     }
 
     private static func pick(dark: Bool, time: TimeOfDay, classColor: String?) -> Inks {
-        if let hex = classColor { return Inks(paper: dark ? 0x14151F : 0xF4F5F9, shapes: family(hex, dark: dark)) }
+        // A class tints two of the five shapes. All five at once made opening one feel like another app.
+        if let hex = classColor {
+            var inks = pick(dark: dark, time: time, classColor: nil)
+            let own = family(hex, dark: dark); inks.shapes[1] = own[0]; inks.shapes[4] = own[1]
+            return inks
+        }
         switch (dark, time) {
         case (false, .morning): return Inks(paper: 0xF7F6F6, shapes: [0xBAD3F8, 0xFBC8B0, 0xFCE497, 0xB6E3CC, 0xD9C6F3])
         case (false, .afternoon): return Inks(paper: 0xF4F5F9, shapes: [0xA9C6F7, 0xF9B9AE, 0xFBDD80, 0xA0DCC0, 0xC9B2F2])

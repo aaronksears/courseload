@@ -281,7 +281,7 @@ Glass one (B). Your work, sign-in and recordings are the same in both, and switc
 stops a recording. Design B needs macOS 26 or later.
 
 Design B has Today, Week, Day, assignments, recordings, lectures and notes so far. Other pages
-open in design A, marked "Not in design B yet".
+open in design A, marked "Not in design B yet". [design-b.md](design-b.md) lists what's left.
 
 | To | Do this |
 |---|---|
@@ -289,13 +289,19 @@ open in design A, marked "Not in design B yet".
 | Add an assignment | Shift-Command-A |
 | Plan an assignment | Drag it to a day, or pick it with the arrow keys and press Command with an arrow |
 | Finish an assignment | Click its circle, or press Space |
+| Keep an assignment open beside the page | Click it, then the arrows in the corner of its pop-up. Escape closes it |
+| Hide Sunday | **View > Show Sunday in Week** |
 | Set how far along you are | Click the assignment and drag the slider |
 | Give work a time | In **Day**, drag it onto the day, or right-click it and choose **Give It a Time** |
 | Move a time 15 minutes | Pick it with the arrow keys, then Command with an arrow |
 | Hide the sidebar | Control-Command-S |
 | Record | Click the microphone, or Shift-Command-N |
 | Choose what's beside a lecture | Use the dropdown at the top of either side |
-| Fix a transcript line | Right-click it and choose **Fix Typos** |
+| Open a tab | Command-T. Control-Tab moves between them |
+| Collapse a group | Click its heading. Option-click does all of them |
+| Fix the transcript | **Fix Typos**, then type in it. Return saves a line, Escape puts it back |
+| Have something explained | Select words in the transcript or summary and press **Explain** |
+| Summarize | The Summary side shows each model's price before anything is sent |
 | Start a note | Option-Command-N |
 
 ### Record or upload

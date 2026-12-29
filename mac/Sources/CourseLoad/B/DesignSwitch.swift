@@ -22,8 +22,9 @@ enum DesignSwitch {
         if let w = front ?? windows.first { w.window.makeKeyAndOrderFront(nil); NSApp.activate() } else { newWindow() }
     }
     static func newWindow(_ page: Page = .today, tab: Bool = false) {
+        if tab, let f = front ?? windows.first, !f.nav.small { withAnimation(.snappy(duration: 0.25)) { f.tabs.add(Navigator(page)) }; f.window.makeKeyAndOrderFront(nil); return }
         let w = BWindow(page) { closed in windows.removeAll { $0 === closed } }
-        if tab, !w.nav.small, let f = front, !f.nav.small { f.window.addTabbedWindow(w.window, ordered: .above) } else if let f = front { w.window.setFrameTopLeftPoint(NSPoint(x: f.window.frame.minX + 28, y: f.window.frame.maxY - 28)) }
+        if let f = front { w.window.setFrameTopLeftPoint(NSPoint(x: f.window.frame.minX + 28, y: f.window.frame.maxY - 28)) }
         windows.append(w)
         w.window.makeKeyAndOrderFront(nil); NSApp.activate()
     }
@@ -68,27 +69,29 @@ enum DesignSwitch {
 @MainActor
 final class BWindow: NSObject, NSWindowDelegate {
     let window: NSWindow
-    let nav: Navigator
+    let tabs: Tabs
+    /// The tab you see.
+    var nav: Navigator { tabs.now }
     private let onClose: (BWindow) -> Void
 
     init(_ page: Page, onClose: @escaping (BWindow) -> Void) {
-        nav = Navigator(page)
+        tabs = Tabs(Navigator(page))
         let small = switch page { case .work, .note: true; default: false }
-        nav.small = small
+        tabs.now.small = small
         let room = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
         let size = small ? NSSize(width: 580, height: min(720, room.height)) : NSSize(width: min(1440, room.width), height: min(900, room.height - 28))
         self.onClose = onClose
         window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         super.init()
-        let host = NSHostingController(rootView: RootView().environment(nav))
+        let host = NSHostingController(rootView: RootView().environment(tabs))
         host.sceneBridgingOptions = [.toolbars, .title]
         window.contentViewController = host
         window.title = "CourseLoad"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        window.tabbingIdentifier = small ? "CourseLoadB item" : "CourseLoadB"
+        window.tabbingMode = .disallowed // design B draws its own tabs
         window.setContentSize(size)
         if small { window.center() } else {
             if !window.setFrameUsingName("CourseLoadB") { window.center() }

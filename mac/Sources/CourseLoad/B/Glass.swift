@@ -21,12 +21,17 @@ struct EdgeFade: ViewModifier {
                 let hidden = v ? g.contentSize.height - g.containerSize.height : g.contentSize.width - g.containerSize.width
                 return CGSize(width: min(depth, max(0, at)), height: min(depth, max(0, hidden - at)))
             } action: { _, new in ends = new }
-            .mask {
-                let a = v ? UnitPoint.top : .leading, b = v ? UnitPoint.bottom : .trailing
-                let first = LinearGradient(colors: [.clear, .black], startPoint: a, endPoint: b), last = LinearGradient(colors: [.black, .clear], startPoint: a, endPoint: b)
-                if v { VStack(spacing: 0) { first.frame(height: ends.width); Color.black; last.frame(height: ends.height) } }
-                else { HStack(spacing: 0) { first.frame(width: ends.width); Color.black; last.frame(width: ends.height) } }
-            }
+            .mask { FadeMask(ends: ends, axis: axis) }
+    }
+}
+
+struct FadeMask: View {
+    var ends: CGSize, axis: Axis = .vertical
+    var body: some View {
+        let v = axis == .vertical, a = v ? UnitPoint.top : .leading, b = v ? UnitPoint.bottom : .trailing
+        let first = LinearGradient(colors: [.clear, .black], startPoint: a, endPoint: b), last = LinearGradient(colors: [.black, .clear], startPoint: a, endPoint: b)
+        if v { VStack(spacing: 0) { first.frame(height: ends.width); Color.black; last.frame(height: ends.height) } }
+        else { HStack(spacing: 0) { first.frame(width: ends.width); Color.black; last.frame(width: ends.height) } }
     }
 }
 
@@ -37,8 +42,12 @@ struct GlassMenu: View {
     var edge: Edge = .bottom
     /// Fills the width it's given, so the list lines up with it and nothing moves when the choice changes.
     var wide = false
+    /// On glass already, as in the sidebar: a quiet fill, since glass on glass shifts and smears under the pointer.
+    var flat = false
     var pick: (String) -> Void
     @State private var open = false
+    @State private var hover = false
+    @State private var width: CGFloat = 0
     var body: some View {
         Button { open = true } label: {
             HStack(spacing: 7) {
@@ -46,12 +55,14 @@ struct GlassMenu: View {
                 if wide { Spacer(minLength: 0) }
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.quiet)
             }
-            .padding(.horizontal, 14).padding(.vertical, 8).contentShape(.capsule)
+            .padding(.horizontal, 14).frame(height: size > 14 ? 36 : 32).contentShape(.capsule)
+            .background { if flat { Capsule().fill(Ink.ink.opacity(open ? 0.16 : hover ? 0.12 : 0.07)) } }
         }
-        .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule)
+        .buttonStyle(.plain).onHover { hover = $0 }.glassEffect(flat ? .identity : .regular.interactive(), in: .capsule)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .popover(isPresented: $open, arrowEdge: edge) {
             // The list closes first; changing the page under it at the same moment makes it stutter.
-            GlassList(items: items, small: wide) { t in open = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { pick(t) } }
+            GlassList(items: items, small: flat, width: wide ? max(flat ? 0 : 210, width) : 210) { t in open = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { pick(t) } }
         }
         .accessibilityValue(items.first(where: \.on)?.title ?? "")
     }
@@ -59,13 +70,13 @@ struct GlassMenu: View {
 
 /// The open list. It keeps its own place, starting on the current choice.
 private struct GlassList: View {
-    var items: [GlassMenu.Item], small: Bool
+    var items: [GlassMenu.Item], small: Bool, width: CGFloat
     var choose: (String) -> Void
     @State private var at: String?
     @FocusState private var focused: Bool
 
-    init(items: [GlassMenu.Item], small: Bool, choose: @escaping (String) -> Void) {
-        self.items = items; self.small = small; self.choose = choose
+    init(items: [GlassMenu.Item], small: Bool, width: CGFloat, choose: @escaping (String) -> Void) {
+        self.items = items; self.small = small; self.width = width; self.choose = choose
         _at = State(initialValue: items.first(where: \.on)?.id)
     }
 
@@ -86,7 +97,7 @@ private struct GlassList: View {
                 .accessibilityAddTraits(i.on ? .isSelected : [])
             }
         }
-        .padding(8).frame(width: small ? 188 : 210)
+        .padding(8).frame(width: width)
         .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
         .onKeyPress(.downArrow) { step(1) }.onKeyPress(.upArrow) { step(-1) }
         .onKeyPress(.return) { if let at { choose(at) }; return .handled }
@@ -105,11 +116,74 @@ struct Outline: ViewModifier {
 
 /// A glass dropdown inside a form.
 struct FormMenu: View {
-    var name: String, items: [(id: String, title: String, symbol: String)], choice: String, pick: (String) -> Void
+    var name: String, items: [(id: String, title: String, symbol: String)], choice: String, wide = false, pick: (String) -> Void
     var body: some View {
-        GlassMenu(label: items.first { $0.id == choice }?.title ?? "Choose", size: 13, weight: .medium, items: items.map { .init(id: $0.id, title: $0.title, symbol: $0.symbol, on: $0.id == choice) }, pick: pick).fixedSize().accessibilityLabel(name)
+        GlassMenu(label: items.first { $0.id == choice }?.title ?? "Choose", size: 13, weight: .medium, items: items.map { .init(id: $0.id, title: $0.title, symbol: $0.symbol, on: $0.id == choice) }, wide: wide, pick: pick).fixedSize(horizontal: !wide, vertical: true).accessibilityLabel(name)
     }
     static func classes(_ list: [ClassInfo], none: String) -> [(id: String, title: String, symbol: String)] { [("", none, "minus")] + list.map { ($0.id, $0.name, "book.closed") } }
     static let kinds = AssignmentKind.allCases.map { (id: $0.rawValue, title: $0.label, symbol: $0.symbol) }
     static let recordings = FullRecording.kinds.map { (id: $0.0, title: $0.1, symbol: $0.0 == "lecture" ? "waveform" : $0.0 == "review" ? "arrow.counterclockwise" : "ellipsis.circle") }
+}
+
+/// A text field shaped like the dropdowns it stands beside, so a form's edges line up.
+struct FormField: View {
+    var hint: String
+    @Binding var text: String
+    var submit: () -> Void = {}
+    @FocusState private var on: Bool
+    var body: some View {
+        TextField(hint, text: $text, prompt: Text("")).textFieldStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).focused($on).onSubmit(submit)
+            .modifier(Hint(text: hint, empty: text.isEmpty)).padding(.horizontal, 14).frame(height: 32)
+            .background(Color(0xFFFFFF, 0x0F111B).opacity(0.55), in: .capsule).overlay { Capsule().strokeBorder(on ? Ink.accent : Ink.ink.opacity(0.18), lineWidth: on ? 2 : 1) }
+            .contentShape(.capsule).onTapGesture { on = true }
+    }
+}
+/// One line of a form: what it is, then its control, filling the same width as the others.
+struct FormLine<C: View>: View {
+    var name: String
+    @ViewBuilder var control: C
+    var body: some View {
+        HStack(spacing: 12) { Text(name).foregroundStyle(Ink.quiet).frame(width: 62, alignment: .leading); control.frame(maxWidth: .infinity, alignment: .leading) }.frame(minHeight: 32)
+    }
+}
+
+/// Which groups you've collapsed, remembered between launches.
+@MainActor
+final class Folds: ObservableObject {
+    static let shared = Folds()
+    @Published private(set) var shut = Set(UserDefaults.standard.stringArray(forKey: "b.folded") ?? [])
+    func toggle(_ k: String) { set([k], shut: !shut.contains(k)) }
+    func set(_ keys: [String], shut on: Bool) { withAnimation(.snappy(duration: 0.25)) { if on { shut.formUnion(keys) } else { shut.subtract(keys) } }; UserDefaults.standard.set(shut.sorted(), forKey: "b.folded") }
+}
+/// A group's heading. Click it to collapse the group; Option-click does all of them.
+struct FoldHead<L: View>: View {
+    var key: String, all: [String], count: Int, shut: Bool
+    @ViewBuilder var label: L
+    @State private var hover = false
+    var body: some View {
+        Button { if NSEvent.modifierFlags.contains(.option) { Folds.shared.set(all, shut: !shut) } else { Folds.shared.toggle(key) } } label: {
+            HStack(spacing: 8) {
+                label
+                if shut { Text("\(count)").font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet) }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(hover ? Ink.ink : Ink.quiet).rotationEffect(.degrees(shut ? -90 : 0))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain).onHover { hover = $0 }.help(shut ? "Expand (Option-click for all)" : "Collapse (Option-click for all)")
+        .contextMenu { Button("Collapse All") { Folds.shared.set(all, shut: true) }; Button("Expand All") { Folds.shared.set(all, shut: false) } }
+        .accessibilityValue(shut ? "Collapsed, \(count)" : "Expanded").accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The words on a filled button. The Mac grays the button when it's disabled or its window is behind another, so they darken too.
+struct OnFill: ViewModifier {
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.appearsActive) private var active
+    func body(content: Content) -> some View { content.foregroundStyle(enabled && active ? Ink.onAccent : Ink.quiet) }
+}
+struct MainLabel: View {
+    var text: String
+    init(_ t: String) { text = t }
+    var body: some View { Text(text).modifier(OnFill()) }
 }

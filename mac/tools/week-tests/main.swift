@@ -26,6 +26,14 @@ check("a held card counts where it is", { let p = plan([work("a", due: "2027-01-
 check("a held card over Unplanned", ids(plan([work("a", due: "2027-01-14")], held: ("a", nil)).unplanned) == ["a"])
 check("open first, then by time, untimed last", ids(plan([work("d", due: today, status: "done", time: "08:00"), work("n", due: today), work("l", due: today, time: "23:59"), work("e", due: today, time: "09:00")]).byDay[today]!) == ["e", "l", "n", "d"])
 
+// Without Sunday
+func six(_ a: [Assignment], held: (id: String, day: String?)? = nil) -> WeekPlan { WeekPlan(a, start: start, today: today, held: held, sunday: false) }
+check("hiding Sunday leaves Monday to Saturday", six([]).days == Array(plan([]).days.dropFirst()))
+check("late work from the hidden Sunday waits in Unplanned", ids(six([work("a", due: start)]).unplanned) == ["a"])
+check("finished work on the hidden Sunday doesn't", six([work("a", due: start, status: "done")]).unplanned.isEmpty)
+check("other days are the same without Sunday", ids(six([work("a", due: "2027-01-14")]).byDay["2027-01-14"]!) == ["a"])
+check("a held card still counts where it is without Sunday", ids(six([work("a", due: start)], held: ("a", "2027-01-11")).byDay["2027-01-11"]!) == ["a"])
+
 // How it averages
 let mixed = plan([work("a", due: today, status: "done", progress: 40), work("b", due: today, status: "in_progress", progress: 45), work("c", due: today)])
 check("part progress counts in the average (100, 45, 0)", mixed.progress == 48 && mixed.left == 2)

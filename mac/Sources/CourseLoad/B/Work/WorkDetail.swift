@@ -1,13 +1,15 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// An assignment's details: in the pop-up beside its card, and in a window of its own.
+/// An assignment's details: in the pop-up beside its card, beside the page, and in a window of its own.
 struct WorkDetail: View {
     @Environment(Navigator.self) private var nav
     @Environment(\.openURL) private var openURL
     @ObservedObject private var store = Store.shared
     var id: String
-    var full = false
+    enum Place { case popup, side, window }
+    var place = Place.popup
+    private var full: Bool { place == .window }
     @State private var editing = false
     @State private var deleting = false
     @State private var tall: CGFloat = 300
@@ -36,7 +38,9 @@ struct WorkDetail: View {
     private func details(_ a: Assignment) -> some View {
         VStack(alignment: .leading, spacing: 18) {
             // In a pop-up a long one scrolls, and the buttons stay in reach.
-            if full { parts(a) } else {
+            if full { parts(a) } else if place == .side {
+                ScrollView { parts(a).padding(.horizontal, 3) }.scrollIndicators(.never).modifier(EdgeFade()).padding(.horizontal, -3).frame(maxHeight: .infinity)
+            } else {
                 ScrollView { parts(a).padding(.horizontal, 3).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 } }
                     .scrollIndicators(.never).modifier(EdgeFade()).frame(height: min(tall, 470)).padding(.horizontal, -3)
             }
@@ -53,12 +57,15 @@ struct WorkDetail: View {
                     Circle().fill(Ink.tint(klass?.color)).frame(width: 10, height: 10)
                     Text([klass?.name, a.kind.label].compactMap { $0 }.joined(separator: ", ")).font(.callout.weight(.medium)).foregroundStyle(Ink.quiet).lineLimit(1)
                     Spacer()
-                    if !full {
-                        Button("Open in its own window", systemImage: "arrow.up.left.and.arrow.down.right") { nav.open = nil; DesignSwitch.newWindow(.work(a.id)) }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Open in its own window")
+                    if place == .popup {
+                        Button("Open beside the page", systemImage: "arrow.up.left.and.arrow.down.right") { nav.beside(a.id) }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Open beside the page")
+                    } else if place == .side {
+                        Button("Open in its own window", systemImage: "macwindow") { nav.side = nil; DesignSwitch.newWindow(.work(a.id)) }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Open in its own window")
+                        Button("Close", systemImage: "xmark") { nav.side = nil }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Close (Escape)").padding(.leading, 6)
                     }
                 }
-                Text(a.title).font(.system(size: full ? 32 : 21, weight: .bold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                Text(a.title).font(.system(size: full ? 32 : place == .side ? 24 : 21, weight: .bold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
                 Text("Due " + Day.inline(a.due_date) + (Day.time(a.due_time).map { " at " + $0 } ?? "") + (a.points.map { $0.isEmpty ? "" : ", \($0) points" } ?? ""))
                     .foregroundStyle(!a.isDone && a.due_date < Day.today ? Ink.late : Ink.quiet)
                 if a.plannedDate != a.due_date { Text("Planned for " + Day.inline(a.plannedDate)).foregroundStyle(Ink.quiet) }
@@ -76,14 +83,14 @@ struct WorkDetail: View {
             if let d = a.description, !d.isEmpty {
                 VStack(alignment: .leading, spacing: 7) {
                     head("Description")
-                    Text(d).foregroundStyle(Ink.ink).lineSpacing(3).textSelection(.enabled).lineLimit(full ? nil : 6).fixedSize(horizontal: false, vertical: true)
+                    Text(d).foregroundStyle(Ink.ink).lineSpacing(3).textSelection(.enabled).lineLimit(place == .popup ? 6 : nil).fixedSize(horizontal: false, vertical: true)
                 }
             }
             let moments = (links?.topics ?? []).flatMap(\.lectures).reduce(into: [LectureLinksData.Lecture]()) { l, x in if !l.contains(where: { $0.id == x.id }) { l.append(x) } }
             if !moments.isEmpty {
                 VStack(alignment: .leading, spacing: 7) {
                     head("From your lectures")
-                    ForEach(moments.prefix(full ? 12 : 3)) { l in
+                    ForEach(moments.prefix(place == .popup ? 3 : 12)) { l in
                         Button((l.title ?? "Lecture") + ", " + Day.inline(l.date), systemImage: "waveform") { nav.open = nil; AppModel.shared.open(path: "/recordings/\(l.recording_id)") }.buttonStyle(.link).lineLimit(1)
                     }
                 }
@@ -93,6 +100,7 @@ struct WorkDetail: View {
                     head("Files")
                     ForEach(files) { f in
                         Button(f.filename, systemImage: "doc") { Task { if let u = await store.download(f) { NSWorkspace.shared.open(u) } } }.buttonStyle(.link).lineLimit(1)
+                            .contextMenu { Button("Remove", role: .destructive) { Task { if await store.deleteFile(f) { files.removeAll { $0.id == f.id } } } } }
                     }
                 }
             }
@@ -105,7 +113,7 @@ struct WorkDetail: View {
                 Button("Edit") { editing = true }.controlSize(.large)
                 if let s = a.external_url, let u = URL(string: s), ["http", "https"].contains(u.scheme) { Button("Course Site") { openURL(u) }.controlSize(.large) }
                 Spacer()
-                Button { Changes.set(a, a.isDone ? .notStarted : .done, nav.undo) } label: { Text(a.isDone ? "Mark as not done" : "Mark as done").foregroundStyle(Ink.onAccent) }.buttonStyle(.borderedProminent).controlSize(.large)
+                Button { Changes.set(a, a.isDone ? .notStarted : .done, nav.undo) } label: { Text(a.isDone ? "Mark as not done" : "Mark as done").modifier(OnFill()) }.buttonStyle(.borderedProminent).controlSize(.large)
             }
     }
     private func head(_ t: String) -> some View { Text(t).font(.headline).foregroundStyle(Ink.ink) }
@@ -177,7 +185,7 @@ struct WorkPage: View {
     var id: String
     var body: some View {
         ScrollView {
-            WorkDetail(id: id, full: true).padding(30).frame(maxWidth: 680)
+            WorkDetail(id: id, place: .window).padding(30).frame(maxWidth: 680)
                 .background(Ink.page, in: .rect(cornerRadius: 22)).overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Ink.line) }
                 .frame(maxWidth: .infinity).padding(26)
         }

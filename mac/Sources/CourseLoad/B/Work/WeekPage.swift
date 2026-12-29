@@ -23,13 +23,24 @@ struct WeekPage: View {
     @ObservedObject private var calendars = Schedules.shared
     @State private var board = WeekBoard()
     @State private var tight = false
+    @AppStorage("b.week.sunday") private var sunday = true
+    static var sunday: Bool { UserDefaults.standard.object(forKey: "b.week.sunday") as? Bool ?? true }
     @FocusState private var focused: Bool
 
     var body: some View {
         let today = Day.today
-        let plan = WeekPlan(store.visibleAssignments, start: nav.week, today: today, held: board.held.map { ($0, board.over) })
+        let plan = WeekPlan(store.visibleAssignments, start: nav.week, today: today, held: board.held.map { ($0, board.over) }, sunday: sunday)
         VStack(alignment: .leading, spacing: 6) {
-            PageHead(title: WeekPage.span(nav.week), line: line(plan))
+            HStack(alignment: .top, spacing: 10) {
+                PageHead(title: WeekPage.span(nav.week, sunday: sunday), line: line(plan))
+                Spacer()
+                let hidden = sunday ? 0 : onSunday(plan)
+                if hidden > 0 {
+                    Button("\(hidden) on Sunday") { withAnimation(.smooth(duration: 0.3)) { sunday = true } }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).padding(.horizontal, 14).frame(height: 36).contentShape(.capsule).glassEffect(.regular.interactive(), in: .capsule).help("Sunday is hidden. Click to show it.")
+                }
+                Menu { Toggle("Show Sunday", isOn: $sunday.animation(.smooth(duration: 0.3))) } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Week options").help("Week options")
+            }
             GeometryReader { g in
                 VStack(spacing: 8) {
                     HStack(alignment: .top, spacing: tight ? 6 : 8) {
@@ -49,20 +60,26 @@ struct WeekPage: View {
         .coordinateSpace(.named("week"))
         .simultaneousGesture(DragGesture(minimumDistance: 4, coordinateSpace: .named("week")).onChanged { drag($0, plan) }.onEnded { _ in land() })
         .environment(board)
-        .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
+        .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
         .onChange(of: nav.open != nil || nav.adding || nav.jumping) { if !$1 { focused = false; DispatchQueue.main.async { focused = true } } }
         .onKeyPress(phases: [.down, .repeat]) { key($0, plan) }
         .task(id: "\(nav.week)|\(calendars.version)") { await calendars.loadEvents(from: nav.week, to: Day.add(6, to: nav.week)) }
     }
 
-    static func span(_ start: String) -> String {
-        let end = Day.add(6, to: start), same = Day.format(start, "M") == Day.format(end, "M")
+    static func span(_ week: String, sunday: Bool = true) -> String {
+        let start = sunday ? week : Day.add(1, to: week), end = Day.add(6, to: week), same = Day.format(start, "M") == Day.format(end, "M")
         return "\(Day.format(start, "MMMMd")) to \(Day.format(end, same ? "d" : "MMMMd"))"
     }
     private func line(_ p: WeekPlan) -> String {
         if p.all.isEmpty { return "Nothing planned this week." }
         if p.left == 0 { return "Everything here is done." }
         return "\(p.left) left to do, \(p.progress)% of the way there." + (p.fullest.map { " \(Day.format($0, "EEEE")) is the full one." } ?? "")
+    }
+
+    /// What's on the hidden Sunday and still open, so it can't be forgotten there.
+    private func onSunday(_ p: WeekPlan) -> Int {
+        let d = nav.week
+        return store.visibleAssignments.filter { a in a.plannedDate == d && !a.isDone && !p.unplanned.contains { $0.id == a.id } }.count + Todo.on(d, store.todos).filter { !$0.isDone }.count + (calendars.events[d] ?? []).count
     }
 
     // MARK: dragging
@@ -117,19 +134,20 @@ struct WeekPage: View {
         let a = here.map { lists[$0.0][$0.1] }
         func pick(_ c: Int, _ r: Int) { nav.picked = lists[c][max(0, min(r, lists[c].count - 1))].id }
         switch k.key {
-        case .return: guard let a else { return .ignored }; nav.open = a.id
+        case .return: guard let a else { return .ignored }; nav.look(a.id)
         case .space: guard let a else { return .ignored }; Changes.step(a, nav.undo)
         case .upArrow, .downArrow:
-            guard let (c, r) = here else { return first(lists, pick) }
+            guard let (c, r) = here else { return first(lists, plan.days, pick) }
             pick(c, r + (k.key == .upArrow ? -1 : 1))
         case .leftArrow, .rightArrow:
             let step = k.key == .leftArrow ? -1 : 1
             if k.modifiers.contains(.command) {
-                guard let a, let (c, _) = here, c < 7 || step < 0, c + step >= 0 else { return .ignored }
-                withAnimation(.snappy(duration: 0.24)) { move(a, to: c == 7 ? plan.days[6] : c + step == 7 ? nil : plan.days[c + step]) }
+                let n = plan.days.count
+                guard let a, let (c, _) = here, c < n || step < 0, c + step >= 0 else { return .ignored }
+                withAnimation(.snappy(duration: 0.24)) { move(a, to: c == n ? plan.days[n - 1] : c + step == n ? nil : plan.days[c + step]) }
                 return .handled
             }
-            guard let (c, r) = here else { return first(lists, pick) }
+            guard let (c, r) = here else { return first(lists, plan.days, pick) }
             var n = c + step
             while lists.indices.contains(n), lists[n].isEmpty { n += step }
             if lists.indices.contains(n) { pick(n, r) }
@@ -137,9 +155,9 @@ struct WeekPage: View {
         }
         return .handled
     }
-    private func first(_ lists: [[Assignment]], _ pick: (Int, Int) -> Void) -> KeyPress.Result {
-        let t = max(0, Day.between(nav.week, Day.today))
-        guard let c = (Array(min(t, 7)..<8) + Array(0..<min(t, 7))).first(where: { !lists[$0].isEmpty }) else { return .ignored }
+    private func first(_ lists: [[Assignment]], _ days: [String], _ pick: (Int, Int) -> Void) -> KeyPress.Result {
+        let t = days.firstIndex { $0 >= Day.today } ?? days.count
+        guard let c = (Array(t..<lists.count) + Array(0..<t)).first(where: { !lists[$0].isEmpty }) else { return .ignored }
         pick(c, 0); return .handled
     }
 }
@@ -243,11 +261,11 @@ private struct WorkRow: View {
             .contentShape(.rect).onHover { hover = $0 && board.held == nil }
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.rows[a.id] = $0 }
             .onDisappear { board.rows[a.id] = nil }
-            .onTapGesture { nav.picked = a.id; nav.open = a.id }
+            .onTapGesture { nav.look(a.id) }
             .modifier(WorkPopover(a: a, key: a.id, edge: day.map { Day.between(nav.week, $0) > 3 } ?? true ? .leading : .trailing))
             .contextMenu { WorkMenu(a: a, nav: nav, key: a.id) }
             .accessibilityElement(children: .contain)
-            .accessibilityAction(named: "Open") { nav.open = a.id }
+            .accessibilityAction(named: "Open") { nav.look(a.id) }
     }
 }
 
@@ -266,6 +284,7 @@ struct WorkMenu: View {
         Button("Plan for Tomorrow") { Changes.save(a, WeekPlan.move(a, to: Day.add(1, to: Day.today)), "Move", undo) }
         Divider()
         Button("Edit…") { nav.editing = a.id; nav.open = key }
+        Button("Open Beside the Page") { nav.beside(a.id) }
         Button("Open in New Window") { DesignSwitch.newWindow(.work(a.id)) }
         Divider()
         Button("Delete…", role: .destructive) { nav.editing = a.id; nav.deleting = true; nav.open = key }

@@ -48,7 +48,7 @@ struct TodayPage: View {
             }
             .scrollIndicators(.never).modifier(EdgeFade())
             .onGeometryChange(for: Bool.self) { $0.size.width < 780 } action: { narrow = $0 }
-            .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
+            .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
             .onChange(of: nav.open != nil || nav.adding || nav.jumping) { if !$1 { focused = false; DispatchQueue.main.async { focused = true } } }
             .onKeyPress(phases: [.down, .repeat]) { key($0, mine + late + soon.flatMap(\.1)) }
         }
@@ -70,7 +70,7 @@ struct TodayPage: View {
     private var start: some View {
         Panel(title: "No classes yet") {
             Text("Set up a semester and its classes to start planning.").foregroundStyle(Ink.quiet).padding(.leading, 4)
-            Button { DesignSwitch.openInA("/") } label: { Text("Set up a semester").foregroundStyle(Ink.onAccent) }.buttonStyle(.borderedProminent).controlSize(.large)
+            Button { DesignSwitch.openInA("/") } label: { Text("Set up a semester").modifier(OnFill()) }.buttonStyle(.borderedProminent).controlSize(.large)
         }
     }
 
@@ -124,7 +124,7 @@ struct TodayPage: View {
         switch k.key {
         case .downArrow: nav.picked = list[min(list.count - 1, (i ?? -1) + 1)].id
         case .upArrow: nav.picked = list[max(0, (i ?? 1) - 1)].id
-        case .return: guard let i else { return .ignored }; nav.open = list[i].id
+        case .return: guard let i else { return .ignored }; nav.look(list[i].id)
         case .space: guard let i else { return .ignored }; Changes.step(list[i], nav.undo)
         default: return .ignored
         }

@@ -1,29 +1,55 @@
 import SwiftUI
 
-/// The circle on every assignment: it fills with the class's ink as you make progress, and is
-/// full with a check when it's done. Click it to go from not started to in progress to done.
+/// The circle on every assignment: an empty ring until you start, then ink of the class's color
+/// that rises as you get further, and full with a check when it's done. Click it to go from
+/// not started to in progress to done.
 struct ProgressRing: View {
     var assignment: Assignment, color: Color
     var size: CGFloat = 17
     @Environment(Navigator.self) private var nav
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var slosh = 0.0
+    @State private var pop = false
 
     var body: some View {
-        let a = assignment, done = a.isDone
-        // Started but still at 0% shows a little ink, so it doesn't look untouched.
-        let level = done ? 1 : a.workStatus == .inProgress ? max(0.18, Double(a.effectiveProgress) / 100) : Double(a.effectiveProgress) / 100
+        let a = assignment, done = a.isDone, started = !done && (a.workStatus == .inProgress || a.effectiveProgress > 0)
+        // Starting pours in a third at once. Without that, 0% and barely begun look the same.
+        let level = done ? 1 : started ? 0.36 + 0.64 * Double(a.effectiveProgress) / 100 : 0
+        let line = size > 20 ? 2.6 : 1.8, gap = done ? 0 : line + (size > 20 ? 2 : 1.3)
         Button { Changes.step(a, nav.undo) } label: {
             ZStack {
-                Circle().fill(color.opacity(0.14))
-                Rectangle().fill(color).scaleEffect(y: level, anchor: .bottom).clipShape(Circle())
-                Circle().strokeBorder(color, lineWidth: size > 20 ? 3 : 2.3)
-                if done { Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 1) }
+                Circle().fill(color.opacity(started ? 0.2 : 0.04))
+                Pour(level: level, slosh: slosh).fill(color).clipShape(Circle()).padding(gap)
+                Circle().strokeBorder(color, lineWidth: line)
+                if done { Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 1).transition(.scale(scale: 0.3).combined(with: .opacity)) }
             }
-            .frame(width: size, height: size).contentShape(Rectangle().inset(by: -6))
-            .animation(.snappy(duration: 0.3), value: level)
+            .frame(width: size, height: size).scaleEffect(pop ? 1.22 : 1).contentShape(Rectangle().inset(by: -6))
+            .animation(.smooth(duration: 0.45), value: level)
         }
         .buttonStyle(.plain)
+        .onChange(of: level) {
+            guard !still else { return }
+            slosh = 1; pop = true
+            withAnimation(.easeOut(duration: 1.1)) { slosh = 0 }
+            withAnimation(.spring(duration: 0.45, bounce: 0.5)) { pop = false }
+        }
         .help(done ? "Done" : "\(a.workStatus.label), \(a.effectiveProgress)%. Click to change")
         .accessibilityLabel("Progress on \(a.title)").accessibilityValue(done ? "Done" : "\(a.workStatus.label), \(a.effectiveProgress) percent")
+    }
+}
+
+/// Ink filled to a level. After a change its surface rocks a moment before it settles.
+private struct Pour: Shape {
+    var level: Double, slosh: Double
+    var animatableData: AnimatablePair<Double, Double> { get { .init(level, slosh) } set { level = newValue.first; slosh = newValue.second } }
+    func path(in r: CGRect) -> Path {
+        guard level > 0 else { return Path() }
+        let top = r.maxY - r.height * level, wave = level >= 1 ? 0 : r.height * 0.16 * slosh, shift = slosh * .pi * 3
+        return Path { p in
+            p.move(to: CGPoint(x: r.minX, y: r.maxY))
+            for i in 0...12 { let t = Double(i) / 12; p.addLine(to: CGPoint(x: r.minX + r.width * t, y: top + wave * sin(t * .pi * 2 + shift))) }
+            p.addLine(to: CGPoint(x: r.maxX, y: r.maxY)); p.closeSubpath()
+        }
     }
 }
 
@@ -80,7 +106,7 @@ struct WorkCard: View {
                         if let klass { Text(klass.name).font(.callout).foregroundStyle(Ink.quiet) }
                         if showDue { Text("Due " + Day.format(a.due_date, "MMMd")).font(.callout).foregroundStyle(a.due_date < Day.today ? Ink.late : Ink.quiet) }
                         else if !time.isEmpty { Text(time).font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet) }
-                        if part { Text("\(a.effectiveProgress)% done").font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet) }
+                        if part || a.workStatus == .inProgress { Text(part ? "\(a.effectiveProgress)% done" : "Started").font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet) }
                     }
                 }
             }

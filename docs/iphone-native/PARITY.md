@@ -10,7 +10,7 @@ beside the topic's detail, big sheets page-sized).
 
 The Mac app has two designs, picked in **View > Design**. A is the website in a window; B is
 native. "B:" in the Mac column says what B has. Where a row only says "Web window", B opens
-that page in design A, marked "Not in design B yet".
+that page in design A, marked "Not in design B yet". [design-b.md](../design-b.md) tracks what's left.
 
 The Android app shows the website's phone layout, so a change to the web app reaches
 it without a new build. "Web page" means exactly that. Its Record tab, tab bar, digest
@@ -31,15 +31,15 @@ and updates are native (see [android.md](../android.md)).
 | Day planner, time blocks | DayPlanner | Day | Web window; B: Day, drag to plan, move and stretch | Web page |
 | Class page | ClassDetail | Class page | Web window | Web page |
 | Recordings list, recording page, lecture page | Recordings, RecordingDetail, Lecture | Recordings, recording and lecture pages | Web window; B: Recordings and lecture page, any two panes side by side | Web page |
-| Fix typos in a transcript, one line or the same words everywhere | Fix typos on the recording page (`TranscriptView`) | Fix typos on the lecture page, or hold a line | Web window; B: right-click a line | Web page |
+| Fix typos in a transcript, one line or the same words everywhere | Fix typos on the recording page (`TranscriptView`) | Fix typos on the lecture page, or hold a line | Web window; B: Fix Typos, then type in the transcript | Web page |
 | Record a lecture | Record (browser mic) | Record tab, screen off, Live Activity, Action button, Siri | Menu bar recorder, mark and pause hotkeys | Record tab, screen off, notification controls, icon shortcut |
-| Lecture topics: tag, untag, jump to a moment | LectureTopics | Topics card on the lecture page | Web window; B: Topics pane, no untag yet | Web page |
+| Lecture topics: tag, untag, jump to a moment | LectureTopics | Topics card on the lecture page | Web window; B: Topics pane | Web page |
 | Class topics: ranked list, search, sort, rename and merge, tag again | ClassTopics, TagTopicsPanel | Topics section on the class page, under Assignments | Web window | Web page |
 | Concept map: pan, pinch, tap a topic or a lecture dot | ConceptMap | Concept map tab of class Topics (detail beside the map on iPad, below it on iPhone) | Web window | Web page |
 | Obsidian export of a class's topics (zip) | ClassTopics | Obsidian button, then the share sheet | Web window | Web page |
 | Lectures that cover an assignment, Match with Claude | LectureLinks | "From your lectures" card on the assignment page | Web window | Web page |
-| Explain a passage simpler, as an analogy or an example | ExplainSelection (select text on the page) | "Explain it simpler" card on the lecture page: select in a sheet, Explain in the edit menu | Web window | Web page |
-| Whiteboard photos pinned to a recording | Upload on the recording page | Add photos after class (taken-at times) | — | Web page (upload, no matching by time) |
+| Explain a passage simpler, as an analogy or an example | ExplainSelection (select text on the page) | "Explain it simpler" card on the lecture page: select in a sheet, Explain in the edit menu | Web window; B: select words, press Explain; answers in the Explanations pane | Web page |
+| Whiteboard photos pinned to a recording | Upload on the recording page | Add photos after class (taken-at times) | Web window; B: in the transcript, click one to open it | Web page (upload, no matching by time) |
 | Study plans and study guides | StudyGuide | Study plan sheet, guide page | Web window | Web page |
 | Semester setup, sync, import, wrap up | SemesterSetup, Settings | Settings > Terms | Web window | Web page |
 | Appearance: palettes, custom colors, fonts | Settings | Settings > Appearance (synced) | Web window | Web page |

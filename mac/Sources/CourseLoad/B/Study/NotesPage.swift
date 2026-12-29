@@ -5,6 +5,7 @@ struct NotesPage: View {
     @ObservedObject private var notes = NoteStore.shared
     @ObservedObject private var store = Store.shared
     @State private var find = ""
+    @ObservedObject private var folds = Folds.shared
     @State private var deleted: [NoteItem]?
     @State private var narrow = false
     @FocusState private var listed: Bool
@@ -27,7 +28,8 @@ struct NotesPage: View {
         let all = sections.flatMap(\.notes), today = Day.today
         return (all.first { $0.date == today } ?? all.filter { $0.date < today }.max { $0.date < $1.date } ?? all.min { $0.date < $1.date })?.id
     }
-    private struct Part { var name: String, color: String?, notes: [NoteItem], next: String? }
+    private struct Part { var id: String, name: String, color: String?, notes: [NoteItem], next: String? }
+    private func shut(_ s: Part) -> Bool { find.isEmpty && folds.shut.contains(s.id) }
     private var sections: [Part] {
         let q = find.trimmingCharacters(in: .whitespaces).lowercased(), today = Day.today
         func pick(_ l: [NoteItem]) -> (notes: [NoteItem], next: String?) {
@@ -35,8 +37,8 @@ struct NotesPage: View {
             let g = NoteGroups(l, today: today)
             return (g.own + g.lectures.reversed(), g.next)
         }
-        var out = store.visibleClasses.map { c in let p = pick(notes.inClass(c.id)); return Part(name: c.name, color: c.color, notes: p.notes, next: p.next) }
-        let general = pick(notes.all.filter { $0.class_id == nil }); out.append(Part(name: "General", color: nil, notes: general.notes, next: nil))
+        var out = store.visibleClasses.map { c in let p = pick(notes.inClass(c.id)); return Part(id: "note:\(c.id)", name: c.name, color: c.color, notes: p.notes, next: p.next) }
+        let general = pick(notes.all.filter { $0.class_id == nil }); out.append(Part(id: "note:general", name: "General", color: nil, notes: general.notes, next: nil))
         return out.filter { !$0.notes.isEmpty }
     }
 
@@ -58,9 +60,12 @@ struct NotesPage: View {
                 .padding(.horizontal, 11).frame(height: 32).background(Ink.row, in: .capsule)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
-                    ForEach(sections, id: \.name) { s in
-                        HStack(spacing: 7) { if let c = s.color { Circle().fill(Ink.tint(c)).frame(width: 9, height: 9) }; Text(s.name).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet) }.padding(.top, 10).padding(.leading, 6)
-                        ForEach(s.notes) { n in NoteLine(note: n, next: n.date == s.next && !n.written) { nav.note = n.id; listed = true }.id(n.id) }
+                    ForEach(sections, id: \.id) { s in
+                        FoldHead(key: s.id, all: sections.map(\.id), count: s.notes.count, shut: shut(s)) {
+                            if let c = s.color { Circle().fill(Ink.tint(c)).frame(width: 9, height: 9) }
+                            Text(s.name).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).lineLimit(1)
+                        }.padding(.top, 10).padding(.bottom, shut(s) ? 2 : 0).padding(.horizontal, 6)
+                        if !shut(s) { ForEach(s.notes) { n in NoteLine(note: n, next: n.date == s.next && !n.written) { nav.note = n.id; listed = true }.id(n.id) } }
                     }
                     if sections.isEmpty, notes.loaded { Text(find.isEmpty ? "No notes yet." : "No notes with those words.").foregroundStyle(Ink.quiet).padding(8) }
                 }
@@ -78,7 +83,7 @@ struct NotesPage: View {
         }
     }
     private func step(_ n: Int) -> KeyPress.Result {
-        let all = sections.flatMap(\.notes)
+        let all = sections.filter { !shut($0) }.flatMap(\.notes)
         guard !all.isEmpty else { return .ignored }
         let i = all.firstIndex { $0.id == nav.note } ?? -1
         nav.note = all[max(0, min(all.count - 1, i + n))].id

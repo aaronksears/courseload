@@ -17,6 +17,17 @@ final class Navigator {
     private(set) var past: [Page] = []
     private(set) var future: [Page] = []
     var jumping = false
+    /// An assignment open beside the page, and whether this tab is the one you see.
+    var side: String?
+    var shown = true
+    /// Which way the week or day last moved, so the next one comes in from that side.
+    var turn = 0
+    /// Adding an audio file, and the recording it or a new part belongs to.
+    var uploading = false
+    var uploadOnto: FullRecording?
+    /// A file dropped on the page, ready to upload.
+    var uploadFile: URL?
+    var recordOnto: FullRecording?
     /// Undo and redo for changes made in this window, its pop-ups included.
     @ObservationIgnored let undo = UndoManager()
     var adding = false
@@ -54,14 +65,53 @@ final class Navigator {
     func go(_ to: Page) {
         guard to != page else { return }
         if small { DesignSwitch.roomy().nav.go(to); return }
-        heading = nil; past.append(page); future = []; page = to; open = nil
+        heading = nil; past.append(page); future = []; turn = 0; page = to; open = nil; tidy()
     }
     /// Shows an assignment on the week it's planned for, with its pop-up open.
     func show(_ a: Assignment) {
         if small { DesignSwitch.roomy().nav.show(a); return }
         week = Day.weekStart(a.plannedDate); go(.week); picked = a.id
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.open = a.id }
+        if side != nil { side = a.id; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { self.open = a.id }
     }
-    func back() { if let p = past.popLast() { future.append(page); heading = nil; page = p } }
-    func forward() { if let p = future.popLast() { past.append(page); heading = nil; page = p } }
+    /// Opens an assignment: beside the page if one is there already, otherwise in its pop-up.
+    func look(_ id: String, key: String? = nil) {
+        picked = key ?? id
+        if side != nil { side = id } else { open = key ?? id }
+    }
+    func beside(_ id: String) { open = nil; side = id }
+    /// The side view stays while you're planning and closes on other pages.
+    private func tidy() { if ![.today, .week, .day].contains(page) { side = nil } }
+    func back() { if let p = past.popLast() { future.append(page); heading = nil; turn = 0; page = p; tidy() } }
+    func forward() { if let p = future.popLast() { past.append(page); heading = nil; turn = 0; page = p; tidy() } }
+}
+
+/// The tabs of one window. Every tab keeps its page exactly as you left it, a playing lecture included.
+@MainActor @Observable
+final class Tabs {
+    private(set) var list: [Navigator]
+    private(set) var now: Navigator
+    init(_ first: Navigator) { list = [first]; now = first }
+
+    func select(_ n: Navigator) {
+        guard n !== now else { return }
+        n.sidebar = now.sidebar; now.open = nil; now.shown = false; n.shown = true; now = n
+    }
+    func add(_ n: Navigator) { list.insert(n, at: (index(now) ?? list.count - 1) + 1); select(n) }
+    func close(_ n: Navigator) {
+        guard list.count > 1, let i = index(n) else { return }
+        if n === now { select(list[i == list.count - 1 ? i - 1 : i + 1]) }
+        list.remove(at: i)
+    }
+    func closeOthers(_ n: Navigator) { select(n); list = [n] }
+    func step(_ by: Int) { if let i = index(now) { select(list[(i + by + list.count) % list.count]) } }
+    func move(_ id: ObjectIdentifier, to n: Navigator) {
+        guard let from = list.firstIndex(where: { ObjectIdentifier($0) == id }), let to = index(n), from != to else { return }
+        list.insert(list.remove(at: from), at: to)
+    }
+    private func index(_ n: Navigator) -> Int? { list.firstIndex { $0 === n } }
+}
+extension Navigator: Identifiable {
+    /// What this tab or window is called.
+    var name: String { if let heading { heading } else if case .klass(let id) = page { Store.shared.klass(id)?.name ?? "Class" } else { page.title } }
 }

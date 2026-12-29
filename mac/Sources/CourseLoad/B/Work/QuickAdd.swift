@@ -42,7 +42,7 @@ struct QuickAdd: View {
             HStack {
                 Spacer()
                 Button("Cancel") { nav.adding = false }.controlSize(.large).keyboardShortcut(.cancelAction)
-                Button { save(title, klass, due, p, type) } label: { Text("Add").foregroundStyle(Ink.onAccent) }.buttonStyle(.borderedProminent).controlSize(.large).disabled(saving)
+                Button { save(title, klass, due, p, type) } label: { Text("Add").modifier(OnFill()) }.buttonStyle(.borderedProminent).controlSize(.large).disabled(saving)
             }
         }
         .padding(22).frame(width: 400)

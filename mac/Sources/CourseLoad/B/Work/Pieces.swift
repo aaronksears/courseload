@@ -34,13 +34,13 @@ struct OpensWork: ViewModifier {
         let id = key ?? a.id
         content
             .modifier(Outline(on: nav.picked == id)).contentShape(.rect)
-            .onTapGesture { nav.picked = id; nav.open = id }
+            .onTapGesture { nav.look(a.id, key: id) }
             .modifier(WorkPopover(a: a, key: id, edge: edge))
             .contextMenu {
                 if let give { Button("Give It a Time", action: give); Divider() }
                 WorkMenu(a: a, nav: nav, key: id)
             }
-            .accessibilityElement(children: .contain).accessibilityAction(named: "Open") { nav.open = id }
+            .accessibilityElement(children: .contain).accessibilityAction(named: "Open") { nav.look(a.id, key: id) }
     }
 }
 
@@ -67,7 +67,7 @@ struct WideRow: View {
                 Text(k?.name ?? "").font(.callout).foregroundStyle(Ink.quiet).lineLimit(1)
             }
             Spacer(minLength: 8)
-            if a.effectiveProgress > 0, !a.isDone { Text("\(a.effectiveProgress)%").font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet).fixedSize() }
+            if a.effectiveProgress > 0 || a.workStatus == .inProgress, !a.isDone { Text(a.effectiveProgress > 0 ? "\(a.effectiveProgress)%" : "Started").font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet).fixedSize() }
             Text(late ? "Due " + Day.inline(a.due_date) : a.isDone ? "Done" : a.due_date != a.plannedDate ? "Due " + Day.inline(a.due_date) : Day.time(a.due_time) ?? "Any time")
                 .font(.callout.monospacedDigit()).foregroundStyle(late ? Ink.late : Ink.quiet).frame(minWidth: 92, alignment: .trailing)
         }

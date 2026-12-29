@@ -71,7 +71,7 @@ struct DayPage: View {
             .overlay(alignment: .topLeading) { HeldTime() }
             .coordinateSpace(.named("day"))
             .simultaneousGesture(DragGesture(minimumDistance: 4, coordinateSpace: .named("day")).onChanged { drag($0, plan) }.onEnded { _ in drop() })
-            .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
+            .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
             .onChange(of: nav.open != nil || nav.adding || nav.jumping) { if !$1 { focused = false; DispatchQueue.main.async { focused = true } } }
             .onKeyPress(phases: [.down, .repeat]) { key($0, plan) }
         }
@@ -174,7 +174,7 @@ struct DayPage: View {
             } else { guard !ids.isEmpty else { return .ignored }; nav.picked = ids[max(0, min(ids.count - 1, (i ?? -1) + n))] }
         case .return:
             guard i != nil, let id = nav.picked else { return .ignored }
-            if k.modifiers.contains(.command), let a = p.needs.first(where: { $0.id == id }) { give(a, p) } else { nav.open = id }
+            if k.modifiers.contains(.command), let a = p.needs.first(where: { $0.id == id }) { give(a, p) } else if store.blocks[id] == nil { nav.look(id) } else { nav.open = id }
         case .delete, KeyEquivalent("\u{7F}"): guard let b = block else { return .ignored }; Times.remove(b, nav)
         default: return .ignored
         }
@@ -324,7 +324,7 @@ private struct BlockDetail: View {
             HStack {
                 Button("Remove This Time") { nav.open = nil; Times.remove(b, nav) }.controlSize(.large)
                 Spacer()
-                if let a { Button("Details") { nav.open = nil; DesignSwitch.newWindow(.work(a.id)) }.controlSize(.large) }
+                if let a { Button("Details") { nav.beside(a.id) }.controlSize(.large) }
             }
         }
         .padding(22).frame(width: 340).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
