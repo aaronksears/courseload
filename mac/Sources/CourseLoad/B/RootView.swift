@@ -127,9 +127,12 @@ struct RootView: View {
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
-            Button { nav.adding = true } label: { Label("New Assignment", systemImage: "plus").modifier(OnFill()) }.buttonStyle(.glassProminent).help("New assignment (Shift-Command-A)")
+            Button { nav.adding = true } label: { Label("New Assignment", systemImage: "plus").modifier(OnFill()).padding(.vertical, 2) }.buttonStyle(.glassProminent).help("New assignment (Shift-Command-A)")
                 .popover(isPresented: Binding(get: { nav.adding }, set: { nav.adding = $0 }), arrowEdge: .bottom) { QuickAdd().environment(nav).buttonStyle(ClearGlass()) }
+                // Ends where the page under it ends, not at the window's edge.
+                .padding(.leading, 4).padding(.trailing, 22)
         }
+        .sharedBackgroundVisibility(.hidden)
     }
 }
 

@@ -44,6 +44,8 @@ struct GlassMenu: View {
     var wide = false
     /// On glass already, as in the sidebar: a quiet fill, since glass on glass shifts and smears under the pointer.
     var flat = false
+    /// To match the buttons beside it.
+    var height: CGFloat?
     var pick: (String) -> Void
     @State private var open = false
     @State private var hover = false
@@ -55,7 +57,7 @@ struct GlassMenu: View {
                 if wide { Spacer(minLength: 0) }
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.quiet)
             }
-            .padding(.horizontal, 14).frame(height: size > 14 ? 36 : 32).contentShape(.capsule)
+            .padding(.horizontal, 14).frame(height: height ?? (size > 14 ? 36 : 32)).contentShape(.capsule)
             .background { if flat { Capsule().fill(Ink.ink.opacity(open ? 0.16 : hover ? 0.12 : 0.07)) } }
         }
         .buttonStyle(.plain).modifier(GlassUnless(flat)).pointer { let on = $0 != nil; if hover != on { hover = on } }
