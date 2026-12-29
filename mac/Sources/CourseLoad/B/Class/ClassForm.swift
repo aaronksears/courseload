@@ -35,8 +35,8 @@ struct ClassForm: View {
                         ColorDots(colors: Self.colors, hex: Binding(get: { c.color ?? "" }, set: { c.color = $0 }))
                     }
                     line("Credits") { FormField(hint: "like 4", text: text(\.credits)) }
-                    line("Course site") { FormField(hint: "https://canvas.school.edu/courses/1234", text: text(\.site_url)) }
-                    line("Nicknames") { FormField(hint: "orgo, ochem (for quick add)", text: text(\.nicknames)) }
+                    line("Course site") { FormField(hint: "like https://canvas.school.edu/courses/1234", text: text(\.site_url)) }
+                    line("Nicknames") { FormField(hint: "like orgo, ochem (for quick add)", text: text(\.nicknames)) }
                     line("Notes", tall: true) { FormField(hint: "Textbook, office hours, syllabus links", text: text(\.notes), lines: 3...6) }
                     line("Summaries", tall: true) { FormField(hint: "Instructions for this class's lecture summaries. Empty uses your usual ones.", text: text(\.summary_instructions), lines: 2...6) }
                 }

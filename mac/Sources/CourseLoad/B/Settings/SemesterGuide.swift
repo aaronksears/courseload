@@ -119,7 +119,7 @@ struct SemesterGuide: View {
                 if c.more {
                     FormLine(name: "Teacher") { FormField(hint: "like Dr. Alvarez", text: $c.professor) }
                     FormLine(name: "Place") { HStack(spacing: 8) { FormField(hint: "like Chemistry Hall", text: $c.place); FormField(hint: "Room", text: $c.room).frame(width: 130) } }
-                    FormLine(name: "Site") { FormField(hint: "https://canvas.school.edu/courses/1234", text: $c.site) }
+                    FormLine(name: "Site") { FormField(hint: "like https://canvas.school.edu/courses/1234", text: $c.site) }
                 }
                 HStack {
                     Button(c.more ? "Fewer Details" : "Teacher, Place and Site") { withAnimation(.snappy(duration: 0.25)) { c.more.toggle() } }
@@ -185,7 +185,7 @@ struct SemesterGuide: View {
                     }.fixedSize(horizontal: false, vertical: true)
                 }.accessibilityElement(children: .combine)
             }
-            if done { FlowRow(spacing: 14, line: 8) { ForEach(store.classes.filter { $0.term == term }) { c in HStack(spacing: 7) { Circle().fill(Ink.tint(c.color)).frame(width: 11, height: 11); Text(c.name).foregroundStyle(Ink.ink) } } }.padding(.leading, 34) }
+            if done { FlowRow(spacing: 14, line: 8) { ForEach(named) { c in HStack(spacing: 7) { Circle().fill(Ink.tint(c.color)).frame(width: 11, height: 11); Text(c.name).foregroundStyle(Ink.ink) } } }.padding(.leading, 34) }
         }
         .padding(14).frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading).background(Ink.row, in: .rect(cornerRadius: 16))
     }
