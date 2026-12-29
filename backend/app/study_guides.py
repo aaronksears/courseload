@@ -182,7 +182,7 @@ def material_out(m: models.ClassMaterial) -> dict:
         "id": m.id, "class_id": m.class_id, "kind": m.kind, "kind_label": MATERIAL_KINDS.get(m.kind, "Other"),
         "title": m.title or m.filename or "Untitled", "filename": m.filename or "", "size": m.size or 0,
         "content_type": m.content_type, "has_file": bool(m.stored_name), "words": m.words or 0, "chars": len(m.text or ""),
-        "note": m.note or "", "usable": bool((m.text or "").strip()), "created_at": m.created_at,
+        "note": m.note or "", "lecture_date": m.lecture_date, "usable": bool((m.text or "").strip()), "created_at": m.created_at,
     }
 
 
@@ -346,7 +346,7 @@ def start(guide: models.StudyGuide, user: models.User, db: Session, model: str |
             raise GuideError(summaries._friendly(e))
         job.batch_id = batch.id
     guide.status = "queued"
-    guide.lecture_map = json.dumps(mapping)
+    guide.next_lecture_map = json.dumps(mapping)  # the guide you have keeps its own links until the new one arrives
     db.commit()
     if mode == "standard":
         summaries._spawn(job.id, family.api_key(user, db), params)
@@ -361,6 +361,8 @@ def finish(job: models.SummaryJob, db: Session, text: str | None) -> None:
     if text:
         guide.content_md, guide.status, guide.edited = text.strip(), "done", False
         guide.built_at = datetime.datetime.utcnow()
+        if guide.next_lecture_map:
+            guide.lecture_map, guide.next_lecture_map = guide.next_lecture_map, ""
     else:
         guide.status = "done" if (guide.content_md or "").strip() else "failed"
 

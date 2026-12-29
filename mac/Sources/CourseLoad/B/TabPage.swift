@@ -10,7 +10,8 @@ struct TabPage: View {
         // With little room, the side view lies over the page instead of squeezing it.
         let beside = nav.side != nil && width - Self.panel >= 640
         ZStack(alignment: .trailing) {
-            ZStack { page.id(place).transition(.asymmetric(insertion: .modifier(active: Arrive(turn: nav.turn, away: true), identity: Arrive(turn: 0, away: false)), removal: .opacity.animation(.easeOut(duration: 0.12)))) }
+            // A page gets exactly the room there is. Without this, a page whose words wrap can ask for a taller window than there is.
+            ZStack { page.frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top).id(place).transition(.asymmetric(insertion: .modifier(active: Arrive(turn: nav.turn, away: true), identity: Arrive(turn: 0, away: false)), removal: .opacity.animation(.easeOut(duration: 0.12)))) }
                 .animation(.smooth(duration: 0.32), value: place)
                 .padding(.trailing, beside ? Self.panel - 14 : 0)
             if let id = nav.side {
@@ -23,7 +24,8 @@ struct TabPage: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onKeyPress(.escape) { guard nav.side != nil else { return .ignored }; nav.side = nil; return .handled }
         .sheet(isPresented: Binding(get: { nav.uploading }, set: { nav.uploading = $0 })) { UploadSheet(onto: nav.uploadOnto).environment(nav) }
-        .onChange(of: nav.uploading) { if !$1 { nav.uploadOnto = nil; nav.uploadFile = nil } }
+        .onChange(of: nav.uploading) { if !$1 { nav.uploadOnto = nil; nav.uploadFile = nil; nav.uploadFor = nil } }
+        .sheet(isPresented: Binding(get: { nav.classForm != nil }, set: { if !$0 { nav.classForm = nil } })) { ClassForm(klass: Store.shared.klass(nav.classForm)).environment(nav) }
     }
 
     /// Each week and day counts as a page of its own, so moving between them glides too.
@@ -34,23 +36,15 @@ struct TabPage: View {
         case .today: TodayPage()
         case .week: WeekPage()
         case .day: DayPage()
+        case .assignments: AssignmentsPage()
         case .recordings: RecordingsPage()
+        case .klass(let id): ClassPage(id: id)
+        case .guide(let id): GuidePage(examId: id)
+        case .missed(let c, let d): MissedLecture(classId: c, date: d)
         case .notes: NotesPage()
         case .note(let id): NotePage(id: id)
         case .lecture(let id): LecturePage(id: id)
         case .work(let id): WorkPage(id: id)
-        default: later
-        }
-    }
-
-    /// Pages arrive one at a time. Until one does, it opens in today's design.
-    private var later: some View {
-        ContentUnavailableView {
-            Label(nav.name, systemImage: nav.page.symbol).foregroundStyle(Ink.ink)
-        } description: {
-            Text("This page isn't in design B yet.").foregroundStyle(Ink.quiet)
-        } actions: {
-            Button { DesignSwitch.openInA(nav.page.webPath) } label: { Text("Open it in design A").modifier(OnFill()) }.buttonStyle(.glassProminent).controlSize(.large)
         }
     }
 }

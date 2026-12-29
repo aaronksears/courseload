@@ -87,6 +87,12 @@ def run_light_migrations():
         if "note_ids" not in {c["name"] for c in insp.get_columns("study_guides")}:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE study_guides ADD COLUMN note_ids TEXT"))
+        if "next_lecture_map" not in {c["name"] for c in insp.get_columns("study_guides")}:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE study_guides ADD COLUMN next_lecture_map TEXT DEFAULT ''"))
+    if "class_materials" in insp.get_table_names() and "lecture_date" not in {c["name"] for c in insp.get_columns("class_materials")}:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE class_materials ADD COLUMN lecture_date DATE"))
     if "recordings" in insp.get_table_names():
         rec_cols = {c["name"] for c in insp.get_columns("recordings")}
         with engine.begin() as conn:

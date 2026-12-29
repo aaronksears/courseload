@@ -3,15 +3,17 @@ import SwiftUI
 /// Finished text you can select across paragraphs, bullets and tables, which plain SwiftUI
 /// text can't do. Summaries use it, so any of their words can be explained.
 struct SelectText: NSViewRepresentable {
-    var markdown: String, seek: (Double) -> Void
+    var markdown: String, name = "Summary", seek: (Double) -> Void
+    /// Opens a lecture a study guide points to, by its name in the guide ("L3") and the moment.
+    var cite: ((String, Double?) -> Void)?
     var picked: (_ words: String?, _ at: CGRect) -> Void
     @Environment(\.colorScheme) private var scheme
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeNSView(context: Context) -> PassageView {
-        let v = PassageView.make { PassageView(frame: .zero, textContainer: $0) }; v.delegate = context.coordinator; v.setAccessibilityLabel("Summary")
+        let v = PassageView.make { PassageView(frame: .zero, textContainer: $0) }; v.delegate = context.coordinator; v.setAccessibilityLabel(name)
         v.linkTextAttributes = [.foregroundColor: NSColor(Ink.accent), .cursor: NSCursor.pointingHand]
-        v.picked = { [c = context.coordinator] v in let r = v.selectedRange(); c.parent.picked(r.length > 0 ? (v.string as NSString).substring(with: r) : nil, v.box(r)) }
+        v.picked = { [c = context.coordinator] v in let r = v.selectedRange(); c.parent.picked(r.length > 0 ? v.words(in: r) : nil, v.box(r)) }
         return v
     }
     func updateNSView(_ v: PassageView, context: Context) {
@@ -29,7 +31,9 @@ struct SelectText: NSViewRepresentable {
         init(_ p: SelectText) { parent = p }
         func textView(_ v: NSTextView, clickedOnLink link: Any, at i: Int) -> Bool {
             guard let u = link as? URL ?? (link as? String).flatMap(URL.init(string:)) else { return true }
-            if u.host == "seek.courseload.invalid", let t = Double(u.lastPathComponent) { parent.seek(t) } else if ["http", "https", "mailto"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) }
+            if u.host == "seek.courseload.invalid", let t = Double(u.lastPathComponent) { parent.seek(t) }
+            else if u.host == "lecture.courseload.invalid" { let p = u.pathComponents.filter { $0 != "/" }; if let l = p.first { parent.cite?(l, p.dropFirst().first.flatMap(Double.init)) } }
+            else if ["http", "https", "mailto"].contains(u.scheme ?? "") { NSWorkspace.shared.open(u) }
             return true
         }
         func textViewDidChangeSelection(_ n: Notification) { (n.object as? PassageView)?.changed() }
@@ -62,6 +66,19 @@ class PassageView: NSTextView {
     override func mouseDown(with e: NSEvent) { pressing = true; super.mouseDown(with: e); pressing = false; changed() }
     func changed() { if !pressing { DispatchQueue.main.async { self.picked?(self) } } }
 
+    /// The words in a range, with each drawn formula as it was typed.
+    func words(in r: NSRange) -> String {
+        guard let s = textStorage else { return "" }
+        let out = NSMutableString(string: (s.string as NSString).substring(with: r))
+        s.enumerateAttribute(.formulaSource, in: r, options: .reverse) { v, at, _ in if let v = v as? String { out.replaceCharacters(in: NSRange(location: at.location - r.location, length: at.length), with: "$" + v + "$") } }
+        return out as String
+    }
+    override func copy(_ sender: Any?) {
+        let r = selectedRange(), t = words(in: r)
+        guard r.length > 0, t != (string as NSString).substring(with: r) else { super.copy(sender); return }
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(t, forType: .string)
+    }
+
     /// Where some characters are, in this view.
     func box(_ r: NSRange) -> CGRect {
         guard let lm = layoutManager, let c = textContainer, r.length > 0 else { return .zero }
@@ -74,9 +91,21 @@ class PassageView: NSTextView {
 enum PassageText {
     static func make(_ md: String) -> NSAttributedString {
         let out = NSMutableAttributedString()
-        for b in NoteText.blocks(md) { add(b, to: out, indent: 0, blocks: []) }
+        var quoted = false
+        for b in NoteText.blocks(oneLine(md)) {
+            let at = out.length; add(b, to: out, indent: 0, blocks: [])
+            // The gap after a shaded box. A margin on the box itself would be shaded too.
+            if quoted, out.length > at { let first = (out.string as NSString).paragraphRange(for: NSRange(location: at, length: 0)); if let p = (out.attribute(.paragraphStyle, at: at, effectiveRange: nil) as? NSParagraphStyle)?.mutableCopy() as? NSMutableParagraphStyle { p.paragraphSpacingBefore = max(p.paragraphSpacingBefore, 14); out.addAttribute(.paragraphStyle, value: p, range: first) } }
+            if case .quote = b { quoted = true } else { quoted = false }
+        }
         if out.string.hasSuffix("\n") { out.deleteCharacters(in: NSRange(location: out.length - 1, length: 1)) }
         return out
+    }
+    /// A formula between double dollar signs becomes a line of its own, drawn like the others.
+    static func oneLine(_ md: String) -> String {
+        md.components(separatedBy: "```").enumerated().map { i, t in
+            i % 2 == 1 ? t : t.replacing(/\$\$\s*([^$]+?)\s*\$\$/) { "$" + $0.1.replacingOccurrences(of: "\n", with: " ") + "$" }
+        }.joined(separator: "```")
     }
     private static func para(_ indent: CGFloat, before: CGFloat = 0, after: CGFloat = 12, hang: CGFloat = 0, _ blocks: [NSTextBlock]) -> NSMutableParagraphStyle {
         let p = NSMutableParagraphStyle(); p.lineSpacing = 5; p.paragraphSpacingBefore = before; p.paragraphSpacing = after; p.firstLineHeadIndent = indent; p.headIndent = indent + hang; p.textBlocks = blocks
@@ -104,7 +133,7 @@ enum PassageText {
         case .rule: out.append(NSAttributedString(string: "\n", attributes: [.font: NSFont.systemFont(ofSize: 6), .paragraphStyle: para(indent, blocks)]))
         case .quote(let title, let inner):
             let b = NSTextBlock(); b.setContentWidth(100, type: .percentageValueType); b.backgroundColor = NSColor(Ink.accent).withAlphaComponent(0.09)
-            b.setWidth(12, type: .absoluteValueType, for: .padding); b.setWidth(12, type: .absoluteValueType, for: .margin, edge: .maxY)
+            b.setWidth(12, type: .absoluteValueType, for: .padding)
             if let title { line(title, weight: .semibold, para(indent, after: 6, blocks + [b])) }
             for (i, x) in inner.enumerated() {
                 let at = out.length; add(x, to: out, indent: indent, blocks: blocks + [b])
@@ -128,6 +157,10 @@ enum PassageText {
     static func words(_ s: String, size: CGFloat, weight: NSFont.Weight) -> NSAttributedString {
         let out = NSMutableAttributedString()
         for (t, inside) in NoteText.runs(s) {
+            if inside.contains(where: { $0.kind == .math }), let d = MathText.draw(t, size: size * 1.12, color: NSColor(Ink.ink), widest: 460) {
+                let pic = NSTextAttachment(); pic.image = d.image; pic.bounds = CGRect(x: 0, y: -d.down, width: d.width, height: d.up + d.down)
+                let f = NSMutableAttributedString(attachment: pic); f.addAttributes([.formulaSource: t, .font: NSFont.systemFont(ofSize: size)], range: NSRange(location: 0, length: f.length)); out.append(f); continue
+            }
             var a: [NSAttributedString.Key: Any] = [.foregroundColor: NSColor(Ink.ink)], w = weight, italic = false, mono = false
             for x in inside {
                 switch x.kind {
@@ -148,3 +181,5 @@ enum PassageText {
         return out
     }
 }
+
+extension NSAttributedString.Key { static let formulaSource = NSAttributedString.Key("courseload.formula") }

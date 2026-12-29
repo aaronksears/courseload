@@ -1,4 +1,4 @@
-"""One search box for assignments, notes and lecture transcripts."""
+"""One search box for assignments, notes, topics and lecture transcripts."""
 import json
 import re
 
@@ -53,7 +53,7 @@ def _notes(q: str, user: models.User, db: Session) -> list[dict]:
 @router.get("/search")
 def search(q: str = "", current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     q = (q or "").strip()
-    out = {"assignments": [], "lectures": [], "notes": []}
+    out = {"assignments": [], "lectures": [], "notes": [], "topics": []}
     if not q:
         return out
 
@@ -66,6 +66,13 @@ def search(q: str = "", current_user: models.User = Depends(auth.get_current_use
                                    "due_date": a.due_date, "type": a.type, "status": a.status})
 
     out["notes"] = _notes(q, current_user, db)
+
+    t = models.Topic
+    topics = db.query(t).filter(t.owner_id == current_user.id)
+    for w in q.split()[:12]:
+        topics = topics.filter(t.name.icontains(w, autoescape=True))
+    out["topics"] = [{"id": x.id, "name": x.name, "class_id": x.class_id, "lectures": len(x.tags)}
+                     for x in topics.order_by(t.name).limit(LIMIT)]
 
     match = fts_query(q)
     if not match:

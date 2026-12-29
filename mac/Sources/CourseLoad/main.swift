@@ -1,4 +1,5 @@
 import AppKit
+import CoreSpotlight
 import SwiftUI
 
 @MainActor
@@ -20,6 +21,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         showMain()
+        return true
+    }
+
+    /// Opening something you found with the Mac's search.
+    func application(_ app: NSApplication, continue activity: NSUserActivity, restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+        guard activity.activityType == CSSearchableItemActionType, let path = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return false }
+        AppModel.shared.open(path: path)
         return true
     }
 
@@ -104,6 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let id = NoteStore.shared.create(classId: nil, term: NoteStore.shared.currentTerm, today: Day.today) { nav.naming = true; nav.note = id }
     }
     @objc func newAssignment() { if DesignSwitch.current == .b { DesignSwitch.roomy().nav.adding = true } }
+    @objc func newClass() { if DesignSwitch.current == .b { DesignSwitch.roomy().nav.classForm = "" } }
     @objc func newBWindow() { DesignSwitch.newWindow() }
     @objc func newBTab() { DesignSwitch.newWindow(tab: true) }
     @objc func nextTab() { DesignSwitch.front?.tabs.step(1) }
@@ -150,6 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item("New Tab", #selector(AppDelegate.newBTab), "t"),
             item("New Assignment", #selector(AppDelegate.newAssignment), "a", [.command, .shift]),
             item("New Note", #selector(AppDelegate.newNote), "n", [.command, .option]),
+            item("New Class…", #selector(AppDelegate.newClass), ""),
         ] : []) + [
             item("New Recording", #selector(AppDelegate.newRecording), "n", [.command, .shift]),
         ] + (b ? [item("Close Tab", #selector(AppDelegate.closeTab), "w"), item("Close Window", #selector(NSWindow.performClose(_:)), "w", [.command, .shift])]
@@ -195,7 +205,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             m.tag = i
             return m
         }
-        sub("Go", (b ? [item("Go To…", #selector(AppDelegate.jump), "k"), .separator()] + pages + [.separator()] : []) + [
+        sub("Go", (b ? [item("Search or Go To…", #selector(AppDelegate.jump), "k"), .separator()] + pages + [.separator()] : []) + [
             item("Back", #selector(AppDelegate.goBack), "["),
             item("Forward", #selector(AppDelegate.goForward), "]"),
             item("Home", #selector(AppDelegate.goHome), "h", [.command, .shift]),

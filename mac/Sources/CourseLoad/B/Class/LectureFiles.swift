@@ -1,0 +1,141 @@
+import SwiftUI
+
+/// The Files button on a lecture's page: what's kept with that lecture, and a way to add more.
+struct LectureFilesButton: View {
+    var classId: String, date: String
+    @State private var open = false
+    @State private var files: [Materials.File] = []
+    @State private var problem: String?
+    var body: some View {
+        RoundButton("Files", "paperclip", help: files.isEmpty ? "Add slides or handouts to this lecture" : "This lecture's files") { open = true }
+            .overlay(alignment: .topTrailing) {
+                if !files.isEmpty { Text("\(files.count)").font(.system(size: 10, weight: .bold).monospacedDigit()).foregroundStyle(Ink.onAccent).padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17).background(Ink.accent, in: .capsule).offset(x: 4, y: -4).allowsHitTesting(false) }
+            }
+            .accessibilityValue(files.isEmpty ? "None" : "\(files.count)")
+            .popover(isPresented: $open, arrowEdge: .bottom) {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("Files for this lecture").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
+                    if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
+                    FileList(classId: classId, files: files)
+                    if files.isEmpty, problem == nil { Text("Slides and handouts added here also show up under Study in this class, and study guides can use them. You can drop files anywhere on this page.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
+                    HStack { Spacer(); Button("Add Files…") { Materials.choose(classId, date: date) }.controlSize(.large) }
+                }
+                .buttonStyle(ClearGlass()).padding(22).frame(width: 380).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
+            }
+            .task(id: classId + date) { await load() }
+            .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == classId { Task { await load() } } }
+    }
+    private func load() async { do { files = try await Materials.of(classId, date); problem = nil } catch { files = []; problem = error.localizedDescription } }
+}
+
+/// Files dropped anywhere on a lecture's page are kept with it.
+struct TakesFiles: ViewModifier {
+    var classId: String?, date: String?
+    @State private var over = false
+    func body(content: Content) -> some View {
+        content
+            .dropDestination(for: URL.self) { urls, _ in
+                let files = urls.filter(\.isFileURL); guard !files.isEmpty else { return false }
+                guard let classId else { Store.shared.say("Give this recording a class first, in Edit Details.", error: true); return false }
+                Task { await Materials.add(classId, files, date: date) }; return true
+            } isTargeted: { over = $0 }
+            .overlay { if over { RoundedRectangle(cornerRadius: 20).strokeBorder(Ink.accent, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6])).padding(10).allowsHitTesting(false) } }
+    }
+}
+
+/// Class files as rows. `lecture` names the lecture a file is kept with, where that isn't already clear.
+struct FileList: View {
+    var classId: String, files: [Materials.File]
+    var lecture: ((String) -> String)? = nil
+    @State private var renaming: Materials.File?
+    @State private var name = ""
+    @State private var removing: Materials.File?
+    var body: some View {
+        ForEach(files) { m in
+            let detail = m.usable ? [m.kind_label, "\(m.words.formatted()) words"] : [m.kind_label, m.note.isEmpty ? "Guides can't read it" : m.note]
+            OpenRow(symbol: Materials.symbol(m.kind), title: m.title, detail: ((m.lecture_date.flatMap { lecture?($0) }.map { [$0] } ?? []) + detail).joined(separator: ", ")) { Materials.open(m) }
+                .help(m.usable ? "Open \(m.title)" : m.note)
+                .contextMenu {
+                    Button("Open") { Materials.open(m) }
+                    Button("Rename…") { name = m.title; renaming = m }
+                    Menu("Kind") { ForEach(Materials.kinds, id: \.0) { k, t in Toggle(t, isOn: Binding(get: { m.kind == k }, set: { _ in Materials.change(classId, m, ["kind": k]) })) } }
+                    if m.lecture_date != nil { Button("Take Off This Lecture") { Materials.change(classId, m, ["lecture_date": NSNull()]) } }
+                    Divider()
+                    Button("Delete…", role: .destructive) { removing = m }
+                }
+        }
+        .alert("Rename file", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { m in
+            TextField("Name", text: $name)
+            Button("Rename") { if !name.trimmingCharacters(in: .whitespaces).isEmpty { Materials.change(classId, m, ["title": name]) } }
+            Button("Cancel", role: .cancel) {}
+        }
+        .confirmationDialog("Delete \(removing?.title ?? "this file")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { m in
+            Button("Delete", role: .destructive) { Materials.remove(classId, m) }
+        } message: { _ in Text("It's removed from the class and from any study guide that uses it. This can't be undone.") }
+    }
+}
+
+/// A lecture nobody recorded: its notes and files, and a place to add a recording.
+struct MissedLecture: View {
+    @Environment(Navigator.self) private var nav
+    @ObservedObject private var store = Store.shared
+    @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var recorder = AppModel.shared.recorder
+    var classId: String, date: String
+
+    var body: some View {
+        let k = store.klass(classId), number = k.flatMap { c in Lectures.dates(c, store.terms.first { $0.name == c.term }).first { $0.date == date }?.number }
+        let title = number.map { "Lecture \($0)" } ?? "Lecture", today = date == Day.today, ahead = date > Day.today
+        VStack(alignment: .leading, spacing: 24) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).font(.system(size: 34, weight: .bold)).tracking(-0.5).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader)
+                    Text([k?.name ?? "Class", Day.format(date, "EEEEMMMMd")].joined(separator: ", ") + ".").font(.title3).foregroundStyle(Ink.quiet)
+                }
+                Spacer()
+                LectureFilesButton(classId: classId, date: date)
+                RoundMenu(name: "Lecture options") {
+                    Button("Upload Audio…") { upload() }
+                    Button("Go to \(k?.name ?? "the Class")") { nav.go(class: classId, .lectures) }
+                    Button("Open in New Tab") { DesignSwitch.newWindow(.missed(classId, date), tab: true) }
+                }
+            }
+            HStack(spacing: 14) {
+                half("Recording") {
+                    VStack(alignment: .leading, spacing: 14) {
+                        Text(ahead ? "This lecture hasn't happened yet. You can write notes and add files before it." : today ? "Not recorded yet." : "This lecture wasn't recorded. If you have audio of it, from Voice Memos or someone else, add it here and it gets a transcript.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                        if !ahead {
+                            HStack {
+                                if today { Button { nav.recordClass = classId; nav.recording = true } label: { MainLabel("Record…") }.buttonStyle(.glassProminent).disabled(recorder.state != .idle) }
+                                Button("Upload Audio…") { upload() }
+                            }.controlSize(.large)
+                        }
+                    }
+                    .frame(maxWidth: 460, alignment: .leading).padding(.horizontal, 24)
+                }
+                half("Your notes") {
+                    if let n = notes.lecture(classId, date) { NotePane(id: n.id, bare: true) } else {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("No notes for this lecture yet.").foregroundStyle(Ink.quiet)
+                            Button("Start Notes") { Task { do { _ = try await notes.openLecture(classId, date) } catch { store.say(error.localizedDescription, error: true) } } }.controlSize(.large)
+                        }.padding(.horizontal, 24)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24)
+        .modifier(TakesFiles(classId: classId, date: date))
+        .onAppear { nav.heading = title }
+        .task { await notes.refresh() }
+        // Once it has a recording, this is that recording's page.
+        .onChange(of: recorder.state) { if $1 == .idle, date == Day.today { nav.lecture(classId, date) } }
+    }
+    private func upload() { nav.uploadFor = (classId, date); nav.uploading = true }
+    private func half<C: View>(_ t: String, @ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(t).font(.system(size: 16, weight: .bold)).foregroundStyle(Ink.ink).padding(.horizontal, 24).padding(.top, 21).padding(.bottom, 14).accessibilityAddTraits(.isHeader)
+            c().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        .background(Ink.page, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }.clipShape(.rect(cornerRadius: 18))
+    }
+}

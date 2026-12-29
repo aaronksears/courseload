@@ -116,8 +116,21 @@ def class_study(class_id: str, current_user: models.User = Depends(auth.get_curr
 
 # ---------- class materials ----------
 
+@router.get("/classes/{class_id}/materials")
+def list_materials(class_id: str, lecture_date: Optional[datetime.date] = None,
+                   current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    """The class's files, or just the ones kept with one lecture."""
+    klass = get_owned_class(class_id, db, current_user)
+    m = models.ClassMaterial
+    rows = db.query(m).filter(m.owner_id == current_user.id, m.class_id == klass.id)
+    if lecture_date:
+        rows = rows.filter(m.lecture_date == lecture_date)
+    return [study_guides.material_out(x) for x in rows.order_by(m.created_at.desc())]
+
+
 @router.post("/classes/{class_id}/materials")
 async def upload_materials(class_id: str, files: list[UploadFile] = File(...), kind: str = Form("other"),
+                           lecture_date: Optional[datetime.date] = Form(None),
                            current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     klass = get_owned_class(class_id, db, current_user)
     if kind not in study_guides.MATERIAL_KINDS:
@@ -143,7 +156,8 @@ async def upload_materials(class_id: str, files: list[UploadFile] = File(...), k
         m = models.ClassMaterial(owner_id=current_user.id, class_id=klass.id, kind=kind,
                                  title=os.path.splitext(name)[0], filename=name,
                                  content_type=upload.content_type or "application/octet-stream", size=size,
-                                 stored_name=stored, text=text, words=len(text.split()), note=note)
+                                 stored_name=stored, text=text, words=len(text.split()), note=note,
+                                 lecture_date=lecture_date)
         db.add(m)
         saved.append(m)
     db.commit()
@@ -173,6 +187,7 @@ def add_text_material(class_id: str, payload: MaterialTextIn, current_user: mode
 class MaterialPatch(BaseModel):
     title: Optional[str] = Field(default=None, max_length=200)
     kind: Optional[str] = None
+    lecture_date: Optional[datetime.date] = None  # sent as null, it goes back to belonging to the whole class
 
 
 @router.patch("/materials/{material_id}")
@@ -183,6 +198,8 @@ def update_material(material_id: str, payload: MaterialPatch, current_user: mode
         m.title = payload.title.strip()
     if payload.kind in study_guides.MATERIAL_KINDS:
         m.kind = payload.kind
+    if "lecture_date" in payload.model_fields_set:
+        m.lecture_date = payload.lecture_date
     db.commit()
     return study_guides.material_out(m)
 

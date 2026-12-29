@@ -16,11 +16,14 @@ struct WorkDetail: View {
     @State private var step = ""
     @FocusState private var adding: Bool
     @State private var links: LectureLinksData?
+    @State private var planning = false
+    @State private var matching = false
+    @State private var guide: String?
     @State private var files: [AssignmentFile] = []
 
     var body: some View {
         if let a = store.assignment(id) {
-            Group { if editing { WorkForm(a: a, asksToDelete: deleting) { editing = false; deleting = false } } else { details(a) } }
+            Group { if planning { ScrollView { PlanForm(a: a) { planning = false }.padding(.horizontal, 3).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 } }.scrollIndicators(.never).modifier(EdgeFade()).frame(height: place == .popup ? min(tall, 560) : nil).padding(.horizontal, -3) } else if editing { WorkForm(a: a, asksToDelete: deleting) { editing = false; deleting = false } } else { details(a) } }
                 .onAppear {
                     if nav.editing == id { editing = true; deleting = nav.deleting; nav.editing = nil; nav.deleting = false }
                     if full { nav.heading = a.title }
@@ -29,6 +32,7 @@ struct WorkDetail: View {
                 .task(id: id) {
                     links = try? await APIClient.shared?.get("/assignments/\(id)/lectures", as: LectureLinksData.self)
                     if (a.file_count ?? 0) > 0 { files = await store.files(id) }
+                    if a.kind == .exam || a.kind == .quiz { struct S: Decodable { var status: String }; guide = (try? await APIClient.shared?.get("/exams/\(id)/guide-status", as: S.self))?.status }
                 }
         } else {
             Text("This assignment was deleted.").foregroundStyle(Ink.quiet)
@@ -86,23 +90,25 @@ struct WorkDetail: View {
                     Text(d).foregroundStyle(Ink.ink).lineSpacing(3).textSelection(.enabled).lineLimit(place == .popup ? 6 : nil).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            if a.kind == .exam || a.kind == .quiz { studying(a) }
             let moments = (links?.topics ?? []).flatMap(\.lectures).reduce(into: [LectureLinksData.Lecture]()) { l, x in if !l.contains(where: { $0.id == x.id }) { l.append(x) } }
-            if !moments.isEmpty {
+            if !moments.isEmpty || !(links?.all_topics ?? []).isEmpty {
                 VStack(alignment: .leading, spacing: 7) {
                     head("From your lectures")
                     ForEach(moments.prefix(place == .popup ? 3 : 12)) { l in
-                        Button((l.title ?? "Lecture") + ", " + Day.inline(l.date), systemImage: "waveform") { nav.open = nil; AppModel.shared.open(path: "/recordings/\(l.recording_id)") }.buttonStyle(.link).lineLimit(1)
+                        Button((l.title ?? "Lecture") + ", " + Day.inline(l.date), systemImage: "waveform") { nav.open = nil; nav.seek = l.moments.first?.t; nav.go(.lecture(l.recording_id)) }.buttonStyle(.link).lineLimit(1)
                     }
+                    if moments.isEmpty { Text("Nothing from your lectures matches this yet.").font(.callout).foregroundStyle(Ink.quiet) }
+                    if let links { LectureMatch(id: id, links: links, open: $matching) { self.links = $0 } }
                 }
             }
-            if !files.isEmpty {
-                VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 7) {
                     head("Files")
                     ForEach(files) { f in
                         Button(f.filename, systemImage: "doc") { Task { if let u = await store.download(f) { NSWorkspace.shared.open(u) } } }.buttonStyle(.link).lineLimit(1)
                             .contextMenu { Button("Remove", role: .destructive) { Task { if await store.deleteFile(f) { files.removeAll { $0.id == f.id } } } } }
                     }
-                }
+                    Button("Add Files…") { choose() }.help("Or drop files anywhere on this assignment")
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,6 +121,31 @@ struct WorkDetail: View {
                 Spacer()
                 Button { Changes.set(a, a.isDone ? .notStarted : .done, nav.undo) } label: { Text(a.isDone ? "Mark as not done" : "Mark as done").modifier(OnFill()) }.buttonStyle(.glassProminent).controlSize(.large)
             }
+    }
+    /// A test's guide and its study sessions.
+    private func studying(_ a: Assignment) -> some View {
+        let s = StudyPlan.sessions(a, in: store.assignments)
+        return VStack(alignment: .leading, spacing: 8) {
+            head("Studying")
+            ForEach(s.prefix(place == .popup ? 5 : 30)) { x in
+                HStack(spacing: 9) {
+                    ProgressRing(assignment: x, color: Ink.tint(store.klass(a.class_id)?.color), size: 16)
+                    Text(x.title.replacingOccurrences(of: a.title + " · ", with: "")).strikethrough(x.isDone).foregroundStyle(x.isDone ? Ink.quiet : Ink.ink).lineLimit(1)
+                    Spacer(minLength: 6)
+                    Text(Day.pretty(x.plannedDate)).font(.callout).foregroundStyle(!x.isDone && x.due_date < Day.today ? Ink.late : Ink.quiet)
+                }
+            }
+            if StudyPlan.needsRespread(a, s) { Respread(a: a, sessions: s) }
+            HStack {
+                // The page asks what goes in a guide that doesn't exist yet.
+                Button(guide == "done" ? "Open Guide" : guide == "queued" ? "Guide Being Written" : "Make a Guide…") { nav.open = nil; nav.go(.guide(a.id)) }
+                Button(s.isEmpty ? "Make a Plan…" : "Study Plan") { planning = true }
+            }
+        }
+    }
+    private func choose() {
+        let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.canChooseDirectories = false; p.prompt = "Add"
+        if p.runModal() == .OK { attach(p.urls) }
     }
     private func head(_ t: String) -> some View { Text(t).font(.headline).foregroundStyle(Ink.ink) }
 
@@ -166,5 +197,52 @@ struct WorkPage: View {
                 .frame(maxWidth: .infinity).padding(26)
         }
         .modifier(EdgeFade())
+    }
+}
+
+/// Which of the class's topics an assignment covers: matched by its words, by Claude, or picked by you.
+private struct LectureMatch: View {
+    @ObservedObject private var desk = ClaudeDesk.shared
+    var id: String, links: LectureLinksData
+    @Binding var open: Bool
+    var changed: (LectureLinksData) -> Void
+    @State private var choice: ClaudeChoice?
+    @State private var busy = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !links.topics.isEmpty { Text("Topics: " + links.topics.map(\.name).joined(separator: ", ")).font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
+            if open, let e = links.estimate {
+                Text("Claude picks which of this class's topics the assignment covers.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                ClaudeNotice()
+                ModelTable(choice: $choice, tokensIn: e.input_tokens, tokensOut: e.output_tokens, rightAway: true)
+                HStack {
+                    Spacer()
+                    Button("Cancel") { open = false }
+                    Button { match() } label: { MainLabel(busy ? "Matching" : "Match\(desk.price(choice, e.input_tokens, e.output_tokens).map { ", about \($0)" } ?? "")") }.buttonStyle(.glassProminent).disabled(busy || choice == nil || desk.settings?.has_key != true)
+                }
+            } else {
+                HStack {
+                    if links.estimate != nil { Button("Match with Claude…") { open = true } }
+                    let left = links.all_topics.filter { t in !links.topics.contains { $0.id == t.id } }
+                    Menu("Topics") {
+                        if !links.topics.isEmpty { Section("Remove") { ForEach(links.topics) { t in Button(t.name) { call("DELETE", "/assignments/\(id)/topics/\(t.id)", nil) } } } }
+                        Section("Add") { ForEach(left) { t in Button(t.name) { call("POST", "/assignments/\(id)/topics", ["topic_id": t.id]) } } }
+                    }.menuStyle(.button).menuIndicator(.hidden).fixedSize()
+                }
+            }
+        }
+        .task { if desk.settings == nil { await desk.load() } }
+        // Haiku is plenty for this.
+        .onChange(of: desk.settings?.models.map(\.id), initial: true) { if choice == nil, let m = desk.settings?.models { choice = .init(model: (m.first { $0.id.contains("haiku") } ?? m.first)?.id ?? "", mode: "standard") } }
+    }
+    private func match() {
+        guard let c = choice, !busy else { return }; busy = true
+        Task {
+            defer { busy = false }
+            do { if let r = try await APIClient.shared?.ok("POST", "/assignments/\(id)/lectures/match", json: ["model": c.model]).decode(LectureLinksData.self) { changed(r); open = false; if r.matched == 0 { Store.shared.say("Claude didn't find a topic that fits.") } } } catch { Store.shared.say(error.localizedDescription, error: true) }
+        }
+    }
+    private func call(_ m: String, _ path: String, _ json: [String: Any]?) {
+        Task { do { if let r = try await APIClient.shared?.ok(m, path, json: json).decode(LectureLinksData.self) { changed(r) } } catch { Store.shared.say(error.localizedDescription, error: true) } }
     }
 }

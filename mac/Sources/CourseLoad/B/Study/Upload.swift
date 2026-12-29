@@ -80,7 +80,7 @@ struct UploadSheet: View {
         let t = (try? await AVURLAsset(url: u).load(.duration))?.seconds ?? 0
         length = t.isFinite ? max(0, t) : 0; file = u; problem = nil
         guard onto == nil else { return }
-        date = began(u); klass = ClassTime.at(date) ?? ""
+        if let f = nav.uploadFor { date = Day.date(f.date) ?? began(u); klass = f.klass } else { date = began(u); klass = ClassTime.at(date) ?? "" }
     }
     private func began(_ u: URL) -> Date { ((try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? Date()).addingTimeInterval(-length) }
 

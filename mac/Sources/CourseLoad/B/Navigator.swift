@@ -1,13 +1,15 @@
 import SwiftUI
 
 enum Page: Hashable {
-    case today, week, day, recordings, notes, klass(String), work(String), lecture(String), note(String)
+    case today, week, day, assignments, recordings, notes, klass(String), work(String), lecture(String), note(String)
+    /// A test's study guide, and a lecture nobody recorded.
+    case guide(String), missed(String, String)
 
-    static let main: [Page] = [.today, .week, .day, .recordings, .notes]
-    var title: String { switch self { case .today: "Today"; case .week: "Week"; case .day: "Day"; case .recordings: "Recordings"; case .notes: "Notes"; case .klass: "Class"; case .work: "Assignment"; case .lecture: "Lecture"; case .note: "Note" } }
-    var symbol: String { switch self { case .today: "sun.max"; case .week: "calendar"; case .day: "calendar.day.timeline.left"; case .recordings: "waveform"; case .notes: "note.text"; case .klass: "book.closed"; case .work: "checklist"; case .lecture: "waveform"; case .note: "note.text" } }
+    static let main: [Page] = [.today, .week, .day, .assignments, .recordings, .notes]
+    var title: String { switch self { case .today: "Today"; case .week: "Week"; case .day: "Day"; case .assignments: "Assignments"; case .recordings: "Recordings"; case .notes: "Notes"; case .klass: "Class"; case .work: "Assignment"; case .lecture, .missed: "Lecture"; case .note: "Note"; case .guide: "Study guide" } }
+    var symbol: String { switch self { case .today: "sun.max"; case .week: "calendar"; case .day: "calendar.day.timeline.left"; case .assignments: "checklist"; case .recordings: "waveform"; case .notes: "note.text"; case .klass: "book.closed"; case .work: "doc.text"; case .lecture, .missed: "waveform"; case .note: "note.text"; case .guide: "graduationcap" } }
     /// The same page on the website, for the ones design B doesn't have yet.
-    var webPath: String { switch self { case .today: "/"; case .week: "/week"; case .day: "/day"; case .recordings: "/recordings"; case .notes: "/notes"; case .klass(let id): "/classes/\(id)"; case .work(let id): "/assignments/\(id)"; case .lecture(let id): "/recordings/\(id)"; case .note(let id): "/notes/\(id)" } }
+    var webPath: String { switch self { case .today: "/"; case .week: "/week"; case .day: "/day"; case .assignments: "/"; case .recordings: "/recordings"; case .notes: "/notes"; case .klass(let id): "/classes/\(id)"; case .work(let id): "/assignments/\(id)"; case .lecture(let id): "/recordings/\(id)"; case .note(let id): "/notes/\(id)"; case .guide(let id): "/exams/\(id)/guide"; case .missed(let c, let d): "/lectures/\(c)/\(d)" } }
 }
 
 /// Where one window is, and where it's been. Every window has its own.
@@ -27,6 +29,13 @@ final class Navigator {
     var uploadOnto: FullRecording?
     /// A file dropped on the page, ready to upload.
     var uploadFile: URL?
+    /// The lecture an uploaded recording is for, when you start from that lecture's page.
+    var uploadFor: (klass: String, date: String)?
+    /// Adding a class (empty) or changing one.
+    var classForm: String?
+    /// The part of each class page you were last on, and the topic to show there.
+    var parts: [String: ClassPart] = [:]
+    var topic: String?
     var recordOnto: FullRecording?
     /// Undo and redo for changes made in this window, its pop-ups included.
     @ObservationIgnored let undo = UndoManager()
@@ -58,7 +67,7 @@ final class Navigator {
     var open: String?
 
     /// Pages with their own bar at the bottom.
-    var barBelow: Bool { switch page { case .lecture, .notes, .note: true; default: false } }
+    var barBelow: Bool { switch page { case .lecture, .notes, .note, .missed: true; default: false } }
 
     init(_ page: Page = .today) { self.page = page }
 
@@ -66,6 +75,18 @@ final class Navigator {
         guard to != page else { return }
         if small { DesignSwitch.roomy().nav.go(to); return }
         heading = nil; past.append(page); future = []; turn = 0; page = to; open = nil; tidy()
+    }
+    /// A class page, on one of its parts.
+    func go(class id: String, _ part: ClassPart, topic: String? = nil) {
+        if small { DesignSwitch.roomy().nav.go(class: id, part, topic: topic); return }
+        parts[id] = part; self.topic = topic; go(.klass(id))
+    }
+    /// A class's lecture on some day: its recording, or the page for one that has none.
+    func lecture(_ klass: String, _ date: String) {
+        Task {
+            let r = (try? await APIClient.shared?.get("/recordings", query: ["class_id": klass, "date_from": date, "date_to": date], as: [ClassRecording].self)) ?? []
+            if let one = r.first(where: { $0.date == date }) { go(.lecture(one.id)) } else { go(.missed(klass, date)) }
+        }
     }
     /// Shows an assignment on the week it's planned for, with its pop-up open.
     func show(_ a: Assignment) {
@@ -81,7 +102,8 @@ final class Navigator {
     }
     func beside(_ id: String) { open = nil; side = id }
     /// The side view stays while you're planning and closes on other pages.
-    private func tidy() { if ![.today, .week, .day].contains(page) { side = nil } }
+    private func tidy() { if ![.today, .week, .day, .assignments].contains(page), !isClass { side = nil } }
+    private var isClass: Bool { if case .klass = page { true } else { false } }
     func back() { if let p = past.popLast() { future.append(page); heading = nil; turn = 0; page = p; tidy() } }
     func forward() { if let p = future.popLast() { past.append(page); heading = nil; turn = 0; page = p; tidy() } }
 }

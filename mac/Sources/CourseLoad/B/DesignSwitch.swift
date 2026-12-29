@@ -14,6 +14,7 @@ enum DesignSwitch {
     static func use(_ d: Design) {
         UserDefaults.standard.set(d.rawValue, forKey: "design")
         app?.main?.markForB(false)
+        MenuPanel.shared.close(); MenuBar.shared?.refresh(); Task { await Spotlight.shared.update() }
         if d == .b { app?.main?.window.orderOut(nil); show() } else { windows.forEach { $0.window.close() }; app?.main?.show() }
     }
 
@@ -52,6 +53,10 @@ enum DesignSwitch {
         case ("recordings", let id?): nav.seek = q["t"].flatMap(Double.init); nav.go(.lecture(id))
         case ("notes", let id): if let id { nav.note = id }; nav.go(.notes)
         case ("assignments", let id?): if let a = Store.shared.assignment(id) { nav.show(a) } else { nav.go(.work(id)) }
+        case ("classes", let id?):
+            if let tab = q["tab"].flatMap(ClassPart.init(web:)) { nav.go(class: id, tab) } else { nav.go(.klass(id)) }
+        case ("exams", let id?) where parts.last == "guide": nav.go(.guide(id))
+        case ("lectures", let id?) where parts.count > 2: nav.lecture(id, parts[2])
         default: return false
         }
         return true

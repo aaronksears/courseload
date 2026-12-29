@@ -27,7 +27,7 @@ final class Session: NSObject, ObservableObject, WKHTTPCookieStoreObserver {
         let was = signedIn
         SharedStore.token = token
         signedIn = token != nil
-        if signedIn { await Store.shared.load() } else if was { SharedStore.signOut(); Store.shared.signedOut() }
+        if signedIn { await Store.shared.load() } else if was { SharedStore.signOut(); Store.shared.signedOut(); ClassData.clear() }
     }
 
     /// A cookie for "example.com" also covers "courseload.example.com".

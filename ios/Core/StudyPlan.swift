@@ -44,7 +44,11 @@ enum StudyPlan {
 
     /// Sunday is left out unless the week shows it (the web's showSunday).
     static var skipWeekdays: [Int] {
-        AppGroup.defaults.bool(forKey: "week.showSunday") ? [] : [6]
+        #if os(macOS)
+        return UserDefaults.standard.object(forKey: "b.week.sunday") as? Bool ?? true ? [] : [6]
+        #else
+        return AppGroup.defaults.bool(forKey: "week.showSunday") ? [] : [6]
+        #endif
     }
 }
 
@@ -73,13 +77,14 @@ extension Store {
 
 struct ClassStudyData: Decodable {
     struct ExamRow: Decodable, Identifiable {
-        struct Guide: Decodable { var id: String; var status: String? }
+        struct Guide: Decodable { var id: String; var status: String?; var built_at: String? }
         let id: String
         var title: String
         var type: String
         var date: String?
         var due_date: String
         var default_start: String?
+        var default_end: String?
         var lectures_in_range: Int
         var guide: Guide?
     }
@@ -94,6 +99,7 @@ struct ClassStudyData: Decodable {
         var chars: Int?
         var note: String
         var usable: Bool
+        var lecture_date: String?  // the class meeting it's kept with
     }
     struct Lecture: Decodable, Identifiable {
         let id: String
@@ -136,5 +142,53 @@ struct ClassStudyData: Decodable {
     var kindList: [(String, String)] {
         let order = ["slides", "reading", "old_exam", "notes", "other"]
         return kinds.sorted { (order.firstIndex(of: $0.key) ?? 9) < (order.firstIndex(of: $1.key) ?? 9) }.map { ($0.key, $0.value) }
+    }
+}
+
+struct StudyGuide: Decodable {
+    struct Exam: Decodable { var id: String; var title: String; var type: String; var due_date: String; var window_start: String?; var date: String? }
+    struct LectureLink: Decodable { var recording_id: String; var title: String; var date: String }
+    let id: String
+    var class_id: String
+    var exam: Exam?
+    var title: String
+    var source: String
+    var recording_ids: [String]
+    var material_ids: [String]
+    var note_ids: [String]?
+    var instructions: String
+    var default_instructions: String
+    var status: String
+    var content_md: String
+    var edited: Bool
+    var built_at: String?
+    var lectures: [String: LectureLink]
+    var default_start: String?
+    var default_end: String?
+    var share_count: Int
+}
+
+struct GuideShareLink: Decodable, Identifiable {
+    let id: String
+    var path: String
+    var url: String?
+    var label: String
+    var views: Int
+    var last_viewed_at: String?
+    var expires_at: String?
+    var expired: Bool
+    var created_at: String
+}
+
+/// [L3 12:34] and [L3] become links that open that lecture there.
+func guideLinks(_ md: String, _ lectures: [String: StudyGuide.LectureLink], joined: String = " · ") -> String {
+    md.replacing(/\[L(\d+)(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?\](?!\()/) { m in
+        let id = "L\(m.1)"
+        let title = lectures[id]?.title ?? id
+        let t = m.2.map { String($0) }
+        let label = title + (t.map { joined + $0 } ?? "")
+        guard lectures[id] != nil else { return "`\(label)`" }
+        let sec = t.map { $0.split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 } }
+        return "[\(label)](https://lecture.courseload.invalid/\(id)\(sec.map { "/\($0)" } ?? ""))"
     }
 }

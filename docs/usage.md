@@ -280,12 +280,17 @@ make a read token, and paste it into the app. Setup downloads about 3 GB once.
 Glass one (B). Your work, sign-in and recordings are the same in both, and switching never
 stops a recording. Design B needs macOS 26 or later.
 
-Design B has Today, Week, Day, assignments, recordings, lectures and notes so far. Other pages
-open in design A, marked "Not in design B yet". [design-b.md](design-b.md) lists what's left.
+Design B has everything for classes, planning, lectures, notes and studying. Settings, imports
+and semester setup still open in design A, marked "Not in design B yet". [design-b.md](design-b.md) lists what's left.
 
 | To | Do this |
 |---|---|
-| Go to anything | Command-K, then type |
+| Go to anything, or search topics, transcripts and notes | Command-K, then type |
+| Go to a page | Command-1 to Command-6, in the sidebar's order |
+| Add files to a lecture | Click the paperclip on its page, or drop files anywhere on it. They're also under the class's **Study** tab, and study guides can use them |
+| Make a study guide or plan | Open the class, then **Study**. A guide shows its model and price before anything is sent |
+| See today without opening the window | Click CourseLoad in the menu bar. Right-click for the plain menu |
+| Find a class, assignment or lecture from anywhere | Search for its name in Spotlight |
 | Add an assignment | Shift-Command-A |
 | Plan an assignment | Drag it to a day, or pick it with the arrow keys and press Command with an arrow |
 | Finish an assignment | Click its circle, or press Space |

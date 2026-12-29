@@ -58,22 +58,72 @@ struct WorkPopover: ViewModifier {
 /// An assignment on one wide line.
 struct WideRow: View {
     var a: Assignment
+    /// On a class's own page: its type instead of the class's name.
+    var inClass = false
+    /// In a list of many days: the day it's due, whatever day it's planned for.
+    var dated = false
+    var key: String?
     var body: some View {
         let k = Store.shared.klass(a.class_id), late = !a.isDone && a.due_date < Day.today
         HStack(spacing: 11) {
             ProgressRing(assignment: a, color: Ink.tint(k?.color), size: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(a.title).fontWeight(.semibold).strikethrough(a.isDone).foregroundStyle(a.isDone ? Ink.quiet : Ink.ink).lineLimit(2)
-                Text(k?.name ?? "").font(.callout).foregroundStyle(Ink.quiet).lineLimit(1)
+                Text(inClass ? a.kind.label : k?.name ?? "").font(.callout).foregroundStyle(Ink.quiet).lineLimit(1)
             }
             Spacer(minLength: 8)
             if a.effectiveProgress > 0 || a.workStatus == .inProgress, !a.isDone { Text(a.effectiveProgress > 0 ? "\(a.effectiveProgress)%" : "Started").font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet).fixedSize() }
-            Text(late ? "Due " + Day.inline(a.due_date) : a.isDone ? "Done" : a.due_date != a.plannedDate ? "Due " + Day.inline(a.due_date) : Day.time(a.due_time) ?? "Any time")
+            Text(late ? "Due " + Day.inline(a.due_date) : dated ? Day.pretty(a.due_date) + (Day.time(a.due_time).map { ", " + $0 } ?? "") : a.isDone ? "Done" : a.due_date != a.plannedDate ? "Due " + Day.inline(a.due_date) : Day.time(a.due_time) ?? "Any time")
                 .font(.callout.monospacedDigit()).foregroundStyle(late ? Ink.late : Ink.quiet).frame(minWidth: 92, alignment: .trailing)
         }
         .padding(.horizontal, 12).padding(.vertical, 9).background(Ink.row, in: .rect(cornerRadius: 11))
-        .modifier(OpensWork(a: a))
+        .modifier(OpensWork(a: a, key: key))
     }
+}
+
+/// A round glass button with an icon.
+struct RoundButton: View {
+    var name: String, symbol: String, help: String?, act: () -> Void
+    init(_ name: String, _ symbol: String, help: String? = nil, act: @escaping () -> Void) { self.name = name; self.symbol = symbol; self.help = help; self.act = act }
+    var body: some View {
+        Button(name, systemImage: symbol, action: act).labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 36, height: 36).contentShape(.circle).modifier(Lift(.circle)).help(help ?? name)
+    }
+}
+/// The three-dot button and its menu.
+struct RoundMenu<C: View>: View {
+    var name: String
+    @ViewBuilder var items: C
+    var body: some View {
+        Menu { items } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel(name).help(name)
+    }
+}
+/// A line in a panel that opens something: an icon, a name, a detail, and something at the end.
+struct OpenRow: View {
+    var symbol: String, title: String, detail = "", end = "", quiet = false, on = false, act: () -> Void
+    var body: some View {
+        Button(action: act) {
+            HStack(spacing: 11) {
+                Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(quiet ? Ink.quiet : Ink.accent).frame(width: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.body.weight(.semibold)).foregroundStyle(quiet ? Ink.quiet : Ink.ink).lineLimit(1)
+                    if !detail.isEmpty { Text(detail).font(.callout).foregroundStyle(Ink.quiet).lineLimit(1) }
+                }
+                Spacer(minLength: 8)
+                Text(end).font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet).fixedSize()
+            }
+            .padding(.horizontal, 12).padding(.vertical, 9).background(Ink.row, in: .rect(cornerRadius: 11)).contentShape(.rect)
+        }
+        .buttonStyle(.plain).modifier(Outline(on: on))
+    }
+}
+/// How many days until a test, in its class's color.
+struct DayCount: View {
+    var days: Int, color: String?, size: CGFloat = 46
+    var body: some View {
+        ZStack { Circle().fill(Ink.tint(color).opacity(0.24)); Text("\(max(0, days))").font(.system(size: size * 0.44, weight: .bold).monospacedDigit()).foregroundStyle(Ink.ink) }.frame(width: size, height: size).accessibilityHidden(true)
+    }
+    static func words(_ n: Int) -> String { n < 0 ? "\(-n) day\(n == -1 ? "" : "s") ago" : n == 0 ? "Today" : n == 1 ? "Tomorrow" : "In \(n) days" }
 }
 
 struct TodoLine: View {

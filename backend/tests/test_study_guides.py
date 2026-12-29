@@ -160,6 +160,25 @@ def test_build_sends_lectures_and_materials_and_saves_the_guide(client, new_clas
     assert r.headers["content-disposition"].endswith('.md"') and "Cells" in r.text
 
 
+def test_the_old_guide_keeps_its_links_until_the_new_one_arrives(client, new_class, fake):
+    klass, (l1, l2, l3), midterm, _ = setup_class(client, new_class)
+    set_key(client)
+    g = client.get(f"/api/exams/{midterm['id']}/guide").json()
+    client.patch(f"/api/study-guides/{g['id']}", json={"recording_ids": [l1["id"], l2["id"]]})
+    client.post(f"/api/study-guides/{g['id']}/build", json={"model": "claude-haiku-5-5", "mode": "batch"})
+    fake.status = "ended"
+    fake.result = succeeded("## One\n[L1 0:05]")
+    client.post(f"/api/study-guides/{g['id']}/check")
+    fake.status = "in_progress"
+    client.patch(f"/api/study-guides/{g['id']}", json={"recording_ids": [l2["id"]]})
+    g = client.post(f"/api/study-guides/{g['id']}/build", json={"model": "claude-haiku-5-5", "mode": "batch"}).json()
+    assert g["status"] == "queued" and g["lectures"]["L1"]["recording_id"] == l1["id"]
+    fake.status = "ended"
+    fake.result = succeeded("## Two\n[L1 0:05]")
+    g = client.post(f"/api/study-guides/{g['id']}/check").json()
+    assert g["content_md"].startswith("## Two") and g["lectures"]["L1"]["recording_id"] == l2["id"]
+
+
 def test_summaries_are_used_when_there_are_some(client, new_class, fake):
     klass, (l1, l2, l3), midterm, _ = setup_class(client, new_class)
     set_key(client)
@@ -255,3 +274,38 @@ def test_markdown_rendering_is_safe():
     assert 'href="https://example.com"' in out
     assert "<ol><li>one</li></ol>" in out
     assert "&lt;b&gt;" in out and "&quot;quoted&quot;" in out
+
+
+def test_files_kept_with_a_lecture(client, other_client, new_class):
+    """By class and day, so a lecture nobody recorded can have files; they're class materials too."""
+    klass = new_class(client)
+    url = f"/api/classes/{klass['id']}/materials"
+    def add(name, **data):
+        r = client.post(url, files={"files": (name, io.BytesIO(b"Osmosis moves water."), "text/plain")}, data=data)
+        assert r.status_code == 200, r.text
+        return r.json()[0]
+    handout = add("handout.txt", kind="slides", lecture_date="2027-01-06")
+    whole = add("syllabus.txt")
+    assert handout["lecture_date"] == "2027-01-06" and whole["lecture_date"] is None
+    assert [m["id"] for m in client.get(url, params={"lecture_date": "2027-01-06"}).json()] == [handout["id"]]
+    assert {m["id"] for m in client.get(url).json()} == {handout["id"], whole["id"]}
+    study = client.get(f"/api/classes/{klass['id']}/study").json()
+    assert {m["title"]: m["lecture_date"] for m in study["materials"]} == {"handout": "2027-01-06", "syllabus": None}
+
+    # Renaming leaves it with its lecture; sending null hands it to the whole class.
+    one = f"/api/materials/{handout['id']}"
+    assert client.patch(one, json={"title": "Osmosis handout"}).json()["lecture_date"] == "2027-01-06"
+    assert client.patch(one, json={"lecture_date": None}).json()["lecture_date"] is None
+    assert client.get(url, params={"lecture_date": "2027-01-06"}).json() == []
+
+    assert client.post(url, files={"files": ("a.txt", io.BytesIO(b"a"), "text/plain")}, data={"lecture_date": "soon"}).status_code == 422
+    assert other_client.get(url).status_code == 404
+
+
+def test_older_database_gets_the_lecture_column(client, new_class):
+    from sqlalchemy import inspect, text
+    from app.database import engine, run_light_migrations
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE class_materials DROP COLUMN lecture_date"))
+    run_light_migrations()
+    assert "lecture_date" in {c["name"] for c in inspect(engine).get_columns("class_materials")}

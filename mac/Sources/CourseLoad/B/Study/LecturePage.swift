@@ -66,6 +66,7 @@ struct LecturePage: View {
                 }
                 Spacer()
                 Button("Swap Sides", systemImage: "arrow.left.arrow.right") { withAnimation(.snappy) { (left, right) = (right, left) } }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 36, height: 36).modifier(Lift(.circle)).help("Swap sides")
+                if let c = rec.class_id { LectureFilesButton(classId: c, date: rec.date) }
                 more(rec)
             }
             GeometryReader { g in
@@ -81,6 +82,7 @@ struct LecturePage: View {
             PlayerBar(rec: rec, player: player) { t in patch(["marks": rec.marks + [t]]) }.frame(maxWidth: 780).frame(maxWidth: .infinity).padding(.top, 8)
         }
         .padding(.horizontal, 26).padding(.bottom, 18).padding(.top, 24)
+        .modifier(TakesFiles(classId: rec.class_id, date: rec.date))
         .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
         .onKeyPress(.space) { writing ? .ignored : { player.toggle(); return .handled }() }
         .onKeyPress(.leftArrow) { writing ? .ignored : { player.skip(-15); return .handled }() }.onKeyPress(.rightArrow) { writing ? .ignored : { player.skip(15); return .handled }() }
@@ -266,6 +268,7 @@ private struct SummarySide: View {
 }
 
 private struct TopicsSide: View {
+    @Environment(Navigator.self) private var nav
     var rec: FullRecording, seek: (Double) -> Void
     @State private var data: LectureTopics?
     @State private var open: String?
@@ -279,7 +282,7 @@ private struct TopicsSide: View {
                     ForEach(d.tags) { row($0); Divider() }
                     HStack {
                         if let e = d.estimate, rec.hasLines { Button("Find Topics Again…") { asking = true }.popover(isPresented: $asking, arrowEdge: .top) { ask(e, true) { asking = false }.buttonStyle(ClearGlass()).padding(22).frame(width: 460).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) } } }
-                        if let c = rec.class_id { Button("All of This Class's Topics") { DesignSwitch.openInA("/classes/\(c)?tab=topics") }.help("Opens in design A for now") }
+                        if let c = rec.class_id { Button("All of This Class's Topics") { nav.go(class: c, .topics) } }
                     }.controlSize(.large).padding(.top, 16)
                 }
                 else if !rec.hasLines { Text("Topics can be found once the transcript is ready.").foregroundStyle(Ink.quiet) }

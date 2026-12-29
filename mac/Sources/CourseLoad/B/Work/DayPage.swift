@@ -308,17 +308,19 @@ private struct SlotView: View {
             }
         }
         .background { if held != nil { RoundedRectangle(cornerRadius: 10).fill(Color(0xFFFFFF, 0x262938)).shadow(color: .black.opacity(0.2), radius: 10, y: 5) } }.contentShape(.rect).onHover { hover = $0 }
-        .help(own ? "Drag to move, or drag the bottom edge to change how long" : slot.line)
+        .help(own ? "Drag to move, or drag the bottom edge to change how long" : slot.kind == .meeting ? "Open this lecture" : slot.line)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("day")) } action: { board.slots[slot.id] = $0 }
         .onDisappear { board.slots[slot.id] = nil }
-        .onTapGesture { if own { nav.picked = slot.id; nav.open = slot.id } }
+        .onTapGesture { if own { nav.picked = slot.id; nav.open = slot.id } else { openLecture() } }
+        .pointerStyle(slot.kind == .meeting ? .link : nil)
         .popover(isPresented: Binding(get: { nav.open == slot.id }, set: { if !$0, nav.open == slot.id { nav.open = nil } }), arrowEdge: .trailing) {
             if let b = Store.shared.blocks[slot.id] { BlockDetail(block: b).environment(nav).buttonStyle(ClearGlass()) }
         }
         .contextMenu { if own, let b = Store.shared.blocks[slot.id] { Button("Remove This Time") { Times.remove(b, nav) } } }
-        .accessibilityElement(children: .combine).accessibilityAddTraits(own ? .isButton : [])
-        .accessibilityAction { if own { nav.open = slot.id } }
+        .accessibilityElement(children: .combine).accessibilityAddTraits(slot.kind == .event ? [] : .isButton)
+        .accessibilityAction { if own { nav.open = slot.id } else { openLecture() } }
     }
+    private func openLecture() { if slot.kind == .meeting { nav.lecture(String(slot.id.dropFirst(6)), nav.day) } }
 }
 
 private struct SlotOutline: ViewModifier {

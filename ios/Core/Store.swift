@@ -399,23 +399,29 @@ final class Store: ObservableObject {
     /// A file to attach: its name, type and bytes.
     struct Upload { var filename: String; var contentType: String; var data: Data }
 
+    /// Files and plain fields as one form upload.
+    nonisolated static func form(_ fields: [String: String] = [:], files: [Upload], named: String = "files") -> (body: Data, type: String) {
+        let boundary = "CourseLoad-\(UUID().uuidString)"
+        var body = Data()
+        for (k, v) in fields.sorted(by: { $0.key < $1.key }) {
+            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(k)\"\r\n\r\n\(v)\r\n".utf8))
+        }
+        for u in files {
+            let name = u.filename.replacingOccurrences(of: "\"", with: "'")
+            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(named)\"; filename=\"\(name)\"\r\nContent-Type: \(u.contentType)\r\n\r\n".utf8))
+            body.append(u.data)
+            body.append(Data("\r\n".utf8))
+        }
+        body.append(Data("--\(boundary)--\r\n".utf8))
+        return (body, "multipart/form-data; boundary=\(boundary)")
+    }
+
     /// Attaches files to an assignment (one multipart POST, like the web's).
     func uploadFiles(_ assignmentId: String, _ uploads: [Upload]) async -> Bool {
         guard let api, !uploads.isEmpty else { return false }
-        let boundary = "CourseLoad-\(UUID().uuidString)"
-        var body = Data()
-        for u in uploads {
-            let name = u.filename.replacingOccurrences(of: "\"", with: "'")
-            body.append("--\(boundary)\r\n".data(using: .utf8)!)
-            body.append("Content-Disposition: form-data; name=\"files\"; filename=\"\(name)\"\r\n".data(using: .utf8)!)
-            body.append("Content-Type: \(u.contentType)\r\n\r\n".data(using: .utf8)!)
-            body.append(u.data)
-            body.append("\r\n".data(using: .utf8)!)
-        }
-        body.append("--\(boundary)--\r\n".data(using: .utf8)!)
+        let form = Store.form(files: uploads)
         do {
-            let r = try await api.send("POST", "/assignments/\(assignmentId)/files", body: body,
-                                       contentType: "multipart/form-data; boundary=\(boundary)")
+            let r = try await api.send("POST", "/assignments/\(assignmentId)/files", body: form.body, contentType: form.type)
             guard r.ok else { throw APIError.http(r.status, r.detail) }
             return true
         } catch {

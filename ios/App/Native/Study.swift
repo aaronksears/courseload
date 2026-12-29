@@ -331,29 +331,6 @@ struct StudyGuideCard: View {
     }
 }
 
-private struct StudyGuide: Decodable {
-    struct Exam: Decodable { var id: String; var title: String; var type: String; var due_date: String; var window_start: String?; var date: String? }
-    struct LectureLink: Decodable { var recording_id: String; var title: String; var date: String }
-    let id: String
-    var class_id: String
-    var exam: Exam?
-    var title: String
-    var source: String
-    var recording_ids: [String]
-    var material_ids: [String]
-    var note_ids: [String]?
-    var instructions: String
-    var default_instructions: String
-    var status: String
-    var content_md: String
-    var edited: Bool
-    var built_at: String?
-    var lectures: [String: LectureLink]
-    var default_start: String?
-    var default_end: String?
-    var share_count: Int
-}
-
 struct StudyGuidePage: View {
     var examId: String
     @EnvironmentObject var store: Store
@@ -502,7 +479,7 @@ struct StudyGuidePage: View {
 
             if hasGuide {
                 VStack(alignment: .leading, spacing: 8) {
-                    MarkdownText(text: citeLinks(g.content_md, g.lectures), font: .callout)
+                    MarkdownText(text: guideLinks(g.content_md, g.lectures), font: .callout)
                         .environment(\.openURL, OpenURLAction { url in
                             guard url.host == "lecture.courseload.invalid" else { return InAppLinks.result(url) }
                             let parts = url.pathComponents.filter { $0 != "/" }
@@ -865,34 +842,9 @@ struct StudyGuidePage: View {
         try? r.data.write(to: url)
         shareFile = SharedFile(url: url)
     }
-
-    /// [L3 12:34] and [L3] become links that open that lecture there.
-    private func citeLinks(_ md: String, _ lectures: [String: StudyGuide.LectureLink]) -> String {
-        md.replacing(/\[L(\d+)(?:\s+(\d{1,2}:\d{2}(?::\d{2})?))?\](?!\()/) { m in
-            let id = "L\(m.1)"
-            let title = lectures[id]?.title ?? id
-            let t = m.2.map { String($0) }
-            let label = title + (t.map { " · \($0)" } ?? "")
-            guard lectures[id] != nil else { return "`\(label)`" }
-            let sec = t.map { $0.split(separator: ":").compactMap { Int($0) }.reduce(0) { $0 * 60 + $1 } }
-            return "[\(label)](https://lecture.courseload.invalid/\(id)\(sec.map { "/\($0)" } ?? ""))"
-        }
-    }
 }
 
 // MARK: share links
-
-private struct GuideShareLink: Decodable, Identifiable {
-    let id: String
-    var path: String
-    var url: String?
-    var label: String
-    var views: Int
-    var last_viewed_at: String?
-    var expires_at: String?
-    var expired: Bool
-    var created_at: String
-}
 
 /// Read-only links to a study guide that anyone can open without an account.
 struct ShareLinksSheet: View {

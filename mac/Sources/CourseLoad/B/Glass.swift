@@ -140,8 +140,10 @@ struct FormField: View {
     var body: some View {
         let tall = lines.upperBound > 1, shape = RoundedRectangle(cornerRadius: 16)
         TextField(hint, text: $text, prompt: Text(""), axis: tall ? .vertical : .horizontal).lineLimit(lines).textFieldStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).focused($on).onSubmit(submit)
+            // Return starts a new line where there's room for several.
+            .onKeyPress(.return) { guard lines.lowerBound > 1, let v = NSApp.keyWindow?.firstResponder as? NSTextView else { return .ignored }; v.insertNewlineIgnoringFieldEditor(nil); return .handled }
             .overlay(alignment: .topLeading) { if text.isEmpty { Text(hint).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.quiet).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true) } }
-            .padding(.horizontal, 14).padding(.vertical, tall ? 8 : 0).frame(minHeight: 32)
+            .padding(.horizontal, 14).padding(.vertical, tall ? 8 : 0).frame(minHeight: 32).fixedSize(horizontal: false, vertical: true)
             .background(Color(0xFFFFFF, 0x0F111B).opacity(0.55), in: shape).overlay { shape.strokeBorder(on ? Ink.accent : Ink.ink.opacity(0.18), lineWidth: on ? 2 : 1) }
             .contentShape(shape).onTapGesture { on = true }.onAppear { if starts { on = true } }
     }

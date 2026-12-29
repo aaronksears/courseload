@@ -84,4 +84,17 @@ check("longest free stretch is 1 to 10 PM", free?.start == 13 * 60 && free?.end 
 check("no free stretch late at night", day().longestFree(from: 21 * 60 + 45) == nil)
 check("first free spot skips what's on", day().firstFree(60, from: 8 * 60 + 20) == 10 * 60 && day().firstFree(30, from: 8 * 60 + 20) == 8 * 60 + 30)
 check("the timeline stretches for early and late things", { let p = day(blocks: [block("x", "05:30", 30), block("y", "23:00", 45)]); return p.from == 5 * 60 && p.to == 24 * 60 }())
+// Assignments
+func typed(_ id: String, _ due: String, _ type: String, points: String = "", status: String = "not_started") -> Assignment { var a = work(id, due: due, status: status); a.type = type; a.points = points; return a }
+let mix = [typed("b", "2027-01-14", "homework", points: "10"), typed("a", "2027-01-20", "exam", points: "100"), typed("c", "2027-01-12", "reading"), typed("z", "2027-02-20", "quiz", points: "20 pts"), typed("d", "2027-01-11", "homework", status: "done")]
+func names(_ by: WorkSort, _ down: Bool = false) -> [String] { WorkSort.groups(mix, by: by, down: down, today: today).map { $0.name + ":" + $0.work.map(\.id).joined() } }
+check("by due date it falls into weeks, done last", names(.due) == ["Overdue:c", "This week:b", "Next week:a", "Later:z", "Done:d"])
+check("the other way round, done stays last", names(.due, true) == ["Later:z", "Next week:a", "This week:b", "Overdue:c", "Done:d"])
+check("by name and by points", ids(WorkSort.sorted(mix, by: .title, down: false)) == ["a", "b", "c", "d", "z"] && ids(WorkSort.sorted(mix, by: .points, down: true)).prefix(3) == ["a", "z", "b"])
+check("by type, each type is a group", names(.type).count == 5 && names(.type).last == "Done:d")
+check("a test outweighs homework", Workload.heaviest(mix, today: today) == "2027-01-17")
+check("no heaviest week when it's a tie or there's only one", Workload.heaviest([work("x", due: "2027-01-14"), work("y", due: "2027-01-20")], today: today) == nil && Workload.heaviest([work("x", due: "2027-01-14")], today: today) == nil)
+check("the line says what's left", Workload.line(mix, today: today).hasPrefix("4 left to do, 1 overdue. The week of ") && Workload.line([], today: today) == "Nothing here yet." && Workload.line([typed("d", today, "quiz", status: "done")], today: today) == "Everything is done.")
+check("each day holds its unfinished work", Workload.days(mix, from: start, count: 7).map(\.count) == [0, 0, 1, 0, 1, 0, 0])
+check("months step over the year", Workload.month("2027-01-01", -1) == "2026-12-01" && Workload.month("2026-12-01", 1) == "2027-01-01")
 if failed > 0 { print("\(failed) failed"); exit(1) }

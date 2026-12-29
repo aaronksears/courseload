@@ -28,7 +28,7 @@ struct RootView: View {
                         ForEach(store.visibleClasses) { c in
                             SidebarRow(page: .klass(c.id), title: c.name) { Circle().fill(Ink.tint(c.color)).stroke(nav.page == .klass(c.id) ? Ink.onAccent : .clear, lineWidth: 1.5).frame(width: 11, height: 11) }
                         }
-                    } header: { Text("Classes").foregroundStyle(Ink.quiet) }
+                    } header: { Text("Classes").foregroundStyle(Ink.quiet).contextMenu { Button("New Class…") { nav.classForm = "" } } }
                 }
             }
             .background(PlainSelection())
@@ -80,7 +80,7 @@ struct RootView: View {
         nav.open = nil; nav.turn = n
         if nav.page == .week { nav.week = Day.add(7 * n, to: nav.week) } else { nav.day = Day.add(n, to: nav.day) }
     }
-    private var classColor: String? { switch nav.page { case .klass(let id): store.klass(id)?.color; default: nil } }
+    private var classColor: String? { switch nav.page { case .klass(let id), .missed(let id, _): store.klass(id)?.color; case .guide(let exam): store.assignment(exam).flatMap { store.klass($0.class_id)?.color }; default: nil } }
     private var signIn: some View {
         ContentUnavailableView {
             Label("Sign in to CourseLoad", systemImage: "person.crop.circle").foregroundStyle(Ink.ink)
@@ -121,7 +121,7 @@ struct RootView: View {
         }
         ToolbarSpacer(.flexible, placement: .primaryAction) // the hidden title no longer pushes these to the right
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Go to a page, class, assignment or note (Command-K)")
+            Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Search your classes, lectures and notes, or go anywhere (Command-K)")
             Button("Record", systemImage: "mic") { nav.recording = true }.help("New recording").disabled(recorder.state != .idle)
                 .popover(isPresented: Binding(get: { nav.recording }, set: { nav.recording = $0 }), arrowEdge: .bottom) { RecordPanel().environment(nav).buttonStyle(ClearGlass()) }
         }

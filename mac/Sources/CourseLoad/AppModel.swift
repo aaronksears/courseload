@@ -47,6 +47,7 @@ final class AppModel: ObservableObject {
         VaultSync.shared.start(api: api)
         MorningDigest.shared.start(api: api)
         DueSoonMenu.shared.start(api: api)
+        Spotlight.shared.start()
     }
 
     /// Show the main window and open a page of CourseLoad in it.

@@ -453,6 +453,8 @@ class ClassMaterial(Base):
     text = Column(Text, default="")
     words = Column(Integer, default=0)
     note = Column(String, default="")  # e.g. "No text found. Is it a scan?"
+    # The class meeting it goes with, like a lecture's notes, so a lecture nobody recorded can have files too.
+    lecture_date = Column(Date, nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
 
@@ -471,6 +473,7 @@ class StudyGuide(Base):
     material_ids = Column(Text, default="[]")  # JSON list of class materials picked
     note_ids = Column(Text, nullable=True)  # JSON list of notes picked; none = not picked yet
     lecture_map = Column(Text, default="{}")  # JSON {"L1": recording id} from the last build, for [L1 12:34] links
+    next_lecture_map = Column(Text, default="")  # the same for a build that hasn't come back yet
     instructions = Column(Text, default="")  # empty = the default
     status = Column(String, default="none")  # none, queued, done, failed
     content_md = Column(Text, default="")

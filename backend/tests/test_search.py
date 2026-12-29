@@ -50,3 +50,17 @@ def test_times_follow_combined_timeline(client):
     transcribe(client, p1["id"], [{"start": 1, "end": 2, "text": "first"}], duration=60)
     transcribe(client, p2["id"], [{"start": 5, "end": 6, "text": "zygote second"}], duration=60)
     assert client.get("/api/search?q=zygote").json()["lectures"][0]["start"] == 65
+
+
+def test_finds_topics_by_name(client, other_client, new_class):
+    from app import models
+    from app.database import SessionLocal
+    klass = new_class(client)
+    db = SessionLocal()
+    owner = db.get(models.ClassModel, klass["id"]).owner_id
+    db.add(models.Topic(owner_id=owner, class_id=klass["id"], name="Leaving groups", key="leaving group"))
+    db.commit()
+    db.close()
+    hit = client.get("/api/search", params={"q": "group leav"}).json()["topics"]
+    assert [(t["name"], t["class_id"], t["lectures"]) for t in hit] == [("Leaving groups", klass["id"], 0)]
+    assert other_client.get("/api/search?q=leaving").json()["topics"] == []

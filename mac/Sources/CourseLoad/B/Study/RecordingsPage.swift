@@ -134,10 +134,10 @@ struct RecordingsPage: View {
         .buttonStyle(.plain).modifier(Outline(on: at == r.id))
         .contextMenu { if let rec { Button("Open in New Tab") { DesignSwitch.newWindow(.lecture(rec.id), tab: true) }; Button("Open in New Window") { DesignSwitch.newWindow(.lecture(rec.id)) }; Divider(); Button("Delete…", role: .destructive) { deleting = rec } } }
     }
-    /// A lecture with no recording still has its notes.
+    /// A lecture with no recording still has its page, with notes and files.
     private func open(_ r: Row) {
         if let rec = r.rec { nav.go(.lecture(rec.id)); return }
         guard let c = r.klass?.id else { return }
-        Task { do { nav.note = try await NoteStore.shared.openLecture(c, r.date); nav.go(.notes) } catch { store.say(error.localizedDescription, error: true) } }
+        nav.go(.missed(c, r.date))
     }
 }

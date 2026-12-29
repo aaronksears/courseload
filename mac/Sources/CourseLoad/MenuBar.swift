@@ -16,7 +16,24 @@ final class MenuBar: NSObject, NSMenuDelegate {
         refresh()
     }
 
+    /// Design A has the plain menu. Design B has its own panel, and the menu on a right click.
+    private func arrange() {
+        let b = DesignSwitch.current == .b
+        item.menu = b ? nil : menu
+        item.button?.target = b ? self : nil
+        item.button?.action = b ? #selector(clicked) : nil
+        if b { item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp]) }
+    }
+    @objc private func clicked() {
+        guard let button = item.button else { return }
+        if NSApp.currentEvent?.type == .rightMouseUp || NSApp.currentEvent?.modifierFlags.contains(.control) == true {
+            MenuPanel.shared.close()
+            menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.maxY + 5), in: button)
+        } else { MenuPanel.shared.toggle(from: button) }
+    }
+
     func refresh() {
+        arrange()
         let m = AppModel.shared
         let state = m.recorder.state
         let symbol: String
@@ -66,19 +83,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let e = m.engine
-        let line: String
-        switch e.status {
-        case .transcribing:
-            let title = e.current?["recording_title"] as? String ?? "a recording"
-            line = "Transcribing \(title.isEmpty ? "a recording" : title) · \(e.progress)%"
-        case .paused: line = e.reason
-        case .installing: line = "Installing transcription… \(e.reason)"
-        case .setupNeeded: line = "Transcription isn't set up yet"
-        case .idle:
-            let waiting = e.queue.filter { ($0["status"] as? String) == "waiting" }.count
-            line = waiting == 0 ? "No transcripts waiting" : "\(waiting) waiting to transcribe"
-        }
-        let info = NSMenuItem(title: line, action: nil, keyEquivalent: "")
+        let info = NSMenuItem(title: MenuBar.engineLine(e) ?? "", action: nil, keyEquivalent: "")
         info.isEnabled = false
         menu.addItem(info)
         if e.status == .paused { add("Transcribe now anyway", #selector(processNow), key: "") }
@@ -94,6 +99,21 @@ final class MenuBar: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
         add("Open CourseLoad", #selector(openApp), key: "")
         add("Quit CourseLoad", #selector(quit), key: "q")
+    }
+
+    /// What transcription is doing. Quiet leaves out having nothing to do.
+    static func engineLine(_ e: Engine, quiet: Bool = false) -> String? {
+        switch e.status {
+        case .transcribing:
+            let title = e.current?["recording_title"] as? String ?? "a recording"
+            return "Transcribing \(title.isEmpty ? "a recording" : title)\(quiet ? "," : " ·") \(e.progress)%"
+        case .paused: return e.reason
+        case .installing: return "Installing transcription… \(e.reason)"
+        case .setupNeeded: return "Transcription isn't set up yet"
+        case .idle:
+            let waiting = e.queue.filter { ($0["status"] as? String) == "waiting" }.count
+            return waiting > 0 ? "\(waiting) waiting to transcribe" : quiet ? nil : "No transcripts waiting"
+        }
     }
 
     private func add(_ title: String, _ action: Selector, key: String) {
