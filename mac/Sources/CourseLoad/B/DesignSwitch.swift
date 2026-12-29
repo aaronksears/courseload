@@ -65,5 +65,7 @@ final class BWindow: NSObject, NSWindowDelegate {
         window.setFrameAutosaveName("CourseLoadB")
         window.delegate = self
     }
+    /// Undo and redo in the Edit menu work on this window's own changes.
+    func windowWillReturnUndoManager(_ w: NSWindow) -> UndoManager? { nav.undo }
     func windowWillClose(_ n: Notification) { onClose(self) }
 }

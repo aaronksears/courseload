@@ -1,5 +1,13 @@
 import SwiftUI
 
+/// The hint inside an empty text field. Apple's own is too faint on glass.
+struct Hint: ViewModifier {
+    var text: String, empty: Bool
+    func body(content: Content) -> some View {
+        content.overlay(alignment: .leading) { if empty { Text(text).foregroundStyle(Ink.quiet).allowsHitTesting(false).accessibilityHidden(true) } }
+    }
+}
+
 /// Softens the ends of a scrolling list, only where more is hidden past that end.
 struct EdgeFade: ViewModifier {
     var axis: Axis = .vertical

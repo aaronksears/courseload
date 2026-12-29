@@ -76,6 +76,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func goHome() { if let b = DesignSwitch.front { b.nav.go(.today) } else { main?.loadHome() } }
     @objc func showMain() { if DesignSwitch.current == .b { DesignSwitch.show() } else { main?.show() } }
     @objc func jump() { DesignSwitch.front?.nav.jumping.toggle() }
+    @objc func newAssignment() { DesignSwitch.front?.nav.adding = true }
     @objc func newBWindow() { DesignSwitch.newWindow() }
     @objc func newBTab() { DesignSwitch.newWindow(tab: true) }
     /// The + in the tab bar.
@@ -117,6 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sub("File", (b ? [
             item("New Window", #selector(AppDelegate.newBWindow), "n"),
             item("New Tab", #selector(AppDelegate.newBTab), "t"),
+            item("New Assignment", #selector(AppDelegate.newAssignment), "a", [.command, .shift]),
         ] : []) + [
             item("New Recording", #selector(AppDelegate.newRecording), "n", [.command, .shift]),
             item("Close Window", #selector(NSWindow.performClose(_:)), "w"),

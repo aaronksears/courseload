@@ -1,0 +1,165 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// An assignment's details: in the pop-up beside its card, and in a window of its own.
+struct WorkDetail: View {
+    @Environment(Navigator.self) private var nav
+    @Environment(\.openURL) private var openURL
+    @ObservedObject private var store = Store.shared
+    var id: String
+    var full = false
+    @State private var editing = false
+    @State private var step = ""
+    @FocusState private var adding: Bool
+    @State private var links: LectureLinksData?
+    @State private var files: [AssignmentFile] = []
+
+    var body: some View {
+        if let a = store.assignment(id) {
+            Group { if editing { WorkForm(a: a) { editing = false } } else { details(a) } }
+                .onAppear { DispatchQueue.main.async { adding = false } } // the pop-up would start with the cursor here
+                .task(id: id) {
+                    links = try? await APIClient.shared?.get("/assignments/\(id)/lectures", as: LectureLinksData.self)
+                    if (a.file_count ?? 0) > 0 { files = await store.files(id) }
+                }
+        } else {
+            Text("This assignment was deleted.").foregroundStyle(Ink.quiet)
+        }
+    }
+
+    private func details(_ a: Assignment) -> some View {
+        let klass = store.klass(a.class_id)
+        return VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 7) {
+                    Circle().fill(Color(hex: klass?.color)).frame(width: 10, height: 10)
+                    Text([klass?.name, a.kind.label].compactMap { $0 }.joined(separator: ", ")).font(.callout.weight(.medium)).foregroundStyle(Ink.quiet).lineLimit(1)
+                    Spacer()
+                    if !full {
+                        Button("Open in its own window", systemImage: "arrow.up.left.and.arrow.down.right") { nav.open = nil; DesignSwitch.newWindow(.work(a.id)) }
+                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Open in its own window")
+                    }
+                }
+                Text(a.title).font(.system(size: full ? 32 : 21, weight: .bold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                Text("Due " + Day.pretty(a.due_date) + (Day.time(a.due_time).map { " at " + $0 } ?? "") + (a.points.map { $0.isEmpty ? "" : ", \($0) points" } ?? ""))
+                    .foregroundStyle(!a.isDone && a.due_date < Day.today ? Ink.late : Ink.quiet)
+                if a.plannedDate != a.due_date { Text("Planned for " + Day.pretty(a.plannedDate)).foregroundStyle(Ink.quiet) }
+            }
+            ProgressPart(a: a)
+            VStack(alignment: .leading, spacing: 9) {
+                head("Checklist")
+                ForEach(a.subtasks ?? []) { s in
+                    Toggle(s.title, isOn: Binding(get: { s.done }, set: { on in Task { await store.updateSubtask(a.id, s.id, ["done": on]) } })).toggleStyle(.checkbox).foregroundStyle(Ink.ink)
+                        .contextMenu { Button("Remove", role: .destructive) { Task { await store.deleteSubtask(a.id, s.id) } } }
+                }
+                TextField("Add a step", text: $step, prompt: Text("")).modifier(Hint(text: "Add a step", empty: step.isEmpty)).focused($adding).textFieldStyle(.plain).foregroundStyle(Ink.ink)
+                    .onSubmit { let t = step.trimmingCharacters(in: .whitespaces); step = ""; if !t.isEmpty { Task { await store.addSubtask(a.id, title: t) } } }
+            }
+            if let d = a.description, !d.isEmpty {
+                VStack(alignment: .leading, spacing: 7) {
+                    head("Description")
+                    Text(d).foregroundStyle(Ink.ink).lineSpacing(3).textSelection(.enabled).lineLimit(full ? nil : 6).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            let moments = (links?.topics ?? []).flatMap(\.lectures).reduce(into: [LectureLinksData.Lecture]()) { l, x in if !l.contains(where: { $0.id == x.id }) { l.append(x) } }
+            if !moments.isEmpty {
+                VStack(alignment: .leading, spacing: 7) {
+                    head("From your lectures")
+                    ForEach(moments.prefix(full ? 12 : 3)) { l in
+                        Button((l.title ?? "Lecture") + ", " + Day.pretty(l.date), systemImage: "waveform") { nav.open = nil; AppModel.shared.open(path: "/recordings/\(l.recording_id)") }.buttonStyle(.link).lineLimit(1)
+                    }
+                }
+            }
+            if !files.isEmpty {
+                VStack(alignment: .leading, spacing: 7) {
+                    head("Files")
+                    ForEach(files) { f in
+                        Button(f.filename, systemImage: "doc") { Task { if let u = await store.download(f) { NSWorkspace.shared.open(u) } } }.buttonStyle(.link).lineLimit(1)
+                    }
+                }
+            }
+            HStack {
+                Button("Edit") { editing = true }.controlSize(.large)
+                if let s = a.external_url, let u = URL(string: s), ["http", "https"].contains(u.scheme) { Button("Course Site") { openURL(u) }.controlSize(.large) }
+                Spacer()
+                Button { Changes.set(a, a.isDone ? .notStarted : .done, nav.undo) } label: { Text(a.isDone ? "Mark as not done" : "Mark as done").foregroundStyle(Ink.onAccent) }.buttonStyle(.borderedProminent).controlSize(.large)
+            }
+        }
+        .dropDestination(for: URL.self) { urls, _ in attach(urls); return true }
+    }
+    private func head(_ t: String) -> some View { Text(t).font(.headline).foregroundStyle(Ink.ink) }
+
+    private func attach(_ urls: [URL]) {
+        let up = urls.compactMap { u in (try? Data(contentsOf: u)).map { Store.Upload(filename: u.lastPathComponent, contentType: UTType(filenameExtension: u.pathExtension)?.preferredMIMEType ?? "application/octet-stream", data: $0) } }
+        Task { if await store.uploadFiles(id, up) { files = await store.files(id) } }
+    }
+}
+
+/// Status and how far along it is. A checklist or study plan sets the amount by itself.
+private struct ProgressPart: View {
+    @Environment(Navigator.self) private var nav
+    var a: Assignment
+    @State private var value = 0.0
+    @State private var sliding = false
+
+    var body: some View {
+        let steps = !(a.subtasks ?? []).isEmpty, study = Store.shared.hasStudyPlan(a.id)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 9) {
+                ProgressRing(assignment: a, color: Color(hex: Store.shared.klass(a.class_id)?.color), size: 26)
+                Text(a.workStatus.label).font(.headline).foregroundStyle(Ink.ink)
+                Spacer()
+                Text("\(sliding ? Int(value) : a.effectiveProgress)%").font(.headline.monospacedDigit()).foregroundStyle(Ink.ink)
+            }
+            StatusSwitch(a: a)
+            if steps || study {
+                ProgressView(value: Double(a.effectiveProgress), total: 100).tint(Ink.accent).accessibilityLabel("Progress")
+                Text(steps && study ? "Set by your checklist and study plan" : steps ? "Set by your checklist" : "Set by your study plan").font(.callout).foregroundStyle(Ink.quiet)
+            } else {
+                Slider(value: $value, in: 0...100, step: 5) { editing in
+                    sliding = editing
+                    if !editing { Changes.save(a, WeekPlan.progress(a, Int(value)), "Change Progress", nav.undo) }
+                }
+                .labelsHidden().accessibilityLabel("Progress").accessibilityValue("\(Int(value)) percent")
+            }
+        }
+        .onChange(of: a.effectiveProgress, initial: true) { if !sliding { value = Double($1) } }
+    }
+}
+
+/// Apple's own version puts white text on the pale dark-mode accent, which is hard to read.
+private struct StatusSwitch: View {
+    @Environment(Navigator.self) private var nav
+    @Namespace private var space
+    var a: Assignment
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(WorkStatus.allCases) { s in
+                let on = a.workStatus == s
+                Button { Changes.set(a, s, nav.undo) } label: {
+                    Text(s.label).font(.callout.weight(on ? .semibold : .regular)).foregroundStyle(on ? Ink.onAccent : Ink.ink)
+                        .frame(maxWidth: .infinity).frame(height: 28)
+                        .background { if on { Capsule().fill(Ink.accent).matchedGeometryEffect(id: "on", in: space) } }
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(2).background(Ink.ink.opacity(0.08), in: .capsule)
+        .animation(.snappy(duration: 0.22), value: a.workStatus)
+        .accessibilityElement(children: .contain).accessibilityLabel("Status")
+    }
+}
+
+/// An assignment in a window of its own.
+struct WorkPage: View {
+    var id: String
+    var body: some View {
+        ScrollView {
+            WorkDetail(id: id, full: true).padding(30).frame(maxWidth: 680)
+                .background(Ink.page, in: .rect(cornerRadius: 22)).overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Ink.line) }
+                .frame(maxWidth: .infinity).padding(26)
+        }
+        .modifier(EdgeFade())
+    }
+}

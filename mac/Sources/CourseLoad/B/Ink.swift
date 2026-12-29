@@ -19,6 +19,8 @@ enum Ink {
     static let accent = Color(0x4353C4, 0x9FACFF), onAccent = Color(0xFFFFFF, 0x15183A)
     /// Behind groups of rows, behind one row, and behind text you read or write.
     static let sheet = Color(0xFFFFFF, 0x191B28).opacity(0.62), row = Color(0xFFFFFF, 0x262938).opacity(0.95), page = Color(0xFFFFFF, 0x1B1D2A).opacity(0.93)
+    /// Overdue, and things that went wrong.
+    static let late = Color(0xA62F2B, 0xFF9C92)
     static let line = Color(0x20233A, 0xFFFFFF).opacity(0.08)
 }
 

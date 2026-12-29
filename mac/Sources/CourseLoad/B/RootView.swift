@@ -14,11 +14,11 @@ struct RootView: View {
                     SidebarRow(page: p, title: p.title) { Image(systemName: p.symbol).foregroundStyle(nav.page == p ? Ink.onAccent : Ink.accent) }
                 }
                 if !store.visibleClasses.isEmpty {
-                    Section("Classes") {
+                    Section {
                         ForEach(store.visibleClasses) { c in
                             SidebarRow(page: .klass(c.id), title: c.name) { Circle().fill(Color(hex: c.color)).stroke(nav.page == .klass(c.id) ? Ink.onAccent : .clear, lineWidth: 1.5).frame(width: 11, height: 11) }
                         }
-                    }
+                    } header: { Text("Classes").foregroundStyle(Ink.quiet) }
                 }
             }
             .background(PlainSelection())
@@ -35,8 +35,15 @@ struct RootView: View {
                     InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor))
                 }
                 .ignoresSafeArea()
-                if session.signedIn { page } else { signIn }
+                if session.signedIn {
+                    switch nav.page {
+                    case .week: WeekPage()
+                    case .work(let id): WorkPage(id: id)
+                    default: page
+                    }
+                } else { signIn }
             }
+            .overlay(alignment: .bottom) { NoticeBar().animation(.snappy, value: store.notice) }
             .toolbar { bar }
             .navigationTitle("")
         }
@@ -54,7 +61,7 @@ struct RootView: View {
         .frame(minWidth: 900, minHeight: 560)
     }
 
-    private var classColor: String? { if case .klass(let id) = nav.page { store.klass(id)?.color } else { nil } }
+    private var classColor: String? { switch nav.page { case .klass(let id): store.klass(id)?.color; case .work(let id): store.klass(store.assignment(id)?.class_id)?.color; default: nil } }
     private var title: String { if case .klass(let id) = nav.page { store.klass(id)?.name ?? "Class" } else { nav.page.title } }
 
     /// Pages arrive one at a time. Until one does, it opens in today's design.
@@ -83,9 +90,27 @@ struct RootView: View {
             Button("Back", systemImage: "chevron.left") { nav.back() }.disabled(nav.past.isEmpty).help("Back")
             Button("Forward", systemImage: "chevron.right") { nav.forward() }.disabled(nav.future.isEmpty).help("Forward")
         }
+        if nav.page == .week {
+            ToolbarSpacer(.fixed, placement: .navigation)
+            // One item, so the three stay together in one piece of glass.
+            ToolbarItem(placement: .navigation) {
+                HStack(spacing: 2) {
+                    Button("Earlier Week", systemImage: "chevron.up") { nav.week = Day.add(-7, to: nav.week) }.help("Earlier week")
+                    Button { nav.week = Day.weekStart(Day.today) } label: { Text("This Week").padding(.horizontal, 8) }
+                    Button("Later Week", systemImage: "chevron.down") { nav.week = Day.add(7, to: nav.week) }.help("Later week")
+                }
+                .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Ink.ink).padding(.horizontal, 10).frame(height: 36).glassEffect(.regular.interactive(), in: .capsule)
+            }
+            .sharedBackgroundVisibility(.hidden)
+        }
         ToolbarItemGroup(placement: .primaryAction) {
             Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Go to a page, class, assignment or note (Command-K)")
             Button("Record", systemImage: "mic") { AppModel.shared.open(path: "/record") }.help("New recording")
+        }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .primaryAction) {
+            Button { nav.adding = true } label: { Label("New Assignment", systemImage: "plus").foregroundStyle(Ink.onAccent) }.buttonStyle(.glassProminent).help("New assignment (Shift-Command-A)")
+                .popover(isPresented: Binding(get: { nav.adding }, set: { nav.adding = $0 }), arrowEdge: .bottom) { QuickAdd().environment(nav) }
         }
     }
 }

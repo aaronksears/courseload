@@ -705,45 +705,6 @@ struct ConceptMapView: View {
 
 // MARK: an assignment's lecture links
 
-private struct LectureLinksData: Decodable {
-    struct Lecture: Decodable, Identifiable {
-        var recording_id: String
-        var title: String?
-        var date: String
-        var emphasis: Int?
-        var exam: Bool?
-        var moments: [TopicMoment]
-        var id: String { recording_id }
-    }
-    struct Topic: Decodable, Identifiable {
-        let id: String
-        var name: String
-        var description: String?
-        var source: String
-        var lectures: [Lecture]
-    }
-    struct Recent: Decodable, Identifiable {
-        var recording_id: String
-        var title: String?
-        var date: String
-        var topics: [String]
-        var id: String { recording_id }
-    }
-    struct Named: Decodable, Identifiable {
-        let id: String
-        var name: String
-    }
-    struct Estimate: Decodable {
-        var input_tokens: Int
-        var output_tokens: Int
-    }
-    var topics: [Topic]
-    var recent: [Recent]
-    var all_topics: [Named]
-    var estimate: Estimate?
-    var matched: Int?
-}
-
 /// "From your lectures": the lecture moments that cover what an assignment is
 /// about (LectureLinks.jsx). Hidden when the class has no topics or lectures.
 struct LectureLinksCard: View {
