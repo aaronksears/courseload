@@ -41,9 +41,9 @@ struct WorkDetail: View {
                     }
                 }
                 Text(a.title).font(.system(size: full ? 32 : 21, weight: .bold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                Text("Due " + Day.pretty(a.due_date) + (Day.time(a.due_time).map { " at " + $0 } ?? "") + (a.points.map { $0.isEmpty ? "" : ", \($0) points" } ?? ""))
+                Text("Due " + Day.inline(a.due_date) + (Day.time(a.due_time).map { " at " + $0 } ?? "") + (a.points.map { $0.isEmpty ? "" : ", \($0) points" } ?? ""))
                     .foregroundStyle(!a.isDone && a.due_date < Day.today ? Ink.late : Ink.quiet)
-                if a.plannedDate != a.due_date { Text("Planned for " + Day.pretty(a.plannedDate)).foregroundStyle(Ink.quiet) }
+                if a.plannedDate != a.due_date { Text("Planned for " + Day.inline(a.plannedDate)).foregroundStyle(Ink.quiet) }
             }
             ProgressPart(a: a)
             VStack(alignment: .leading, spacing: 9) {
@@ -66,7 +66,7 @@ struct WorkDetail: View {
                 VStack(alignment: .leading, spacing: 7) {
                     head("From your lectures")
                     ForEach(moments.prefix(full ? 12 : 3)) { l in
-                        Button((l.title ?? "Lecture") + ", " + Day.pretty(l.date), systemImage: "waveform") { nav.open = nil; AppModel.shared.open(path: "/recordings/\(l.recording_id)") }.buttonStyle(.link).lineLimit(1)
+                        Button((l.title ?? "Lecture") + ", " + Day.inline(l.date), systemImage: "waveform") { nav.open = nil; AppModel.shared.open(path: "/recordings/\(l.recording_id)") }.buttonStyle(.link).lineLimit(1)
                     }
                 }
             }

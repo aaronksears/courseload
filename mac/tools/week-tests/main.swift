@@ -52,4 +52,6 @@ check("reopening from a full 100% starts at 0", same(WeekPlan.status(done, .inPr
 check("not started is 0%", same(WeekPlan.status(paused, .notStarted), ["status": "not_started", "progress": "0"]) && WeekPlan.status(fresh, .notStarted) == nil)
 let list = work("a", due: today, status: "in_progress", progress: 33, steps: [false, true, false])
 check("undoing done restores the exact ticks", WeekPlan.undo(["status": "done", "progress": 100], on: list)["done_items"] as? [String] == ["s1"])
+check("days are lowercase inside a sentence", Day.inline(Day.today) == "today" && Day.inline(Day.add(-1, to: Day.today)) == "yesterday" && Day.inline(Day.add(1, to: Day.today)) == "tomorrow")
+check("dates keep their capitals", Day.inline("2027-01-09").contains("Jan"))
 if failed > 0 { print("\(failed) failed"); exit(1) }

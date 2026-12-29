@@ -74,3 +74,11 @@ struct WeekPlan {
         return p
     }
 }
+
+extension Day {
+    /// A day inside a sentence: "due yesterday", "due Sat, Jan 9".
+    static func inline(_ day: String) -> String {
+        let p = pretty(day)
+        return ["Today", "Tomorrow", "Yesterday"].contains(p) ? p.lowercased() : p
+    }
+}

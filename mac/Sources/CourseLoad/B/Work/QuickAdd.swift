@@ -61,7 +61,7 @@ struct QuickAdd: View {
                 problem = store.notice?.text ?? "Couldn't add that one."; store.notice = nil; return
             }
             nav.adding = false; nav.picked = a.id
-            store.say("Added \(a.title) to \(klass.name), due \(Day.pretty(a.due_date)).", action: "Undo") { Task { _ = await store.delete(a.id) } }
+            store.say("Added \(a.title) to \(klass.name), due \(Day.inline(a.due_date)).", action: "Undo") { Task { _ = await store.delete(a.id) } }
         }
     }
 }

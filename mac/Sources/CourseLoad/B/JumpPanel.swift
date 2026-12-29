@@ -21,7 +21,7 @@ struct JumpPanel: View {
         guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return out }
         let named = Dictionary(uniqueKeysWithValues: store.visibleClasses.map { ($0.id, $0) })
         out += store.visibleAssignments.filter { !$0.isDone }.sorted { $0.due_date < $1.due_date }.map { a in
-            Item(id: "work:" + a.id, title: a.title, detail: [named[a.class_id]?.name, "due " + Day.pretty(a.due_date)].compactMap { $0 }.joined(separator: ", "), symbol: a.kind.symbol) { nav.show(a) }
+            Item(id: "work:" + a.id, title: a.title, detail: [named[a.class_id]?.name, "due " + Day.inline(a.due_date)].compactMap { $0 }.joined(separator: ", "), symbol: a.kind.symbol) { nav.show(a) }
         }
         out += notes.notes.values.sorted { $0.title < $1.title }.map { n in
             Item(id: "note:" + n.id, title: n.title, detail: [n.class_id.flatMap { named[$0]?.name }, "note"].compactMap { $0 }.joined(separator: ", "), symbol: "note.text") { AppModel.shared.open(path: "/notes/\(n.id)") }

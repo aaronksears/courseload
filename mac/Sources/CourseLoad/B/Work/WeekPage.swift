@@ -105,7 +105,7 @@ struct WeekPage: View {
         let own = a.preferred_date ?? a.due_date
         Changes.save(a, WeekPlan.move(a, to: day), "Move", nav.undo)
         if day == nil, (0..<7).contains(Day.between(nav.week, own)) { store.say("\(a.title) went back to \(Day.format(own, "EEEE")), the day it's due.") }
-        else if let day, day > a.due_date { store.say("That's after it's due, \(Day.pretty(a.due_date)).", error: false) }
+        else if let day, day > a.due_date { store.say("That's after it's due, \(Day.inline(a.due_date)).", error: false) }
     }
 
     // MARK: keys
