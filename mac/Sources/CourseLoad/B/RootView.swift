@@ -27,6 +27,7 @@ struct RootView: View {
                     Section {
                         ForEach(store.visibleClasses) { c in
                             SidebarRow(page: .klass(c.id), title: c.name) { Circle().fill(Ink.tint(c.color)).stroke(nav.page == .klass(c.id) ? Ink.onAccent : .clear, lineWidth: 1.5).frame(width: 11, height: 11) }
+                                .tag(Page.klass(c.id)) // on the row itself: inside SidebarRow the list doesn't see it, and clicks do nothing
                         }
                     } header: { Text("Classes").foregroundStyle(Ink.quiet).contextMenu { Button("New Class…") { nav.classForm = "" } } }
                 }
@@ -146,7 +147,6 @@ private struct SidebarRow<Icon: View>: View {
         let on = nav.page == page
         Label { Text(title).foregroundStyle(on ? Ink.onAccent : Ink.ink).fontWeight(on ? .semibold : .regular) } icon: { icon }
             .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(on ? Ink.accent : .clear).padding(.horizontal, 10))
-            .tag(Optional(page))
             .contextMenu { Button("Open in New Tab") { DesignSwitch.newWindow(page, tab: true) }; Button("Open in New Window") { DesignSwitch.newWindow(page) } }
     }
 }
