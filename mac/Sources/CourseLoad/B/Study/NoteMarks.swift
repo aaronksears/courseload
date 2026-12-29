@@ -13,6 +13,7 @@ enum NoteMarks {
 
     /// The code or formula around the cursor. `a` to `b` is what's between the marks; they're equal in an empty pair.
     static func around(_ text: String, _ sel: NSRange, _ k: Kind) -> (from: Int, a: Int, b: Int, to: Int)? {
+        guard block(text, sel.location) == nil else { return nil }
         let t = text as NSString, lines = t.lineRange(for: NSRange(location: sel.location, length: 0)), line = t.substring(with: lines).trimmingCharacters(in: .newlines) as NSString
         let s = sel.location - lines.location, e = s + sel.length, o = lines.location
         guard e <= line.length else { return nil }
@@ -28,6 +29,7 @@ enum NoteMarks {
 
     /// Turns code or a formula on for the selection, or off when it already is. Nothing selected starts an empty pair.
     static func toggle(_ text: String, _ sel: NSRange, _ k: Kind) -> (text: String, selection: NSRange) {
+        if let b = block(text, sel.location) { return k == .code && b.close.map { NSMaxRange(sel) <= NSMaxRange($0) } == true ? unblock(text, sel) ?? (text, sel) : (text, sel) }
         let t = text as NSString, m = mark(k)
         if let x = around(text, sel, k) {
             let inside = t.substring(with: NSRange(location: x.a, length: x.b - x.a)), n = (inside as NSString).length
@@ -54,9 +56,7 @@ enum NoteMarks {
     private static func several(_ t: NSString, _ a: Int, _ b: Int, _ k: Kind) -> (text: String, selection: NSRange) {
         var r = t.lineRange(for: NSRange(location: a, length: b - a)); if r.length > 0, t.character(at: NSMaxRange(r) - 1) == 10 { r.length -= 1 }
         var lines = t.substring(with: r).components(separatedBy: "\n")
-        if k == .code {
-            if lines.count > 2, lines[0].hasPrefix("```"), lines[lines.count - 1] == "```" { lines = Array(lines[1..<lines.count - 1]) } else { lines = ["```"] + lines + ["```"] }
-        } else {
+        if k == .code { lines = ["```"] + lines + ["```"] } else {
             let on = lines.allSatisfy { l in let x = l.trimmingCharacters(in: space); return x.isEmpty || x.count > 2 && x.hasPrefix("$") && x.hasSuffix("$") }
             lines = lines.map { l in
                 let x = l.trimmingCharacters(in: space); guard !x.isEmpty else { return l }
@@ -76,5 +76,45 @@ enum NoteMarks {
     static func emptyPair(_ text: String, _ at: Int) -> NSRange? {
         for k in [Kind.code, .math] { if let x = around(text, NSRange(location: at, length: 0), k), x.a == x.b { return NSRange(location: x.from, length: 2) } }
         return nil
+    }
+
+    // MARK: blocks of code
+
+    struct Block { var range: NSRange, open: NSRange, close: NSRange? }
+    /// The block of code the cursor is in, its ``` lines included. `range` leaves out the last line's own ending.
+    static func block(_ text: String, _ at: Int) -> Block? {
+        guard text.contains("```") || text.contains("~~~") else { return nil }
+        let t = text as NSString, lines = text.components(separatedBy: "\n"), n = t.substring(to: at).filter { $0 == "\n" }.count
+        guard let f = NoteText.fences(lines).first(where: { $0.from <= n && n <= $0.to }) else { return nil }
+        var starts = [0]; for l in lines { starts.append(starts.last! + (l as NSString).length + 1) }
+        func line(_ i: Int) -> NSRange { NSRange(location: starts[i], length: (lines[i] as NSString).length) }
+        return Block(range: NSRange(location: starts[f.from], length: NSMaxRange(line(f.to)) - starts[f.from]), open: line(f.from), close: f.closed ? line(f.to) : nil)
+    }
+    /// Return in a block: after the opening ``` it adds the closing one, and inside it keeps the line's indent.
+    static func newLine(_ text: String, _ at: Int) -> (text: String, at: Int)? {
+        guard let b = block(text, at) else { return nil }
+        let t = text as NSString
+        if b.close == nil, at == NSMaxRange(b.open) {
+            // Text already below stays out of the new block.
+            let mark = t.substring(with: b.open).trimmingCharacters(in: .whitespaces).prefix { $0 == "`" || $0 == "~" }
+            return (t.replacingCharacters(in: NSRange(location: at, length: 0), with: "\n\n" + mark), at + 1)
+        }
+        if let c = b.close, at >= c.location { return (t.replacingCharacters(in: NSRange(location: at, length: 0), with: "\n"), at + 1) }
+        let l = t.lineRange(for: NSRange(location: at, length: 0)), indent = at <= NSMaxRange(b.open) ? "" : String(t.substring(with: NSRange(location: l.location, length: at - l.location)).prefix { $0 == " " || $0 == "\t" })
+        return (t.replacingCharacters(in: NSRange(location: at, length: 0), with: "\n" + indent), at + 1 + (indent as NSString).length)
+    }
+    /// Typing the closing ``` just above the one that was added: the two become one.
+    static func closes(_ text: String, _ at: Int, _ typed: String) -> (text: String, at: Int)? {
+        guard typed == "`", let b = block(text, at), let c = b.close else { return nil }
+        let t = text as NSString, l = t.lineRange(for: NSRange(location: at, length: 0))
+        guard NSMaxRange(l) == c.location, l.location > b.open.location, at == NSMaxRange(l) - 1, t.substring(with: l).trimmingCharacters(in: space) == "``", t.substring(with: c).trimmingCharacters(in: space) == "```" else { return nil }
+        return (t.replacingCharacters(in: l, with: ""), NSMaxRange(c) - l.length)
+    }
+    /// Takes a block's ``` lines away, leaving what was in it.
+    static func unblock(_ text: String, _ sel: NSRange) -> (text: String, selection: NSRange)? {
+        guard let b = block(text, sel.location), let c = b.close else { return nil }
+        let t = text as NSString, a = NSMaxRange(b.open) + 1, inside = a < c.location ? t.substring(with: NSRange(location: a, length: c.location - 1 - a)) : ""
+        let n = (inside as NSString).length, s = min(max(0, sel.location - a), n), e = min(max(s, NSMaxRange(sel) - a), n)
+        return (t.replacingCharacters(in: b.range, with: inside), NSRange(location: b.range.location + s, length: e - s))
     }
 }

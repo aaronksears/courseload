@@ -127,3 +127,8 @@ test("deleting beside a colored highlight never leaves half a tag", () => {
   assert.equal(cut(`x${GREEN}ab|</mark>`, true), null);
   assert.equal(cut("ab|", true), null);
 });
+
+test("``` that opens and closes on one line isn't a block", () => {
+  const out = noteBlocks("```x = 1```\nafter");
+  assert.equal(out.some((b) => b.type === "code"), false);
+});

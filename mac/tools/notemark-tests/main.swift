@@ -33,4 +33,20 @@ func past(_ s: String, _ c: String) -> Bool { let (t, r) = parts(s); return Note
 check("typing the closing mark steps past it", past("$x|$", "$") && past("`x|`", "`"))
 check("but not in the middle, or an empty pair", !past("$x|y$", "$") && !past("`|`", "`") && !past("x|", "$"))
 check("deleting an empty pair takes both", NoteMarks.emptyPair("a $$ b", 3) == NSRange(location: 2, length: 2) && NoteMarks.emptyPair("a $x$ b", 3) == nil && NoteMarks.emptyPair("```", 1) == nil)
+
+// Blocks of code.
+func line(_ s: String) -> String? { let (t, r) = parts(s); guard let x = NoteMarks.newLine(t, r.location) else { return nil }; return (x.text as NSString).replacingCharacters(in: NSRange(location: x.at, length: 0), with: "|") }
+func close(_ s: String) -> String? { let (t, r) = parts(s); guard let x = NoteMarks.closes(t, r.location, "`") else { return nil }; return (x.text as NSString).replacingCharacters(in: NSRange(location: x.at, length: 0), with: "|") }
+check("Return after ``` closes the block", line("a\n```|\nb") == "a\n```\n|\n```\nb", line("a\n```|\nb") as Any)
+check("with a language too", line("```swift|") == "```swift\n|\n```")
+check("Return inside keeps the indent", line("```\n  x = 1|\n```") == "```\n  x = 1\n  |\n```")
+check("a dash in code isn't a list", line("```\n- x|\n```") == "```\n- x\n|\n```")
+check("Return after the end leaves the block", line("```\nx\n```|") == "```\nx\n```\n|")
+check("outside a block it does nothing", line("- x|") == nil && line("```\nx\n```\ny|") == nil)
+check("typing the closing ``` uses the one that's there", close("```\nx\n``|\n```\ny") == "```\nx\n```|\ny", close("```\nx\n``|\n```\ny") as Any)
+check("but not in the middle of code", close("```\n``|\nx\n```") == nil && close("``|") == nil)
+test("code off inside a block", .code, "a\n```\nx| = 1\n```\nb", "a\nx| = 1\nb")
+test("no formulas inside a block", .math, "```\nx|\n```", "```\nx|\n```")
+check("nothing inside a block is a formula", NoteMarks.around("```\necho $$\n```", NSRange(location: 10, length: 0), .math) == nil)
+check("``` on one line is only that line", NoteText.fenced(["```x```", "y"]).isEmpty && NoteText.fenced(["```js", "y", "```", "z"]) == [0, 1, 2] && NoteText.fenced(["```", "y"]) == [0, 1])
 if failed > 0 { print("\(failed) failed"); exit(1) }

@@ -27,7 +27,7 @@ final class NoteTools {
     fileprivate func look(_ v: NSTextView) {
         let all = v.string as NSString, sel = v.selectedRange(), lines = all.lineRange(for: sel)
         let now = NoteText.active(all.substring(with: lines), NSRange(location: sel.location - lines.location, length: sel.length))
-        let code = NoteMarks.around(v.string, sel, .code) != nil, math = NoteMarks.around(v.string, sel, .math) != nil
+        let code = NoteMarks.around(v.string, sel, .code) != nil || NoteMarks.block(v.string, sel.location) != nil, math = NoteMarks.around(v.string, sel, .math) != nil
         DispatchQueue.main.async { if code != self.code { self.code = code }; if math != self.math { self.math = math }; if now != (self.bold, self.italic, self.highlight) { (self.bold, self.italic, self.highlight) = now } }
     }
 }
@@ -117,7 +117,8 @@ struct NoteEditor: NSViewRepresentable {
                     for (a, b) in [(x.from, x.a), (x.b, x.to)] where at > a && at < b { v.setSelectedRange(NSRange(location: lines.location + (forward ? b : a), length: 0)); return }
                 }
             }
-            restyle(v)
+            // A block shows its ``` lines while the cursor is anywhere in it.
+            restyle(v, all: (v.string.contains("```") || v.string.contains("~~~")) && (v.string as NSString).length < 20_000)
         }
         func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString s: String?) -> Bool {
             guard let v = view as? NoteTextView, !v.replacing, !v.hasMarkedText(), !undo.isUndoing, !undo.isRedoing, let s else { return true }
@@ -125,6 +126,8 @@ struct NoteEditor: NSViewRepresentable {
                 v.replaceAll(with: (v.string as NSString).replacingCharacters(in: r, with: ""), selection: NSRange(location: r.location, length: 0)); return false
             }
             if range.length == 0, NoteMarks.stepsPast(v.string, range.location, s) { v.setSelectedRange(NSRange(location: range.location + 1, length: 0)); return false }
+            if range.length == 0, let r = NoteMarks.closes(v.string, range.location, s) { v.replaceAll(with: r.text, selection: NSRange(location: r.at, length: 0)); return false }
+            if s == "\n", range.length == 0, let r = NoteMarks.newLine(v.string, range.location) { v.replaceAll(with: r.text, selection: NSRange(location: r.at, length: 0)); return false }
             if s == "\n", range.length == 0, let r = NoteMarkdown.continueList(v.string, at: range.location) { v.replaceAll(with: r.text, selection: NSRange(location: r.at, length: 0)); return false }
             return true
         }
@@ -154,7 +157,7 @@ final class NoteTextView: NSTextView {
     override func setSpellingState(_ value: Int, range: NSRange) {
         if value != 0, let s = textStorage, NSMaxRange(range) <= s.length {
             var skip = false
-            s.enumerateAttributes(in: range) { a, _, stop in if a[.chip] != nil || a[.formula] != nil || (a[.font] as? NSFont)?.pointSize ?? 15 < 1 { skip = true; stop.pointee = true } }
+            s.enumerateAttributes(in: range) { a, _, stop in if a[.chip] != nil || a[.block] != nil || a[.formula] != nil || (a[.font] as? NSFont)?.pointSize ?? 15 < 1 { skip = true; stop.pointee = true } }
             if skip { return }
         }
         super.setSpellingState(value, range: range)
@@ -204,6 +207,8 @@ extension NSAttributedString.Key {
     static let formula = NSAttributedString.Key("CourseLoadFormula")
     /// The rounded shade behind code, and behind a formula's source ("math") while you edit it.
     static let chip = NSAttributedString.Key("CourseLoadChip")
+    /// A block of code: which one, counted by its first line. Below zero while it has no end yet.
+    static let block = NSAttributedString.Key("CourseLoadBlock")
 }
 private final class Formula: NSObject { let d: MathText.Drawing; init(_ d: MathText.Drawing) { self.d = d } }
 
@@ -237,6 +242,15 @@ private final class NoteLayout: NSLayoutManager, NSLayoutManagerDelegate {
     }
     override func drawBackground(forGlyphRange range: NSRange, at origin: NSPoint) {
         if let store = textStorage, let box = textContainers.first {
+            let all = NSRange(location: 0, length: store.length), shown = characterRange(forGlyphRange: range, actualGlyphRange: nil)
+            var i = shown.location
+            while i < NSMaxRange(shown) {
+                var r = NSRange(); defer { i = max(i + 1, NSMaxRange(r)) }
+                guard let id = store.attribute(.block, at: i, longestEffectiveRange: &r, in: all) as? Int else { continue }
+                let b = boundingRect(forGlyphRange: glyphRange(forCharacterRange: r, actualCharacterRange: nil), in: box), k = box.lineFragmentPadding, top: CGFloat = -6, bottom: CGFloat = id < 0 ? 0 : -5 // into the space above and below
+                let panel = NSRect(x: k, y: b.minY + top, width: box.size.width - k * 2, height: b.height - top - bottom).offsetBy(dx: origin.x, dy: origin.y).insetBy(dx: 0.5, dy: 0.5), path = NSBezierPath(roundedRect: panel, xRadius: 11, yRadius: 11)
+                NSColor(Ink.ink).withAlphaComponent(0.06).setFill(); path.fill(); NSColor(Ink.ink).withAlphaComponent(0.1).setStroke(); path.stroke()
+            }
             store.enumerateAttribute(.chip, in: characterRange(forGlyphRange: range, actualGlyphRange: nil)) { v, r, _ in
                 guard v != nil else { return }
                 let g = glyphRange(forCharacterRange: r, actualCharacterRange: nil)
@@ -290,15 +304,28 @@ private enum NoteLook {
         guard all.length > 0 else { return }
         let widest = store.layoutManagers.first?.textContainers.first?.size.width ?? 600
         let lines = all.lineRange(for: range), code = all.range(of: "```").location != NSNotFound || all.range(of: "~~~").location != NSNotFound
-        let fenced = code ? NoteText.fenced(all.components(separatedBy: "\n")) : []
+        let fences = code ? NoteText.fences(all.components(separatedBy: "\n")) : []
         var number = code ? all.substring(to: lines.location).filter { $0 == "\n" }.count : 0, at = lines.location
         func touched(_ a: Int, _ b: Int) -> Bool { caret.map { $0.location <= b && NSMaxRange($0) >= a } ?? false }
+        let here = caret.map { c in (from: all.substring(to: c.location).filter { $0 == "\n" }.count, to: all.substring(to: NSMaxRange(c)).filter { $0 == "\n" }.count) }
+        func open(_ a: Int, _ b: Int) -> Bool { here.map { $0.from <= b && $0.to >= a } ?? false }
         store.beginEditing(); store.setAttributes(base, range: lines)
         while at < NSMaxRange(lines) {
             let full = all.lineRange(for: NSRange(location: at, length: 0)), line = all.substring(with: full).trimmingCharacters(in: .newlines), n = (line as NSString).length, whole = NSRange(location: 0, length: n)
             defer { at = NSMaxRange(full); number += 1 }
             func set(_ a: [NSAttributedString.Key: Any], _ from: Int, _ to: Int) { if to > from { store.addAttributes(a, range: NSRange(location: at + from, length: to - from)) } }
-            if fenced.contains(number) { set([.font: NSFont.monospacedSystemFont(ofSize: 13, weight: .regular), .backgroundColor: NSColor(Ink.ink).withAlphaComponent(0.06)], 0, n); continue }
+            if let f = fences.first(where: { $0.from <= number && number <= $0.to }) {
+                let edge = number == f.from || number == f.to && f.closed, p = NSMutableParagraphStyle(); p.firstLineHeadIndent = 14; p.headIndent = 14; p.tailIndent = -14; p.lineSpacing = 3
+                if number == f.from { p.paragraphSpacingBefore = 13 }; if number == f.to, f.closed { p.paragraphSpacing = 11 } // half is inside the panel, half around it
+                store.addAttributes([.font: NSFont.monospacedSystemFont(ofSize: edge ? 11 : 13.5, weight: .regular), .paragraphStyle: p, .block: f.closed ? f.from : -1 - f.from], range: full)
+                if edge {
+                    // The marks hide until the cursor is in the block; a language after them stays. The lines keep their height, so nothing jumps.
+                    let marks = (line as NSString).length - (String(line.drop { $0 == " " || $0 == "`" || $0 == "~" }) as NSString).length
+                    set(dim, 0, n); if !open(f.from, f.to) { set([.foregroundColor: NSColor.clear], 0, marks) }
+                    if marks < n, !open(f.from, f.to) { set([.kern: -6.6], 0, marks) } // the language starts at the edge
+                }
+                continue
+            }
             if let h = heading.firstMatch(in: line, range: whole) {
                 let level = h.range(at: 1).length
                 set([.font: NSFont.systemFont(ofSize: level == 1 ? 23 : level == 2 ? 20 : 17, weight: .bold)], 0, n)

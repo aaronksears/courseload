@@ -390,6 +390,8 @@ semester's General. A class's own notes are under **Other notes**, below its lec
 - **Code and formulas (Mac, design B):** select words and press Command-E for code, or
   Shift-Command-E for a formula. Formulas use the same writing as Obsidian (`$x^2$`,
   `$\frac{1}{2}$`) and are drawn once the cursor leaves them. Other apps show what you typed.
+  For a block of code, type ``` and press Return, then type the code. Ending it with ``` or
+  clicking below it both work. A language can go after the first ```, like ```` ```swift ````.
 - **In Obsidian:** yellow is Obsidian's own `==highlight==`. The other colors are saved as
   `<mark>` tags, which Obsidian shows in color too.
 - **When dates change:** blank lecture notes are added and removed to match. Anything you wrote

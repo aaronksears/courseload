@@ -368,7 +368,7 @@ enum NoteText {
     }
 
     private static let item = re(#"^(\s*)(?:[-*+]|(\d+)[.)])\s+(?:\[([ xX])\]\s+)?(.*)$"#), heading = re(#"^\s{0,3}(#{1,6})\s+(.*?)\s*#*$"#)
-    private static let rule = re(#"^\s*([-*_])(?:\s*\1){2,}\s*$"#), fence = re(#"^\s*(`{3,}|~{3,})"#)
+    private static let rule = re(#"^\s*([-*_])(?:\s*\1){2,}\s*$"#), fence = re(#"^\s*(`{3,}(?!.*`)|~{3,})"#)
     private static let divider = re(#"^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$"#), callout = re(#"^\[!([\w-]+)\][-+]?\s*(.*)$"#)
 
     /// The groups of a match, nil where one didn't take part.
@@ -380,15 +380,17 @@ enum NoteText {
     }
 
     /// Which lines are inside ``` fences.
-    static func fenced(_ lines: [String]) -> Set<Int> {
-        var out = Set<Int>(), open: String?
+    static func fenced(_ lines: [String]) -> Set<Int> { Set(fences(lines).flatMap { $0.from...$0.to }) }
+    /// Each block of code, from its opening line to its closing one. One that's never closed runs to the end.
+    static func fences(_ lines: [String]) -> [(from: Int, to: Int, closed: Bool)] {
+        var out: [(from: Int, to: Int, closed: Bool)] = [], open: (mark: String, line: Int)?
         for (i, l) in lines.enumerated() {
             let m = groups(fence, l)?[1]
             if let o = open {
-                out.insert(i)
-                if m != nil, l.trimmingCharacters(in: .whitespaces).hasPrefix(o) { open = nil }
-            } else if let m { open = m; out.insert(i) }
+                if m != nil, l.trimmingCharacters(in: .whitespaces).hasPrefix(o.mark) { out.append((o.line, i, true)); open = nil }
+            } else if let m { open = (m, i) }
         }
+        if let o = open { out.append((o.line, lines.count - 1, false)) }
         return out
     }
 
