@@ -387,6 +387,9 @@ semester's General. A class's own notes are under **Other notes**, below its lec
   type. Select words first, or put the cursor in a word. Press the button again to take it off.
   With a keyboard: Cmd/Ctrl+B, I, and Shift+H for yellow. It saves as you type. With no signal
   it's kept on that device and sent later.
+- **Code and formulas (Mac, design B):** select words and press Command-E for code, or
+  Shift-Command-E for a formula. Formulas use the same writing as Obsidian (`$x^2$`,
+  `$\frac{1}{2}$`) and are drawn once the cursor leaves them. Other apps show what you typed.
 - **In Obsidian:** yellow is Obsidian's own `==highlight==`. The other colors are saved as
   `<mark>` tags, which Obsidian shows in color too.
 - **When dates change:** blank lecture notes are added and removed to match. Anything you wrote

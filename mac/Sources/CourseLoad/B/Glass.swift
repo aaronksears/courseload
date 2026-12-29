@@ -132,20 +132,28 @@ struct FormField: View {
     var hint: String
     @Binding var text: String
     var submit: () -> Void = {}
+    /// Takes the cursor as soon as it appears.
+    var starts = false
+    /// More than one lets it grow as you type.
+    var lines = 1...1
     @FocusState private var on: Bool
     var body: some View {
-        TextField(hint, text: $text, prompt: Text("")).textFieldStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).focused($on).onSubmit(submit)
-            .modifier(Hint(text: hint, empty: text.isEmpty)).padding(.horizontal, 14).frame(height: 32)
-            .background(Color(0xFFFFFF, 0x0F111B).opacity(0.55), in: .capsule).overlay { Capsule().strokeBorder(on ? Ink.accent : Ink.ink.opacity(0.18), lineWidth: on ? 2 : 1) }
-            .contentShape(.capsule).onTapGesture { on = true }
+        let tall = lines.upperBound > 1, shape = RoundedRectangle(cornerRadius: 16)
+        TextField(hint, text: $text, prompt: Text(""), axis: tall ? .vertical : .horizontal).lineLimit(lines).textFieldStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).focused($on).onSubmit(submit)
+            .overlay(alignment: .topLeading) { if text.isEmpty { Text(hint).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.quiet).lineLimit(1).allowsHitTesting(false).accessibilityHidden(true) } }
+            .padding(.horizontal, 14).padding(.vertical, tall ? 8 : 0).frame(minHeight: 32)
+            .background(Color(0xFFFFFF, 0x0F111B).opacity(0.55), in: shape).overlay { shape.strokeBorder(on ? Ink.accent : Ink.ink.opacity(0.18), lineWidth: on ? 2 : 1) }
+            .contentShape(shape).onTapGesture { on = true }.onAppear { if starts { on = true } }
     }
 }
 /// One line of a form: what it is, then its control, filling the same width as the others.
 struct FormLine<C: View>: View {
     var name: String
+    /// Beside a control of several lines, the name goes by the first one.
+    var tall = false
     @ViewBuilder var control: C
     var body: some View {
-        HStack(spacing: 12) { Text(name).foregroundStyle(Ink.quiet).frame(width: 62, alignment: .leading); control.frame(maxWidth: .infinity, alignment: .leading) }.frame(minHeight: 32)
+        HStack(alignment: tall ? .top : .center, spacing: 12) { Text(name).foregroundStyle(Ink.quiet).padding(.top, tall ? 8 : 0).frame(width: 62, alignment: .leading); control.frame(maxWidth: .infinity, alignment: .leading) }.frame(minHeight: 32)
     }
 }
 

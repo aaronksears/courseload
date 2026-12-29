@@ -371,18 +371,14 @@ private struct BlockDetail: View {
                     Text([store.klass(a.class_id)?.name, "due " + Day.inline(a.due_date)].compactMap { $0 }.joined(separator: ", ")).foregroundStyle(Ink.quiet)
                 }
             } else {
-                TextField("What's this time for?", text: $title, prompt: Text("")).modifier(Hint(text: "  What's this time for?", empty: title.isEmpty)).textFieldStyle(.roundedBorder).font(.body.weight(.medium)).onSubmit(rename)
+                FormField(hint: "What's this time for?", text: $title, submit: rename)
             }
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
-                GridRow {
-                    Text("Starts").foregroundStyle(Ink.quiet)
-                    DatePicker("", selection: Binding(get: { Calendar.current.startOfDay(for: Date()).addingTimeInterval(Double(start) * 60) }, set: { d in
-                        let c = Calendar.current.dateComponents([.hour, .minute], from: d); Times.set(b, start: min(24 * 60 - b.minutes, (c.hour ?? 0) * 60 + (c.minute ?? 0)), minutes: b.minutes, nav)
-                    }), displayedComponents: .hourAndMinute).labelsHidden()
+            VStack(spacing: 9) {
+                FormLine(name: "Starts") {
+                    TimePill(time: String(format: "%02d:%02d", start / 60, start % 60), name: "Starts", none: nil) { Times.set(b, start: min(24 * 60 - b.minutes, BlockTime.minutes($0) ?? start), minutes: b.minutes, nav) }
                 }
-                GridRow {
-                    Text("Lasts").foregroundStyle(Ink.quiet)
-                    Stepper(BlockTime.duration(b.minutes), onIncrement: { Times.set(b, start: start, minutes: min(24 * 60 - start, b.minutes + 15), nav) }, onDecrement: { Times.set(b, start: start, minutes: max(15, b.minutes - 15), nav) }).foregroundStyle(Ink.ink).monospacedDigit()
+                FormLine(name: "Lasts") {
+                    LengthPill(text: BlockTime.duration(b.minutes), less: { Times.set(b, start: start, minutes: max(15, b.minutes - 15), nav) }, more: { Times.set(b, start: start, minutes: min(24 * 60 - start, b.minutes + 15), nav) })
                 }
             }
             if let a { ProgressPart(a: a) }

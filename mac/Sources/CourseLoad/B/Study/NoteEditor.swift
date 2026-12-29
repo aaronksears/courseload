@@ -7,6 +7,8 @@ final class NoteTools {
     fileprivate(set) var bold = false
     fileprivate(set) var italic = false
     fileprivate(set) var highlight: NoteText.Highlight?
+    fileprivate(set) var code = false
+    fileprivate(set) var math = false
 
     func apply(_ t: NoteMarkdown.Tool) {
         guard let v = view else { return }
@@ -14,19 +16,19 @@ final class NoteTools {
         v.replaceAll(with: r.text, selection: r.selection)
         v.window?.makeFirstResponder(v)
     }
-    /// Puts the selected words between dollar signs, or the cursor between a new pair.
-    func formula() {
+    /// Turns the selected words into code or a formula and back, or starts an empty one.
+    func mark(_ k: NoteText.Kind) {
         guard let v = view else { return }
-        let sel = v.selectedRange(), all = v.string as NSString, words = all.substring(with: sel)
-        let on = sel.length > 2 && words.hasPrefix("$") && words.hasSuffix("$"), new = on ? String(words.dropFirst().dropLast()) : "$\(words)$"
-        v.replaceAll(with: all.replacingCharacters(in: sel, with: new), selection: sel.length == 0 ? NSRange(location: sel.location + 1, length: 0) : NSRange(location: sel.location, length: (new as NSString).length))
-        v.window?.makeFirstResponder(v)
+        let r = NoteMarks.toggle(v.string, v.selectedRange(), k)
+        v.window?.makeFirstResponder(v) // first, so the marks around the cursor show
+        if r.text != v.string { v.replaceAll(with: r.text, selection: r.selection) }
     }
     func focus() { if let v = view { v.window?.makeFirstResponder(v) } }
     fileprivate func look(_ v: NSTextView) {
         let all = v.string as NSString, sel = v.selectedRange(), lines = all.lineRange(for: sel)
         let now = NoteText.active(all.substring(with: lines), NSRange(location: sel.location - lines.location, length: sel.length))
-        DispatchQueue.main.async { if now != (self.bold, self.italic, self.highlight) { (self.bold, self.italic, self.highlight) = now } }
+        let code = NoteMarks.around(v.string, sel, .code) != nil, math = NoteMarks.around(v.string, sel, .math) != nil
+        DispatchQueue.main.async { if code != self.code { self.code = code }; if math != self.math { self.math = math }; if now != (self.bold, self.italic, self.highlight) { (self.bold, self.italic, self.highlight) = now } }
     }
 }
 
@@ -96,6 +98,7 @@ struct NoteEditor: NSViewRepresentable {
             }
             last = v.selectedRange(); v.typingAttributes = NoteLook.base
             parent.tools.look(v)
+            (v as? NoteTextView)?.preview(caret)
         }
         func textDidChange(_ n: Notification) {
             guard let v = n.object as? NSTextView else { return }
@@ -118,9 +121,10 @@ struct NoteEditor: NSViewRepresentable {
         }
         func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString s: String?) -> Bool {
             guard let v = view as? NoteTextView, !v.replacing, !v.hasMarkedText(), !undo.isUndoing, !undo.isRedoing, let s else { return true }
-            if s.isEmpty, range.length > 0, v.selectedRange().length == 0, NSMaxRange(range) == v.selectedRange().location, let r = NoteText.deleteNearTags(v.string, v.selectedRange().location) {
+            if s.isEmpty, range.length > 0, v.selectedRange().length == 0, NSMaxRange(range) == v.selectedRange().location, let r = NoteText.deleteNearTags(v.string, v.selectedRange().location) ?? (range.length == 1 ? NoteMarks.emptyPair(v.string, v.selectedRange().location) : nil) {
                 v.replaceAll(with: (v.string as NSString).replacingCharacters(in: r, with: ""), selection: NSRange(location: r.location, length: 0)); return false
             }
+            if range.length == 0, NoteMarks.stepsPast(v.string, range.location, s) { v.setSelectedRange(NSRange(location: range.location + 1, length: 0)); return false }
             if s == "\n", range.length == 0, let r = NoteMarkdown.continueList(v.string, at: range.location) { v.replaceAll(with: r.text, selection: NSRange(location: r.at, length: 0)); return false }
             return true
         }
@@ -146,6 +150,36 @@ final class NoteTextView: NSTextView {
         didChangeText(); breakUndoCoalescing()
     }
 
+    /// Code and formulas aren't words to check.
+    override func setSpellingState(_ value: Int, range: NSRange) {
+        if value != 0, let s = textStorage, NSMaxRange(range) <= s.length {
+            var skip = false
+            s.enumerateAttributes(in: range) { a, _, stop in if a[.chip] != nil || a[.formula] != nil || (a[.font] as? NSFont)?.pointSize ?? 15 < 1 { skip = true; stop.pointee = true } }
+            if skip { return }
+        }
+        super.setSpellingState(value, range: range)
+    }
+    private var bubble: NSHostingView<FormulaPreview>?
+    /// Shows the formula the cursor is in as it will look, just under it.
+    fileprivate func preview(_ caret: NSRange?) {
+        guard let caret, let store = textStorage, let lm = layoutManager, let box = textContainer, let x = NoteMarks.around(string, caret, .math),
+              x.a == x.b || store.attribute(.chip, at: x.a, effectiveRange: nil) as? String == "math" else { bubble?.removeFromSuperview(); bubble = nil; return }
+        let b = bubble ?? NSHostingView(rootView: FormulaPreview(source: ""))
+        b.rootView = FormulaPreview(source: (string as NSString).substring(with: NSRange(location: x.a, length: x.b - x.a)), widest: max(120, bounds.width - textContainerInset.width * 2 - 40))
+        if bubble == nil { addSubview(b); bubble = b }
+        let r = lm.boundingRect(forGlyphRange: lm.glyphRange(forCharacterRange: NSRange(location: x.from, length: x.to - x.from), actualCharacterRange: nil), in: box).offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
+        let size = b.fittingSize, clear = visibleRect.maxY - 84 // above the formatting buttons
+        let y = r.maxY + 4 + size.height > clear && r.minY - size.height - 4 > visibleRect.minY ? r.minY - size.height - 4 : r.maxY + 4
+        b.frame = NSRect(origin: NSPoint(x: min(max(8, r.minX - 12), max(8, bounds.width - size.width - 12)), y: y), size: size)
+    }
+    /// Long formulas shrink to fit, so they're drawn again when the page changes width.
+    override func setFrameSize(_ s: NSSize) {
+        let wider = s.width != frame.width; super.setFrameSize(s)
+        guard wider, string.contains("$") else { return }
+        NSObject.cancelPreviousPerformRequests(withTarget: self, selector: #selector(refit), object: nil); perform(#selector(refit), with: nil, afterDelay: 0.15)
+    }
+    @objc private func refit() { (delegate as? NoteEditor.Coordinator)?.restyle(self, all: true) }
+
     /// Clicking a checkbox ticks it instead of moving the cursor.
     override func mouseDown(with e: NSEvent) {
         let p = convert(e.locationInWindow, from: nil), at = characterIndexForInsertion(at: p), s = string as NSString
@@ -164,21 +198,75 @@ final class NoteTextView: NSTextView {
     }
 }
 
-extension NSAttributedString.Key { static let listMark = NSAttributedString.Key("CourseLoadListMark") }
+extension NSAttributedString.Key {
+    static let listMark = NSAttributedString.Key("CourseLoadListMark")
+    /// A formula drawn in place of its source.
+    static let formula = NSAttributedString.Key("CourseLoadFormula")
+    /// The rounded shade behind code, and behind a formula's source ("math") while you edit it.
+    static let chip = NSAttributedString.Key("CourseLoadChip")
+}
+private final class Formula: NSObject { let d: MathText.Drawing; init(_ d: MathText.Drawing) { self.d = d } }
 
-/// Draws bullets and checkboxes where the Markdown marks are hidden.
-private final class NoteLayout: NSLayoutManager {
+/// What the formula being typed looks like.
+private struct FormulaPreview: View {
+    var source: String, widest: CGFloat = 400
+    var body: some View {
+        Group {
+            if let d = MathText.draw(source, size: 19, color: NSColor(Ink.ink), widest: widest) { Image(nsImage: d.image).accessibilityLabel("Formula: " + source) } else {
+                HStack(spacing: 6) { Text("Type a formula, like"); Text(#"x^2"#).monospaced(); Text("or"); Text(#"\frac{a}{b}"#).monospaced() }.font(.system(size: 13)).foregroundStyle(Ink.quiet)
+            }
+        }
+        .padding(.horizontal, 13).padding(.vertical, 7).background(Ink.under, in: .rect(cornerRadius: 13)).glassEffect(.regular, in: .rect(cornerRadius: 13)).padding(6).fixedSize().allowsHitTesting(false)
+    }
+}
+
+/// Draws bullets, checkboxes and formulas where the Markdown marks are hidden.
+private final class NoteLayout: NSLayoutManager, NSLayoutManagerDelegate {
+    override init() { super.init(); delegate = self }
+    required init?(coder: NSCoder) { fatalError() }
+
+    /// Makes a line tall enough for its formulas.
+    func layoutManager(_ lm: NSLayoutManager, shouldSetLineFragmentRect rect: UnsafeMutablePointer<NSRect>, lineFragmentUsedRect used: UnsafeMutablePointer<NSRect>, baselineOffset base: UnsafeMutablePointer<CGFloat>, in box: NSTextContainer, forGlyphRange glyphs: NSRange) -> Bool {
+        guard let store = textStorage else { return false }
+        var up: CGFloat = 0, down: CGFloat = 0
+        store.enumerateAttribute(.formula, in: characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)) { v, _, _ in if let f = v as? Formula { up = max(up, f.d.up + 3); down = max(down, f.d.down + 4) } }
+        let top = max(0, up - base.pointee), bottom = max(0, down - (rect.pointee.height - base.pointee))
+        guard up > 0, top + bottom > 0 else { return false }
+        base.pointee += top; rect.pointee.size.height += top + bottom; used.pointee.size.height += top + bottom
+        return true
+    }
+    override func drawBackground(forGlyphRange range: NSRange, at origin: NSPoint) {
+        if let store = textStorage, let box = textContainers.first {
+            store.enumerateAttribute(.chip, in: characterRange(forGlyphRange: range, actualGlyphRange: nil)) { v, r, _ in
+                guard v != nil else { return }
+                let g = glyphRange(forCharacterRange: r, actualCharacterRange: nil)
+                NSColor(Ink.ink).withAlphaComponent(0.09).setFill()
+                enumerateLineFragments(forGlyphRange: g) { frag, _, _, line, _ in
+                    let part = NSIntersectionRange(g, line); guard part.length > 0 else { return }
+                    let b = self.boundingRect(forGlyphRange: part, in: box), y = frag.minY + self.location(forGlyphAt: part.location).y
+                    NSBezierPath(roundedRect: NSRect(x: b.minX - 3, y: y - 14, width: b.width + 6, height: 19).offsetBy(dx: origin.x, dy: origin.y), xRadius: 5, yRadius: 5).fill()
+                }
+            }
+        }
+        super.drawBackground(forGlyphRange: range, at: origin)
+    }
     override func drawGlyphs(forGlyphRange range: NSRange, at origin: NSPoint) {
         super.drawGlyphs(forGlyphRange: range, at: origin)
         guard let store = textStorage, let box = textContainers.first else { return }
+        store.enumerateAttribute(.formula, in: characterRange(forGlyphRange: range, actualGlyphRange: nil)) { v, r, _ in
+            guard let d = (v as? Formula)?.d else { return }
+            let g = glyphIndexForCharacter(at: r.location), frag = lineFragmentRect(forGlyphAt: g, effectiveRange: nil), p = location(forGlyphAt: g)
+            d.image.draw(in: NSRect(x: origin.x + frag.minX + p.x + 1, y: origin.y + frag.minY + p.y - d.up, width: d.width, height: d.up + d.down), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+        }
         store.enumerateAttribute(.listMark, in: characterRange(forGlyphRange: range, actualGlyphRange: nil)) { v, r, _ in
             guard let mark = v as? String else { return }
-            let f = boundingRect(forGlyphRange: glyphRange(forCharacterRange: r, actualCharacterRange: nil), in: box).offsetBy(dx: origin.x, dy: origin.y)
+            let g = glyphRange(forCharacterRange: r, actualCharacterRange: nil), f = boundingRect(forGlyphRange: g, in: box).offsetBy(dx: origin.x, dy: origin.y)
+            let base = origin.y + lineFragmentRect(forGlyphAt: g.location, effectiveRange: nil).minY + location(forGlyphAt: g.location).y // a formula makes its line taller
             if mark == "•" {
-                NSColor(Ink.accent).setFill(); NSBezierPath(ovalIn: NSRect(x: f.minX + 1, y: f.minY + 7.5, width: 5, height: 5)).fill()
+                NSColor(Ink.accent).setFill(); NSBezierPath(ovalIn: NSRect(x: f.minX + 1, y: base - 7.5, width: 5, height: 5)).fill()
             } else {
                 let c = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular).applying(.init(paletteColors: mark == "x" ? [NSColor(Ink.onAccent), NSColor(Ink.accent)] : [NSColor(Ink.quiet)]))
-                if let i = NSImage(systemSymbolName: mark == "x" ? "checkmark.square.fill" : "square", accessibilityDescription: nil)?.withSymbolConfiguration(c) { i.draw(in: NSRect(x: f.minX, y: f.minY + 2, width: i.size.width, height: i.size.height), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil) }
+                if let i = NSImage(systemSymbolName: mark == "x" ? "checkmark.square.fill" : "square", accessibilityDescription: nil)?.withSymbolConfiguration(c) { i.draw(in: NSRect(x: f.minX, y: base - 13, width: i.size.width, height: i.size.height), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil) }
             }
         }
     }
@@ -200,6 +288,7 @@ private enum NoteLook {
     static func apply(_ store: NSTextStorage, _ range: NSRange, caret: NSRange?) {
         let all = store.string as NSString
         guard all.length > 0 else { return }
+        let widest = store.layoutManagers.first?.textContainers.first?.size.width ?? 600
         let lines = all.lineRange(for: range), code = all.range(of: "```").location != NSNotFound || all.range(of: "~~~").location != NSNotFound
         let fenced = code ? NoteText.fenced(all.components(separatedBy: "\n")) : []
         var number = code ? all.substring(to: lines.location).filter { $0 == "\n" }.count : 0, at = lines.location
@@ -234,17 +323,31 @@ private enum NoteLook {
                 case .italic: trait(store, words, .italicFontMask)
                 case .strike: set([.strikethroughStyle: NSUnderlineStyle.single.rawValue], x.a, x.b)
                 case .highlight: set([.backgroundColor: (x.color ?? .yellow).fill], x.a, x.b)
-                case .code, .math: set([.backgroundColor: NSColor(Ink.ink).withAlphaComponent(0.07)], x.a, x.b)
+                case .code:
+                    let open = touched(at + x.from, at + x.to)
+                    set([.font: NSFont.monospacedSystemFont(ofSize: size(store, at + x.a) - 1.5, weight: .regular), .chip: "code"], open ? x.from : x.a, open ? x.to : x.b)
+                case .math:
+                    let w = NoteMarks.whole(x, line as NSString), big = size(store, at + x.a)
+                    if !touched(at + w.from, at + w.to), let d = MathText.draw((line as NSString).substring(with: NSRange(location: x.a, length: x.b - x.a)), size: big * 1.12, color: NSColor(Ink.ink), widest: max(80, widest - 60)) {
+                        // The first mark is stretched to the drawing's width; the rest takes no room.
+                        let f = NSFont.systemFont(ofSize: big); set(hidden, w.from + 1, w.to)
+                        set([.font: f, .foregroundColor: NSColor.clear, .formula: Formula(d), .kern: d.width + 2 - ("$" as NSString).size(withAttributes: [.font: f]).width], w.from, w.from + 1)
+                    } else {
+                        set([.font: NSFont.monospacedSystemFont(ofSize: big - 1.5, weight: .regular), .chip: "math"], w.from, w.to); set(dim, w.from, x.a); set(dim, x.b, w.to)
+                    }
+                    continue
                 case .wiki, .link, .url, .image: set([.foregroundColor: NSColor(Ink.accent)], x.a, x.b)
                 case .embed, .comment: set(dim, x.from, x.to); continue
                 case .esc: break
                 }
                 let mark = x.tag || !touched(at + x.from, at + x.to) ? hidden : dim
                 set(mark, x.from, x.a); set(mark, x.b, x.to)
+                if x.kind == .code, !touched(at + x.from, at + x.to) { set([.kern: 3], x.a - 1, x.a); set([.kern: 3], x.b, x.b + 1) } // room for the shade's ends
             }
         }
         store.endEditing()
     }
+    private static func size(_ store: NSTextStorage, _ at: Int) -> CGFloat { let s = (store.attribute(.font, at: at, effectiveRange: nil) as? NSFont)?.pointSize ?? 15.5; return s > 1 ? s : 15.5 }
     private static func trait(_ store: NSTextStorage, _ r: NSRange, _ t: NSFontTraitMask) {
         guard r.length > 0 else { return }
         store.enumerateAttribute(.font, in: r) { v, part, _ in if let f = v as? NSFont, f.pointSize > 1 { store.addAttribute(.font, value: NSFontManager.shared.convert(f, toHaveTrait: t), range: part) } }
@@ -273,7 +376,8 @@ struct FormatBar: View {
             tool(.bullet, "list.bullet", "Bulleted list (Shift-Command-8)")
             tool(.number, "list.number", "Numbered list (Shift-Command-7)")
             tool(.task, "checklist", "Checklist (Shift-Command-L)")
-            Button("Formula", systemImage: "function") { tools.formula() }.modifier(ToolLook(tight: tight, on: false)).help("Formula (Shift-Command-E)")
+            Button("Code", systemImage: "chevron.left.forwardslash.chevron.right") { tools.mark(.code) }.modifier(ToolLook(tight: tight, on: tools.code)).help("Code (Command-E)")
+            Button("Formula", systemImage: "function") { tools.mark(.math) }.modifier(ToolLook(tight: tight, on: tools.math)).help("Formula (Shift-Command-E)")
         }
         .padding(.horizontal, tight ? 6 : 10).frame(height: 46).glassEffect(.regular, in: .capsule)
     }
@@ -282,9 +386,11 @@ struct FormatBar: View {
     }
     private struct ToolLook: ViewModifier {
         var tight: Bool, on: Bool
+        @State private var hover = false
         func body(content: Content) -> some View {
             content.labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 15, weight: .medium)).foregroundStyle(on ? Ink.accent : Ink.ink)
-                .frame(width: tight ? 29 : 36, height: 34).background(on ? Ink.accent.opacity(0.16) : .clear, in: .capsule).contentShape(.capsule)
+                .frame(width: tight ? 29 : 36, height: 34).background(on ? Ink.accent.opacity(hover ? 0.26 : 0.16) : Ink.ink.opacity(hover ? 0.12 : 0), in: .capsule).contentShape(.capsule).pointerStyle(.default)
+                .pointer { let on = $0 != nil; if hover != on { hover = on } }
         }
     }
 }

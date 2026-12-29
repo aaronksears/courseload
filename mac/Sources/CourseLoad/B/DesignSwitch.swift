@@ -98,7 +98,33 @@ final class BWindow: NSObject, NSWindowDelegate {
             window.setFrameAutosaveName("CourseLoadB")
         }
         window.delegate = self
+        lowerBar()
     }
+    /// The Mac puts tall glass buttons almost against the window's top edge. This moves the bar and the window's own
+    /// three buttons down a little, each time the Mac places them. If a later macOS arranges them differently,
+    /// nothing happens and they stay where Apple puts them.
+    private func lowerBar() {
+        guard !window.styleMask.contains(.fullScreen), let close = window.standardWindowButton(.closeButton), let bar = close.superview else { return }
+        let toolbar = bar.subviews.first { String(describing: type(of: $0)).contains("Toolbar") }
+        guard let toolbar, bar.frame.height - toolbar.frame.height < 6 else { return }
+        let parts = [toolbar] + [.closeButton, .miniaturizeButton, .zoomButton].compactMap { window.standardWindowButton($0) }
+        for v in parts where !lowered.contains(v) {
+            lowered.add(v); v.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(self, selector: #selector(placed), name: NSView.frameDidChangeNotification, object: v)
+        }
+        for v in parts { lower(v) }
+    }
+    private let lowered = NSHashTable<NSView>.weakObjects()
+    @objc private func placed(_ n: Notification) { if let v = n.object as? NSView, !window.styleMask.contains(.fullScreen) { lower(v) } }
+    private func lower(_ v: NSView) {
+        // Everything here is centered in the bar, so its own place says whether it's been moved yet.
+        guard let bar = v.superview, abs(bar.frame.height - 52) < 1 else { return }
+        let middle = (bar.frame.height - v.frame.height) / 2, y = middle + (bar.isFlipped ? 6 : -6)
+        if abs(v.frame.minY - y) > 0.25 { v.setFrameOrigin(NSPoint(x: v.frame.minX, y: y)) }
+    }
+    func windowDidResize(_ n: Notification) { lowerBar() }
+    func windowDidBecomeKey(_ n: Notification) { lowerBar() }
+    func windowDidExitFullScreen(_ n: Notification) { lowerBar() }
     /// Undo and redo in the Edit menu work on this window's own changes.
     func windowWillReturnUndoManager(_ w: NSWindow) -> UndoManager? { nav.undo }
     func windowWillClose(_ n: Notification) { onClose(self) }

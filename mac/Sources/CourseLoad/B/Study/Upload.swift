@@ -41,7 +41,7 @@ struct UploadSheet: View {
             if file != nil, onto == nil {
                 VStack(spacing: 9) {
                     FormLine(name: "Class") { FormMenu(name: "Class", items: FormMenu.classes(store.visibleClasses, none: "No class"), choice: klass, wide: true) { klass = $0 } }
-                    FormLine(name: "Date") { DatePicker("", selection: $date, displayedComponents: .date).labelsHidden().padding(.leading, 6) }
+                    FormLine(name: "Date") { DatePill(date: Day.string(date)) { date = Day.date($0) ?? date } }
                     if !sameDay.isEmpty { FormLine(name: "Add to") { FormMenu(name: "Add to", items: [("", "A new recording", "plus")] + sameDay.map { ($0.id, $0.title, "waveform") }, choice: join, wide: true) { join = $0 } } }
                     if join.isEmpty {
                         FormLine(name: "Type") { FormMenu(name: "Type", items: FormMenu.recordings, choice: kind, wide: true) { kind = $0 } }

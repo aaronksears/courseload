@@ -9,8 +9,7 @@ struct WorkForm: View {
     @State private var title = ""
     @State private var kind = AssignmentKind.other
     @State private var due = Date()
-    @State private var timed = false
-    @State private var time = Date()
+    @State private var time = ""
     @State private var points = ""
     @State private var notes = ""
     @State private var later = false
@@ -22,15 +21,18 @@ struct WorkForm: View {
         let after = series.filter { $0.due_date >= a.due_date }.count, sessions = store.assignments.filter { $0.study_for_id == a.id }.count
         VStack(alignment: .leading, spacing: 14) {
             Text("Edit").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-            TextField("Title", text: $title, prompt: Text(""), axis: .vertical).textFieldStyle(.roundedBorder).modifier(Hint(text: "  Title", empty: title.isEmpty)).font(.body.weight(.medium))
-            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 10) {
-                GridRow { label("Type"); FormMenu(name: "Type", items: FormMenu.kinds, choice: kind.rawValue) { kind = AssignmentKind($0) } }
-                GridRow { label("Due"); DatePicker("", selection: $due, displayedComponents: .date).labelsHidden() }
-                GridRow { label("Time"); HStack { Toggle("", isOn: $timed).labelsHidden(); if timed { DatePicker("", selection: $time, displayedComponents: .hourAndMinute).labelsHidden() } else { Text("Any time").foregroundStyle(Ink.quiet) } } }
-                GridRow { label("Points"); TextField("", text: $points).textFieldStyle(.roundedBorder).frame(width: 80) }
+            VStack(spacing: 9) {
+                FormLine(name: "Title") { FormField(hint: "Title", text: $title, lines: 1...4) }
+                FormLine(name: "Type") { FormMenu(name: "Type", items: FormMenu.kinds, choice: kind.rawValue, wide: true) { kind = AssignmentKind($0) } }
+                FormLine(name: "Due") {
+                    HStack(spacing: 8) {
+                        DatePill(date: Day.string(due), name: "Due date") { due = Day.date($0) ?? due }
+                        TimePill(time: time, name: "Due time", none: "Any time") { time = $0 }.frame(width: 110)
+                    }
+                }
+                FormLine(name: "Points") { FormField(hint: "None", text: $points) }
+                FormLine(name: "Details", tall: true) { FormField(hint: "Description", text: $notes, lines: 3...8) }
             }
-            Text("Description").foregroundStyle(Ink.quiet).padding(.bottom, -8)
-            TextField("Description", text: $notes, prompt: Text(""), axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(3...8)
             if after > 1 { Toggle("Also change the \(after - 1) after this", isOn: $later).help("Title, type, time, points and description. Each keeps its own date.") }
             HStack {
                 Button("Delete", role: .destructive) { deleting = true }.controlSize(.large)
@@ -43,9 +45,7 @@ struct WorkForm: View {
         .onAppear {
             if asksToDelete { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { deleting = true } }
             title = a.title; kind = a.kind; due = Day.date(a.due_date) ?? Date(); points = a.points ?? ""; notes = a.description ?? ""
-            let p = (a.due_time ?? "").split(separator: ":").compactMap { Int($0) }
-            timed = p.count == 2
-            time = Calendar.current.date(bySettingHour: p.first ?? 23, minute: p.count > 1 ? p[1] : 59, second: 0, of: Date()) ?? Date()
+            time = a.due_time ?? ""
         }
         .confirmationDialog("Delete \(a.title)?", isPresented: $deleting) {
             if series.count > 1 {
@@ -58,13 +58,11 @@ struct WorkForm: View {
             } else { Button("Delete", role: .destructive) { remove { _ = await store.delete(a.id) } } }
         } message: { Text(series.count > 1 ? "It's part of a series of \(series.count)." : sessions > 0 ? "It has \(sessions) study sessions on your planner." : "This can't be undone.") }
     }
-    private func label(_ t: String) -> some View { Text(t).foregroundStyle(Ink.quiet) }
     private func remove(_ work: @escaping @MainActor () async -> Void) { Task { await work() }; done() }
 
     private func save() {
         saving = true
-        let c = Calendar.current, hhmm = timed ? String(format: "%02d:%02d", c.component(.hour, from: time), c.component(.minute, from: time)) : ""
-        let shared: Patch = ["title": title.trimmingCharacters(in: .whitespaces), "type": kind.rawValue, "due_time": hhmm, "points": points, "description": notes]
+        let shared: Patch = ["title": title.trimmingCharacters(in: .whitespaces), "type": kind.rawValue, "due_time": time, "points": points, "description": notes]
         Task {
             // If saving fails the form stays open, so nothing typed is lost.
             var p = shared; p["due_date"] = Day.string(due)

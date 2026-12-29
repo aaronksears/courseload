@@ -80,7 +80,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func toggleSidebarB() { if let n = DesignSwitch.front?.nav { withAnimation { n.sidebar = n.sidebar == .detailOnly ? .all : .detailOnly } } }
     @objc func format(_ sender: NSMenuItem) {
         guard let t = DesignSwitch.front?.nav.tools else { return }
-        if sender.tag < AppDelegate.tools.count { t.apply(AppDelegate.tools[sender.tag].tool) } else { t.formula() }
+        if sender.tag < AppDelegate.tools.count { t.apply(AppDelegate.tools[sender.tag].tool) } else { t.mark(sender.tag == AppDelegate.tools.count ? .code : .math) }
     }
     static let tools: [(name: String, tool: NoteMarkdown.Tool, key: String, mods: NSEvent.ModifierFlags)] = [
         ("Bold", .bold, "b", .command), ("Italic", .italic, "i", .command), ("Highlight", .highlight(.yellow), "h", [.command, .control]), ("Heading", .heading, "1", [.command, .option]),
@@ -168,7 +168,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         ] + (b ? [.separator(), find] : []))
         if b {
             sub("Format", tools.enumerated().map { i, t in let m = item(t.name, #selector(AppDelegate.format(_:)), t.key, t.mods); m.tag = i; return m } + [
-                { let m = item("Formula", #selector(AppDelegate.format(_:)), "e", [.command, .shift]); m.tag = tools.count; return m }(),
+                { let m = item("Code", #selector(AppDelegate.format(_:)), "e"); m.tag = tools.count; return m }(),
+                { let m = item("Formula", #selector(AppDelegate.format(_:)), "e", [.command, .shift]); m.tag = tools.count + 1; return m }(),
             ])
         }
         let design = NSMenuItem(title: "Design", action: nil, keyEquivalent: "")

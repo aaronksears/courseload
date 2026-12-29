@@ -27,7 +27,7 @@ in the meantime. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
 | Lecture | Topics: find, find again, model and price, jump to a moment, remove one | Done |
 | Lecture | Explain selected words: three ways, model and price, saved answers | Done |
 | Lecture | A page for a lecture that hasn't been recorded | Opens its notes. Its own page: stage 4 |
-| Notes | Write, format, highlight, formulas, find, collapse, delete and restore, clashes, Obsidian changes | Done |
+| Notes | Write, format, highlight, code, formulas (drawn, with a preview while typing), find, collapse, delete and restore, clashes, Obsidian changes | Done |
 | Class pages | Assignments, lectures, topics, concept map, study tab, edit the class | Stage 4 |
 | Class pages | Rename and merge topics, find topics for a whole class, Obsidian zip | Stage 4 |
 | Study | Study guides, with model and price | Stage 4 |

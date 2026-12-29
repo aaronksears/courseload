@@ -349,7 +349,7 @@ private struct RecordingForm: View {
                 FormLine(name: "Title") { FormField(hint: "Title", text: $title) }
                 FormLine(name: "Class") { FormMenu(name: "Class", items: FormMenu.classes(store.classes, none: "No class"), choice: klass, wide: true) { klass = $0 } }
                 FormLine(name: "Type") { FormMenu(name: "Type", items: FormMenu.recordings, choice: kind, wide: true) { kind = $0 } }
-                FormLine(name: "Date") { DatePicker("", selection: $date, displayedComponents: .date).labelsHidden().padding(.leading, 6) }
+                FormLine(name: "Date") { DatePill(date: Day.string(date)) { date = Day.date($0) ?? date } }
             }
             HStack { Spacer(); Button("Save") { save(["title": title, "class_id": klass.isEmpty ? NSNull() as Any : klass, "kind": kind, "date": Day.string(date)]) }.keyboardShortcut(.defaultAction).controlSize(.large) }
         }
