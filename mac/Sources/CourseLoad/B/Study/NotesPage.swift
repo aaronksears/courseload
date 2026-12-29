@@ -53,18 +53,18 @@ struct NotesPage: View {
                     Divider()
                     Button("Recently Deleted…") { Task { do { deleted = try await notes.recentlyDeleted() } catch { store.say(error.localizedDescription, error: true) } } }
                 } label: { Image(systemName: "square.and.pencil").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
-                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).glassEffect(.regular.interactive(), in: .circle).help("New note").accessibilityLabel("New note")
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).help("New note").accessibilityLabel("New note")
             }
-            .padding(.horizontal, 6)
+            .padding(.leading, 12)
             HStack(spacing: 7) { Image(systemName: "magnifyingglass").foregroundStyle(Ink.quiet); TextField("Find in notes", text: $find, prompt: Text("")).textFieldStyle(.plain).foregroundStyle(Ink.ink).modifier(Hint(text: "Find in notes", empty: find.isEmpty)) }
-                .padding(.horizontal, 11).frame(height: 32).background(Ink.row, in: .capsule)
+                .padding(.horizontal, 12).frame(height: 32).background(Ink.row, in: .capsule)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     ForEach(sections, id: \.id) { s in
                         FoldHead(key: s.id, all: sections.map(\.id), count: s.notes.count, shut: shut(s)) {
                             if let c = s.color { Circle().fill(Ink.tint(c)).frame(width: 9, height: 9) }
                             Text(s.name).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).lineLimit(1)
-                        }.padding(.top, 10).padding(.bottom, shut(s) ? 2 : 0).padding(.horizontal, 6)
+                        }.padding(.top, s.id == sections.first?.id ? 4 : 18).padding(.bottom, shut(s) ? 0 : 5).padding(.horizontal, 12)
                         if !shut(s) { ForEach(s.notes) { n in NoteLine(note: n, next: n.date == s.next && !n.written) { nav.note = n.id; listed = true }.id(n.id) } }
                     }
                     if sections.isEmpty, notes.loaded { Text(find.isEmpty ? "No notes yet." : "No notes with those words.").foregroundStyle(Ink.quiet).padding(8) }
@@ -79,7 +79,7 @@ struct NotesPage: View {
                 Text("Recently deleted").font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink)
                 if deleted?.isEmpty ?? true { Text("Nothing deleted in the last 30 days.").foregroundStyle(Ink.quiet) }
                 ForEach(deleted ?? []) { n in HStack { Text(n.name).foregroundStyle(Ink.ink).lineLimit(1); Spacer(); Button("Restore") { Task { do { try await notes.restore(n.id); deleted?.removeAll { $0.id == n.id }; nav.note = n.id } catch { store.say(error.localizedDescription, error: true) } } } } }
-            }.padding(18).frame(width: 320)
+            }.padding(18).frame(width: 320).buttonStyle(ClearGlass())
         }
     }
     private func step(_ n: Int) -> KeyPress.Result {
@@ -104,7 +104,7 @@ private struct NoteLine: View {
                 HStack { Text(note.name).fontWeight(.semibold).foregroundStyle(on ? Ink.onAccent : Ink.ink).lineLimit(1); Spacer(); Text(when).font(.callout).foregroundStyle(faint) }
                 Text(note.date == Day.today && !note.written ? "Today's lecture" : next ? "Next lecture" : note.preview.isEmpty ? "Nothing written yet" : note.preview).font(.callout).lineLimit(1).foregroundStyle(faint)
             }
-            .padding(10).background(on ? Ink.accent : .clear, in: .rect(cornerRadius: 11)).contentShape(.rect)
+            .padding(.horizontal, 12).padding(.vertical, 10).background(on ? Ink.accent : .clear, in: .rect(cornerRadius: 11)).contentShape(.rect)
         }
         .buttonStyle(.plain).modifier(Outline()).accessibilityAddTraits(on ? .isSelected : [])
         .contextMenu { Button("Open in New Window") { DesignSwitch.newWindow(.note(note.id)) } }
@@ -161,14 +161,14 @@ struct NotePane: View {
                         .onSubmit { rename(n); tools.focus() }.onChange(of: naming) { if !$1 { rename(n) } }
                 }
                 if lecture, n.date <= Day.today { ViewThatFits(in: .horizontal) {
-                        Button("Open Lecture Beside It", systemImage: "waveform") { beside(n) }.buttonStyle(.plain).foregroundStyle(Ink.ink).fixedSize().padding(.horizontal, 15).padding(.vertical, 9).glassEffect(.regular.interactive(), in: .capsule)
-                        Button("Open Lecture Beside It", systemImage: "waveform") { beside(n) }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 34, height: 34).glassEffect(.regular.interactive(), in: .circle).help("Open lecture beside it")
+                        Button("Open Lecture Beside It", systemImage: "waveform") { beside(n) }.buttonStyle(.plain).foregroundStyle(Ink.ink).fixedSize().padding(.horizontal, 15).padding(.vertical, 9).modifier(Lift(.capsule))
+                        Button("Open Lecture Beside It", systemImage: "waveform") { beside(n) }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 34, height: 34).modifier(Lift(.circle)).help("Open lecture beside it")
                     } }
                 Menu {
                     Button("Open in New Window") { DesignSwitch.newWindow(.note(id)) }
                     if !lecture { Picker("Kept In", selection: Binding(get: { n.class_id ?? "" }, set: { c in attempt { try await notes.move(id, classId: c.isEmpty ? nil : c, term: store.klass(c)?.term ?? n.term) } })) { Text("General").tag(""); ForEach(store.visibleClasses) { Text($0.name).tag($0.id) } } }
                     Divider(); Button("Delete…", role: .destructive) { deleting = true }
-                } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 34, height: 34) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Note options")
+                } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 34, height: 34) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Note options")
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) { Text([k?.name ?? "General", Day.format(n.date, "EEEEMMMMd")].joined(separator: ", ") + ".").foregroundStyle(Ink.quiet).lineLimit(1); SavingText(id: id).fixedSize(horizontal: notes.state(id) == .saved, vertical: false) }
         }

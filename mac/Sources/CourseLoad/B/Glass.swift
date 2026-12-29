@@ -58,7 +58,7 @@ struct GlassMenu: View {
             .padding(.horizontal, 14).frame(height: size > 14 ? 36 : 32).contentShape(.capsule)
             .background { if flat { Capsule().fill(Ink.ink.opacity(open ? 0.16 : hover ? 0.12 : 0.07)) } }
         }
-        .buttonStyle(.plain).onHover { hover = $0 }.glassEffect(flat ? .identity : .regular.interactive(), in: .capsule)
+        .buttonStyle(.plain).modifier(GlassUnless(flat)).pointer { let on = $0 != nil; if hover != on { hover = on } }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .popover(isPresented: $open, arrowEdge: edge) {
             // The list closes first; changing the page under it at the same moment makes it stutter.
@@ -186,4 +186,101 @@ struct MainLabel: View {
     var text: String
     init(_ t: String) { text = t }
     var body: some View { Text(text).modifier(OnFill()) }
+}
+
+/// Follows the pointer with the Mac's own tracking, which also works on top of a text view.
+struct PointerSpot: NSViewRepresentable {
+    /// Where the pointer is from the left edge, or nil once it leaves.
+    var moved: (CGFloat?) -> Void
+    // Unclipped, a view counts as visible past its own edges, and everything nearby would light up too.
+    func makeNSView(context: Context) -> Spot { let v = Spot(); v.clipsToBounds = true; return v }
+    func updateNSView(_ v: Spot, context: Context) { v.moved = moved }
+    final class Spot: NSView {
+        var moved: ((CGFloat?) -> Void)?
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas(); trackingAreas.forEach(removeTrackingArea)
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow, .inVisibleRect], owner: self))
+        }
+        override func hitTest(_ p: NSPoint) -> NSView? { nil }
+        override func mouseEntered(with e: NSEvent) { moved?(convert(e.locationInWindow, from: nil).x) }
+        override func mouseMoved(with e: NSEvent) { moved?(convert(e.locationInWindow, from: nil).x) }
+        override func mouseExited(with e: NSEvent) { moved?(nil) }
+    }
+}
+extension View {
+    func pointer(_ f: @escaping (CGFloat?) -> Void) -> some View { overlay { PointerSpot(moved: f).allowsHitTesting(false).accessibilityHidden(true) } }
+}
+
+/// A glass button: it brightens under the pointer and gives a little when pressed.
+struct Lift<S: Shape>: ViewModifier {
+    var shape: S, under = false
+    @Environment(\.isEnabled) private var enabled
+    @State private var hover = false
+    init(_ shape: S, under: Bool = false) { self.shape = shape; self.under = under }
+    func body(content: Content) -> some View {
+        content.contentShape(shape)
+            .background(Ink.ink.opacity(hover && enabled ? 0.12 : 0), in: shape).background(under ? Ink.under : .clear, in: shape)
+            .glassEffect(.regular.interactive(), in: shape).pointerStyle(.default)
+            .pointer { let on = $0 != nil; if hover != on { hover = on } }.animation(.easeOut(duration: 0.12), value: hover)
+    }
+}
+
+/// Clear glass, for every button that isn't the main one. Apple's own takes on the accent color and looks just as important.
+struct ClearGlass: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.system(size: 13, weight: .medium)).lineLimit(1).foregroundStyle(!enabled ? Ink.quiet : c.role == .destructive ? Ink.late : Ink.ink)
+            .padding(.horizontal, 14).frame(minHeight: 30).modifier(Lift(.capsule))
+    }
+}
+
+/// The piece of glass that sits on the current choice. Tinted lightly, so it still looks like glass and the words on it stay dark or light.
+struct GlassThumb: View {
+    var body: some View { Capsule().fill(.clear).glassEffect(.regular.tint(Ink.accent.opacity(0.3)).interactive(), in: .capsule) }
+}
+
+/// A row of choices in a glass track. The glass on the chosen one slides, and can be dragged like Apple's.
+struct Segments: View {
+    var items: [(id: String, title: String)], choice: String, name: String, pick: (String) -> Void
+    @State private var width: CGFloat = 0
+    @State private var held: CGFloat?
+    @State private var over: Int?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let one = width / CGFloat(max(1, items.count)), now = items.firstIndex { $0.id == choice }
+        let lit = held.map { at($0) } ?? now
+        ZStack(alignment: .leading) {
+            if width > 0, let now {
+                GlassThumb().frame(width: one, height: 30).scaleEffect(x: held == nil ? 1 : 1.05, y: held == nil ? 1 : 1.16)
+                    .offset(x: held.map { min(max(0, $0 - one / 2), width - one) } ?? one * CGFloat(now))
+            }
+            HStack(spacing: 0) {
+                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                    Text(item.title).font(.callout.weight(i == lit ? .semibold : .medium)).foregroundStyle(Ink.ink).lineLimit(1).frame(maxWidth: .infinity).frame(height: 30)
+                        .background { if over == i, i != lit { Capsule().fill(Ink.ink.opacity(0.08)) } }
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .frame(height: 30).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .contentShape(.capsule).pointerStyle(.default)
+        .pointer { let i = $0.map(at); if over != i { over = i } }
+        .gesture(DragGesture(minimumDistance: 0).onChanged { held = $0.location.x }.onEnded { let i = at($0.location.x); held = nil; choose(i) })
+        .padding(3).background(Ink.ink.opacity(0.06), in: .capsule).glassEffect(.regular, in: .capsule)
+        .overlay { if focused { Capsule().strokeBorder(Ink.accent, lineWidth: 2) } }
+        .animation(.spring(duration: 0.3, bounce: 0.22), value: held).animation(.spring(duration: 0.3, bounce: 0.22), value: choice).animation(.easeOut(duration: 0.12), value: over)
+        .focusable(interactions: .activate).focusEffectDisabled().focused($focused)
+        .onKeyPress(.leftArrow) { step(-1) }.onKeyPress(.rightArrow) { step(1) }
+        .accessibilityRepresentation { Picker(name, selection: Binding(get: { choice }, set: { pick($0) })) { ForEach(items, id: \.id) { Text($0.title).tag($0.id) } } }
+    }
+    private func at(_ x: CGFloat) -> Int { width > 0 ? min(items.count - 1, max(0, Int(x / (width / CGFloat(items.count))))) : 0 }
+    private func choose(_ i: Int) { if items[i].id != choice { pick(items[i].id) } }
+    private func step(_ n: Int) -> KeyPress.Result { choose(min(items.count - 1, max(0, (items.firstIndex { $0.id == choice } ?? 0) + n))); return .handled }
+}
+
+private struct GlassUnless: ViewModifier {
+    var flat: Bool
+    init(_ f: Bool) { flat = f }
+    func body(content: Content) -> some View { if flat { content.pointerStyle(.default) } else { content.modifier(Lift(.capsule)) } }
 }

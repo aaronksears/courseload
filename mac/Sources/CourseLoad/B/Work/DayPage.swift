@@ -251,7 +251,7 @@ private struct SlotView: View {
         .onDisappear { board.slots[slot.id] = nil }
         .onTapGesture { if own { nav.picked = slot.id; nav.open = slot.id } }
         .popover(isPresented: Binding(get: { nav.open == slot.id }, set: { if !$0, nav.open == slot.id { nav.open = nil } }), arrowEdge: .trailing) {
-            if let b = Store.shared.blocks[slot.id] { BlockDetail(block: b).environment(nav) }
+            if let b = Store.shared.blocks[slot.id] { BlockDetail(block: b).environment(nav).buttonStyle(ClearGlass()) }
         }
         .contextMenu { if own, let b = Store.shared.blocks[slot.id] { Button("Remove This Time") { Times.remove(b, nav) } } }
         .accessibilityElement(children: .combine).accessibilityAddTraits(own ? .isButton : [])

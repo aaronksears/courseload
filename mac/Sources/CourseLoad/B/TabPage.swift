@@ -85,7 +85,7 @@ struct TabStrip: View {
             HStack(spacing: 2) { ForEach(tabs.list) { TabItem(tab: $0, on: $0 === tabs.now, space: space) } }
                 .padding(4).background(Color(0x20233A, 0x1F2130).opacity(scheme == .dark ? 0.6 : 0.09), in: .capsule).glassEffect(.regular, in: .capsule)
             Button("New Tab", systemImage: "plus") { DesignSwitch.newWindow(tab: true) }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink)
-                .frame(width: 36, height: 36).contentShape(.circle).glassEffect(.regular.interactive(), in: .circle).help("New tab (Command-T)")
+                .frame(width: 36, height: 36).contentShape(.circle).modifier(Lift(.circle)).help("New tab (Command-T)")
         }
         .padding(.horizontal, 26).padding(.top, 8).animation(.snappy(duration: 0.25), value: ObjectIdentifier(tabs.now))
         .accessibilityElement(children: .contain).accessibilityLabel("Tabs")
@@ -102,7 +102,7 @@ private struct TabItem: View {
             Text(tab.name).font(.system(size: 13, weight: on ? .semibold : .regular)).foregroundStyle(on ? Ink.ink : Ink.quiet).lineLimit(1)
         }
         .padding(.horizontal, 26).frame(maxWidth: .infinity).frame(height: 28)
-        .background { if on { Capsule().fill(Color(0xFFFFFF, 0x3A3E55)).shadow(color: .black.opacity(0.12), radius: 3, y: 1).matchedGeometryEffect(id: "tab", in: space) } else if hover { Capsule().fill(Ink.ink.opacity(0.07)) } }
+        .background { if on { GlassThumb().matchedGeometryEffect(id: "tab", in: space) } else if hover { Capsule().fill(Ink.ink.opacity(0.07)) } }
         .overlay(alignment: .leading) {
             if hover || on {
                 Button("Close Tab", systemImage: "xmark") { withAnimation(.snappy(duration: 0.25)) { tabs.close(tab) } }.labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.quiet)

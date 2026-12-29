@@ -65,7 +65,7 @@ struct LecturePage: View {
                     Text([store.klass(rec.class_id)?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd")].joined(separator: ", ") + "." + (rec.duration_sec > 0 ? " \(lectureLength(rec.duration_sec))." : "")).font(.title3).foregroundStyle(Ink.quiet)
                 }
                 Spacer()
-                Button("Swap Sides", systemImage: "arrow.left.arrow.right") { withAnimation(.snappy) { (left, right) = (right, left) } }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 36, height: 36).glassEffect(.regular.interactive(), in: .circle).help("Swap sides")
+                Button("Swap Sides", systemImage: "arrow.left.arrow.right") { withAnimation(.snappy) { (left, right) = (right, left) } }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 36, height: 36).modifier(Lift(.circle)).help("Swap sides")
                 more(rec)
             }
             GeometryReader { g in
@@ -84,7 +84,7 @@ struct LecturePage: View {
         .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
         .onKeyPress(.space) { writing ? .ignored : { player.toggle(); return .handled }() }
         .onKeyPress(.leftArrow) { writing ? .ignored : { player.skip(-15); return .handled }() }.onKeyPress(.rightArrow) { writing ? .ignored : { player.skip(15); return .handled }() }
-        .popover(isPresented: $editing, arrowEdge: .top) { RecordingForm(rec: rec) { patch($0); editing = false } }
+        .popover(isPresented: $editing, arrowEdge: .top) { RecordingForm(rec: rec) { patch($0); editing = false }.buttonStyle(ClearGlass()) }
         .confirmationDialog("Transcribe this again?", isPresented: Binding(get: { again != nil }, set: { if !$0 { again = nil } }), presenting: again) { p in Button("Transcribe Again", role: .destructive) { retry(p) } } message: { _ in Text("The new transcript replaces the lines you corrected.") }
         .confirmationDialog("Delete this part?", isPresented: Binding(get: { dropping != nil }, set: { if !$0 { dropping = nil } }), presenting: dropping) { p in
             Button("Delete Part", role: .destructive) { Task { do { try await APIClient.shared?.ok("DELETE", "/parts/\(p.id)"); await load() } catch { store.say(error.localizedDescription, error: true) } } }
@@ -115,7 +115,7 @@ struct LecturePage: View {
             Button("Open in Design A") { DesignSwitch.openInA("/recordings/\(id)") }
             Button("Delete…", role: .destructive) { deleting = true }
         } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
-            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Lecture options")
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Lecture options")
     }
     private func retry(_ p: FullRecording.Part) { Task { do { try await APIClient.shared?.ok("POST", "/parts/\(p.id)/retry"); await load() } catch { store.say(error.localizedDescription, error: true) } } }
     private func export(_ path: String, _ name: String) {
@@ -134,8 +134,8 @@ struct LecturePage: View {
             GlassMenu(label: s.rawValue, size: 16, weight: .bold, items: Side.allCases.map { .init(id: $0.rawValue, title: $0.rawValue, symbol: $0.symbol, on: $0 == s) }) { t in if let o = Side(rawValue: t) { pick(o, onLeft) } }
                 .help("Choose what's on this side").frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .trailing) { if s == .notes, let c = rec.class_id, let n = notes.lecture(c, rec.date) { SavingText(id: n.id).font(.callout).padding(.leading, 170) } else if s == .transcript, rec.hasLines {
-                    Button(fixing ? "Done" : "Fix Typos", systemImage: fixing ? "checkmark" : "pencil") { fixing.toggle() }.buttonStyle(.plain).font(.callout.weight(.medium)).foregroundStyle(fixing ? Ink.onAccent : Ink.ink)
-                        .padding(.horizontal, 13).frame(height: 30).background(fixing ? Ink.accent : Ink.ink.opacity(0.06), in: .capsule).contentShape(.capsule).help(fixing ? "Stop fixing" : "Correct the transcript by typing in it")
+                    Button(fixing ? "Done" : "Fix Typos", systemImage: fixing ? "checkmark" : "pencil") { fixing.toggle() }.buttonStyle(.plain).font(.callout.weight(.medium)).foregroundStyle(Ink.ink)
+                        .padding(.horizontal, 14).frame(height: 32).background(fixing ? Ink.accent.opacity(0.3) : .clear, in: .capsule).modifier(Lift(.capsule)).help(fixing ? "Stop fixing" : "Correct the transcript by typing in it")
                 } }
                 .padding(.leading, 14).padding(.trailing, 20).padding(.top, 14).padding(.bottom, 10)
             Group {
@@ -239,7 +239,7 @@ private struct SummarySide: View {
                     HStack {
                         Button("Edit") { draft = md; editing = true }
                         Button("Summarize Again…") { asking = true }.disabled(estimate == nil)
-                            .popover(isPresented: $asking, arrowEdge: .top) { if let e = estimate { ask(e) { asking = false }.padding(22).frame(width: 460).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) } } }
+                            .popover(isPresented: $asking, arrowEdge: .top) { if let e = estimate { ask(e) { asking = false }.buttonStyle(ClearGlass()).padding(22).frame(width: 460).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) } } }
                         if rec.summary_edited == true { Text("Edited by you").font(.callout).foregroundStyle(Ink.quiet).padding(.leading, 4) }
                     }.controlSize(.large)
                 } else if !rec.hasLines { Text("Once the transcript is ready, you can summarize it with Claude here.").foregroundStyle(Ink.quiet) }
@@ -278,7 +278,7 @@ private struct TopicsSide: View {
                 else if let d = data, !d.tags.isEmpty {
                     ForEach(d.tags) { row($0); Divider() }
                     HStack {
-                        if let e = d.estimate, rec.hasLines { Button("Find Topics Again…") { asking = true }.popover(isPresented: $asking, arrowEdge: .top) { ask(e, true) { asking = false }.padding(22).frame(width: 460).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) } } }
+                        if let e = d.estimate, rec.hasLines { Button("Find Topics Again…") { asking = true }.popover(isPresented: $asking, arrowEdge: .top) { ask(e, true) { asking = false }.buttonStyle(ClearGlass()).padding(22).frame(width: 460).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) } } }
                         if let c = rec.class_id { Button("All of This Class's Topics") { DesignSwitch.openInA("/classes/\(c)?tab=topics") }.help("Opens in design A for now") }
                     }.controlSize(.large).padding(.top, 16)
                 }

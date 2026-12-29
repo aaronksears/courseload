@@ -54,12 +54,12 @@ struct TranscriptSide: View {
                 Text("“\(a.find)” is in \(a.lines) other \(a.lines == 1 ? "line" : "lines"). Change \(a.lines == 1 ? "it" : "them") to “\(a.replace)” too?").foregroundStyle(Ink.ink).lineLimit(3)
                 Spacer(minLength: 4)
                 Button("No") { again = nil }
-                Button { fixAll(a) } label: { MainLabel(a.lines == 1 ? "Fix It" : "Fix All \(a.lines)") }.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).disabled(busy)
+                Button { fixAll(a) } label: { MainLabel(a.lines == 1 ? "Fix It" : "Fix All \(a.lines)") }.buttonStyle(.glassProminent).buttonBorderShape(.capsule).disabled(busy)
             }
             .padding(.leading, 18).padding(.trailing, 12).padding(.vertical, 10).background(Ink.under, in: .rect(cornerRadius: 18)).glassEffect(.regular, in: .rect(cornerRadius: 18)).padding(12).transition(.move(edge: .bottom).combined(with: .opacity))
         } else if player.playing, !follow, !fixing {
             Button("Follow Along", systemImage: "arrow.down.to.line") { follow = true; if let now { hands.show?(now) } }
-                .buttonStyle(.plain).foregroundStyle(Ink.ink).padding(.horizontal, 15).padding(.vertical, 8).glassEffect(.regular.interactive(), in: .capsule).padding(.bottom, 12)
+                .buttonStyle(.plain).foregroundStyle(Ink.ink).padding(.horizontal, 15).padding(.vertical, 8).modifier(Lift(.capsule)).padding(.bottom, 12)
         }
     }
 

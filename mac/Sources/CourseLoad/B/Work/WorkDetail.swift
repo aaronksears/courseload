@@ -113,7 +113,7 @@ struct WorkDetail: View {
                 Button("Edit") { editing = true }.controlSize(.large)
                 if let s = a.external_url, let u = URL(string: s), ["http", "https"].contains(u.scheme) { Button("Course Site") { openURL(u) }.controlSize(.large) }
                 Spacer()
-                Button { Changes.set(a, a.isDone ? .notStarted : .done, nav.undo) } label: { Text(a.isDone ? "Mark as not done" : "Mark as done").modifier(OnFill()) }.buttonStyle(.borderedProminent).controlSize(.large)
+                Button { Changes.set(a, a.isDone ? .notStarted : .done, nav.undo) } label: { Text(a.isDone ? "Mark as not done" : "Mark as done").modifier(OnFill()) }.buttonStyle(.glassProminent).controlSize(.large)
             }
     }
     private func head(_ t: String) -> some View { Text(t).font(.headline).foregroundStyle(Ink.ink) }
@@ -140,7 +140,7 @@ struct ProgressPart: View {
                 Spacer()
                 Text("\(sliding ? Int(value) : a.effectiveProgress)%").font(.headline.monospacedDigit()).foregroundStyle(Ink.ink)
             }
-            StatusSwitch(a: a)
+            Segments(items: WorkStatus.allCases.map { ($0.rawValue, $0.label) }, choice: a.workStatus.rawValue, name: "Status") { if let s = WorkStatus(rawValue: $0) { Changes.set(a, s, nav.undo) } }
             if steps || study {
                 ProgressView(value: Double(a.effectiveProgress), total: 100).tint(Ink.accent).accessibilityLabel("Progress")
                 Text(steps && study ? "Set by your checklist and study plan" : steps ? "Set by your checklist" : "Set by your study plan").font(.callout).foregroundStyle(Ink.quiet)
@@ -153,30 +153,6 @@ struct ProgressPart: View {
             }
         }
         .onChange(of: a.effectiveProgress, initial: true) { if !sliding { value = Double($1) } }
-    }
-}
-
-/// Apple's own version puts white text on the pale dark-mode accent, which is hard to read.
-private struct StatusSwitch: View {
-    @Environment(Navigator.self) private var nav
-    @Namespace private var space
-    var a: Assignment
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(WorkStatus.allCases) { s in
-                let on = a.workStatus == s
-                Button { Changes.set(a, s, nav.undo) } label: {
-                    Text(s.label).font(.callout.weight(on ? .semibold : .regular)).foregroundStyle(on ? Ink.onAccent : Ink.ink)
-                        .frame(maxWidth: .infinity).frame(height: 28)
-                        .background { if on { Capsule().fill(Ink.accent).matchedGeometryEffect(id: "on", in: space) } }
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .padding(2).background(Ink.ink.opacity(0.08), in: .capsule)
-        .animation(.snappy(duration: 0.22), value: a.workStatus)
-        .accessibilityElement(children: .contain).accessibilityLabel("Status")
     }
 }
 

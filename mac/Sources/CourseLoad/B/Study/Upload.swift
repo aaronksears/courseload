@@ -56,7 +56,7 @@ struct UploadSheet: View {
                 Text("Transcribed on \(MacOwner.mac).").font(.callout).foregroundStyle(Ink.quiet)
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).disabled(sent != nil)
-                Button { upload() } label: { MainLabel(started == nil ? "Upload" : "Try Again") }.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(file == nil || sent != nil)
+                Button { upload() } label: { MainLabel(started == nil ? "Upload" : "Try Again") }.buttonStyle(.glassProminent).keyboardShortcut(.defaultAction).disabled(file == nil || sent != nil)
             }
             .controlSize(.large)
         }

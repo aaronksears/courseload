@@ -50,7 +50,7 @@ struct WorkPopover: ViewModifier {
     var a: Assignment, key: String, edge: Edge
     func body(content: Content) -> some View {
         content.popover(isPresented: Binding(get: { nav.open == key }, set: { if !$0, nav.open == key { nav.open = nil } }), arrowEdge: edge) {
-            WorkDetail(id: a.id).environment(nav).padding(22).frame(width: 360).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
+            WorkDetail(id: a.id).environment(nav).buttonStyle(ClearGlass()).padding(22).frame(width: 360).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
         }
     }
 }

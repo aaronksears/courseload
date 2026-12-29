@@ -64,7 +64,7 @@ struct RootView: View {
                 .ignoresSafeArea()
                 if session.signedIn {
                     ForEach(tabs.list) { n in
-                        TabPage().environment(n).opacity(n === nav ? 1 : 0).allowsHitTesting(n === nav).accessibilityHidden(n !== nav)
+                        TabPage().environment(n).buttonStyle(ClearGlass()).opacity(n === nav ? 1 : 0).allowsHitTesting(n === nav).accessibilityHidden(n !== nav)
                     }
                 } else { signIn }
             }
@@ -102,7 +102,7 @@ struct RootView: View {
                     Button { nav.open = nil; nav.turn = week ? (nav.week < Day.today ? 1 : -1) : (nav.day < Day.today ? 1 : -1); if week { nav.week = Day.weekStart(Day.today) } else { nav.day = Day.today } } label: { Text(week ? "This Week" : "Today").padding(.horizontal, 8) }
                     Button(week ? "Later Week" : "Day After", systemImage: "arrow.right") { step(1) }.help(week ? "Later week" : "Day after")
                 }
-                .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Ink.ink).padding(.horizontal, 10).frame(height: 36).glassEffect(.regular.interactive(), in: .capsule)
+                .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Ink.ink).padding(.horizontal, 10).frame(height: 36).modifier(Lift(.capsule))
             }
             .sharedBackgroundVisibility(.hidden)
         }
@@ -110,12 +110,12 @@ struct RootView: View {
         ToolbarItemGroup(placement: .primaryAction) {
             Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Go to a page, class, assignment or note (Command-K)")
             Button("Record", systemImage: "mic") { nav.recording = true }.help("New recording").disabled(recorder.state != .idle)
-                .popover(isPresented: Binding(get: { nav.recording }, set: { nav.recording = $0 }), arrowEdge: .bottom) { RecordPanel().environment(nav) }
+                .popover(isPresented: Binding(get: { nav.recording }, set: { nav.recording = $0 }), arrowEdge: .bottom) { RecordPanel().environment(nav).buttonStyle(ClearGlass()) }
         }
         ToolbarSpacer(.fixed, placement: .primaryAction)
         ToolbarItem(placement: .primaryAction) {
             Button { nav.adding = true } label: { Label("New Assignment", systemImage: "plus").modifier(OnFill()) }.buttonStyle(.glassProminent).help("New assignment (Shift-Command-A)")
-                .popover(isPresented: Binding(get: { nav.adding }, set: { nav.adding = $0 }), arrowEdge: .bottom) { QuickAdd().environment(nav) }
+                .popover(isPresented: Binding(get: { nav.adding }, set: { nav.adding = $0 }), arrowEdge: .bottom) { QuickAdd().environment(nav).buttonStyle(ClearGlass()) }
         }
     }
 }

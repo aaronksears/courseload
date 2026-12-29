@@ -39,8 +39,8 @@ struct ModelTable: View {
                 Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 4) {
                     if !rightAway {
                         GridRow {
-                            Text("Model").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 10)
-                            ForEach(modes) { Text($0.name).frame(width: 78) }
+                            Text("Model").frame(maxWidth: .infinity, alignment: .leading)
+                            ForEach(modes) { Text($0.name).frame(width: 70) }
                         }
                         .font(.callout).foregroundStyle(Ink.quiet)
                     }
@@ -50,7 +50,7 @@ struct ModelTable: View {
                                 Text(m.name).fontWeight(.semibold).foregroundStyle(Ink.ink)
                                 if let b = m.blurb { Text(b).font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
                             }
-                            .padding(.vertical, 7).padding(.leading, 10).frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.vertical, 7).frame(maxWidth: .infinity, alignment: .leading)
                             ForEach(modes) { cell(m, $0) }
                         }
                     }
@@ -61,11 +61,18 @@ struct ModelTable: View {
     }
     private func cell(_ m: ClaudeSettings.Model, _ mode: ClaudeSettings.Mode) -> some View {
         let c = ClaudeChoice(model: m.id, mode: mode.id), on = choice == c, price = desk.price(c, tokensIn, tokensOut, count: count) ?? ""
-        return Button { choice = c } label: {
-            Text(price).font(.body.weight(on ? .semibold : .regular).monospacedDigit()).foregroundStyle(on ? Ink.onAccent : Ink.ink)
-                .frame(width: 70, height: 30).background(on ? Ink.accent : Ink.ink.opacity(0.06), in: .capsule).contentShape(.capsule)
-        }
-        .buttonStyle(.plain).padding(.trailing, 6).accessibilityLabel("\(m.name), \(mode.name), about \(price)").accessibilityAddTraits(on ? .isSelected : [])
+        return Button { withAnimation(.spring(duration: 0.3, bounce: 0.2)) { choice = c } } label: { PriceLabel(price: price, on: on) }
+        .buttonStyle(.plain).accessibilityLabel("\(m.name), \(mode.name), about \(price)").accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+private struct PriceLabel: View {
+    var price: String, on: Bool
+    @State private var hover = false
+    var body: some View {
+        Text(price).font(.body.weight(on ? .semibold : .regular).monospacedDigit()).foregroundStyle(Ink.ink).frame(width: 70, height: 30)
+            .background { if on { GlassThumb() } else { Capsule().fill(Ink.ink.opacity(hover ? 0.13 : 0.05)) } }
+            .contentShape(.capsule).pointer { let on = $0 != nil; if hover != on { hover = on } }
     }
 }
 
@@ -132,7 +139,7 @@ struct SummaryAsk: View {
                 Spacer()
                 if let cancel { Button("Cancel", action: cancel).controlSize(.large).keyboardShortcut(.cancelAction) }
                 Button { go() } label: { MainLabel(busy ? "Sending" : "Summarize\(price.map { ", about \($0)" } ?? "")") }
-                    .buttonStyle(.borderedProminent).controlSize(.large).disabled(busy || choice == nil || desk.settings?.has_key != true || words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .buttonStyle(.glassProminent).controlSize(.large).disabled(busy || choice == nil || desk.settings?.has_key != true || words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .onAppear { choice = .init(model: e.model, mode: e.mode); topics = extra != nil && e.topics?.auto == true; words = start }
@@ -168,7 +175,7 @@ struct TopicsAsk: View {
                 Spacer()
                 if let cancel { Button("Cancel", action: cancel).controlSize(.large).keyboardShortcut(.cancelAction) }
                 Button { guard let c = choice, !busy else { return }; busy = true; Task { await send(c); busy = false } } label: { MainLabel(busy ? "Sending" : "Find Topics\(price.map { ", about \($0)" } ?? "")") }
-                    .buttonStyle(.borderedProminent).controlSize(.large).disabled(busy || choice == nil || desk.settings?.has_key != true)
+                    .buttonStyle(.glassProminent).controlSize(.large).disabled(busy || choice == nil || desk.settings?.has_key != true)
             }
         }
         .onChange(of: desk.usual, initial: true) { if choice == nil { choice = $1 } }
@@ -206,14 +213,16 @@ struct ExplainPanel: View {
 
     var body: some View {
         let e = passage.source == "transcript" ? saved?.estimate_transcript : saved?.estimate, extra = Int((Double(passage.text.count) / 3.6).rounded())
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 18) {
             Text(passage.text).italic().foregroundStyle(Ink.quiet).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             if let a = answer {
                 ScrollView { ReadText(text: a.answer_md, seek: seek).frame(maxWidth: .infinity, alignment: .leading) }.scrollIndicators(.never).modifier(EdgeFade()).frame(maxHeight: 340).fixedSize(horizontal: false, vertical: true)
                 HStack { Text("\(ClaudeSettings.money(a.cost_usd)). Saved under Explanations.").font(.callout).foregroundStyle(Ink.quiet); Spacer(); Button("Explain Another Way") { answer = nil } }
             } else {
+                VStack(alignment: .leading, spacing: 9) {
                 Segments(items: ExplainStyle.allCases.map { ($0.rawValue, $0.label) }, choice: style.rawValue, name: "How to explain it") { style = ExplainStyle(rawValue: $0) ?? .simpler }
                 Text(style.blurb).font(.callout).foregroundStyle(Ink.quiet)
+                }
                 ClaudeNotice()
                 if let e {
                     ModelTable(choice: $choice, tokensIn: e.input_tokens + extra, tokensOut: e.output_tokens, rightAway: true)
@@ -222,7 +231,7 @@ struct ExplainPanel: View {
                         Spacer()
                         if busy { ProgressView().controlSize(.small) }
                         Button(action: ask) { MainLabel("Explain\(desk.price(choice, e.input_tokens + extra, e.output_tokens).map { ", about \($0)" } ?? "")") }
-                            .buttonStyle(.borderedProminent).controlSize(.large).disabled(busy || choice == nil || desk.settings?.has_key != true)
+                            .buttonStyle(.glassProminent).controlSize(.large).disabled(busy || choice == nil || desk.settings?.has_key != true)
                     }
                 } else if problem == nil { ProgressView().controlSize(.small) }
                 if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
@@ -260,14 +269,14 @@ struct ExplainsSelection: ViewModifier {
                 GeometryReader { g in
                     if let p = picked, asking == nil {
                         Button("Explain", systemImage: "lightbulb") { asking = p }.buttonStyle(.plain).font(.callout.weight(.semibold)).foregroundStyle(Ink.ink)
-                            .padding(.horizontal, 14).frame(height: 32).background(Ink.under, in: .capsule).glassEffect(.regular.interactive(), in: .capsule)
+                            .padding(.horizontal, 14).frame(height: 32).modifier(Lift(.capsule, under: true))
                             .position(x: min(max(p.rect.midX, 60), g.size.width - 60), y: p.rect.maxY + 26 > g.size.height ? max(20, p.rect.minY - 24) : p.rect.maxY + 24)
                             .help("Have Claude explain these words. You see the price first.")
                     }
                 }
             }
             .popover(isPresented: Binding(get: { asking != nil }, set: { if !$0 { asking = nil; picked = nil } }), attachmentAnchor: .rect(.rect(asking?.rect ?? .zero)), arrowEdge: .bottom) {
-                if let p = asking { ExplainPanel(rec: rec, passage: p, seek: seek) }
+                if let p = asking { ExplainPanel(rec: rec, passage: p, seek: seek).buttonStyle(ClearGlass()) }
             }
     }
 }
@@ -306,24 +315,4 @@ struct ExplanationsSide: View {
         }
     }
     private func load() async { if let s = try? await APIClient.shared?.get("/recordings/\(rec.id)/explanations", as: Explanations.self) { saved = s } }
-}
-
-/// A row of choices with the chosen one filled in.
-struct Segments: View {
-    @Namespace private var space
-    var items: [(id: String, title: String)], choice: String, name: String, pick: (String) -> Void
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(items, id: \.id) { i in
-                let on = i.id == choice
-                Button { pick(i.id) } label: {
-                    Text(i.title).font(.callout.weight(on ? .semibold : .regular)).foregroundStyle(on ? Ink.onAccent : Ink.ink).frame(maxWidth: .infinity).frame(height: 28)
-                        .background { if on { Capsule().fill(Ink.accent).matchedGeometryEffect(id: "on", in: space) } }.contentShape(.capsule)
-                }
-                .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .padding(2).background(Ink.ink.opacity(0.08), in: .capsule).animation(.snappy(duration: 0.22), value: choice)
-        .accessibilityElement(children: .contain).accessibilityLabel(name)
-    }
 }

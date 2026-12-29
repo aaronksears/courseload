@@ -36,10 +36,10 @@ struct WeekPage: View {
                 Spacer()
                 let hidden = sunday ? 0 : onSunday(plan)
                 if hidden > 0 {
-                    Button("\(hidden) on Sunday") { withAnimation(.smooth(duration: 0.3)) { sunday = true } }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).padding(.horizontal, 14).frame(height: 36).contentShape(.capsule).glassEffect(.regular.interactive(), in: .capsule).help("Sunday is hidden. Click to show it.")
+                    Button("\(hidden) on Sunday") { withAnimation(.smooth(duration: 0.3)) { sunday = true } }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).padding(.horizontal, 14).frame(height: 36).contentShape(.capsule).modifier(Lift(.capsule)).help("Sunday is hidden. Click to show it.")
                 }
                 Menu { Toggle("Show Sunday", isOn: $sunday.animation(.smooth(duration: 0.3))) } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
-                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Week options").help("Week options")
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Week options").help("Week options")
             }
             GeometryReader { g in
                 VStack(spacing: 8) {

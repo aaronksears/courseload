@@ -33,7 +33,7 @@ struct RecordPanel: View {
             HStack {
                 Spacer()
                 Button("Cancel") { nav.recording = false }.controlSize(.large).keyboardShortcut(.cancelAction)
-                Button { start() } label: { MainLabel(busy ? "Starting" : "Start Recording") }.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction).disabled(busy)
+                Button { start() } label: { MainLabel(busy ? "Starting" : "Start Recording") }.buttonStyle(.glassProminent).controlSize(.large).keyboardShortcut(.defaultAction).disabled(busy)
             }
         }
         .padding(22).frame(width: 380).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }

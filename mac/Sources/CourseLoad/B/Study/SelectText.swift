@@ -52,6 +52,13 @@ class PassageView: NSTextView {
         v.selectedTextAttributes = [.backgroundColor: NSColor(Ink.accent).withAlphaComponent(0.28)]
         return v
     }
+    /// Something floats over the text here, such as the Explain button, so the text's cursor doesn't belong.
+    private func covered(_ e: NSEvent) -> Bool {
+        guard let top = window?.contentView, let hit = top.hitTest(top.superview?.convert(e.locationInWindow, from: nil) ?? e.locationInWindow) else { return false }
+        return !(hit === self || hit.isDescendant(of: self))
+    }
+    override func mouseMoved(with e: NSEvent) { if covered(e) { NSCursor.arrow.set() } else { super.mouseMoved(with: e) } }
+    override func cursorUpdate(with e: NSEvent) { if covered(e) { NSCursor.arrow.set() } else { super.cursorUpdate(with: e) } }
     override func mouseDown(with e: NSEvent) { pressing = true; super.mouseDown(with: e); pressing = false; changed() }
     func changed() { if !pressing { DispatchQueue.main.async { self.picked?(self) } } }
 
