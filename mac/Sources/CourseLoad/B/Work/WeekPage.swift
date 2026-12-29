@@ -28,20 +28,21 @@ struct WeekPage: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        let today = Day.today
+        let today = Day.today, shared = calendars.who != "me"
         let plan = WeekPlan(store.visibleAssignments, start: nav.week, today: today, held: board.held.map { ($0, board.over) }, sunday: sunday)
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top, spacing: 10) {
-                PageHead(title: WeekPage.span(nav.week, sunday: sunday), line: line(plan))
+                PageHead(title: WeekPage.span(nav.week, sunday: sunday), line: shared ? ScheduleMath.whose(calendars, "week") : line(plan))
                 Spacer()
-                let hidden = sunday ? 0 : onSunday(plan)
+                WhoPicker()
+                let hidden = sunday || shared ? 0 : onSunday(plan)
                 if hidden > 0 {
                     Button("\(hidden) on Sunday") { withAnimation(.smooth(duration: 0.3)) { sunday = true } }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).padding(.horizontal, 14).frame(height: 36).contentShape(.capsule).modifier(Lift(.capsule)).help("Sunday is hidden. Click to show it.")
                 }
                 Menu { Toggle("Show Sunday", isOn: $sunday.animation(.smooth(duration: 0.3))) } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
                     .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Week options").help("Week options")
             }
-            GeometryReader { g in
+            if shared { SharedWeek(days: plan.days).padding(.top, 18) } else { GeometryReader { g in
                 VStack(spacing: 8) {
                     HStack(alignment: .top, spacing: tight ? 6 : 8) {
                         ForEach(plan.days, id: \.self) { d in
@@ -53,7 +54,7 @@ struct WeekPage: View {
                 }
                 .onChange(of: g.size.width < 1080, initial: true) { tight = $1 }
             }
-            .padding(.top, 18)
+            .padding(.top, 18) }
         }
         .padding(.horizontal, 26).padding(.bottom, 22).padding(.top, 24)
         .overlay(alignment: .topLeading) { LiftedCard() }
@@ -63,7 +64,7 @@ struct WeekPage: View {
         .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
         .onChange(of: nav.open != nil || nav.adding || nav.jumping) { if !$1 { focused = false; DispatchQueue.main.async { focused = true } } }
         .onKeyPress(phases: [.down, .repeat]) { key($0, plan) }
-        .task(id: "\(nav.week)|\(calendars.version)") { await calendars.loadEvents(from: nav.week, to: Day.add(6, to: nav.week)) }
+        .task(id: "\(nav.week)|\(calendars.version)") { async let people: Void = calendars.loadPeople(); await calendars.loadEvents(from: nav.week, to: Day.add(6, to: nav.week)); await people }
     }
 
     static func span(_ week: String, sunday: Bool = true) -> String {
@@ -85,6 +86,7 @@ struct WeekPage: View {
     // MARK: dragging
 
     private func drag(_ g: DragGesture.Value, _ plan: WeekPlan) {
+        guard calendars.who == "me" else { return }
         if board.held == nil {
             guard !board.landing, let (id, f) = board.rows.first(where: { $0.value.contains(g.startLocation) }) else { return }
             let day = plan.days.first { d in plan.byDay[d]!.contains { $0.id == id } }
@@ -128,7 +130,7 @@ struct WeekPage: View {
 
     /// Arrows choose a card, Return opens it, Space moves it along, and Command with an arrow moves it a day.
     private func key(_ k: KeyPress, _ plan: WeekPlan) -> KeyPress.Result {
-        guard nav.open == nil, !nav.jumping else { return .ignored }
+        guard calendars.who == "me", nav.open == nil, !nav.jumping else { return .ignored }
         let lists = plan.days.map { plan.byDay[$0]! } + [plan.unplanned]
         let here = lists.enumerated().compactMap { c, l in l.firstIndex { $0.id == nav.picked }.map { (c, $0) } }.first
         let a = here.map { lists[$0.0][$0.1] }

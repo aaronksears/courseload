@@ -248,9 +248,10 @@ struct ClearGlass: ButtonStyle {
 
 /// An icon button inside a larger piece of glass: only the icon's own circle lights up.
 struct InPill: ButtonStyle {
+    @Environment(\.isEnabled) private var enabled
     @State private var hover = false
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.foregroundStyle(Ink.ink).frame(width: 30, height: 30).background(Ink.ink.opacity(c.isPressed ? 0.2 : hover ? 0.12 : 0), in: .circle)
+        c.label.foregroundStyle(Ink.ink.opacity(enabled ? 1 : 0.3)).frame(width: 30, height: 30).background(Ink.ink.opacity(!enabled ? 0 : c.isPressed ? 0.2 : hover ? 0.12 : 0), in: .circle)
             .frame(height: 36).contentShape(.rect).pointer { let on = $0 != nil; if hover != on { hover = on } }
     }
 }

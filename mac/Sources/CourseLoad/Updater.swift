@@ -36,7 +36,7 @@ final class Updater: ObservableObject {
         let repo = AppModel.shared.repoPath
         error = nil
         if repo.isEmpty || !FileManager.default.fileExists(atPath: repo + "/mac/build.sh") {
-            error = "Can't find the CourseLoad folder. Set it in Settings > Updates."
+            error = "Can't find the CourseLoad folder. Choose it in Settings, under updates."
             latest = nil
             return snapshot()
         }

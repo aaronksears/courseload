@@ -34,6 +34,7 @@ def run_light_migrations():
         user_cols = {c["name"] for c in insp.get_columns("users")}
         with engine.begin() as conn:
             for col, ddl in {
+                "glass_palettes": "TEXT DEFAULT '[]'",
                 "anthropic_api_key": "VARCHAR DEFAULT ''",
                 "summary_instructions": "TEXT DEFAULT ''",
                 "credit_warn_below": "FLOAT DEFAULT 2.0",

@@ -32,10 +32,7 @@ struct ClassForm: View {
                     line("Time") { HStack(spacing: 8) { TimePill(time: c.start_time ?? "", name: "Starts", none: "Starts") { c.start_time = $0 }; Text("to").foregroundStyle(Ink.quiet); TimePill(time: c.end_time ?? "", name: "Ends", none: "Ends") { c.end_time = $0 } } }
                     line("Place") { HStack(spacing: 8) { FormField(hint: "Chemistry Hall", text: text(\.location)); FormField(hint: "Room", text: text(\.room)).frame(width: 110) } }
                     line("Color") {
-                        HStack(spacing: 8) {
-                            ForEach(Self.colors, id: \.self) { h in swatch(h) }
-                            ColorPicker("Another color", selection: Binding(get: { Color(hex: c.color ?? Self.colors[0]) }, set: { n in if let r = NSColor(n).usingColorSpace(.sRGB) { c.color = String(format: "#%02X%02X%02X", Int((r.redComponent * 255).rounded()), Int((r.greenComponent * 255).rounded()), Int((r.blueComponent * 255).rounded())) } }), supportsOpacity: false).labelsHidden().help("Another color")
-                        }
+                        ColorDots(colors: Self.colors, hex: Binding(get: { c.color ?? "" }, set: { c.color = $0 }))
                     }
                     line("Credits") { FormField(hint: "4", text: text(\.credits)) }
                     line("Course site") { FormField(hint: "https://canvas.school.edu/courses/1234", text: text(\.site_url)) }
@@ -50,10 +47,10 @@ struct ClassForm: View {
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-                Button { save() } label: { MainLabel(klass == nil ? "Add Class" : "Save") }.buttonStyle(.glassProminent).keyboardShortcut(.defaultAction).disabled(saving)
+                Button { save() } label: { MainLabel(klass == nil ? "Add Class" : "Save") }.modifier(MainButton()).keyboardShortcut(.defaultAction).disabled(saving)
             }.controlSize(.large)
         }
-        .buttonStyle(ClearGlass()).padding(24).frame(width: 520).interactiveDismissDisabled(saving)
+        .buttonStyle(ClearGlass()).padding(24).frame(width: 520).presentationBackground(Color(0xFFFFFF, 0x1F2130)).interactiveDismissDisabled(saving)
         .onAppear {
             if let klass { c = klass } else {
                 let used = Set(store.classes.compactMap(\.color))
@@ -72,12 +69,6 @@ struct ClassForm: View {
         var d = Set(Lectures.weekdays(c.meeting_days)); if d.contains(i) { d.remove(i) } else { d.insert(i) }
         c.meeting_days = d.sorted().map { Self.days[$0] }.joined(separator: ",")
     }
-    private func swatch(_ h: String) -> some View {
-        let on = c.color?.uppercased() == h
-        return Button { c.color = h } label: { Circle().fill(Color(hex: h)).frame(width: 24, height: 24).overlay { Circle().strokeBorder(on ? Ink.ink : .clear, lineWidth: 2).padding(-4) }.contentShape(.circle) }
-            .buttonStyle(.plain).pointerStyle(.link).accessibilityLabel("Color \((Self.colors.firstIndex(of: h) ?? 0) + 1)").accessibilityAddTraits(on ? .isSelected : [])
-    }
-
     private func save() {
         c.name = c.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !c.name.isEmpty else { problem = "Give the class a name."; return }
@@ -101,7 +92,7 @@ struct ClassForm: View {
     private func fail() { problem = store.notice?.text ?? "Couldn't save the class."; store.notice = nil }
 }
 
-private struct DayDot: View {
+struct DayDot: View {
     var name: String, on: Bool, act: () -> Void
     @State private var hover = false
     var body: some View {

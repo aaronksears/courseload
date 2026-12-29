@@ -33,6 +33,8 @@ final class Navigator {
     var uploadFor: (klass: String, date: String)?
     /// Adding a class (empty) or changing one.
     var classForm: String?
+    /// The guide that sets up a semester.
+    var setup = false
     /// The part of each class page you were last on, and the topic to show there.
     var parts: [String: ClassPart] = [:]
     var topic: String?

@@ -68,26 +68,6 @@ final class WebWindow: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDel
         webView.load(URLRequest(url: url))
     }
 
-    /// A strip across the top while design B borrows this window for a page it doesn't have yet.
-    func markForB(_ on: Bool) {
-        if on == (mark != nil) { return }
-        if let m = mark, let i = window.titlebarAccessoryViewControllers.firstIndex(of: m) { window.removeTitlebarAccessoryViewController(at: i); mark = nil; return }
-        let text = NSTextField(labelWithString: "Not in design B yet")
-        text.font = .systemFont(ofSize: 12, weight: .medium)
-        let back = NSButton(title: "Back to Design B", target: self, action: #selector(backToB))
-        back.controlSize = .small
-        let row = NSStackView(views: [text, back])
-        row.spacing = 12
-        row.edgeInsets = NSEdgeInsets(top: 4, left: 14, bottom: 6, right: 14)
-        let m = NSTitlebarAccessoryViewController()
-        m.view = row
-        m.layoutAttribute = .bottom
-        window.addTitlebarAccessoryViewController(m)
-        mark = m
-    }
-    private var mark: NSTitlebarAccessoryViewController?
-    @objc private func backToB() { window.orderOut(nil); DesignSwitch.show() }
-
     func loadHome() {
         guard let url = AppModel.shared.serverURL else { return }
         webView.load(URLRequest(url: url))

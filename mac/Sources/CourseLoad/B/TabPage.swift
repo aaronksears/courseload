@@ -25,6 +25,7 @@ struct TabPage: View {
         .onKeyPress(.escape) { guard nav.side != nil else { return .ignored }; nav.side = nil; return .handled }
         .sheet(isPresented: Binding(get: { nav.uploading }, set: { nav.uploading = $0 })) { UploadSheet(onto: nav.uploadOnto).environment(nav) }
         .onChange(of: nav.uploading) { if !$1 { nav.uploadOnto = nil; nav.uploadFile = nil; nav.uploadFor = nil } }
+        .sheet(isPresented: Binding(get: { nav.setup }, set: { nav.setup = $0 })) { SemesterGuide().environment(nav) }
         .sheet(isPresented: Binding(get: { nav.classForm != nil }, set: { if !$0 { nav.classForm = nil } })) { ClassForm(klass: Store.shared.klass(nav.classForm)).environment(nav) }
     }
 

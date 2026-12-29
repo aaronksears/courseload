@@ -8,14 +8,17 @@ enum DesignSwitch {
     enum Design: String { case a, b }
     static var current: Design { Design(rawValue: UserDefaults.standard.string(forKey: "design") ?? "") ?? .a }
     private(set) static var windows: [BWindow] = []
+    /// Light, dark or like the Mac, on everything design B draws.
+    static func dress() { let a = LookStore.shared.appearance; windows.forEach { $0.window.appearance = a }; SettingsWindow.shared.window?.appearance = a }
+    /// The semester guide, over a main window.
+    static func setup() { roomy().nav.setup = true }
     private static var app: AppDelegate? { NSApp.delegate as? AppDelegate }
 
     /// Recording, uploads and transcripts belong to the app, not to a window, so they carry on.
     static func use(_ d: Design) {
         UserDefaults.standard.set(d.rawValue, forKey: "design")
-        app?.main?.markForB(false)
         MenuPanel.shared.close(); MenuBar.shared?.refresh(); Task { await Spotlight.shared.update() }
-        if d == .b { app?.main?.window.orderOut(nil); show() } else { windows.forEach { $0.window.close() }; app?.main?.show() }
+        if d == .b { app?.main?.window.orderOut(nil); show() } else { SettingsWindow.shared.close(); windows.forEach { $0.window.close() }; app?.main?.show() }
     }
 
     /// The front design B window, or a new one.
@@ -57,18 +60,15 @@ enum DesignSwitch {
             if let tab = q["tab"].flatMap(ClassPart.init(web:)) { nav.go(class: id, tab) } else { nav.go(.klass(id)) }
         case ("exams", let id?) where parts.last == "guide": nav.go(.guide(id))
         case ("lectures", let id?) where parts.count > 2: nav.lecture(id, parts[2])
+        case ("settings", _): SettingsWindow.shared.show(SettingsTab(web: u.fragment ?? ""))
+        case ("setup", _): nav.setup = true
         default: return false
         }
         return true
     }
 
-    /// A page B doesn't have yet, in the website's window, marked so it's clear why it looks different.
-    static func openInA(_ path: String) {
-        guard let main = app?.main else { return }
-        main.markForB(current == .b)
-        main.load(path: path)
-        main.show()
-    }
+    /// The website's window was on its sign-in page.
+    static func freshenA() { app?.main?.load(path: "/") }
 }
 
 @MainActor
@@ -93,6 +93,7 @@ final class BWindow: NSObject, NSWindowDelegate {
         host.sceneBridgingOptions = [.toolbars, .title]
         window.contentViewController = host
         window.title = "CourseLoad"
+        window.appearance = LookStore.shared.appearance
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false

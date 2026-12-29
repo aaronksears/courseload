@@ -2,7 +2,7 @@ import datetime
 import json
 import re
 from typing import Optional
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 # ---------- Auth ----------
@@ -227,6 +227,32 @@ class CustomPalettesIn(BaseModel):
         if len(v) > 50:
             raise ValueError("At most 50 custom palettes")
         return v
+
+
+class GlassPalette(BaseModel):
+    """A palette for design B: the color of buttons, and the five shapes behind the glass."""
+    id: str
+    name: str
+    accent: str
+    shapes: list[str]
+
+    @field_validator("name", "id")
+    @classmethod
+    def validate_short(cls, v):
+        v = v.strip()[:80]
+        if not v:
+            raise ValueError("A palette needs a name")
+        return v
+
+    @model_validator(mode="after")
+    def validate_colors(self):
+        if len(self.shapes) != 5 or not all(_HEX.match(c) for c in [self.accent, *self.shapes]):
+            raise ValueError("A palette needs an accent and five shapes as #RRGGBB colors")
+        return self
+
+
+class GlassPalettesIn(BaseModel):
+    palettes: list[GlassPalette] = Field(max_length=50)
 
 
 # ---------- Templates ----------

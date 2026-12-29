@@ -27,7 +27,26 @@ final class Session: NSObject, ObservableObject, WKHTTPCookieStoreObserver {
         let was = signedIn
         SharedStore.token = token
         signedIn = token != nil
-        if signedIn { await Store.shared.load() } else if was { SharedStore.signOut(); Store.shared.signedOut(); ClassData.clear() }
+        if signedIn { await Store.shared.load(); await LookStore.shared.load() } else if was { SharedStore.signOut(); Store.shared.signedOut(); ClassData.clear() }
+    }
+
+    /// Keeps a sign-in made here, where the website looks for it too.
+    func signIn(_ token: String) async {
+        guard let url = AppModel.shared.serverURL, let host = url.host else { return }
+        var p: [HTTPCookiePropertyKey: Any] = [.name: "hwt_session", .value: token, .domain: host, .path: "/", .maximumAge: "\(365 * 86400)", .version: "1", .sameSitePolicy: HTTPCookieStringPolicy.sameSiteLax.rawValue, HTTPCookiePropertyKey("HttpOnly"): "TRUE"]
+        if url.scheme == "https" { p[.secure] = "TRUE" }
+        guard let c = HTTPCookie(properties: p) else { return }
+        await jar.setCookie(c)
+        await read()
+        if signedIn { DesignSwitch.freshenA() }
+    }
+
+    /// Signs out both designs. Whatever happens on the server, this Mac forgets the sign-in.
+    func signOut() async {
+        _ = try? await APIClient.shared?.send("POST", "/auth/logout")
+        let host = AppModel.shared.serverURL?.host ?? ""
+        for c in await jar.allCookies() where c.name == "hwt_session" && Session.covers(c.domain, host) { await jar.deleteCookie(c) }
+        await read()
     }
 
     /// A cookie for "example.com" also covers "courseload.example.com".

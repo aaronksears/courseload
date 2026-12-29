@@ -65,13 +65,16 @@ struct DayPage: View {
     var body: some View {
         TimelineView(.everyMinute) { t in
             let day = nav.day, today = Day.today, c = Calendar.current.dateComponents([.hour, .minute], from: t.date)
+            let shared = calendars.who != "me"
             let now = day == today ? (c.hour ?? 0) * 60 + (c.minute ?? 0) : nil
             let plan = DayPlan(day, today: today, classes: store.visibleClasses, terms: store.terms, events: calendars.events[day] ?? [], blocks: store.blocks(on: day), work: store.visibleAssignments)
             VStack(alignment: .leading, spacing: 18) {
-                PageHead(title: Day.format(day, "EEEEMMMMd"), line: line(plan, now))
-                HStack(alignment: .top, spacing: 14) {
-                    timeline(plan, now)
-                    side(plan, day)
+                HStack(alignment: .top) { PageHead(title: Day.format(day, "EEEEMMMMd"), line: shared ? ScheduleMath.whose(calendars, "day") : line(plan, now)); Spacer(); WhoPicker().padding(.top, 6) }
+                if shared { SharedDay(day: day, now: now) } else {
+                    HStack(alignment: .top, spacing: 14) {
+                        timeline(plan, now)
+                        side(plan, day)
+                    }
                 }
             }
             .padding(.horizontal, 26).padding(.bottom, 22).padding(.top, 24)
@@ -86,7 +89,8 @@ struct DayPage: View {
         .task(id: "\(nav.day)|\(calendars.version)") {
             async let blocks: Void = store.loadBlocks(from: nav.day, to: nav.day)
             async let events: Void = calendars.loadEvents(from: nav.day, to: nav.day)
-            _ = await (blocks, events)
+            async let people: Void = calendars.loadPeople()
+            _ = await (blocks, events, people)
         }
     }
 
@@ -169,7 +173,7 @@ struct DayPage: View {
     /// Arrows choose, Return opens, Command with an arrow moves a time 15 minutes, Delete takes it off.
     /// On work that needs a time, Return with Command gives it the first free one.
     private func key(_ k: KeyPress, _ p: DayPlan) -> KeyPress.Result {
-        guard nav.open == nil, !nav.jumping else { return .ignored }
+        guard calendars.who == "me", nav.open == nil, !nav.jumping else { return .ignored }
         let ids = p.slots.filter { $0.kind == .block }.map(\.id) + p.needs.map(\.id), i = ids.firstIndex { $0 == nav.picked }
         let block = nav.picked.flatMap { store.blocks[$0] }
         switch k.key {
@@ -191,6 +195,7 @@ struct DayPage: View {
     // MARK: dragging
 
     private func drag(_ g: DragGesture.Value, _ p: DayPlan) {
+        guard calendars.who == "me" else { return }
         let k = Self.perMinute, from = p.from
         func minute(_ y: CGFloat) -> Double { Double(from) + Double((y - board.grid.minY) / k) }
         if board.settling { board.settling = false; board.hold = nil; board.start = nil }

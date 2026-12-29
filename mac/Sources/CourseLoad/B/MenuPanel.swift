@@ -15,7 +15,7 @@ final class MenuPanel: NSObject, NSPopoverDelegate {
         let host = NSHostingController(rootView: MenuPanelView { [weak self] in self?.pop.performClose(nil) })
         host.sizingOptions = [.preferredContentSize]
         pop.contentViewController = host; pop.behavior = .transient; pop.delegate = self
-        pop.appearance = NSApp.effectiveAppearance // the app's look, not the menu bar's, which follows the wallpaper
+        pop.appearance = LookStore.shared.appearance ?? NSApp.effectiveAppearance // the app's look, not the menu bar's, which follows the wallpaper
         pop.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         pop.contentViewController?.view.window?.makeKey() // so you can type in it straight away
         if Store.shared.loadedAt.map({ Date().timeIntervalSince($0) > 60 }) ?? true { Task { await Store.shared.load() } }

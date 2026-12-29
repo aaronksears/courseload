@@ -3,10 +3,10 @@ import SwiftUI
 /// A date in a form: a glass pill that opens a small calendar.
 struct DatePill: View {
     /// "2026-12-29", or empty when there's none yet.
-    var date: String, name = "Date", pick: (String) -> Void
+    var date: String, name = "Date", none = "Pick a date", pick: (String) -> Void
     @State private var open = false
     var body: some View {
-        PillButton(text: date.isEmpty ? "Pick a date" : Self.words(date), short: Self.words(date).components(separatedBy: ", ").last ?? "", quiet: date.isEmpty, symbol: "calendar") { open = true }
+        PillButton(text: date.isEmpty ? none : Self.words(date), short: Self.words(date).components(separatedBy: ", ").last ?? "", quiet: date.isEmpty, symbol: "calendar") { open = true }
             .popover(isPresented: $open, arrowEdge: .bottom) { MonthGrid(chosen: date) { open = false; pick($0) } }
             .accessibilityLabel(name).accessibilityValue(date.isEmpty ? "None" : Self.words(date))
     }
@@ -132,12 +132,12 @@ private struct TimeList: View {
 
 /// A length of time with a button either side.
 struct LengthPill: View {
-    var text: String, less: () -> Void, more: () -> Void
+    var text: String, less: () -> Void, more: () -> Void, unit = "15 minutes"
     var body: some View {
         HStack(spacing: 0) {
-            Button("Shorter", systemImage: "minus", action: less).help("15 minutes less")
+            Button("Shorter", systemImage: "minus", action: less).help("\(unit) less")
             Text(text).font(.system(size: 13, weight: .medium)).monospacedDigit().foregroundStyle(Ink.ink).frame(maxWidth: .infinity)
-            Button("Longer", systemImage: "plus", action: more).help("15 minutes more")
+            Button("Longer", systemImage: "plus", action: more).help("\(unit) more")
         }
         .labelStyle(.iconOnly).buttonStyle(InPill()).frame(height: 32).padding(.horizontal, 3).glassEffect(.regular, in: .capsule)
     }

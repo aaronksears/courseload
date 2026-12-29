@@ -70,7 +70,7 @@ struct TodayPage: View {
     private var start: some View {
         Panel(title: "No classes yet") {
             Text("Set up a semester and its classes to start planning.").foregroundStyle(Ink.quiet).padding(.leading, 4)
-            Button { DesignSwitch.openInA("/") } label: { Text("Set up a semester").modifier(OnFill()) }.buttonStyle(.glassProminent).controlSize(.large)
+            Button { nav.setup = true } label: { MainLabel("Set Up a Semester...") }.modifier(MainButton())
         }
     }
 

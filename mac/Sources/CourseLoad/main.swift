@@ -79,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func zoomIn() { if let w = main?.webView { w.pageZoom = min(w.pageZoom + 0.1, 3) } }
     @objc func zoomOut() { if let w = main?.webView { w.pageZoom = max(w.pageZoom - 0.1, 0.5) } }
     @objc func changeServer(_ sender: Any?) { askForServer(first: false) }
+    @objc func showSettings() { SettingsWindow.shared.show() }
     @objc func reload() { if DesignSwitch.front != nil { Task { await Store.shared.load() } } else { main?.webView.reload() } }
     @objc func goBack() { if let b = DesignSwitch.front { b.nav.back() } else { main?.webView.goBack() } }
     @objc func goForward() { if let b = DesignSwitch.front { b.nav.forward() } else { main?.webView.goForward() } }
@@ -145,7 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sub("CourseLoad", [
             item("About CourseLoad", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
             .separator(),
-            item("CourseLoad Address…", #selector(AppDelegate.changeServer(_:)), ","),
+            DesignSwitch.current == .b ? item("Settings…", #selector(AppDelegate.showSettings), ",") : item("CourseLoad Address…", #selector(AppDelegate.changeServer(_:)), ","),
             .separator(),
             item("Hide CourseLoad", #selector(NSApplication.hide(_:)), "h"),
             item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),

@@ -60,14 +60,14 @@ struct RootView: View {
             ZStack {
                 // Once a minute is often enough to notice that evening has come.
                 TimelineView(.everyMinute) { t in
-                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor))
+                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor, palette: Look.shared.palette))
                 }
                 .ignoresSafeArea()
                 if session.signedIn {
                     ForEach(tabs.list) { n in
                         TabPage().environment(n).buttonStyle(ClearGlass()).opacity(n === nav ? 1 : 0).allowsHitTesting(n === nav).accessibilityHidden(n !== nav)
                     }
-                } else { signIn }
+                } else { SignIn() }
             }
             .overlay(alignment: .bottom) { VStack(spacing: 0) { NoticeBar().padding(.bottom, nav.barBelow ? 52 : 0).animation(.snappy, value: store.notice); if !nav.barBelow { RecordingBar().animation(.snappy, value: recorder.state) } } }
             .safeAreaInset(edge: .top, spacing: 0) { VStack(spacing: 0) { if tabs.list.count > 1 { TabStrip().transition(.move(edge: .top).combined(with: .opacity)) }; if nav.barBelow { RecordingBar().padding(.top, 8).padding(.bottom, -22) } } }
@@ -82,16 +82,6 @@ struct RootView: View {
         if nav.page == .week { nav.week = Day.add(7 * n, to: nav.week) } else { nav.day = Day.add(n, to: nav.day) }
     }
     private var classColor: String? { switch nav.page { case .klass(let id), .missed(let id, _): store.klass(id)?.color; case .guide(let exam): store.assignment(exam).flatMap { store.klass($0.class_id)?.color }; default: nil } }
-    private var signIn: some View {
-        ContentUnavailableView {
-            Label("Sign in to CourseLoad", systemImage: "person.crop.circle").foregroundStyle(Ink.ink)
-        } description: {
-            Text("Sign in once, and both designs use it.").foregroundStyle(Ink.quiet)
-        } actions: {
-            Button { DesignSwitch.openInA("/login") } label: { Text("Sign In").modifier(OnFill()) }.buttonStyle(.glassProminent).controlSize(.large)
-        }
-    }
-
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             Button("Back", systemImage: "chevron.left") { nav.back() }.disabled(nav.past.isEmpty).help("Back")
@@ -152,7 +142,7 @@ private struct SidebarRow<Icon: View>: View {
 }
 
 /// Turns off the list's own highlight; arrow keys and clicks still work.
-private struct PlainSelection: NSViewRepresentable {
+struct PlainSelection: NSViewRepresentable {
     final class Finder: NSView {
         override func viewDidMoveToWindow() { DispatchQueue.main.async { [weak self] in self?.find() } }
         func find() {

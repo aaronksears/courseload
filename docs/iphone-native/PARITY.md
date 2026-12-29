@@ -9,8 +9,8 @@ there's room (Week in two columns, Day beside its timeline, the concept map
 beside the topic's detail, big sheets page-sized).
 
 The Mac app has two designs, picked in **View > Design**. A is the website in a window; B is
-native. "B:" in the Mac column says what B has. Where a row only says "Web window", B opens
-that page in design A, marked "Not in design B yet". [design-b.md](../design-b.md) tracks what's left.
+native and does everything A does. "B:" in the Mac column says where B differs or where to find it; where a
+row only says "Web window", B has its own native version. [design-b.md](../design-b.md) lists every feature.
 
 The Android app shows the website's phone layout, so a change to the web app reaches
 it without a new build. "Web page" means exactly that. Its Record tab, tab bar, digest
@@ -19,11 +19,11 @@ and updates are native (see [android.md](../android.md)).
 | Feature | Web | iPhone | Mac app | Android |
 |---|---|---|---|---|
 | Sign in | Login | Sign-in screen (one-year token) | Its own sign-in | Its own sign-in screen (one-year token, also signs in the web pages) |
-| Create or request an account | Register | — (ask on the web) | — | Request an account, on the sign-in screen |
-| Approve or decline account requests (owner) | Settings > Account and family, dot on the Settings button | Settings > Family and account requests | Web window | Web page |
+| Create or request an account | Register | — (ask on the web) | B: on its sign-in page | Request an account, on the sign-in screen |
+| Approve or decline account requests (owner) | Settings > Account and family, dot on the Settings button | Settings > Family and account requests | Web window; B: Settings > Account and Family | Web page |
 | Family group: share the Claude key and the Mac | Settings > Account and family | Settings > Family | Transcribes members' recordings | Web page |
-| Share class schedule, week and day with family; Me / name / Both in the planners; free times | Settings > Account and family, Day, Week | Settings > Family, Day, Week (`Schedules.swift`) | Web window | Web page |
-| Google Calendar links; events in Day, Week, Home and the digest; hiding repeating events | Settings > Assignments and calendar | Settings > Google Calendar; own events kept offline | Web window | Web page |
+| Share class schedule, week and day with family; Me / name / Both in the planners; free times | Settings > Account and family, Day, Week | Settings > Family, Day, Week (`Schedules.swift`) | Web window; B: Settings > Account and Family, Week, Day | Web page |
+| Google Calendar links; events in Day, Week, Home and the digest; hiding repeating events | Settings > Assignments and calendar | Settings > Google Calendar; own events kept offline | Web window; B: Settings > Calendars and Import | Web page |
 | Home: greeting, term, classes, to-dos, tests, overdue, this week, heatmap | Dashboard | Home | Web window; B: Today (no greeting, term or heatmap) | Web page |
 | Assignment quick view and full page, subtasks, files, links | AssignmentDetail | Quick view sheet, assignment page | Web window; B: pop-up with progress and checklist, page in its own window | Web page |
 | Quick add (typed) and full form, templates, repeats | + button | + button | Web window; B: + button, Shift-Command-A | Web page |
@@ -41,12 +41,12 @@ and updates are native (see [android.md](../android.md)).
 | Explain a passage simpler, as an analogy or an example | ExplainSelection (select text on the page) | "Explain it simpler" card on the lecture page: select in a sheet, Explain in the edit menu | Web window; B: select words, press Explain; answers in the Explanations pane | Web page |
 | Whiteboard photos pinned to a recording | Upload on the recording page | Add photos after class (taken-at times) | Web window; B: in the transcript, click one to open it | Web page (upload, no matching by time) |
 | Study plans and study guides | StudyGuide | Study plan sheet, guide page | Web window | Web page |
-| Semester setup, sync, import, wrap up | SemesterSetup, Settings | Settings > Terms | Web window | Web page |
-| Appearance: palettes, custom colors, fonts | Settings | Settings > Appearance (synced) | Web window | Web page |
-| Moving background that fades to class colors | `BohoBackground`, `lib/backdrop.js` | — (plain paper) | Web window | Web page |
-| Templates | Settings | Settings > Templates | Web window | Web page |
+| Semester setup, sync, import, wrap up | SemesterSetup, Settings | Settings > Terms | Web window; B: Settings > Semesters, Settings > Calendars and Import | Web page |
+| Appearance: palettes, custom colors, fonts | Settings | Settings > Appearance (synced) | Web window; B: Settings > Appearance, with its own palettes | Web page |
+| Moving background that fades to class colors | `BohoBackground`, `lib/backdrop.js` | — (plain paper) | Web window; B: soft shapes that follow the class and time of day | Web page |
+| Templates | Settings | Settings > Templates | Web window; B: Settings > Templates | Web page |
 | Morning digest | Settings | Settings > Morning digest | Notifications | Settings > Morning digest, This phone |
-| Claude settings | Settings | Settings > Claude | Web window | Web page |
+| Claude settings | Settings | Settings > Claude | Web window; B: Settings > Claude | Web page |
 | Server health and updates | Settings | Settings > Server health | Updater | Web page |
 | Today at a glance: events, assignments, to-dos | Dashboard, Day | Today widget (`Shared/Today.swift`) | — | — |
 | Due soon at a glance | Dashboard | Due Soon widget | Menu bar list | — |

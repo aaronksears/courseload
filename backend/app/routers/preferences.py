@@ -31,3 +31,26 @@ def save_palettes(
     current_user.custom_palettes = json.dumps([p.model_dump() for p in payload.palettes])
     db.commit()
     return {"palettes": _palettes(current_user)}
+
+
+def _glass(user: models.User) -> dict:
+    try:
+        return {"palettes": json.loads(user.glass_palettes or "[]")}
+    except ValueError:
+        return {"palettes": []}
+
+
+@router.get("/glass-palettes")
+def get_glass_palettes(current_user: models.User = Depends(auth.get_current_user)):
+    return _glass(current_user)
+
+
+@router.put("/glass-palettes")
+def save_glass_palettes(
+    payload: schemas.GlassPalettesIn,
+    current_user: models.User = Depends(auth.get_current_user),
+    db: Session = Depends(get_db),
+):
+    current_user.glass_palettes = json.dumps([p.model_dump() for p in payload.palettes])
+    db.commit()
+    return _glass(current_user)

@@ -114,7 +114,6 @@ struct LecturePage: View {
             }
             if rec.parts.count > 1 { Menu("Delete a Part") { ForEach(Array(rec.parts.enumerated()), id: \.element.id) { i, p in Button("Part \(i + 1), \(lectureLength(p.duration_sec))…", role: .destructive) { dropping = p } } } }
             Divider()
-            Button("Open in Design A") { DesignSwitch.openInA("/recordings/\(id)") }
             Button("Delete…", role: .destructive) { deleting = true }
         } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
             .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Lecture options")

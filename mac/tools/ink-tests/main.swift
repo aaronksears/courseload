@@ -18,6 +18,19 @@ for dark in [false, true] {
         check(.make(dark: dark, time: .afternoon, classColor: hex), dark, hex)
     } } }
 }
+// Every palette, and odd ones someone could make: words on the background, and buttons and links on the sheets.
+let odd = ["#000000", "#FFFFFF", "#FFFF00", "#00FF00", "#FF0000", "#0000FF", "#808080"].map { GlassPalette(id: $0, name: $0, accent: $0, shapes: Array(repeating: $0, count: 5)) }
+var weak = 0
+for p in GlassPalette.builtIn + odd {
+    for dark in [false, true] { for t in [TimeOfDay.morning, .afternoon, .evening, .night] { for k in [nil, "#B5603E", "#FFFF00"] { check(.make(dark: dark, time: t, classColor: k, palette: p), dark, p.name) } } }
+    let a = p.id == "ink" ? (light: 0x4353C4, dark: 0x9FACFF) : Shade.accent(p.accent)
+    for (x, y, least) in [(a.light, 0xFFFFFF, 4.5), (a.light, 0xF4F5F9, 4.5), (a.dark, 0x15183A, 4.5), (a.dark, 0x262938, 4.5)] as [(UInt32, UInt32, Double)] { n += 1; if ratio(x, y) < least { weak += 1; print("accent of", p.name, ratio(x, y)) } }
+}
 for d in [false, true] { print(d ? "dark" : "light", "worst:", String(format: "%.2f", worst[d]!), "to 1, with", at[d]!) }
-let ok = worst.values.allSatisfy { $0 >= 4.5 }
+// The color picker reads any color back as itself.
+for i in stride(from: UInt32(0), through: 0xFFFFFF, by: 65_537 / 3) {
+    let c = Shade.evenly(i), b = Shade.even(c.l, c.c, c.h); n += 1
+    if [16, 8, 0].contains(where: { abs(Int(i >> $0 & 255) - Int(b >> $0 & 255)) > 1 }) { weak += 1; print("picker changes", Shade.hex(i), "to", Shade.hex(b)) }
+}
+let ok = weak == 0 && worst.values.allSatisfy { $0 >= 4.5 }
 print(ok ? "All passed (\(n) pairs, 4.5 to 1 or better)" : "FAILED"); exit(ok ? 0 : 1)

@@ -21,6 +21,7 @@ class User(Base):
     name = Column(String, nullable=False)
     password_hash = Column(String, nullable=False)
     custom_palettes = Column(Text, default="[]")  # JSON list of {id, name, colors}, shared by all your devices
+    glass_palettes = Column(Text, default="[]")  # the same for design B (Mac, iPhone, iPad): {id, name, accent, shapes}
     # Lecture summaries (Claude). The key is write-only in the UI.
     anthropic_api_key = Column(String, default="")
     summary_instructions = Column(Text, default="")  # empty = the built-in default

@@ -16,7 +16,9 @@ extension Color {
 
 enum Ink {
     static let ink = Color(0x20233A, 0xECEDF6), quiet = Color(0x4A4E66, 0xB6BAD0)
-    static let accent = Color(0x4353C4, 0x9FACFF), onAccent = Color(0xFFFFFF, 0x15183A)
+    /// From the palette you picked (Look.swift).
+    static var accent: Color { Look.shared.accent }
+    static let onAccent = Color(0xFFFFFF, 0x15183A)
     /// Behind groups of rows, behind one row, and behind text you read or write.
     static let sheet = Color(0xFFFFFF, 0x191B28).opacity(0.62), row = Color(0xFFFFFF, 0x262938).opacity(0.95), page = Color(0xFFFFFF, 0x1B1D2A).opacity(0.93)
     /// Overdue, and things that went wrong.
@@ -53,8 +55,8 @@ enum TimeOfDay: Equatable {
 struct Inks: Equatable {
     var paper: UInt32, shapes: [UInt32]
 
-    static func make(dark: Bool, time: TimeOfDay, classColor: String? = nil) -> Inks {
-        var inks = pick(dark: dark, time: time, classColor: classColor)
+    static func make(dark: Bool, time: TimeOfDay, classColor: String? = nil, palette: GlassPalette = .ink) -> Inks {
+        var inks = pick(dark: dark, time: time, classColor: classColor, palette: palette)
         inks.shapes = inks.shapes.map { readable($0, dark: dark) }
         return inks
     }
@@ -76,13 +78,14 @@ struct Inks: Equatable {
         return dark ? 0 : 0xFFFFFF
     }
 
-    private static func pick(dark: Bool, time: TimeOfDay, classColor: String?) -> Inks {
+    private static func pick(dark: Bool, time: TimeOfDay, classColor: String?, palette: GlassPalette) -> Inks {
         // A class tints two of the five shapes. All five at once made opening one feel like another app.
         if let hex = classColor {
-            var inks = pick(dark: dark, time: time, classColor: nil)
+            var inks = pick(dark: dark, time: time, classColor: nil, palette: palette)
             let own = family(hex, dark: dark); inks.shapes[1] = own[0]; inks.shapes[4] = own[1]
             return inks
         }
+        if palette.id != "ink" { return Shade.inks(palette, dark: dark, time: time) }
         switch (dark, time) {
         case (false, .morning): return Inks(paper: 0xF7F6F6, shapes: [0xBAD3F8, 0xFBC8B0, 0xFCE497, 0xB6E3CC, 0xD9C6F3])
         case (false, .afternoon): return Inks(paper: 0xF4F5F9, shapes: [0xA9C6F7, 0xF9B9AE, 0xFBDD80, 0xA0DCC0, 0xC9B2F2])

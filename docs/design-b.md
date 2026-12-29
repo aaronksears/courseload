@@ -1,8 +1,7 @@
 # Design B: what's native, and what's left
 
-Every feature the Mac app has in design A, and where it is in design B. A stage isn't finished
-until its rows say **Done** or note a choice Aaron made. Until then the page opens in design A, so nothing is lost
-in the meantime. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
+Every feature the Mac app has in design A, and where it is in design B. Since stage 5 the Mac's
+design B does all of it without opening design A. iPhone and iPad are stage 6. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
 
 | Area | Feature | Design B |
 |---|---|---|
@@ -10,12 +9,12 @@ in the meantime. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
 | Today | Workload chart, full assignment list with sorting, month calendar, classes with progress | Done, on the Assignments page and each class's Overview |
 | Assignments | Status, progress, checklist, files, course link, pop-up, side view, window, series and study session deletes | Done |
 | Assignments | Quick add | Done |
-| Assignments | Full form for a new one: repeats, templates, description, day to do it by | Stage 5 with templates |
+| Assignments | Full form for a new one: repeats, templates, description, day to do it by | Done, under More Options |
 | Assignments | From your lectures: see and open the moments | Done |
 | Assignments | From your lectures: Match with Claude, with its price; add or remove a topic | Done |
 | Assignments | Study plans: make, replace, spread out again | Done |
 | Week | Drag, keyboard, unplanned, events, to-dos, hide Sunday | Done |
-| Week, Day | Family schedules: Me, someone else, both | Stage 5 with family |
+| Week, Day | Family schedules: Me, someone else, both | Done. Dragging is off while someone else's schedule shows |
 | Day | Time blocks, needs a time, events, to-dos | Done |
 | Day | Open a class's lecture from its time | Done |
 | Recordings | List, missed lectures, search, class filter, group by week or class, collapse, delete | Done |
@@ -36,14 +35,16 @@ in the meantime. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
 | Study | Study guides: pick what goes in, model and price, read, edit, share, print, save | Done |
 | Search | Topics, transcripts and notes from Command-K | Done |
 | Mac extras | Menu bar panel, Spotlight | Done |
-| Settings | Terms, wrap up, semester setup, school sync, spreadsheet import, export | Stage 5 |
-| Settings | Calendars, digest, templates, shortcuts, sharing and family, password | Stage 5 |
-| Settings | Claude: key, usual model and speed, usual and per-class instructions, usage, credit | Stage 5 |
-| Settings | Obsidian, recording storage, server health, updates | Stage 5 |
-| Settings | B's palettes, custom colors, softer color picker | Stage 5 |
+| Settings | Terms, wrap up, semester setup, school sync, spreadsheet import, export | Done |
+| Settings | Calendars, digest, templates, shortcuts, sharing and family, password | Done |
+| Settings | Claude: key, usual model and speed, usual and per-class instructions, usage, credit | Done |
+| Settings | Obsidian, recording storage, server health, updates | Done |
+| Settings | B's palettes, custom colors, softer color picker, light or dark | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
+| Account | Sign in, ask for an account, change server | Done |
 
 ## Rules
 
 - Nothing goes to Claude until its price and model have been on screen and its button was pressed.
 - Spotlight gets titles, class names and dates only. It's emptied on sign-out and when you switch to design A.
+- A palette's colors are nudged where they'd make words hard to read: 4.5 to 1 or better, light and dark (`mac/tools/ink-tests`).
 - Something hidden still counts: a hidden Sunday says how much is on it.

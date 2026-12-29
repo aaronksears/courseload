@@ -83,7 +83,7 @@ struct ClaudeNotice: View {
         if desk.settings?.has_key == false {
             VStack(alignment: .leading, spacing: 10) {
                 Text("To use Claude, add your Anthropic API key in Settings.").foregroundStyle(Ink.quiet)
-                Button("Open Settings") { DesignSwitch.openInA("/settings#claude") }
+                Button("Open Settings") { SettingsWindow.shared.show(.claude) }
             }
         } else if desk.usage?.low == true, let left = desk.usage?.remaining_usd {
             Label("Your Claude credit is low: about \(ClaudeSettings.money(max(0, left))) left.", systemImage: "exclamationmark.triangle").foregroundStyle(Ink.late)

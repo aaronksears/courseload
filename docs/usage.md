@@ -285,8 +285,8 @@ make a read token, and paste it into the app. Setup downloads about 3 GB once.
 Glass one (B). Your work, sign-in and recordings are the same in both, and switching never
 stops a recording. Design B needs macOS 26 or later.
 
-Design B has everything for classes, planning, lectures, notes and studying. Settings, imports
-and semester setup still open in design A, marked "Not in design B yet". [design-b.md](design-b.md) lists what's left.
+Design B does everything the website's design does on the Mac, including settings, imports and
+semester setup. [design-b.md](design-b.md) lists it all. Palettes you make need a server updated on or after December 29, 2026.
 
 | To | Do this |
 |---|---|
@@ -313,6 +313,10 @@ and semester setup still open in design A, marked "Not in design B yet". [design
 | Have something explained | Select words in the transcript or summary and press **Explain** |
 | Summarize | The Summary side shows each model's price before anything is sent |
 | Start a note | Option-Command-N |
+| Open Settings | Command-comma |
+| Change the colors, or make your own | **Settings > Appearance** |
+| Repeat an assignment, use a template or add notes to it | **More Options** in the New Assignment pop-up |
+| See your week or day beside a family member's | The names at the top right of **Week** and **Day**, once one of you shares |
 
 ### Record or upload
 
