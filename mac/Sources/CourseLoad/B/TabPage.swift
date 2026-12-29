@@ -72,12 +72,11 @@ private struct SideWork: View {
 /// The tabs, once there are two: one piece of glass with the current tab lifted out of it.
 struct TabStrip: View {
     @Environment(Tabs.self) private var tabs
-    @Environment(\.colorScheme) private var scheme
     @Namespace private var space
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: 2) { ForEach(tabs.list) { TabItem(tab: $0, on: $0 === tabs.now, space: space) } }
-                .padding(4).background(Color(0x20233A, 0x1F2130).opacity(scheme == .dark ? 0.6 : 0.09), in: .capsule).glassEffect(.regular, in: .capsule)
+                .padding(.horizontal, 2).frame(height: 34).background { Groove() }
             Button("New Tab", systemImage: "plus") { DesignSwitch.newWindow(tab: true) }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink)
                 .frame(width: 36, height: 36).contentShape(.circle).modifier(Lift(.circle)).help("New tab (Command-T)")
         }
@@ -96,7 +95,7 @@ private struct TabItem: View {
             Text(tab.name).font(.system(size: 13, weight: on ? .semibold : .regular)).foregroundStyle(on ? Ink.ink : Ink.quiet).lineLimit(1)
         }
         .padding(.horizontal, 26).frame(maxWidth: .infinity).frame(height: 28)
-        .background { if on { GlassThumb().matchedGeometryEffect(id: "tab", in: space) } else if hover { Capsule().fill(Ink.ink.opacity(0.07)) } }
+        .background { if on { GlassThumb().padding(.vertical, -5).matchedGeometryEffect(id: "tab", in: space) } else if hover { Capsule().fill(Ink.ink.opacity(0.07)) } }
         .overlay(alignment: .leading) {
             if hover || on {
                 Button("Close Tab", systemImage: "xmark") { withAnimation(.snappy(duration: 0.25)) { tabs.close(tab) } }.labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 9, weight: .bold)).foregroundStyle(Ink.quiet)

@@ -169,6 +169,7 @@ class Todo(Base):
     title = Column(String, nullable=False)
     date = Column(Date, nullable=True)  # the day it shows on in the planners; none = any time
     status = Column(String, default="not_started")  # not_started, in_progress, done
+    position = Column(Integer, default=0, nullable=False)  # the order they were dragged into; ties go by age
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
 

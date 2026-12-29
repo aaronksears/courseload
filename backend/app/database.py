@@ -50,6 +50,9 @@ def run_light_migrations():
             }.items():
                 if col not in user_cols:
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {ddl}"))
+    if "todos" in insp.get_table_names() and "position" not in {c["name"] for c in insp.get_columns("todos")}:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE todos ADD COLUMN position INTEGER NOT NULL DEFAULT 0"))
     _create_transcript_search()
     if "classes" in insp.get_table_names():
         class_cols = {c["name"] for c in insp.get_columns("classes")}

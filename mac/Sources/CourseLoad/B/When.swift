@@ -54,7 +54,7 @@ private struct PillButton: View {
 }
 
 /// One month. Arrow keys move, Return picks.
-private struct MonthGrid: View {
+struct MonthGrid: View {
     var chosen: String, pick: (String) -> Void
     @State private var at: Date
     @State private var over: Date?

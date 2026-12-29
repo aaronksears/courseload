@@ -708,6 +708,38 @@ final class Store: ObservableObject {
         }
     }
 
+    /// Puts one to-do in front of another (or last), on every device.
+    func moveTodo(_ id: String, before other: String?) async {
+        let was = todos, new = Todo.moving(id, before: other, in: was)
+        guard new != was, let old = was.first(where: { $0.id == id }), let now = new.first(where: { $0.id == id }) else { return }
+        todos = new
+        do {
+            _ = try await send("PUT", "/todos/order", ["ids": new.map(\.id)], as: [Todo].self)
+            if now.date != old.date { _ = try await send("PUT", "/todos/\(id)", ["date": now.date ?? NSNull()], as: Todo.self) }
+            saveCache()
+        } catch {
+            todos = was
+            // A server from before ordering takes "order" for a to-do it doesn't have.
+            if case APIError.http(404, _) = error { say("Update the server to change the order of to-dos.", error: true) } else { say(error.localizedDescription, error: true) }
+        }
+    }
+
+    /// Deletes a to-do and offers to put it back where it was.
+    func removeTodo(_ t: Todo) async {
+        guard let i = todos.firstIndex(where: { $0.id == t.id }) else { return }
+        let next = i + 1 < todos.count ? todos[i + 1].id : nil
+        guard await deleteTodo(t.id) else { return }
+        say("Deleted \(t.title).", action: "Undo") { [weak self] in
+            Task {
+                guard let self, await self.createTodo(t.title, date: t.date), let new = self.todos.last else { return }
+                if t.isDone { await self.updateTodo(new.id, ["status": t.status]) }
+                guard let next, let i = self.todos.firstIndex(where: { $0.id == next }) else { return }
+                var ids = self.todos.map(\.id).filter { $0 != new.id }; ids.insert(new.id, at: i)
+                if let list = try? await self.send("PUT", "/todos/order", ["ids": ids], as: [Todo].self) { self.todos = list; self.saveCache() }
+            }
+        }
+    }
+
     func deleteTodo(_ id: String) async -> Bool {
         do {
             try await api?.ok("DELETE", "/todos/\(id)")

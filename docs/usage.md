@@ -108,6 +108,11 @@ Click the circle to mark it in progress, then done. Click the title to change or
 In the week, drag one to another day (on a phone or tablet, hold it first). Unfinished ones with
 no day, or from another week, wait under **Bring in from other weeks**.
 
+In the Mac app's design B, click a to-do's words to rename it, click its day to pick another, and drag
+it to change the order (dropping it on a to-do with a different day moves it to that day). Finished ones
+are folded at the bottom of the list on Today, and deleting one offers Undo. The order is the same on
+every device.
+
 To-dos are private, even if you share your schedule, and don't count toward class progress.
 
 ## Google Calendar

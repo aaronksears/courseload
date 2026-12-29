@@ -51,8 +51,8 @@ struct ClassPage: View {
 
     private func top(_ k: ClassInfo, _ part: ClassPart) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .bottom, spacing: 10) {
-                PageHead(title: k.name, line: ClassPage.line(k))
+            HStack(alignment: .top, spacing: 10) {
+                ClassHead(klass: k)
                 Spacer()
                 if let u = ClassPage.site(k) { RoundButton("Course Site", "globe", help: "Open the course site") { openURL(u) } }
                 RoundMenu(name: "Class options") {
@@ -74,13 +74,18 @@ struct ClassPage: View {
         }
     }
 
-    /// "Dr. Alvarez, Mon, Wed and Fri at 9:00 AM, Science 120"
+    /// "Dr. Alvarez, Mon, Wed and Fri, 9:00 AM to 9:50 AM, Science 120"
     static func line(_ k: ClassInfo) -> String {
         let names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], days = Lectures.weekdays(k.meeting_days).map { names[$0] }
-        let when = days.isEmpty ? "" : (days.count == 1 ? days[0] : days.dropLast().joined(separator: ", ") + " and " + days.last!) + (Day.time(k.start_time).map { " at " + $0 } ?? "")
+        let when = days.isEmpty ? "" : (days.count == 1 ? days[0] : days.dropLast().joined(separator: ", ") + " and " + days.last!) + (Day.time(k.start_time).map { a in Day.time(k.end_time).map { ", \(a) to \($0)" } ?? " at \(a)" } ?? "")
         let place = [k.location, k.room].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
         let s = [k.professor ?? "", when, place].filter { !$0.isEmpty }.joined(separator: ", ")
-        return (k.archived == true ? "Archived. " : "") + (s.isEmpty ? [k.class_number, k.term].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", ") : s)
+        return (k.archived == true ? "Archived. " : "") + s
+    }
+    /// "ORGO 201, section 2, Fall 2026, 4 credits"
+    static func facts(_ k: ClassInfo) -> String {
+        func some(_ s: String?, _ f: (String) -> String = { $0 }) -> String? { s.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : f($0) } }
+        return [some(k.class_number), some(k.section) { "section " + $0 }, some(k.term), some(k.credits) { $0 + ($0 == "1" ? " credit" : " credits") }].compactMap { $0 }.joined(separator: ", ")
     }
     static func site(_ k: ClassInfo) -> URL? { k.site_url.flatMap(URL.init(string:)).flatMap { ["http", "https"].contains($0.scheme ?? "") ? $0 : nil } }
 
@@ -106,6 +111,32 @@ struct ClassPage: View {
         let s = NSSavePanel(); s.nameFieldStringValue = "assignments template.csv"
         guard s.runModal() == .OK, let u = s.url else { return }
         Task { do { if let r = try await APIClient.shared?.ok("GET", "/import/csv-template") { try r.data.write(to: u); store.say("Saved \(u.lastPathComponent).") } } catch { store.say(error.localizedDescription, error: true) } }
+    }
+}
+
+/// Everything about a class in one place: who, when and where, then its numbers and your own notes on it.
+private struct ClassHead: View {
+    var klass: ClassInfo
+    @State private var all = false
+    @State private var full: CGFloat = 0
+    @State private var short: CGFloat = 0
+    var body: some View {
+        let facts = ClassPage.facts(klass), line = ClassPage.line(klass), notes = (klass.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        VStack(alignment: .leading, spacing: 7) {
+            PageHead(title: klass.name, line: line.isEmpty ? facts : line)
+            if !line.isEmpty, !facts.isEmpty { Text(facts).foregroundStyle(Ink.quiet).textSelection(.enabled) }
+            if !notes.isEmpty {
+                let text = Text((try? AttributedString(markdown: notes, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(notes))
+                VStack(alignment: .leading, spacing: 4) {
+                    text.lineLimit(all ? nil : 2).foregroundStyle(Ink.ink).tint(Ink.accent).lineSpacing(2).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { short = $0 }
+                        // The same words with no limit, unseen, to know whether any are cut off.
+                        .background(alignment: .top) { text.lineSpacing(2).fixedSize(horizontal: false, vertical: true).hidden().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { full = $0 } }
+                    if all || full > short + 2 { Button(all ? "Show Less" : "Show More") { withAnimation(.snappy(duration: 0.2)) { all.toggle() } }.buttonStyle(.plain).font(.callout.weight(.medium)).foregroundStyle(Ink.accent).pointerStyle(.link) }
+                }
+                .frame(maxWidth: 640, alignment: .leading)
+            }
+        }
     }
 }
 
@@ -153,20 +184,8 @@ private struct Overview: View {
                         }
                     }
                 }
-                about
             }
             .frame(width: narrow ? nil : 330)
-        }
-    }
-    @ViewBuilder private var about: some View {
-        let facts = [klass.class_number.flatMap { $0.isEmpty ? nil : $0 + ((klass.section ?? "").isEmpty ? "" : ", section \(klass.section!)") }, klass.term.flatMap { $0.isEmpty ? nil : $0 }, klass.credits.flatMap { $0.isEmpty ? nil : $0 + ($0 == "1" ? " credit" : " credits") }].compactMap { $0 }
-        if !facts.isEmpty || !(klass.notes ?? "").isEmpty {
-            Panel(title: "About") {
-                VStack(alignment: .leading, spacing: 8) {
-                    if !facts.isEmpty { Text(facts.joined(separator: ", ") + ".").foregroundStyle(Ink.quiet) }
-                    if let n = klass.notes, !n.isEmpty { Text(.init(n)).foregroundStyle(Ink.ink).tint(Ink.accent).textSelection(.enabled).lineSpacing(3) }
-                }.fixedSize(horizontal: false, vertical: true).padding(.leading, 4)
-            }
         }
     }
     private func box<C: View>(_ t: String, _ end: String, @ViewBuilder _ c: @escaping () -> C) -> some View {

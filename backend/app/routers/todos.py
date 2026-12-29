@@ -4,6 +4,7 @@ from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, field_validator
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .. import auth, models
@@ -56,15 +57,32 @@ def _owned(todo_id: str, db: Session, user: models.User) -> models.Todo:
 
 @router.get("", response_model=list[TodoOut])
 def list_todos(user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
-    return db.query(models.Todo).filter(models.Todo.owner_id == user.id).order_by(models.Todo.created_at).all()
+    return db.query(models.Todo).filter(models.Todo.owner_id == user.id).order_by(models.Todo.position, models.Todo.created_at).all()
 
 
 @router.post("", response_model=TodoOut)
 def create_todo(payload: TodoIn, user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
-    t = models.Todo(owner_id=user.id, **payload.model_dump())
+    last = db.query(func.max(models.Todo.position)).filter(models.Todo.owner_id == user.id).scalar()
+    t = models.Todo(owner_id=user.id, position=(last or 0) + 1, **payload.model_dump())
     db.add(t)
     db.commit()
     return t
+
+
+class TodoOrder(BaseModel):
+    ids: list[str]
+
+
+@router.put("/order", response_model=list[TodoOut])
+def order_todos(payload: TodoOrder, user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    """Saves the order they were dragged into. Any not named (added on another device meanwhile) go last."""
+    todos = list_todos(user, db)
+    place = {todo_id: i for i, todo_id in enumerate(payload.ids)}
+    todos.sort(key=lambda t: place.get(t.id, len(place)))
+    for i, t in enumerate(todos):
+        t.position = i
+    db.commit()
+    return todos
 
 
 @router.put("/{todo_id}", response_model=TodoOut)

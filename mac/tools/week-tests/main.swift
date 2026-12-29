@@ -97,4 +97,11 @@ check("no heaviest week when it's a tie or there's only one", Workload.heaviest(
 check("the line says what's left", Workload.line(mix, today: today).hasPrefix("4 left to do, 1 overdue. The week of ") && Workload.line([], today: today) == "Nothing here yet." && Workload.line([typed("d", today, "quiz", status: "done")], today: today) == "Everything is done.")
 check("each day holds its unfinished work", Workload.days(mix, from: start, count: 7).map(\.count) == [0, 0, 1, 0, 1, 0, 0])
 check("months step over the year", Workload.month("2027-01-01", -1) == "2026-12-01" && Workload.month("2026-12-01", 1) == "2027-01-01")
+let jobs = [("a", nil), ("b", "2027-01-14"), ("c", "2027-01-14"), ("d", nil)].map { Todo(id: $0.0, title: $0.0, date: $0.1, status: "not_started") }
+func order(_ l: [Todo]) -> String { l.map(\.id).joined() }
+check("a to-do goes in front of the one it's dropped on, and takes its day", order(Todo.moving("d", before: "b", in: jobs)) == "adbc" && Todo.moving("d", before: "b", in: jobs)[1].date == "2027-01-14")
+check("dropped on one with no day, it loses its own", Todo.moving("c", before: "a", in: jobs)[0].date == nil)
+check("dropped at the end it keeps its day", order(Todo.moving("b", before: nil, in: jobs)) == "acdb" && Todo.moving("b", before: nil, in: jobs)[3].date == "2027-01-14")
+check("dropped on itself, or gone, nothing changes", Todo.moving("a", before: "a", in: jobs) == jobs && Todo.moving("x", before: "a", in: jobs) == jobs)
+check("the order dragged into holds within a day", order(Todo.open(Todo.moving("c", before: "b", in: jobs))) == "cbad")
 if failed > 0 { print("\(failed) failed"); exit(1) }

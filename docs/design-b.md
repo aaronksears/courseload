@@ -30,6 +30,8 @@ in the meantime. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
 | Lecture | Files: add, drop on the page, open, rename, take off, delete. They're the class's files too | Done. Only on the Mac so far; iPhone and iPad in stage 6 |
 | Notes | Write, format, highlight, code and code blocks, formulas (drawn, with a preview while typing), find, collapse, delete and restore, clashes, Obsidian changes | Done |
 | Class pages | Overview, assignments, lectures, topics, concept map, study tab, add or edit a class | Done |
+| Class pages | Concept map: drag topics (the rest follow), throw or drag the map, two fingers to move, pinch or mouse wheel to zoom, double-click to fit | Done |
+| To-dos | Add with a day, rename, reorder, move to another day, finished ones, undo a delete; today's in the menu bar panel | Done |
 | Class pages | Rename and merge topics, find topics for a whole class, Obsidian zip | Done |
 | Study | Study guides: pick what goes in, model and price, read, edit, share, print, save | Done |
 | Search | Topics, transcripts and notes from Command-K | Done |

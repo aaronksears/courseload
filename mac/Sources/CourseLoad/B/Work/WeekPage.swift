@@ -170,6 +170,7 @@ private struct WeekColumn: View {
     var todos: [Todo] = []
     var events: [CalEvent] = []
     var tight = false
+    @State private var todoOver = false
 
     var body: some View {
         let key = day ?? WeekBoard.unplanned, today = day == Day.today, over = board.held != nil && board.over == day
@@ -206,7 +207,8 @@ private struct WeekColumn: View {
         }
         .padding(tight ? 6 : 8).padding(.top, tight ? 8 : 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .modifier(Sheet(over: over, today: today))
+        .modifier(Sheet(over: over || todoOver, today: today))
+        .dropDestination(for: String.self) { s, _ in day.map { TodoLine.dropped(s, before: nil, day: $0) } ?? false } isTargeted: { todoOver = $0 && day != nil }
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.columns[key] = $0 }
         .onDisappear { board.columns[key] = nil; board.ports[key] = nil }
     }

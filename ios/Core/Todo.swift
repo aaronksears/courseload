@@ -22,6 +22,13 @@ struct Todo: Codable, Identifiable, Hashable {
     }
     /// Unfinished ones that aren't on the days shown: other weeks, and any time.
     static func other(_ list: [Todo], days: [String]) -> [Todo] { open(list).filter { t in t.date.map { !days.contains($0) } ?? true } }
+    /// The whole list with one to-do moved in front of another, or last. It takes the day of the one it's dropped on.
+    static func moving(_ id: String, before other: String?, in list: [Todo]) -> [Todo] {
+        guard id != other, var t = list.first(where: { $0.id == id }) else { return list }
+        var out = list.filter { $0.id != id }
+        if let other, let i = out.firstIndex(where: { $0.id == other }) { t.date = out[i].date; out.insert(t, at: i) } else { out.append(t) }
+        return out
+    }
     /// Assignments and to-dos drag side by side in Week, so a to-do's drag id is marked.
     var dragId: String { "todo:\(id)" }
     private static func sorted(_ list: [Todo], _ before: (Todo, Todo) -> Bool) -> [Todo] {

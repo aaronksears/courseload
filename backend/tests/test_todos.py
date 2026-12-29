@@ -52,3 +52,25 @@ def test_never_in_a_shared_schedule(client):
             assert "Secret gift" not in str(schedule.build(db, user, view, day, day, mine=False))
     finally:
         db.close()
+
+
+def test_order_is_kept_and_new_ones_go_last(client, other_client):
+    a, b, c = (add(client, title=t) for t in "abc")
+    theirs = add(other_client, title="theirs")
+    names = lambda who: [t["title"] for t in who.get("/api/todos").json()]  # noqa: E731
+    assert names(client) == ["a", "b", "c"]
+    r = client.put("/api/todos/order", json={"ids": [c["id"], theirs["id"], a["id"]]})
+    assert [t["title"] for t in r.json()] == names(client) == ["c", "a", "b"]  # b wasn't named, so it goes last
+    add(client, title="d")
+    assert names(client) == ["c", "a", "b", "d"]
+    assert names(other_client) == ["theirs"]
+
+
+def test_a_todos_table_from_before_ordering_gets_it():
+    from sqlalchemy import inspect, text
+    from app.database import engine, run_light_migrations
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE todos DROP COLUMN position"))
+    engine.dispose()  # connections opened earlier still remember the column
+    run_light_migrations()
+    assert "position" in {c["name"] for c in inspect(engine).get_columns("todos")}

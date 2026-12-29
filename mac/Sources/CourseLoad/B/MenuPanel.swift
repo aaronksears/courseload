@@ -107,15 +107,17 @@ struct MenuPanelView: View {
     }
     private var todo: some View {
         let list = store.visibleAssignments.filter { !$0.isDone && $0.plannedDate <= Day.add(7, to: Day.today) }.sorted { ($0.due_date, $0.due_time ?? "~", $0.title) < ($1.due_date, $1.due_time ?? "~", $1.title) }
+        let own = Todo.open(store.todos).filter { ($0.date ?? "9") <= Day.today }
         return VStack(alignment: .leading, spacing: 9) {
             head("To do")
-            if list.isEmpty { Text("Nothing due this week.").foregroundStyle(Ink.quiet) }
+            if list.isEmpty, own.isEmpty { Text("Nothing due this week.").foregroundStyle(Ink.quiet) }
             ForEach(list.prefix(5)) { a in
                 HStack(spacing: 10) {
                     ProgressRing(assignment: a, color: Ink.tint(store.klass(a.class_id)?.color), size: 18)
                     Button { close(); DesignSwitch.roomy().nav.show(a) } label: { HStack { Text(a.title).font(.body.weight(.medium)).foregroundStyle(Ink.ink).lineLimit(1); Spacer(minLength: 6); Text(due(a)).font(.callout).foregroundStyle(a.due_date < Day.today ? Ink.late : Ink.quiet).fixedSize() }.contentShape(.rect) }.buttonStyle(.plain).help(store.klass(a.class_id)?.name ?? "")
                 }
             }
+            if !own.isEmpty { VStack(alignment: .leading, spacing: 1) { ForEach(own.prefix(4)) { TodoLine(todo: $0, showDay: $0.isLate) } }.padding(.horizontal, -6) }
             if list.count > 5 { Button("\(list.count - 5) more this week") { close(); DesignSwitch.roomy().nav.go(.assignments) }.buttonStyle(.plain).font(.callout).foregroundStyle(Ink.quiet) }
         }
     }

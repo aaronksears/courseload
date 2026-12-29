@@ -155,7 +155,7 @@ struct FormLine<C: View>: View {
     var tall = false
     @ViewBuilder var control: C
     var body: some View {
-        HStack(alignment: tall ? .top : .center, spacing: 12) { Text(name).foregroundStyle(Ink.quiet).padding(.top, tall ? 8 : 0).frame(width: 62, alignment: .leading); control.frame(maxWidth: .infinity, alignment: .leading) }.frame(minHeight: 32)
+        HStack(alignment: tall ? .top : .center, spacing: 12) { Text(name).foregroundStyle(Ink.quiet).padding(.top, tall ? 8 : 0).frame(width: 62, alignment: .leading); control.frame(maxWidth: .infinity, alignment: .leading) }.frame(minHeight: 32).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -255,49 +255,101 @@ struct InPill: ButtonStyle {
     }
 }
 
-/// The piece of glass that sits on the current choice. Tinted lightly, so it still looks like glass and the words on it stay dark or light.
+/// The piece of glass that sits on the current choice, a little taller than its track so the track's rim bends through it.
 struct GlassThumb: View {
-    var body: some View { Capsule().fill(.clear).glassEffect(.regular.tint(Ink.accent.opacity(0.3)).interactive(), in: .capsule) }
+    /// 1 at rest, where it has to show what's chosen. Lifted, it clears so you can see through it.
+    var fill = 1.0
+    var body: some View {
+        Capsule().fill(Color(0xFFFFFF, 0x8E9BFF).opacity(0.24 * fill + 0.1)).overlay { Capsule().fill(Ink.accent.opacity(0.13 * fill)) }
+            .glassEffect(.clear, in: .capsule).shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+    }
+}
+/// What a glass thumb slides along. A quiet groove rather than more glass: glass can't bend other glass.
+struct Groove: View { var body: some View { Capsule().fill(Ink.ink.opacity(0.09)).overlay { Capsule().strokeBorder(Ink.ink.opacity(0.1)) } } }
+
+/// The lens in Resources/lens.metal. Without its file the glass still works, only the words don't bend.
+enum Lens {
+    static let library: ShaderLibrary? = Bundle.main.url(forResource: "lens", withExtension: "metallib").map { ShaderLibrary(url: $0) }
 }
 
-/// A row of choices in a glass track. The glass on the chosen one slides, and can be dragged like Apple's.
+/// A row of choices in a groove. Real glass lies on the chosen one. Press or drag and it lifts off, magnifying
+/// the words under it and bending them at its rim.
 struct Segments: View {
     var items: [(id: String, title: String)], choice: String, name: String, pick: (String) -> Void
+    @Environment(\.accessibilityReduceMotion) private var still
     @State private var width: CGFloat = 0
     @State private var held: CGFloat?
+    @State private var speed: CGFloat = 0
+    /// Lifted a moment longer, so a quick click also shows the glass travel.
+    @State private var gliding = 0
     @State private var over: Int?
     @FocusState private var focused: Bool
+    static let tall: CGFloat = 34
 
     var body: some View {
         let one = width / CGFloat(max(1, items.count)), now = items.firstIndex { $0.id == choice }
-        let lit = held.map { at($0) } ?? now
-        ZStack(alignment: .leading) {
-            if width > 0, let now {
-                GlassThumb().frame(width: one, height: 30).scaleEffect(x: held == nil ? 1 : 1.05, y: held == nil ? 1 : 1.16)
-                    .offset(x: held.map { min(max(0, $0 - one / 2), width - one) } ?? one * CGFloat(now))
-            }
-            HStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                    Text(item.title).font(.callout.weight(i == lit ? .semibold : .medium)).foregroundStyle(Ink.ink).lineLimit(1).frame(maxWidth: .infinity).frame(height: 30)
-                        .background { if over == i, i != lit { Capsule().fill(Ink.ink.opacity(0.08)) } }
-                }
-            }
-            .allowsHitTesting(false)
-        }
-        .frame(height: 30).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .contentShape(.capsule).pointerStyle(.default)
-        .pointer { let i = $0.map(at); if over != i { over = i } }
-        .gesture(DragGesture(minimumDistance: 0).onChanged { held = $0.location.x }.onEnded { let i = at($0.location.x); held = nil; choose(i) })
-        .padding(3).background(Ink.ink.opacity(0.06), in: .capsule).glassEffect(.regular, in: .capsule)
-        .overlay { if focused { Capsule().strokeBorder(Ink.accent, lineWidth: 2) } }
-        .animation(.spring(duration: 0.3, bounce: 0.22), value: held).animation(.spring(duration: 0.3, bounce: 0.22), value: choice).animation(.easeOut(duration: 0.12), value: over)
-        .focusable(interactions: .activate).focusEffectDisabled().focused($focused)
-        .onKeyPress(.leftArrow) { step(-1) }.onKeyPress(.rightArrow) { step(1) }
-        .accessibilityRepresentation { Picker(name, selection: Binding(get: { choice }, set: { pick($0) })) { ForEach(items, id: \.id) { Text($0.title).tag($0.id) } } }
+        let up = held != nil || gliding > 0, x = held.map { slide($0 - one / 2, width - one) } ?? one * CGFloat(now ?? 0)
+        Color.clear.frame(height: Self.tall).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .overlay { if width > 0 { SegmentsGlass(items: items.map(\.title), width: width, shows: now != nil, over: over, x: x, lift: up ? 1 : 0, stretch: still ? 0 : speed) } }
+            .contentShape(.capsule).pointerStyle(.default)
+            .pointer { let i = $0.map(at); if over != i { over = i } }
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { held = $0.location.x; speed = min(1, abs($0.velocity.width) / 1400) }
+                .onEnded { let i = at($0.location.x); held = nil; speed = 0; choose(i) })
+            .overlay { if focused { Capsule().strokeBorder(Ink.accent, lineWidth: 2).padding(-4) } }
+            .animation(.spring(duration: 0.32, bounce: 0.28), value: x).animation(.spring(duration: 0.34, bounce: 0.36), value: up).animation(.easeOut(duration: 0.18), value: speed).animation(.easeOut(duration: 0.12), value: over)
+            .onChange(of: choice) { gliding += 1; Task { try? await Task.sleep(for: .milliseconds(240)); gliding -= 1 } }
+            .focusable(interactions: .activate).focusEffectDisabled().focused($focused)
+            .onKeyPress(.leftArrow) { step(-1) }.onKeyPress(.rightArrow) { step(1) }
+            .accessibilityRepresentation { Picker(name, selection: Binding(get: { choice }, set: { pick($0) })) { ForEach(items, id: \.id) { Text($0.title).tag($0.id) } } }
     }
+    /// Past either end it follows only a little, like something on a spring.
+    private func slide(_ x: CGFloat, _ end: CGFloat) -> CGFloat { x < 0 ? max(-7, x * 0.12) : x > end ? end + min(7, (x - end) * 0.12) : x }
     private func at(_ x: CGFloat) -> Int { width > 0 ? min(items.count - 1, max(0, Int(x / (width / CGFloat(items.count))))) : 0 }
     private func choose(_ i: Int) { if items[i].id != choice { pick(items[i].id) } }
     private func step(_ n: Int) -> KeyPress.Result { choose(min(items.count - 1, max(0, (items.firstIndex { $0.id == choice } ?? 0) + n))); return .handled }
+}
+
+/// The groove and its words, a hole where the glass is, the glass, and in it the same words seen through a lens.
+private struct SegmentsGlass: View, Animatable {
+    var items: [String], width: CGFloat, shows: Bool, over: Int?
+    var x: CGFloat, lift: CGFloat, stretch: CGFloat
+    var animatableData: AnimatablePair<CGFloat, AnimatablePair<CGFloat, CGFloat>> {
+        get { .init(x, .init(lift, stretch)) }
+        set { x = newValue.first; lift = newValue.second.first; stretch = newValue.second.second }
+    }
+    private static let room: CGFloat = 16
+
+    var body: some View {
+        let one = width / CGFloat(max(1, items.count)), tall = Segments.tall, up = max(0, lift)
+        let w = one + 4 + up * 16 + stretch * 14, h = tall + 4 + up * 11 - stretch * 5, mid = CGPoint(x: x + one / 2, y: tall / 2)
+        let lit = min(items.count - 1, max(0, Int(mid.x / max(1, one))))
+        ZStack {
+            if shows, Lens.library != nil { row(one, lit).modifier(Look(mid: mid, size: .init(width: w, height: h), up: up, inside: false, room: Self.room)) } else { row(one, lit) }
+            if shows {
+                GlassThumb(fill: 1 - min(1, up)).frame(width: w, height: h).position(mid)
+                if Lens.library != nil { row(one, lit).modifier(Look(mid: mid, size: .init(width: w, height: h), up: up, inside: true, room: Self.room)) } else { words(one, lit).mask { Capsule().frame(width: w, height: h).position(mid) } }
+            }
+        }
+        .frame(width: width, height: tall).allowsHitTesting(false)
+    }
+    private func row(_ one: CGFloat, _ lit: Int) -> some View { words(one, lit).background { Groove() } }
+    private func words(_ one: CGFloat, _ lit: Int) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.offset) { i, t in
+                Text(t).font(.callout.weight(shows && i == lit ? .semibold : .medium)).foregroundStyle(Ink.ink).lineLimit(1).frame(width: one, height: Segments.tall)
+                    .background { if over == i, !shows || i != lit { Capsule().fill(Ink.ink.opacity(0.08)) } }
+            }
+        }
+    }
+    private struct Look: ViewModifier {
+        var mid: CGPoint, size: CGSize, up: CGFloat, inside: Bool, room: CGFloat
+        func body(content: Content) -> some View {
+            content.padding(room).compositingGroup()
+                .layerEffect(Lens.library!.lens(.float2(mid.x + room, mid.y + room), .float2(size.width / 2, size.height / 2), .float(1 + 0.13 * up), .float(8 + 7 * up), .float(inside ? 1 : 0)), maxSampleOffset: .init(width: 40, height: 40))
+                .padding(-room)
+        }
+    }
 }
 
 private struct GlassUnless: ViewModifier {

@@ -8,6 +8,8 @@ import SwiftUI
 final class InkLayer: CALayer {
     private let field = CALayer(), grain = CALayer()
     private var blobs: [CALayer] = []
+    /// A smaller drop that follows the pointer under the page.
+    private let trail = CALayer()
     private var inks: Inks?
     private static let ci = CIContext(options: [.workingFormat: CIFormat.RGBAh])
     static let base = CGSize(width: 1440, height: 900)
@@ -28,6 +30,7 @@ final class InkLayer: CALayer {
         masksToBounds = true
         addSublayer(field)
         for _ in Self.paths { let l = CALayer(); l.contentsGravity = .resize; field.addSublayer(l); blobs.append(l) }
+        trail.contentsGravity = .resize; trail.opacity = 0; field.addSublayer(trail)
         // A trace of grain hides the steps in long, dark gradients.
         if let n = CIFilter(name: "CIRandomGenerator")?.outputImage?.applyingFilter("CIColorControls", parameters: ["inputSaturation": 0]),
            let img = Self.ci.createCGImage(n, from: CGRect(x: 0, y: 0, width: 256, height: 256)) {
@@ -62,6 +65,9 @@ final class InkLayer: CALayer {
             blob.contents = img
             if first { blob.frame = frame }
         }
+        // One of the background's own colors, so words stay as easy to read over it.
+        let (drop, frame) = Self.render(CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 330, height: 330), transform: nil), NSColor(hex: new.shapes[1]).cgColor)
+        trail.contents = drop; if first { trail.bounds.size = frame.size }
         CATransaction.commit()
         if first { if resting { homes = blobs.map(\.position) } else { drift() } }
     }
@@ -80,44 +86,106 @@ final class InkLayer: CALayer {
         return (ci.createCGImage(out, from: CGRect(x: 0, y: 0, width: w, height: h), format: .RGBA16, colorSpace: CGColorSpace(name: CGColorSpace.sRGB)!), frame)
     }
 
-    /// Ten small steps a second. The drift is so slow and soft that it looks continuous, and the
-    /// screen is redrawn a tenth as often as with a normal animation, which matters for the battery.
+    /// Ten small steps a second while nothing is stirred. The drift is so slow and soft that it looks
+    /// continuous, and the screen is redrawn far less often, which matters for the battery.
     private var clock: Timer?
     private var elapsed = 0.0
     private var homes: [CGPoint] = []
-    private func drift() { homes = blobs.map(\.position); tick(0); start() }
+    private func drift() { homes = blobs.map(\.position); place(); start() }
     private func start() {
         clock?.invalidate()
-        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick(0.1) }
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in guard let self, !self.stirred else { return }; self.elapsed += 0.1; self.place() }
         t.tolerance = 0.02; RunLoop.main.add(t, forMode: .common); clock = t
     }
-    private func tick(_ dt: Double) {
-        elapsed += dt
+    private func place() {
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        for (i, blob) in blobs.enumerated() {
+        for (i, blob) in blobs.enumerated() where i < homes.count {
             let d = Double(i), x = [60.0, -75, 70, -60, 55][i], y = [40.0, 50, -45, -50, -35][i]
-            blob.position = CGPoint(x: homes[i].x + x * sin(elapsed * 2 * .pi / (76 + d * 14)), y: homes[i].y + y * sin(elapsed * 2 * .pi / (102 - d * 10)))
+            blob.position = CGPoint(x: homes[i].x + x * sin(elapsed * 2 * .pi / (76 + d * 14)) + push[i].x, y: homes[i].y + y * sin(elapsed * 2 * .pi / (102 - d * 10)) + push[i].y)
         }
+        trail.position = drop; trail.opacity = Float(shine)
         CATransaction.commit()
     }
     private(set) var resting = false
     func rest(_ on: Bool) {
         guard on != resting else { return }
         resting = on
-        if on { clock?.invalidate(); clock = nil } else { start() }
+        if on { clock?.invalidate(); clock = nil; stirred = false } else { start() }
     }
 
-    /// The whole field leans a little toward the pointer. -1...1 on each axis.
-    func lean(_ x: CGFloat, _ y: CGFloat) {
+    // MARK: answering the pointer
+
+    /// How far each shape is from where it would drift, and how fast it's going.
+    private var push = [CGPoint](repeating: .zero, count: 5), pace = [CGVector](repeating: .zero, count: 5)
+    private var lean = CGPoint.zero
+    private var hand: CGPoint?
+    private var drop = CGPoint.zero, dropSpeed = CGVector.zero, shine = 0.0
+    /// Something is still moving because of you, so every frame counts.
+    private(set) var stirred = false
+    var stirring: (() -> Void)?
+    /// Near shapes follow the pointer further than far ones, which gives the background depth.
+    private static let depth: [CGFloat] = [70, 118, 92, 54, 104]
+
+    private func inField(_ p: CGPoint) -> CGPoint { let k = max(0.01, field.affineTransform().a); return CGPoint(x: (p.x - bounds.midX) / k + Self.base.width / 2, y: (p.y - bounds.midY) / k + Self.base.height / 2) }
+    private func wake() { if !stirred { stirred = true; stirring?() } }
+
+    /// The pointer moved. Shapes lean after it, and the ones it passes over are carried along.
+    func pointer(_ p: CGPoint?) {
         guard !resting else { return }
-        CATransaction.begin(); CATransaction.setAnimationDuration(1.6); CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-        field.position = CGPoint(x: bounds.midX + x * 26, y: bounds.midY + y * 18)
-        CATransaction.commit()
+        guard let p else { hand = nil; lean = .zero; wake(); return }
+        let new = inField(p)
+        lean = CGPoint(x: p.x / max(1, bounds.width) * 2 - 1, y: p.y / max(1, bounds.height) * 2 - 1)
+        if let old = hand { let dx = new.x - old.x, dy = new.y - old.y; if hypot(dx, dy) < 400 { shove(at: new, reach: 420) { _ in CGVector(dx: dx * 1.1, dy: dy * 1.1) } } } else if shine < 0.05 { drop = new }
+        hand = new; wake()
+    }
+    /// A click pushes the shapes around it outward, like a finger pressed into water.
+    func press(_ p: CGPoint) {
+        guard !resting else { return }
+        shove(at: inField(p), reach: 520) { away in CGVector(dx: away.dx * 210, dy: away.dy * 210) }
+        shine = 1; wake()
+    }
+    /// Scrolling carries everything along a little, near shapes more than far ones.
+    func scrolled(_ dy: CGFloat) {
+        guard !resting else { return }
+        for i in pace.indices { pace[i].dy += max(-60, min(60, dy)) * Self.depth[i] / 46 }
+        wake()
+    }
+    private func shove(at p: CGPoint, reach: CGFloat, _ by: (CGVector) -> CGVector) {
+        for (i, b) in blobs.enumerated() {
+            // Measured from the shape's edge: they're so big that their middles are often outside the window.
+            let dx = b.position.x - p.x, dy = b.position.y - p.y, d = max(1, hypot(dx, dy)), gap = max(0, d - min(b.bounds.width, b.bounds.height) * 0.28)
+            let near = exp(-(gap * gap) / (2 * reach * reach)), v = by(CGVector(dx: dx / d, dy: dy / d))
+            pace[i].dx += v.dx * near; pace[i].dy += v.dy * near
+        }
+    }
+    /// One frame of springs. False once everything has settled, and the slow clock takes over again.
+    func advance(_ dt: Double) -> Bool {
+        guard stirred, !resting else { return false }
+        elapsed += dt
+        var busy = false
+        for i in push.indices {
+            let ax = (lean.x * Self.depth[i] - push[i].x) * 14 - pace[i].dx * 4.4, ay = (lean.y * Self.depth[i] * 0.75 - push[i].y) * 14 - pace[i].dy * 4.4
+            pace[i].dx += ax * dt; pace[i].dy += ay * dt
+            let v = hypot(pace[i].dx, pace[i].dy); if v > 900 { pace[i].dx *= 900 / v; pace[i].dy *= 900 / v }
+            push[i].x += pace[i].dx * dt; push[i].y += pace[i].dy * dt
+            if v > 1.5 || abs(ax) + abs(ay) > 6 { busy = true }
+        }
+        if let hand {
+            dropSpeed.dx += ((hand.x - drop.x) * 60 - dropSpeed.dx * 13) * dt; dropSpeed.dy += ((hand.y - drop.y) * 60 - dropSpeed.dy * 13) * dt
+            drop.x += dropSpeed.dx * dt; drop.y += dropSpeed.dy * dt
+            if hypot(dropSpeed.dx, dropSpeed.dy) > 2 { busy = true }
+        }
+        let want = hand == nil ? 0 : 0.8
+        if abs(want - shine) > 0.01 { shine += (want - shine) * min(1, dt * 3.5); busy = true }
+        place()
+        stirred = busy
+        return busy
     }
 
     /// A drop of a class's ink that spreads out and fades, when something is finished.
     func drop(at p: CGPoint, color: CGColor) {
         guard !resting else { return }
+        press(p)
         let g = CAGradientLayer()
         g.type = .radial; g.startPoint = CGPoint(x: 0.5, y: 0.5); g.endPoint = CGPoint(x: 1, y: 1)
         g.colors = [color.copy(alpha: 0.15)!, color.copy(alpha: 0.75)!, color.copy(alpha: 0)!]; g.locations = [0, 0.55, 1]
@@ -149,8 +217,17 @@ final class InkView: NSView {
         for n in [NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification, NSWindow.didChangeOcclusionStateNotification] {
             watchers.append(c.addObserver(forName: n, object: w, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.settle() } })
         }
-        watchers.append(NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { [weak self] e in
-            if let self, e.window == self.window { let p = self.convert(e.locationInWindow, from: nil); self.ink.lean(p.x / max(1, self.bounds.width) * 2 - 1, p.y / max(1, self.bounds.height) * 2 - 1) }
+        ink.stirring = { [weak self] in self?.run() }
+        watchers.append(NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged, .leftMouseDown, .scrollWheel, .mouseExited]) { [weak self] e in
+            if let self, e.window == self.window {
+                let p = self.convert(e.locationInWindow, from: nil)
+                switch e.type {
+                case .leftMouseDown: self.ink.press(p)
+                case .scrollWheel: self.ink.scrolled(e.scrollingDeltaY * (e.hasPreciseScrollingDeltas ? 1 : 8))
+                case .mouseExited: if !self.bounds.contains(p) { self.ink.pointer(nil) }
+                default: self.ink.pointer(p)
+                }
+            }
             return e
         } as Any)
         watchers.append(c.addObserver(forName: .inkDrop, object: nil, queue: .main) { [weak self] n in
@@ -160,6 +237,17 @@ final class InkView: NSView {
             }
         })
         settle()
+    }
+    private var frames: CADisplayLink?
+    private var last: CFTimeInterval = 0
+    /// Every frame, but only while the background is answering you.
+    private func run() {
+        if frames == nil { frames = displayLink(target: self, selector: #selector(tick)); frames?.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60); frames?.add(to: .main, forMode: .common) }
+        last = 0; frames?.isPaused = false
+    }
+    @objc private func tick(_ l: CADisplayLink) {
+        let dt = last == 0 ? 1.0 / 60 : min(0.04, l.timestamp - last); last = l.timestamp
+        if !ink.advance(dt) { l.isPaused = true }
     }
     private func settle() {
         guard let w = window else { return }
