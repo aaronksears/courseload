@@ -123,7 +123,7 @@ private struct CalendarsPanel: View {
                 Say("At calendar.google.com, point at the calendar's name, click the three dots, then Settings and sharing. Under Integrate calendar, copy \"Secret address in iCal format\". Some school and work accounts don't offer it.")
                 VStack(spacing: 9) {
                     FormLine(name: "Address") { SecretField(hint: "Paste the secret address", text: $url) }
-                    FormLine(name: "Name") { FormField(hint: "Campus events", text: $name) }
+                    FormLine(name: "Name") { FormField(hint: "like Campus events", text: $name) }
                     FormLine(name: "Color") { ColorDots(colors: Self.colors, hex: $color) }
                     if family { FormLine(name: "Family") { Toggle("Can see it when you share your day or week", isOn: $shared).toggleStyle(.switch).tint(Ink.accent).foregroundStyle(Ink.ink) } }
                 }
@@ -157,7 +157,7 @@ struct ColorDots: View {
             ForEach(Array(colors.enumerated()), id: \.element) { i, h in
                 let on = hex.uppercased() == h.uppercased()
                 Button { hex = h } label: { Circle().fill(Color(hex: h)).frame(width: 24, height: 24).overlay { Circle().strokeBorder(on ? Ink.ink : .clear, lineWidth: 2).padding(-4) }.contentShape(.circle) }
-                    .buttonStyle(.plain).pointerStyle(.link).accessibilityLabel("Color \(i + 1)").accessibilityAddTraits(on ? .isSelected : [])
+                    .buttonStyle(DotButton()).accessibilityLabel("Color \(i + 1)").accessibilityAddTraits(on ? .isSelected : [])
             }
             PickSwatch(name: "Another color", hex: $hex, on: own)
         }.padding(.leading, 4)

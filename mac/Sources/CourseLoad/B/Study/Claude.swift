@@ -71,7 +71,8 @@ private struct PriceLabel: View {
     @State private var hover = false
     var body: some View {
         Text(price).font(.body.weight(on ? .semibold : .regular).monospacedDigit()).foregroundStyle(Ink.ink).frame(width: 70, height: 30)
-            .background { if on { GlassThumb() } else { Capsule().fill(Ink.ink.opacity(hover ? 0.13 : 0.05)) } }
+            .background { if on { GlassThumb() } else { Capsule().fill(Ink.ink.opacity(hover ? 0.12 : 0)).glassEffect(.regular.interactive(), in: .capsule) } }
+            .overlay { if on { Capsule().strokeBorder(Ink.accent, lineWidth: 1.5) } }
             .contentShape(.capsule).pointer { let on = $0 != nil; if hover != on { hover = on } }
     }
 }

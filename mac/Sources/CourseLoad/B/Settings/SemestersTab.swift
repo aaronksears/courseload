@@ -98,7 +98,7 @@ struct TermEditor: View {
         SetSheet(title: original.map { "Edit \($0)" } ?? "New semester", width: 540) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 9) {
-                    line("Name") { FormField(hint: "Winter 2027", text: $name, starts: original == nil) }
+                    line("Name") { FormField(hint: "like Winter 2027", text: $name, starts: original == nil) }
                     line("Classes") { span($start, $end, "First day", "Last day") }
                     line("Finals") { span($finals, $finalsEnd, "Starts", "Ends") }
                     Text("Days off").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.top, 8)

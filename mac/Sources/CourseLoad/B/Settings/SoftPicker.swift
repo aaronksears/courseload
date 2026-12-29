@@ -65,6 +65,14 @@ private struct ColorField: View {
     }
 }
 
+/// A round color you can pick: it grows a little under the pointer.
+struct DotButton: ButtonStyle {
+    @State private var hover = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.scaleEffect(c.isPressed ? 0.94 : hover ? 1.13 : 1).pointerStyle(.link)
+            .pointer { let on = $0 != nil; if hover != on { hover = on } }.animation(.easeOut(duration: 0.12), value: hover)
+    }
+}
 /// A round swatch that opens the picker.
 struct PickSwatch: View {
     var name: String
@@ -79,7 +87,7 @@ struct PickSwatch: View {
             }
             .frame(width: size, height: size).overlay { Circle().strokeBorder(on && ring ? Ink.ink : .clear, lineWidth: 2).padding(-4) }.contentShape(.circle)
         }
-        .buttonStyle(.plain).pointerStyle(.link).help(name).accessibilityLabel(name)
+        .buttonStyle(DotButton()).help(name).accessibilityLabel(name)
         .popover(isPresented: $open, arrowEdge: .bottom) { SoftPicker(hex: $hex).padding(18).background { Ink.under.padding(-40) } }
     }
 }

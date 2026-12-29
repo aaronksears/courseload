@@ -260,8 +260,9 @@ struct InPill: ButtonStyle {
 struct GlassThumb: View {
     /// 1 at rest, where it has to show what's chosen. Lifted, it clears so you can see through it.
     var fill = 1.0
+    @Environment(\.colorScheme) private var scheme
     var body: some View {
-        Capsule().fill(Color(0xFFFFFF, 0x8E9BFF).opacity(0.24 * fill + 0.1)).overlay { Capsule().fill(Ink.accent.opacity(0.13 * fill)) }
+        Capsule().fill(scheme == .dark ? Look.shared.pill.opacity(0.2 + 0.7 * fill) : .white.opacity(0.24 * fill + 0.1)).overlay { if scheme != .dark { Capsule().fill(Ink.accent.opacity(0.13 * fill)) } }
             .glassEffect(.clear, in: .capsule).shadow(color: .black.opacity(0.14), radius: 5, y: 2)
     }
 }

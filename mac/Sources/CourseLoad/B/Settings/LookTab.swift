@@ -128,7 +128,7 @@ private struct PaletteEditor: View {
     private func part<C: View>(_ t: String, @ViewBuilder _ c: () -> C) -> some View { VStack(alignment: .leading, spacing: 10) { Text(t).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet); c().padding(.leading, 4) } }
     private func swatch(_ i: Int, _ name: String) -> some View {
         Button { at = i } label: { Circle().fill(Color(hex: i < 0 ? p.accent : p.shapes[i])).frame(width: 30, height: 30).overlay { Circle().strokeBorder(at == i ? Ink.ink : Ink.line, lineWidth: at == i ? 2 : 1).padding(at == i ? -4 : 0) }.contentShape(.circle) }
-            .buttonStyle(.plain).pointerStyle(.link).accessibilityLabel(name).accessibilityAddTraits(at == i ? .isSelected : [])
+            .buttonStyle(DotButton()).accessibilityLabel(name).accessibilityAddTraits(at == i ? .isSelected : [])
     }
     private func save() {
         var q = p; q.name = String(q.name.trimmingCharacters(in: .whitespaces).prefix(80)); if q.id.isEmpty { q.id = UUID().uuidString.lowercased() }

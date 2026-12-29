@@ -65,7 +65,7 @@ struct SettingsView: View {
             List(selection: Binding(get: { win.tab }, set: { if let t = $0 { win.tab = t } })) {
                 ForEach(SettingsTab.allCases) { t in
                     let on = win.tab == t
-                    Label { Text(t.title).foregroundStyle(on ? Ink.onAccent : Ink.ink).fontWeight(on ? .semibold : .regular) } icon: { Image(systemName: t.symbol).foregroundStyle(on ? Ink.onAccent : Ink.accent) }
+                    Label { Text(t.title).foregroundStyle(on ? Ink.onAccent : Ink.ink).fontWeight(on ? .semibold : .regular) } icon: { Image(systemName: t.symbol).foregroundStyle(on ? Ink.onAccent : Ink.accent).frame(width: 22, height: 16) }
                         .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(on ? Ink.accent : .clear).padding(.horizontal, 10)).tag(t)
                 }
             }

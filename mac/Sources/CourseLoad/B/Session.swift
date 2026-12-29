@@ -8,6 +8,8 @@ import WebKit
 final class Session: NSObject, ObservableObject, WKHTTPCookieStoreObserver {
     static let shared = Session()
     @Published private(set) var signedIn = false
+    /// Whether the saved sign-in has been looked up yet, so the sign-in form doesn't flash by at launch.
+    @Published private(set) var checked = false
     private let jar = WKWebsiteDataStore.default().httpCookieStore
 
     func start() {
@@ -23,6 +25,7 @@ final class Session: NSObject, ObservableObject, WKHTTPCookieStoreObserver {
         let host = AppModel.shared.serverURL?.host ?? ""
         let cookies = await jar.allCookies()
         let token = cookies.first { $0.name == "hwt_session" && !host.isEmpty && Session.covers($0.domain, host) }?.value
+        if !checked { checked = true }
         guard token != SharedStore.token else { return }
         let was = signedIn
         SharedStore.token = token

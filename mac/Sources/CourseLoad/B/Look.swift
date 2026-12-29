@@ -72,6 +72,13 @@ enum Shade {
         return (until(c, toward: 0x000000, on: [0xFFFFFF, 0xF4F5F9], 5.4), until(c, toward: 0xFFFFFF, on: [0x1F2130, 0x262938], 7))
     }
 
+    /// A selected pill in the dark: as much of the accent as its words can take. The glass over it adds light of its own,
+    /// so this aims well past 4.5.
+    static func pill(_ accent: UInt32) -> UInt32 {
+        let under: UInt32 = 0x262938
+        return mix(under, accent, stride(from: 0.4, to: 0.1, by: -0.02).first { ratio(0xECEDF6, mix(under, accent, $0)) >= 7 } ?? 0.1)
+    }
+
     /// A palette's shapes at one time of day: paler in the morning, rosier in the evening, bluer and quieter at night.
     static func inks(_ p: GlassPalette, dark: Bool, time: TimeOfDay) -> Inks {
         let shapes = p.shapes.prefix(5).enumerated().map { i, hex -> UInt32 in
@@ -99,10 +106,11 @@ final class Look: @unchecked Sendable {
     static let shared = Look()
     private(set) var palette = GlassPalette.ink
     private(set) var accent = Color(0x4353C4, 0x9FACFF)
+    private(set) var pill = Color(nsColor: NSColor(hex: Shade.pill(0x9FACFF)))
 
     func use(_ p: GlassPalette) {
         palette = p
         let a = p.id == "ink" ? (light: 0x4353C4, dark: 0x9FACFF) : Shade.accent(p.accent)
-        accent = Color(a.light, a.dark)
+        accent = Color(a.light, a.dark); pill = Color(nsColor: NSColor(hex: Shade.pill(a.dark)))
     }
 }

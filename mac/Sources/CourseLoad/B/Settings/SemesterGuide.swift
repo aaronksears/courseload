@@ -98,7 +98,7 @@ struct SemesterGuide: View {
     @ViewBuilder private var semester: some View {
         VStack(spacing: 9) {
             FormLine(name: "Season") { Segments(items: ["Winter", "Spring", "Summer", "Fall"].map { ($0, $0) }, choice: season, name: "Season") { season = $0 } }
-            FormLine(name: "Year") { FormField(hint: "2027", text: Binding(get: { year }, set: { year = String($0.filter(\.isNumber).prefix(4)) })).frame(width: 110) }
+            FormLine(name: "Year") { FormField(hint: "like 2027", text: Binding(get: { year }, set: { year = String($0.filter(\.isNumber).prefix(4)) })).frame(width: 110) }
             FormLine(name: "Classes") { HStack(spacing: 8) { DateOrNone(date: $start, none: "First day", name: "First day"); Text("to").foregroundStyle(Ink.quiet); DateOrNone(date: $end, none: "Last day", name: "Last day") } }
         }
         Say("The dates set which week you're in and which lectures each class expects. You can add finals and days off later in Semesters.")
@@ -112,13 +112,13 @@ struct SemesterGuide: View {
     @ViewBuilder private var classList: some View {
         ForEach($classes) { $c in
             VStack(alignment: .leading, spacing: 9) {
-                FormLine(name: "Class") { HStack(spacing: 8) { FormField(hint: "Organic Chemistry II", text: $c.name, starts: classes.count == 1 && c.name.isEmpty); FormField(hint: "CHEM 352", text: $c.number).frame(width: 130) } }
+                FormLine(name: "Class") { HStack(spacing: 8) { FormField(hint: "like Organic Chemistry II", text: $c.name, starts: classes.count == 1 && c.name.isEmpty); FormField(hint: "like CHEM 352", text: $c.number).frame(width: 130) } }
                 FormLine(name: "Days") { HStack(spacing: 7) { ForEach(0..<7, id: \.self) { i in DayDot(name: Self.dayNames[i], on: c.days.contains(i)) { if c.days.contains(i) { c.days.remove(i) } else { c.days.insert(i) } } } } }
                 FormLine(name: "Time") { HStack(spacing: 8) { TimePill(time: c.from, name: "Starts", none: "Starts") { c.from = $0 }; Text("to").foregroundStyle(Ink.quiet); TimePill(time: c.to, name: "Ends", none: "Ends") { c.to = $0 } } }
                 FormLine(name: "Color") { ColorDots(colors: ClassForm.colors, hex: $c.color) }
                 if c.more {
-                    FormLine(name: "Teacher") { FormField(hint: "Dr. Alvarez", text: $c.professor) }
-                    FormLine(name: "Place") { HStack(spacing: 8) { FormField(hint: "Chemistry Hall", text: $c.place); FormField(hint: "Room", text: $c.room).frame(width: 130) } }
+                    FormLine(name: "Teacher") { FormField(hint: "like Dr. Alvarez", text: $c.professor) }
+                    FormLine(name: "Place") { HStack(spacing: 8) { FormField(hint: "like Chemistry Hall", text: $c.place); FormField(hint: "Room", text: $c.room).frame(width: 130) } }
                     FormLine(name: "Site") { FormField(hint: "https://canvas.school.edu/courses/1234", text: $c.site) }
                 }
                 HStack {
@@ -185,8 +185,9 @@ struct SemesterGuide: View {
                     }.fixedSize(horizontal: false, vertical: true)
                 }.accessibilityElement(children: .combine)
             }
+            if done { FlowRow(spacing: 14, line: 8) { ForEach(store.classes.filter { $0.term == term }) { c in HStack(spacing: 7) { Circle().fill(Ink.tint(c.color)).frame(width: 11, height: 11); Text(c.name).foregroundStyle(Ink.ink) } } }.padding(.leading, 34) }
         }
-        .padding(14).frame(maxWidth: .infinity, minHeight: 160, alignment: .topLeading).background(Ink.row, in: .rect(cornerRadius: 16))
+        .padding(14).frame(maxWidth: .infinity, minHeight: 110, alignment: .topLeading).background(Ink.row, in: .rect(cornerRadius: 16))
     }
     private func begin(_ doing: String, _ did: String) -> Int { jobs = (jobs ?? []) + [Job(doing: doing, did: did)]; return jobs!.count - 1 }
     private func end(_ i: Int, _ ok: Bool, _ detail: String = "") { jobs?[i].ok = ok; jobs?[i].detail = detail }

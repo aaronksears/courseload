@@ -29,7 +29,7 @@ struct ServerTab: View {
                 Button("Check Again") { Task { _ = await updater.check() } }.disabled(updater.building)
                 if updater.available { Button { Task { try? await updater.update() } } label: { MainLabel(updater.building ? "Building..." : "Update and Restart") }.modifier(MainButton()).disabled(updater.building || updater.blockedBy() != nil) }
             }
-            if let e = updater.error { Say(e, bad: true) }
+            if let e = updater.error { Say(e.replacingOccurrences(of: "Set it in Settings > Updates.", with: "Choose it below."), bad: true) }
             if updater.building || updater.error != nil, !updater.log.isEmpty { LogBox(text: updater.log.suffix(40).joined(separator: "\n")) }
             SetRow(title: "CourseLoad folder", hint: app.repoPath.isEmpty ? "Not set" : app.repoPath) { Button("Choose...") { choose() } }
             SetRow(title: "Server address", hint: app.serverURL?.absoluteString ?? "Not set") { Button("Change...") { NSApp.sendAction(#selector(AppDelegate.changeServer(_:)), to: nil, from: nil) } }

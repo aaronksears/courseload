@@ -21,8 +21,8 @@ struct SignIn: View {
                 if asking, !open { Text("The server's owner gets a notification and approves it.").foregroundStyle(Ink.quiet) }
                 VStack(spacing: 9) {
                     if asking { line("Name") { FormField(hint: "What to call you", text: $name, starts: true).textContentType(.name) } }
-                    line("Username") { FormField(hint: "Username", text: $user, submit: go, starts: !asking).textContentType(.username) }
-                    line("Password") { SecretField(hint: asking ? "At least 8 characters" : "Password", text: $word, submit: go).textContentType(asking ? .newPassword : .password) }
+                    line("Username") { FormField(hint: "", text: $user, submit: go, starts: !asking).textContentType(.username) }
+                    line("Password") { SecretField(hint: asking ? "At least 8 characters" : "", text: $word, submit: go).textContentType(asking ? .newPassword : .password) }
                     if asking { line("Again") { SecretField(hint: "The same password", text: $again, submit: go).textContentType(.newPassword) } }
                 }.id(asking)
             }
@@ -43,7 +43,7 @@ struct SignIn: View {
         .task(id: app.serverURL) { open = (try? await APIClient.shared?.ok("GET", "/auth/registration").dict["open"] as? Bool) ?? false }
     }
     private func line<C: View>(_ n: String, @ViewBuilder _ c: () -> C) -> some View {
-        HStack(spacing: 12) { Text(n).foregroundStyle(Ink.quiet).frame(width: 72, alignment: .leading); c() }
+        HStack(spacing: 12) { Text(n).foregroundStyle(Ink.quiet).frame(width: 72, alignment: .leading).accessibilityHidden(true); c().accessibilityLabel(n) }
     }
     private func go() {
         guard !busy, !user.isEmpty, !word.isEmpty else { return }

@@ -18,11 +18,11 @@ struct ClassForm: View {
             Text(klass == nil ? "New class" : "Edit class").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
             ScrollView {
                 VStack(spacing: 9) {
-                    line("Name") { FormField(hint: "Organic Chemistry II", text: $c.name, starts: klass == nil) }
-                    line("Number") { HStack(spacing: 8) { FormField(hint: "CHEM 202", text: text(\.class_number)); FormField(hint: "Section", text: text(\.section)).frame(width: 110) } }
-                    line("Professor") { FormField(hint: "Dr. Alvarez", text: text(\.professor)) }
+                    line("Name") { FormField(hint: "like Organic Chemistry II", text: $c.name, starts: klass == nil) }
+                    line("Number") { HStack(spacing: 8) { FormField(hint: "like CHEM 202", text: text(\.class_number)); FormField(hint: "Section", text: text(\.section)).frame(width: 110) } }
+                    line("Professor") { FormField(hint: "like Dr. Alvarez", text: text(\.professor)) }
                     line("Term") {
-                        if newTerm { FormField(hint: "Fall 2026", text: text(\.term), starts: true) } else {
+                        if newTerm { FormField(hint: "like Fall 2026", text: text(\.term), starts: true) } else {
                             FormMenu(name: "Term", items: [("", "No term", "minus")] + terms.map { ($0, $0, "calendar") } + [("+", "New term…", "plus")], choice: c.term ?? "", wide: true) { if $0 == "+" { newTerm = true; c.term = "" } else { c.term = $0 } }
                         }
                     }
@@ -30,11 +30,11 @@ struct ClassForm: View {
                         HStack(spacing: 7) { ForEach(Array(Self.days.enumerated()), id: \.offset) { i, d in DayDot(name: d, on: Lectures.weekdays(c.meeting_days).contains(i)) { toggle(i) } } }
                     }
                     line("Time") { HStack(spacing: 8) { TimePill(time: c.start_time ?? "", name: "Starts", none: "Starts") { c.start_time = $0 }; Text("to").foregroundStyle(Ink.quiet); TimePill(time: c.end_time ?? "", name: "Ends", none: "Ends") { c.end_time = $0 } } }
-                    line("Place") { HStack(spacing: 8) { FormField(hint: "Chemistry Hall", text: text(\.location)); FormField(hint: "Room", text: text(\.room)).frame(width: 110) } }
+                    line("Place") { HStack(spacing: 8) { FormField(hint: "like Chemistry Hall", text: text(\.location)); FormField(hint: "Room", text: text(\.room)).frame(width: 110) } }
                     line("Color") {
                         ColorDots(colors: Self.colors, hex: Binding(get: { c.color ?? "" }, set: { c.color = $0 }))
                     }
-                    line("Credits") { FormField(hint: "4", text: text(\.credits)) }
+                    line("Credits") { FormField(hint: "like 4", text: text(\.credits)) }
                     line("Course site") { FormField(hint: "https://canvas.school.edu/courses/1234", text: text(\.site_url)) }
                     line("Nicknames") { FormField(hint: "orgo, ochem (for quick add)", text: text(\.nicknames)) }
                     line("Notes", tall: true) { FormField(hint: "Textbook, office hours, syllabus links", text: text(\.notes), lines: 3...6) }
@@ -98,7 +98,7 @@ struct DayDot: View {
     var body: some View {
         Button(action: act) {
             Text(name).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.ink).frame(width: 34, height: 34)
-                .background { if on { Circle().fill(.clear).glassEffect(.regular.tint(Ink.accent.opacity(0.35)).interactive(), in: .circle) } else { Circle().fill(Ink.ink.opacity(hover ? 0.13 : 0.06)) } }
+                .background(Ink.ink.opacity(hover ? 0.12 : 0), in: .circle).glassEffect(.regular.tint(on ? Ink.accent.opacity(0.35) : nil).interactive(), in: .circle)
                 .overlay { if on { Circle().strokeBorder(Ink.accent, lineWidth: 1.5) } }.contentShape(.circle)
         }
         .buttonStyle(.plain).onHover { hover = $0 }.accessibilityAddTraits(on ? .isSelected : [])

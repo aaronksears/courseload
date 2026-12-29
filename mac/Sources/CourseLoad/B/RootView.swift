@@ -10,7 +10,7 @@ struct RootView: View {
     @ObservedObject private var recorder = AppModel.shared.recorder
 
     var body: some View {
-        Group { if nav.small { detail.frame(minWidth: 460, minHeight: 420) } else { split } }
+        Group { if session.checked, !session.signedIn { detail.frame(minWidth: 900, minHeight: 560) } else if nav.small { detail.frame(minWidth: 460, minHeight: 420) } else { split } }
             .environment(nav)
             .tint(Ink.accent)
             // For tabs, the Window menu and Mission Control; the page has its own big title.
@@ -67,7 +67,7 @@ struct RootView: View {
                     ForEach(tabs.list) { n in
                         TabPage().environment(n).buttonStyle(ClearGlass()).opacity(n === nav ? 1 : 0).allowsHitTesting(n === nav).accessibilityHidden(n !== nav)
                     }
-                } else { SignIn() }
+                } else if session.checked { SignIn() }
             }
             .overlay(alignment: .bottom) { VStack(spacing: 0) { NoticeBar().padding(.bottom, nav.barBelow ? 52 : 0).animation(.snappy, value: store.notice); if !nav.barBelow { RecordingBar().animation(.snappy, value: recorder.state) } } }
             .safeAreaInset(edge: .top, spacing: 0) { VStack(spacing: 0) { if tabs.list.count > 1 { TabStrip().transition(.move(edge: .top).combined(with: .opacity)) }; if nav.barBelow { RecordingBar().padding(.top, 8).padding(.bottom, -22) } } }

@@ -70,7 +70,7 @@ struct QuickAdd: View {
 
     @ViewBuilder private func options(_ due: String, _ time: String, _ type: AssignmentKind, _ p: QuickAddResult) -> some View {
         FormLine(name: "Do it by") { DateOrNone(date: Binding(get: { planned(due) }, set: { plan = $0 }), none: "The day it's due", name: "Do it by") }
-        FormLine(name: "Points") { FormField(hint: "100", text: Binding(get: { points ?? p.points }, set: { points = $0 })) }
+        FormLine(name: "Points") { FormField(hint: "like 100", text: Binding(get: { points ?? p.points }, set: { points = $0 })) }
         FormLine(name: "Repeats") { FormMenu(name: "Repeats", items: Recurrence.Freq.allCases.map { ($0.rawValue, $0.label, $0 == .none ? "minus" : "repeat") }, choice: freq.rawValue, wide: true) { freq = Recurrence.Freq(rawValue: $0) ?? .none; problem = nil; if freq != .none, until.isEmpty, !due.isEmpty { until = Day.add(28, to: due) } } }
         if freq != .none {
             if freq.isWeekly { FormLine(name: "On") { HStack(spacing: 7) { ForEach([6, 0, 1, 2, 3, 4, 5], id: \.self) { i in DayDot(name: Recurrence.weekdayLetters[i], on: weekdays(due).contains(i)) { var d = weekdays(due); if d.contains(i) { d.remove(i) } else { d.insert(i) }; if !d.isEmpty { on = d } } } } } }

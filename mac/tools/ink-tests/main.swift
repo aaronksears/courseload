@@ -26,6 +26,12 @@ for p in GlassPalette.builtIn + odd {
     let a = p.id == "ink" ? (light: 0x4353C4, dark: 0x9FACFF) : Shade.accent(p.accent)
     for (x, y, least) in [(a.light, 0xFFFFFF, 4.5), (a.light, 0xF4F5F9, 4.5), (a.dark, 0x15183A, 4.5), (a.dark, 0x262938, 4.5)] as [(UInt32, UInt32, Double)] { n += 1; if ratio(x, y) < least { weak += 1; print("accent of", p.name, ratio(x, y)) } }
 }
+// Words on a selected pill, lying on a row, in every palette.
+for p in GlassPalette.builtIn + odd {
+    let a = p.id == "ink" ? (light: UInt32(0x4353C4), dark: UInt32(0x9FACFF)) : Shade.accent(p.accent)
+    let l = Shade.mix(Shade.mix(Shade.mix(0xFFFFFF, 0x20233A, 0.09), 0xFFFFFF, 0.34), a.light, 0.13), d = Shade.pill(a.dark)
+    for (x, y) in [(UInt32(0x20233A), l), (0xECEDF6, d)] { n += 1; if ratio(x, y) < 4.5 { weak += 1; print("pill of", p.name, ratio(x, y)) } }
+}
 for d in [false, true] { print(d ? "dark" : "light", "worst:", String(format: "%.2f", worst[d]!), "to 1, with", at[d]!) }
 // The color picker reads any color back as itself.
 for i in stride(from: UInt32(0), through: 0xFFFFFF, by: 65_537 / 3) {

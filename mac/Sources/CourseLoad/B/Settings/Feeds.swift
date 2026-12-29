@@ -110,7 +110,7 @@ struct FeedsPanel: View {
                 Button("Stop", role: .destructive) { removing = s }
             }
             if open {
-                Text(last(s)).font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                if let l = last(s) { Text(l).font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
                 ForEach(s.courses) { c in
                     HStack(spacing: 12) {
                         Toggle(c.course, isOn: Binding(get: { !c.skip }, set: { on in if !on, c.count > 0 { skipping = (s, c) } else { Task { await set(s, c, ["skip": !on]) } } })).labelsHidden().toggleStyle(.switch).tint(Ink.accent)
@@ -134,9 +134,11 @@ struct FeedsPanel: View {
         let said = (s.last_status ?? "").replacingOccurrences(of: "^(OK|Error): ", with: "", options: .regularExpression)
         return "Synced \(Settle.ago(d))" + (said.isEmpty ? "" : ". \(said)")
     }
-    private func last(_ s: SyncSource) -> String {
+    /// What the line above it doesn't already say.
+    private func last(_ s: SyncSource) -> String? {
         guard let r = s.last_run else { return "Sync it to see which courses this link brings in." }
-        return "Last time: \(r.added ?? 0) new, \(r.updated ?? 0) updated" + ((r.skipped ?? 0) > 0 ? ", \(r.skipped!) skipped" : "") + "." + ((r.new_courses ?? []).isEmpty ? "" : " First seen: \(r.new_courses!.joined(separator: ", ")).")
+        let said = [(r.skipped ?? 0) > 0 ? "Skipped \(r.skipped!)." : "", (r.new_courses ?? []).isEmpty ? "" : "First seen: \(r.new_courses!.joined(separator: ", "))."].filter { !$0.isEmpty }.joined(separator: " ")
+        return said.isEmpty ? nil : said
     }
     private func load() async { sources = (try? await APIClient.shared?.get("/sync/sources", as: [SyncSource].self)) ?? sources ?? [] }
     private func replace(_ s: SyncSource) { if let i = sources?.firstIndex(where: { $0.id == s.id }) { sources?[i] = s } }

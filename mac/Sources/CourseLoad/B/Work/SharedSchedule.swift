@@ -55,9 +55,11 @@ private enum Shared {
 
 private struct SmallLine: View {
     var title: String, line: String, color: String, place = ""
+    /// Work gets the empty ring it has on your own week; classes and events get a dot.
+    var work = false
     var body: some View {
-        HStack(spacing: 7) {
-            Capsule().fill(Ink.tint(color)).frame(width: 3)
+        HStack(alignment: .top, spacing: 7) {
+            Group { if work { Circle().strokeBorder(Ink.tint(color), lineWidth: 1.8) } else { Circle().fill(Ink.tint(color)).padding(1) } }.frame(width: 11, height: 11).padding(.top, 2)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Ink.ink).lineLimit(2)
                 if !line.isEmpty { Text(line).font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.quiet).lineLimit(2) }
@@ -67,8 +69,8 @@ private struct SmallLine: View {
         .help(place.isEmpty ? title : "\(title), \(place)").accessibilityElement(children: .combine)
     }
     init(_ w: DaySchedule.Work) {
-        title = w.title; color = w.color
-        line = w.due ? "Due" + ((w.due_time ?? "").isEmpty ? "" : " \(Day.time(w.due_time) ?? "")") + ", \(w.klass)" : "\(w.klass), due \(Day.format(w.due_date, "MMMd"))"
+        title = w.title; color = w.color; work = true
+        line = w.due ? ((w.due_time ?? "").isEmpty ? "Due any time" : "Due \(Day.time(w.due_time) ?? "")") + ", \(w.klass)" : "\(w.klass), due \(Day.format(w.due_date, "MMMd"))"
     }
     init(_ e: CalEvent) { title = e.title; line = e.time; color = e.color; place = e.place }
     init(_ m: DaySchedule.Meeting) { title = m.title; line = Shared.span(m.start, m.end); color = m.color; place = m.place }
@@ -92,7 +94,8 @@ struct SharedWeek: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(today ? "Today" : Day.format(iso, "EEE")).font(.callout.weight(.semibold)).foregroundStyle(today ? Ink.accent : Ink.quiet)
                 Text(Day.format(iso, "d")).font(.system(size: 26, weight: .bold)).foregroundStyle(Ink.ink)
-            }.padding(.horizontal, 11).padding(.bottom, 10).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
+                InkDots(dots: all.enumerated().flatMap { i, x in x.work.enumerated().map { .init(id: "\(i) \($0.offset)", color: $0.element.color, done: false) } }).padding(.top, 3)
+            }.padding(.horizontal, 8).padding(.bottom, 10).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
                     if !both.isEmpty { head(data.count > 2 ? "Everyone" : "Both"); ForEach(both) { SmallLine($0) } }
@@ -109,7 +112,7 @@ struct SharedWeek: View {
         .padding(8).padding(.top, 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(today ? Ink.accent : Ink.line, lineWidth: today ? 2 : 1) }
     }
-    private func head(_ t: String) -> some View { Text(t).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.leading, 8) }
+    private func head(_ t: String) -> some View { Text(t).font(.system(size: 14, weight: .bold)).foregroundStyle(Ink.ink).padding(.leading, 8).accessibilityAddTraits(.isHeader) }
 }
 
 /// Somebody's day, or several people's side by side, with the times everyone is free.
@@ -164,7 +167,9 @@ struct SharedDay: View {
                     }.accessibilityHidden(true)
                     GeometryReader { g in
                         let w = g.size.width / CGFloat(max(1, columns.count))
-                        ForEach(free, id: \.self) { f in RoundedRectangle(cornerRadius: 10).fill(Ink.accent.opacity(0.1)).frame(height: CGFloat(f.end - f.start) * k - 2).offset(y: CGFloat(f.start - from) * k).accessibilityHidden(true) }
+                        ForEach(free, id: \.self) { f in RoundedRectangle(cornerRadius: 10).fill(Ink.accent.opacity(0.08)).strokeBorder(Ink.accent.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                            .overlay(alignment: .topTrailing) { Text(data.count > 2 ? "Everyone's free" : "Both free").font(.callout.weight(.semibold)).foregroundStyle(Ink.accent).padding(.horizontal, 10).padding(.vertical, 6) }
+                            .frame(height: CGFloat(f.end - f.start) * k - 2).offset(y: CGFloat(f.start - from) * k).accessibilityHidden(true) }
                         ForEach(Array(columns.enumerated()), id: \.offset) { c, list in
                             let lanes = BlockTime.lanes(list.map { ($0.start, $0.end) })
                             ForEach(Array(list.enumerated()), id: \.element.id) { i, x in
