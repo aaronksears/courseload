@@ -72,6 +72,10 @@ struct RootView: View {
             .safeAreaInset(edge: .top, spacing: 0) { VStack(spacing: 0) { if tabs.list.count > 1 { TabStrip().transition(.move(edge: .top).combined(with: .opacity)) }; if nav.barBelow { RecordingBar().padding(.top, 8).padding(.bottom, -22) } } }
     }
 
+    private func now(_ week: Bool) {
+        nav.open = nil; nav.turn = (week ? nav.week : nav.day) < Day.today ? 1 : -1
+        if week { nav.week = Day.weekStart(Day.today) } else { nav.day = Day.today }
+    }
     private func step(_ n: Int) {
         nav.open = nil; nav.turn = n
         if nav.page == .week { nav.week = Day.add(7 * n, to: nav.week) } else { nav.day = Day.add(n, to: nav.day) }
@@ -95,14 +99,23 @@ struct RootView: View {
         if nav.page == .week || nav.page == .day {
             let week = nav.page == .week
             ToolbarSpacer(.fixed, placement: .navigation)
-            // One item, so the three stay together in one piece of glass.
+            // One item, so the arrows and the name between them stay in one piece of glass.
             ToolbarItem(placement: .navigation) {
-                HStack(spacing: 2) {
-                    Button(week ? "Earlier Week" : "Day Before", systemImage: "arrow.left") { step(-1) }.help(week ? "Earlier week" : "Day before")
-                    Button { nav.open = nil; nav.turn = week ? (nav.week < Day.today ? 1 : -1) : (nav.day < Day.today ? 1 : -1); if week { nav.week = Day.weekStart(Day.today) } else { nav.day = Day.today } } label: { Text(week ? "This Week" : "Today").padding(.horizontal, 8) }
-                    Button(week ? "Later Week" : "Day After", systemImage: "arrow.right") { step(1) }.help(week ? "Later week" : "Day after")
+                let away = week ? nav.week != Day.weekStart(Day.today) : nav.day != Day.today
+                HStack(spacing: 12) {
+                    HStack(spacing: 2) {
+                        Button(week ? "Earlier Week" : "Day Before", systemImage: "arrow.left") { step(-1) }.help(week ? "Earlier week" : "Day before")
+                        // Always as wide as the longest name, so the arrows stay under the pointer.
+                        Text(week ? Day.weekName(nav.week) : Day.dayName(nav.day)).fontWeight(.medium).monospacedDigit().lineLimit(1).foregroundStyle(Ink.ink).frame(width: 108).contentTransition(.opacity)
+                        Button(week ? "Later Week" : "Day After", systemImage: "arrow.right") { step(1) }.help(week ? "Later week" : "Day after")
+                    }
+                    .labelStyle(.iconOnly).buttonStyle(InPill()).padding(.horizontal, 4).glassEffect(.regular, in: .capsule)
+                    if away {
+                        Button(week ? "Back to This Week" : "Back to Today") { now(week) }.buttonStyle(.plain).fontWeight(.medium).foregroundStyle(Ink.ink).fixedSize()
+                            .padding(.horizontal, 15).frame(height: 36).modifier(Lift(.capsule)).transition(.opacity)
+                    }
                 }
-                .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Ink.ink).padding(.horizontal, 10).frame(height: 36).modifier(Lift(.capsule))
+                .padding(.leading, 10).animation(.easeOut(duration: 0.18), value: week ? nav.week : nav.day)
             }
             .sharedBackgroundVisibility(.hidden)
         }

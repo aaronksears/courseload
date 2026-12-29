@@ -62,6 +62,8 @@ let list = work("a", due: today, status: "in_progress", progress: 33, steps: [fa
 check("undoing done restores the exact ticks", WeekPlan.undo(["status": "done", "progress": 100], on: list)["done_items"] as? [String] == ["s1"])
 check("days are lowercase inside a sentence", Day.inline(Day.today) == "today" && Day.inline(Day.add(-1, to: Day.today)) == "yesterday" && Day.inline(Day.add(1, to: Day.today)) == "tomorrow")
 check("dates keep their capitals", Day.inline("2027-01-09").contains("Jan"))
+check("weeks are named by distance", ["2027-01-10", "2027-01-17", "2027-01-03", "2027-01-31", "2026-12-20"].map { Day.weekName($0, today: today) } == ["This Week", "Next Week", "Last Week", "In 3 Weeks", "3 Weeks Ago"])
+check("days are named by distance", ["2027-01-13", "2027-01-14", "2027-01-12", "2027-01-17", "2027-01-09"].map { Day.dayName($0, today: today) } == ["Today", "Tomorrow", "Yesterday", "In 4 Days", "4 Days Ago"])
 // Day
 func klass(_ id: String, _ days: String, _ a: String, _ b: String) -> ClassInfo { try! JSONDecoder().decode(ClassInfo.self, from: JSONSerialization.data(withJSONObject: ["id": id, "name": id, "meeting_days": days, "start_time": a, "end_time": b, "term": "T", "room": "R1"])) }
 func term(_ off: String) -> TermInfo { try! JSONDecoder().decode(TermInfo.self, from: JSONSerialization.data(withJSONObject: ["name": "T", "start_date": "2027-01-04", "end_date": "2027-04-20", "days_off": [["start": off]]])) }

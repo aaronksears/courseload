@@ -76,6 +76,13 @@ struct WeekPlan {
 }
 
 extension Day {
+    /// How far a week is from this one: "This Week", "Next Week", "3 Weeks Ago".
+    static func weekName(_ start: String, today: String = Day.today) -> String { away(between(weekStart(today), start) / 7, "Week", now: "This Week", next: "Next Week", last: "Last Week") }
+    /// How far a day is from today: "Today", "Tomorrow", "In 4 Days".
+    static func dayName(_ day: String, today: String = Day.today) -> String { away(between(today, day), "Day", now: "Today", next: "Tomorrow", last: "Yesterday") }
+    private static func away(_ n: Int, _ unit: String, now: String, next: String, last: String) -> String {
+        switch n { case 0: now; case 1: next; case -1: last; case 2...: "In \(n) \(unit)s"; default: "\(-n) \(unit)s Ago" }
+    }
     /// A day inside a sentence: "due yesterday", "due Sat, Jan 9".
     static func inline(_ day: String) -> String {
         let p = pretty(day)

@@ -234,6 +234,15 @@ struct ClearGlass: ButtonStyle {
     }
 }
 
+/// An icon button inside a larger piece of glass: only the icon's own circle lights up.
+struct InPill: ButtonStyle {
+    @State private var hover = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.foregroundStyle(Ink.ink).frame(width: 30, height: 30).background(Ink.ink.opacity(c.isPressed ? 0.2 : hover ? 0.12 : 0), in: .circle)
+            .frame(height: 36).contentShape(.rect).pointer { let on = $0 != nil; if hover != on { hover = on } }
+    }
+}
+
 /// The piece of glass that sits on the current choice. Tinted lightly, so it still looks like glass and the words on it stay dark or light.
 struct GlassThumb: View {
     var body: some View { Capsule().fill(.clear).glassEffect(.regular.tint(Ink.accent.opacity(0.3)).interactive(), in: .capsule) }
