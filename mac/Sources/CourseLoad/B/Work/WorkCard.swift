@@ -112,7 +112,21 @@ struct WorkCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 8).padding(.horizontal, tight ? 5 : 8).background(Ink.row, in: .rect(cornerRadius: 11))
+        .padding(.vertical, tight ? 9 : 10).padding(.horizontal, tight ? 9 : 11).background(Ink.row, in: .rect(cornerRadius: 11))
     }
-    private var title: some View { Text(a.title).strikethrough(a.isDone).foregroundStyle(a.isDone ? Ink.quiet : Ink.ink) }
+    private var title: some View { Text(tight ? Self.breakable(a.title) : a.title).accessibilityLabel(a.title).strikethrough(a.isDone).foregroundStyle(a.isDone ? Ink.quiet : Ink.ink) }
+    /// Long words may break with a hyphen in a narrow column, rather than anywhere.
+    static func breakable(_ s: String) -> String {
+        s.split(separator: " ", omittingEmptySubsequences: false).map { w -> String in
+            guard w.count > 9, w.allSatisfy(\.isLetter) else { return String(w) }
+            let word = String(w) as NSString, out = NSMutableString(string: word)
+            var at = word.length
+            while true {
+                at = CFStringGetHyphenationLocationBeforeIndex(word, at, CFRange(location: 0, length: word.length), 0, Locale(identifier: "en_US") as CFLocale, nil)
+                guard at > 1 else { break }
+                out.insert("\u{00AD}", at: at)
+            }
+            return out as String
+        }.joined(separator: " ")
+    }
 }

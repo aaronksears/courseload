@@ -35,10 +35,16 @@ final class DayBoard {
     /// Where it would land. Nil while a card isn't over the day.
     var start: Int?
     var minutes = 60
+    /// Exactly where the pointer has it, in minutes; `start` and `minutes` are the nearest quarter hours.
+    /// Only the block in hand reads these, so nothing else is redrawn while it moves.
+    var top = 0.0
+    var length = 60.0
+    /// Let go, and gliding to its place.
+    @ObservationIgnored var settling = false
     var at = CGPoint.zero
     var width: CGFloat = 0
     @ObservationIgnored var grab = CGSize.zero
-    @ObservationIgnored var anchor = 0
+    @ObservationIgnored var anchor = 0.0
     @ObservationIgnored var rows: [String: CGRect] = [:]
     @ObservationIgnored var slots: [String: CGRect] = [:]
     @ObservationIgnored var grid = CGRect.zero
@@ -53,6 +59,7 @@ struct DayPage: View {
     @ObservedObject private var calendars = Schedules.shared
     @State private var board = DayBoard()
     @State private var scroll = ScrollPosition()
+    @Environment(\.accessibilityReduceMotion) private var still
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -108,7 +115,7 @@ struct DayPage: View {
                         GeometryReader { g in
                             ForEach(Array(p.slots.enumerated()), id: \.element.id) { i, s in
                                 let l = lanes[i], w = g.size.width / CGFloat(l.lanes)
-                                SlotView(slot: s, height: CGFloat(s.minutes) * k).frame(width: w - (l.lanes > 1 ? 4 : 0)).offset(x: w * CGFloat(l.lane), y: CGFloat(s.start - p.from) * k)
+                                PlacedSlot(slot: s, from: p.from).frame(width: w - (l.lanes > 1 ? 4 : 0)).offset(x: w * CGFloat(l.lane))
                             }
                             Landing(from: p.from)
                         }
@@ -185,44 +192,87 @@ struct DayPage: View {
 
     private func drag(_ g: DragGesture.Value, _ p: DayPlan) {
         let k = Self.perMinute, from = p.from
-        func minute(_ y: CGFloat) -> Int { from + Int((y - board.grid.minY) / k) }
+        func minute(_ y: CGFloat) -> Double { Double(from) + Double((y - board.grid.minY) / k) }
+        if board.settling { board.settling = false; board.hold = nil; board.start = nil }
         if board.hold == nil {
             let s = g.startLocation
             if board.side.contains(s), let (id, f) = board.rows.first(where: { $0.value.contains(s) }), let a = store.assignment(id) {
                 board.grab = CGSize(width: s.x - f.minX, height: min(s.y - f.minY, 30)); board.width = f.width; board.minutes = DayPlan.length(a); board.hold = .card(id)
             } else if board.port.contains(s), let (id, f) = board.slots.first(where: { $0.value.contains(s) }) {
                 guard let b = store.blocks[id] else { return } // classes and events stay put
-                board.minutes = b.minutes; board.start = BlockTime.minutes(b.start); board.anchor = minute(s.y) - (board.start ?? 0)
-                board.hold = s.y > f.maxY - 8 ? .size(id) : .move(id)
+                let start = BlockTime.minutes(b.start) ?? 0, size = s.y > f.maxY - SlotView.edge(f.height)
+                board.minutes = b.minutes; board.start = start; board.top = Double(start); board.length = Double(b.minutes)
+                // Held where you took it, so it doesn't jump to the pointer.
+                board.anchor = minute(s.y) - Double(size ? start + b.minutes : start)
+                board.hold = size ? .size(id) : .move(id)
             } else if board.port.contains(s), board.grid.contains(s) {
-                board.anchor = minute(s.y) / 15 * 15; board.start = board.anchor; board.minutes = 15; board.hold = .new
+                board.anchor = Double(Int(minute(s.y)) / 15 * 15); board.start = Int(board.anchor); board.minutes = 15; board.top = board.anchor; board.length = 15; board.hold = .new
             } else { return }
             nav.open = nil
         }
         let at = minute(g.location.y)
-        func fit(_ m: Int) -> Int { max(0, min(24 * 60 - board.minutes, BlockTime.snap(m))) }
+        func fit(_ m: Double) -> Int { max(0, min(24 * 60 - board.minutes, BlockTime.snap(Int(m.rounded())))) }
+        // A new quarter hour: say so once, with a tap on a trackpad that has them.
+        func land(_ start: Int, _ minutes: Int) {
+            guard start != board.start || minutes != board.minutes else { return }
+            board.start = start; board.minutes = minutes
+            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .drawCompleted)
+        }
         switch board.hold {
         case .card:
             board.at = CGPoint(x: g.location.x - board.grab.width, y: g.location.y - board.grab.height)
             board.start = board.port.contains(g.location) ? fit(minute(g.location.y - board.grab.height)) : nil
-        case .move: board.start = fit(at - board.anchor)
-        case .size: board.minutes = max(15, min(24 * 60 - (board.start ?? 0), BlockTime.snap(at - (board.start ?? 0))))
+        case .move:
+            board.top = max(0, min(Double(24 * 60 - board.minutes), at - board.anchor)); land(fit(board.top), board.minutes)
+        case .size:
+            let start = board.start ?? 0
+            board.length = max(15, min(Double(24 * 60 - start), at - board.anchor - board.top)); land(start, max(15, BlockTime.snap(Int(board.length.rounded()))))
         case .new:
-            let end = BlockTime.snap(at)
-            board.start = max(0, min(board.anchor, end)); board.minutes = max(15, min(24 * 60 - board.start!, abs(end - board.anchor)))
+            let end = max(0, min(24 * 60, at)), snapped = BlockTime.snap(Int(end.rounded())), first = Int(board.anchor)
+            board.top = min(board.anchor, end); board.length = max(15, abs(end - board.anchor))
+            let start = max(0, min(first, snapped)); land(start, max(15, min(24 * 60 - start, abs(snapped - first))))
         case nil: break
         }
     }
 
     private func drop() {
-        defer { withAnimation(.snappy(duration: 0.2)) { board.hold = nil; board.start = nil } }
-        guard let start = board.start else { return }
-        switch board.hold {
+        guard let hold = board.hold, !board.settling else { return }
+        guard let start = board.start else { withAnimation(.snappy(duration: 0.2)) { board.hold = nil }; return }
+        switch hold {
+        case .move, .size:
+            // Glide to the quarter hour; the saved time is the same by then, so nothing jumps.
+            board.settling = true
+            withAnimation(still ? nil : .spring(duration: 0.26, bounce: 0.12)) { board.top = Double(start); board.length = Double(board.minutes) } completion: {
+                guard board.settling, board.hold == hold else { return }
+                board.settling = false; board.hold = nil; board.start = nil
+            }
+        case .card, .new: withAnimation(.snappy(duration: 0.2)) { board.hold = nil; board.start = nil }
+        }
+        switch hold {
         case .card(let id): Times.add(["date": nav.day, "assignment_id": id, "start": BlockTime.hhmm(start), "minutes": board.minutes], nav)
         case .move(let id), .size(let id): if let b = store.blocks[id] { Times.set(b, start: start, minutes: board.minutes, nav) }
         case .new: Times.add(["date": nav.day, "title": "New block", "start": BlockTime.hhmm(start), "minutes": board.minutes], nav) { nav.open = $0.id }
-        case nil: break
         }
+    }
+}
+
+/// A slot at its time, or wherever the pointer has it.
+private struct PlacedSlot: View {
+    @Environment(DayBoard.self) private var board
+    var slot: DayPlan.Slot, from: Int
+    var body: some View {
+        let mine = board.hold == .move(slot.id) || board.hold == .size(slot.id), k = DayPage.perMinute
+        ZStack(alignment: .topLeading) {
+            if mine, let s = board.start {
+                // Where it will settle.
+                RoundedRectangle(cornerRadius: 10).fill(Ink.accent.opacity(0.14)).strokeBorder(Ink.accent.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .frame(height: CGFloat(board.minutes) * k - 2).offset(y: CGFloat(s - from) * k)
+                    .animation(.snappy(duration: 0.14), value: board.minutes).animation(.snappy(duration: 0.14), value: s)
+            }
+            SlotView(slot: slot, height: CGFloat(mine ? board.length : Double(slot.minutes)) * k, held: mine ? board.start.map { BlockTime.range($0, board.minutes) } : nil)
+                .offset(y: CGFloat((mine ? board.top : Double(slot.start)) - Double(from)) * k)
+        }
+        .zIndex(mine ? 1 : 0)
     }
 }
 
@@ -230,22 +280,34 @@ private struct SlotView: View {
     @Environment(Navigator.self) private var nav
     @Environment(DayBoard.self) private var board
     var slot: DayPlan.Slot, height: CGFloat
+    /// The time it would get, while it's being dragged.
+    var held: String?
+    @State private var hover = false
+    /// How much of the bottom resizes it. Short blocks keep room to be picked up by.
+    static func edge(_ height: CGFloat) -> CGFloat { min(11, height / 3) }
 
     var body: some View {
-        let mine = board.hold == .move(slot.id) || board.hold == .size(slot.id), color = slot.hex.map { Ink.tint($0) } ?? Ink.quiet, own = slot.kind == .block
+        let color = slot.hex.map { Ink.tint($0) } ?? Ink.quiet, own = slot.kind == .block
         HStack(alignment: .top, spacing: 9) {
             if own { Capsule().fill(color).frame(width: 4) }
             VStack(alignment: .leading, spacing: 1) {
                 Text(slot.title).fontWeight(.semibold).strikethrough(slot.done).foregroundStyle(slot.done ? Ink.quiet : Ink.ink).lineLimit(1)
-                if height > 42 { Text(slot.line).font(.callout).foregroundStyle(Ink.quiet).lineLimit(1) }
+                if height > 42 { Text(held ?? slot.line).monospacedDigit().font(.callout).foregroundStyle(Ink.quiet).lineLimit(1) }
             }
             Spacer(minLength: 0)
+            if let held, height <= 42 { Text(held).font(.callout.weight(.medium).monospacedDigit()).foregroundStyle(Ink.quiet).lineLimit(1).fixedSize() }
             if slot.kind == .meeting { Text("Class").font(.callout).foregroundStyle(Ink.quiet) }
         }
         .padding(.horizontal, 10).padding(.vertical, height > 30 ? 6 : 1).frame(height: max(16, height - 2), alignment: .top).clipped()
         .background(own ? AnyShapeStyle(Ink.row) : AnyShapeStyle(color.opacity(0.2)), in: .rect(cornerRadius: 10))
-        .modifier(SlotOutline(own: own, on: nav.open == slot.id || nav.picked == slot.id))
-        .opacity(mine ? 0.3 : 1).contentShape(.rect)
+        .modifier(SlotOutline(own: own, on: held != nil || nav.open == slot.id || nav.picked == slot.id))
+        .overlay(alignment: .bottom) {
+            if own {
+                Capsule().fill(Ink.quiet.opacity(hover || held != nil ? 0.7 : 0)).frame(width: 30, height: 3).padding(.bottom, 3)
+                    .frame(maxWidth: .infinity).frame(height: Self.edge(height), alignment: .bottom).contentShape(.rect).pointerStyle(.rowResize)
+            }
+        }
+        .background { if held != nil { RoundedRectangle(cornerRadius: 10).fill(Color(0xFFFFFF, 0x262938)).shadow(color: .black.opacity(0.2), radius: 10, y: 5) } }.contentShape(.rect).onHover { hover = $0 }
         .help(own ? "Drag to move, or drag the bottom edge to change how long" : slot.line)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("day")) } action: { board.slots[slot.id] = $0 }
         .onDisappear { board.slots[slot.id] = nil }
@@ -269,13 +331,16 @@ private struct Landing: View {
     @Environment(DayBoard.self) private var board
     var from: Int
     var body: some View {
-        if board.hold != nil, let s = board.start {
+        if show, let s = board.start {
+            let new = board.hold == .new, top = new ? board.top : Double(s), length = new ? board.length : Double(board.minutes)
             Text(BlockTime.range(s, board.minutes)).font(.callout.weight(.semibold).monospacedDigit()).foregroundStyle(Ink.ink)
-                .padding(.horizontal, 10).padding(.vertical, 2).frame(maxWidth: .infinity, alignment: .topLeading).frame(height: CGFloat(board.minutes) * DayPage.perMinute - 2, alignment: .topLeading)
+                .padding(.horizontal, 10).padding(.vertical, 2).frame(maxWidth: .infinity, alignment: .topLeading).frame(height: CGFloat(length) * DayPage.perMinute - 2, alignment: .topLeading)
                 .background(Ink.accent.opacity(0.22), in: .rect(cornerRadius: 10)).overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.accent, lineWidth: 1.5) }
-                .offset(y: CGFloat(s - from) * DayPage.perMinute).allowsHitTesting(false)
+                .offset(y: CGFloat(top - Double(from)) * DayPage.perMinute).allowsHitTesting(false)
+                .animation(new ? nil : .snappy(duration: 0.14), value: s)
         }
     }
+    private var show: Bool { switch board.hold { case .card, .new: true; default: false } }
 }
 
 private struct HeldTime: View {

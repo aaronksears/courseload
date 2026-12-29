@@ -184,7 +184,7 @@ private struct WeekColumn: View {
                 }
                 InkDots(dots: items.map { .init(id: $0.id, color: store.klass($0.class_id)?.color, done: $0.isDone) }).padding(.top, 3)
             }
-            .padding(.horizontal, 6).padding(.bottom, 10)
+            .padding(.horizontal, tight ? 9 : 11).padding(.bottom, 10)
             .accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
@@ -204,7 +204,7 @@ private struct WeekColumn: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.ports[key] = $0 }
             .modifier(EdgeFade())
         }
-        .padding(tight ? 3 : 8).padding(.top, tight ? 10 : 5)
+        .padding(tight ? 6 : 8).padding(.top, tight ? 8 : 6)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .modifier(Sheet(over: over, today: today))
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.columns[key] = $0 }
