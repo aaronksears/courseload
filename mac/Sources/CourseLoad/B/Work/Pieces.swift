@@ -54,7 +54,7 @@ struct WideRow: View {
                 Text(k?.name ?? "").font(.callout).foregroundStyle(Ink.quiet).lineLimit(1)
             }
             Spacer(minLength: 8)
-            if a.effectiveProgress > 0, !a.isDone { Text("\(a.effectiveProgress)%").font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet) }
+            if a.effectiveProgress > 0, !a.isDone { Text("\(a.effectiveProgress)%").font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet).fixedSize() }
             Text(late ? "Due " + Day.inline(a.due_date) : a.isDone ? "Done" : a.due_date != a.plannedDate ? "Due " + Day.inline(a.due_date) : Day.time(a.due_time) ?? "Any time")
                 .font(.callout.monospacedDigit()).foregroundStyle(late ? Ink.late : Ink.quiet).frame(minWidth: 92, alignment: .trailing)
         }

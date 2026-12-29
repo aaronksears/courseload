@@ -63,6 +63,7 @@ struct NoteEditor: NSViewRepresentable {
         guard let v = scroll.documentView as? NoteTextView else { return }
         let c = context.coordinator, dark = context.environment.colorScheme == .dark
         c.parent = self; tools.view = v
+        if v.textContainerInset != inset { v.textContainerInset = inset }
         if c.id != id { c.show(v, id, text) }
         else if v.string != text, !v.hasMarkedText() {
             // Changed somewhere else, such as in Obsidian: keep the cursor by the same words.
@@ -253,13 +254,14 @@ private enum NoteLook {
 /// The floating formatting buttons.
 struct FormatBar: View {
     var tools: NoteTools
+    var tight = false
     @State private var colors = false
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: tight ? 0 : 4) {
             tool(.heading, "textformat.size", "Heading (Option-Command-1)", "1", [.command, .option])
             tool(.bold, "bold", "Bold (Command-B)", "b", .command, tools.bold)
             tool(.italic, "italic", "Italic (Command-I)", "i", .command, tools.italic)
-            Button("Highlight", systemImage: "highlighter") { colors = true }.modifier(ToolLook(on: tools.highlight != nil)).help("Highlight")
+            Button("Highlight", systemImage: "highlighter") { colors = true }.modifier(ToolLook(tight: tight, on: tools.highlight != nil)).help("Highlight")
                 .popover(isPresented: $colors, arrowEdge: .top) {
                     HStack(spacing: 10) {
                         ForEach(NoteText.Highlight.allCases, id: \.self) { h in
@@ -271,18 +273,18 @@ struct FormatBar: View {
             tool(.bullet, "list.bullet", "Bulleted list (Shift-Command-8)", "8", [.command, .shift])
             tool(.number, "list.number", "Numbered list (Shift-Command-7)", "7", [.command, .shift])
             tool(.task, "checklist", "Checklist (Shift-Command-L)", "l", [.command, .shift])
-            Button("Formula", systemImage: "function") { tools.formula() }.modifier(ToolLook(on: false)).help("Formula (Shift-Command-E)").keyboardShortcut("e", modifiers: [.command, .shift])
+            Button("Formula", systemImage: "function") { tools.formula() }.modifier(ToolLook(tight: tight, on: false)).help("Formula (Shift-Command-E)").keyboardShortcut("e", modifiers: [.command, .shift])
         }
-        .padding(.horizontal, 10).frame(height: 46).glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, tight ? 6 : 10).frame(height: 46).glassEffect(.regular, in: .capsule)
     }
     private func tool(_ t: NoteMarkdown.Tool, _ symbol: String, _ help: String, _ key: KeyEquivalent, _ mods: EventModifiers, _ on: Bool = false) -> some View {
-        Button(help.components(separatedBy: " (")[0], systemImage: symbol) { tools.apply(t) }.modifier(ToolLook(on: on)).help(help).keyboardShortcut(key, modifiers: mods)
+        Button(help.components(separatedBy: " (")[0], systemImage: symbol) { tools.apply(t) }.modifier(ToolLook(tight: tight, on: on)).help(help).keyboardShortcut(key, modifiers: mods)
     }
     private struct ToolLook: ViewModifier {
-        var on: Bool
+        var tight: Bool, on: Bool
         func body(content: Content) -> some View {
             content.labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 15, weight: .medium)).foregroundStyle(on ? Ink.accent : Ink.ink)
-                .frame(width: 36, height: 34).background(on ? Ink.accent.opacity(0.16) : .clear, in: .capsule).contentShape(.capsule)
+                .frame(width: tight ? 29 : 36, height: 34).background(on ? Ink.accent.opacity(0.16) : .clear, in: .capsule).contentShape(.capsule)
         }
     }
 }

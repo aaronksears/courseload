@@ -5,6 +5,8 @@ struct TodayPage: View {
     @ObservedObject private var store = Store.shared
     @ObservedObject private var calendars = Schedules.shared
     @FocusState private var focused: Bool
+    /// Too narrow for two columns: the schedule goes under the work.
+    @State private var narrow = false
 
     var body: some View {
         TimelineView(.everyMinute) { t in
@@ -19,7 +21,8 @@ struct TodayPage: View {
                 VStack(alignment: .leading, spacing: 18) {
                     PageHead(title: Day.format(today, "EEEEMMMMd"), line: line(mine, late, plan, now))
                     if store.classes.isEmpty, store.loadedAt != nil { start } else {
-                        HStack(alignment: .top, spacing: 14) {
+                        let sides = narrow ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
+                        sides {
                             VStack(spacing: 14) {
                                 Panel(title: "Today") {
                                     if mine.isEmpty { Text("Nothing planned for today.").foregroundStyle(Ink.quiet).padding(.horizontal, 4).padding(.vertical, 6) }
@@ -37,13 +40,14 @@ struct TodayPage: View {
                                     }
                                 }
                             }
-                            VStack(spacing: 14) { schedule(plan, now); tests(work, today); TodoPanel() }.frame(width: 320)
+                            VStack(spacing: 14) { schedule(plan, now); tests(work, today); TodoPanel() }.frame(width: narrow ? nil : 320)
                         }
                     }
                 }
                 .padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24)
             }
             .scrollIndicators(.never).modifier(EdgeFade())
+            .onGeometryChange(for: Bool.self) { $0.size.width < 780 } action: { narrow = $0 }
             .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
             .onChange(of: nav.open != nil || nav.adding || nav.jumping) { if !$1 { focused = false; DispatchQueue.main.async { focused = true } } }
             .onKeyPress(phases: [.down, .repeat]) { key($0, mine + late + soon.flatMap(\.1)) }
