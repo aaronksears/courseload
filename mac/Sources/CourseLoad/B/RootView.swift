@@ -23,9 +23,9 @@ struct RootView: View {
             }
             .background(PlainSelection())
             .contentMargins(.top, 14, for: .scrollContent)
-            .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+            .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 300)
             .safeAreaInset(edge: .bottom) {
-                GlassMenu(label: SemesterChoice.label(store.semesterFilter), size: 13, weight: .medium, items: SemesterChoice.all(store.termNames, picked: store.semesterFilter), edge: .top) { store.semesterFilter = $0 }
+                GlassMenu(label: SemesterChoice.label(store.semesterFilter), size: 13, weight: .medium, items: SemesterChoice.all(store.termNames, picked: store.semesterFilter), edge: .top, wide: true) { store.semesterFilter = $0 }
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
             }
         } detail: {

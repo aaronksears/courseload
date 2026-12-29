@@ -35,43 +35,61 @@ struct GlassMenu: View {
     struct Item: Identifiable { var id: String; var title: String; var symbol: String; var on: Bool }
     var label: String, size: CGFloat, weight: Font.Weight, items: [Item]
     var edge: Edge = .bottom
+    /// Fills the width it's given, so the list lines up with it and nothing moves when the choice changes.
+    var wide = false
     var pick: (String) -> Void
     @State private var open = false
-    @State private var at: String?
-    @FocusState private var focused: Bool
     var body: some View {
-        Button { at = items.first(where: \.on)?.id; open = true } label: {
+        Button { open = true } label: {
             HStack(spacing: 7) {
-                Text(label).font(.system(size: size, weight: weight)).foregroundStyle(Ink.ink)
+                Text(label).font(.system(size: size, weight: weight)).foregroundStyle(Ink.ink).lineLimit(1)
+                if wide { Spacer(minLength: 0) }
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.quiet)
             }
             .padding(.horizontal, 14).padding(.vertical, 8).contentShape(.capsule)
         }
         .buttonStyle(.plain).glassEffect(.regular.interactive(), in: .capsule)
         .popover(isPresented: $open, arrowEdge: edge) {
-            VStack(spacing: 2) {
-                ForEach(items) { i in
-                    Button { choose(i.id) } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: i.symbol).frame(width: 18).foregroundStyle(Ink.accent)
-                            Text(i.title).foregroundStyle(Ink.ink)
-                            Spacer(minLength: 20)
-                            if i.on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.accent) }
-                        }
-                        .font(.system(size: 14, weight: .medium)).padding(.horizontal, 11).frame(height: 34)
-                        .background(at == i.id ? Ink.accent.opacity(0.16) : .clear, in: .rect(cornerRadius: 10)).contentShape(.rect)
-                    }
-                    .buttonStyle(.plain).focusable(false).onHover { if $0 { at = i.id } }
-                    .accessibilityAddTraits(i.on ? .isSelected : [])
-                }
-            }
-            .padding(8).frame(width: 210)
-            .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
-            .onKeyPress(.downArrow) { step(1) }.onKeyPress(.upArrow) { step(-1) }
-            .onKeyPress(.return) { if let at { choose(at) }; return .handled }
+            // The list closes first; changing the page under it at the same moment makes it stutter.
+            GlassList(items: items, small: wide) { t in open = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { pick(t) } }
         }
         .accessibilityValue(items.first(where: \.on)?.title ?? "")
     }
-    private func choose(_ t: String) { open = false; pick(t) }
+}
+
+/// The open list. It keeps its own place, starting on the current choice.
+private struct GlassList: View {
+    var items: [GlassMenu.Item], small: Bool
+    var choose: (String) -> Void
+    @State private var at: String?
+    @FocusState private var focused: Bool
+
+    init(items: [GlassMenu.Item], small: Bool, choose: @escaping (String) -> Void) {
+        self.items = items; self.small = small; self.choose = choose
+        _at = State(initialValue: items.first(where: \.on)?.id)
+    }
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ForEach(items) { i in
+                Button { choose(i.id) } label: {
+                    HStack(spacing: small ? 8 : 10) {
+                        Image(systemName: i.symbol).frame(width: small ? 16 : 18).foregroundStyle(Ink.accent)
+                        Text(i.title).foregroundStyle(Ink.ink).lineLimit(1)
+                        Spacer(minLength: 2)
+                        if i.on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.accent) }
+                    }
+                    .font(.system(size: small ? 13 : 14, weight: .medium)).padding(.horizontal, small ? 9 : 11).frame(height: 34)
+                    .background(at == i.id ? Ink.accent.opacity(0.16) : .clear, in: .rect(cornerRadius: 10)).contentShape(.rect)
+                }
+                .buttonStyle(.plain).focusable(false).onHover { if $0 { at = i.id } }
+                .accessibilityAddTraits(i.on ? .isSelected : [])
+            }
+        }
+        .padding(8).frame(width: small ? 188 : 210)
+        .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
+        .onKeyPress(.downArrow) { step(1) }.onKeyPress(.upArrow) { step(-1) }
+        .onKeyPress(.return) { if let at { choose(at) }; return .handled }
+    }
     private func step(_ n: Int) -> KeyPress.Result { let i = items.firstIndex { $0.id == at } ?? 0; at = items[(i + n + items.count) % items.count].id; return .handled }
 }
