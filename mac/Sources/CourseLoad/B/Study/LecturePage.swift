@@ -44,7 +44,7 @@ struct LecturePage: View {
         catch APIError.http(404, _) { rec = nil; problem = "This recording was deleted." } catch { if rec == nil { problem = "Couldn't load this lecture." } }
     }
     private func set(_ r: FullRecording) {
-        rec = r; problem = nil; player.configure(r)
+        rec = r; problem = nil; player.configure(r); nav.heading = r.title
         if let t = nav.seek { nav.seek = nil; player.seek(t, play: false) }
     }
     private func patch(_ body: [String: Any]) {
@@ -119,7 +119,9 @@ struct LecturePage: View {
     private func side(_ s: Side, _ rec: FullRecording, _ onLeft: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             GlassMenu(label: s.rawValue, size: 16, weight: .bold, items: Side.allCases.map { .init(id: $0.rawValue, title: $0.rawValue, symbol: $0.symbol, on: $0 == s) }) { t in if let o = Side(rawValue: t) { pick(o, onLeft) } }
-                .help("Choose what's on this side").padding(.leading, 14).padding(.top, 14).padding(.bottom, 10)
+                .help("Choose what's on this side").frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .trailing) { if s == .notes, let c = rec.class_id, let n = notes.lecture(c, rec.date) { SavingText(id: n.id).font(.callout).padding(.leading, 170) } }
+                .padding(.leading, 14).padding(.trailing, 20).padding(.top, 14).padding(.bottom, 10)
             Group {
                 switch s {
                 case .transcript: TranscriptSide(rec: rec, player: player, set: set, patch: patch)
@@ -175,7 +177,7 @@ private struct PlayerBar: View {
             }
             .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).padding(.horizontal, 24).frame(height: 50).glassEffect(.regular, in: .capsule)
         } else {
-            Text(rec.parts.isEmpty ? "No audio yet." : rec.parts.contains { $0.status == "recording" } ? "The audio is still uploading." : "This recording's audio was deleted. The transcript is kept.").foregroundStyle(Ink.quiet).padding(.horizontal, 24).frame(height: 50).glassEffect(.regular, in: .capsule)
+            Text(rec.parts.isEmpty ? "No audio yet." : rec.parts.contains { $0.status == "recording" } ? "The audio is still uploading." : "This recording's audio was deleted. The transcript is kept.").foregroundStyle(Ink.quiet).padding(.horizontal, 24).frame(height: 50).background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule)
         }
     }
     private var bar: some View {
@@ -410,8 +412,8 @@ private struct TopicsSide: View {
                     Spacer()
                     Text([t.exam == true ? "On a test" : (t.emphasis ?? 1) >= 4 ? "Stressed" : "", TopicWords.plural(t.moments.count, "moment")].filter { !$0.isEmpty }.joined(separator: ", ")).font(.callout).foregroundStyle(Ink.quiet)
                     Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.quiet).rotationEffect(.degrees(open == t.id ? 90 : 0))
-                }.contentShape(.rect)
-            }.buttonStyle(.plain)
+                }.padding(.vertical, 6).contentShape(.rect)
+            }.buttonStyle(.plain).padding(.horizontal, 8).modifier(Outline(radius: 9)).padding(.horizontal, -8)
             if open == t.id {
                 if let d = t.description, !d.isEmpty { Text(d).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
                 ForEach(t.moments, id: \.self) { m in
@@ -422,7 +424,7 @@ private struct TopicsSide: View {
                 }
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, 6)
     }
     private func tag() {
         guard let s = settings else { return }
@@ -443,8 +445,8 @@ private struct RecordingForm: View {
             Text("Edit details").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
             TextField("Title", text: $title).textFieldStyle(.roundedBorder)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 10) {
-                GridRow { Text("Class").foregroundStyle(Ink.quiet); Picker("", selection: $klass) { Text("No class").tag(""); ForEach(store.classes) { Text($0.name).tag($0.id) } }.labelsHidden().fixedSize() }
-                GridRow { Text("Type").foregroundStyle(Ink.quiet); Picker("", selection: $kind) { ForEach(FullRecording.kinds, id: \.0) { Text($0.1).tag($0.0) } }.labelsHidden().fixedSize() }
+                GridRow { Text("Class").foregroundStyle(Ink.quiet); FormMenu(name: "Class", items: FormMenu.classes(store.classes, none: "No class"), choice: klass) { klass = $0 } }
+                GridRow { Text("Type").foregroundStyle(Ink.quiet); FormMenu(name: "Type", items: FormMenu.recordings, choice: kind) { kind = $0 } }
                 GridRow { Text("Date").foregroundStyle(Ink.quiet); DatePicker("", selection: $date, displayedComponents: .date).labelsHidden() }
             }
             HStack { Spacer(); Button("Save") { save(["title": title, "class_id": klass.isEmpty ? NSNull() as Any : klass, "kind": kind, "date": Day.string(date)]) }.keyboardShortcut(.defaultAction).controlSize(.large) }

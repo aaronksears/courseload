@@ -13,7 +13,7 @@ struct JumpPanel: View {
 
     private var items: [Item] {
         var out = Page.main.map { p in Item(id: "page:\(p)", title: p.title, detail: "Page", symbol: p.symbol) { nav.go(p) } }
-        out += store.visibleClasses.map { c in Item(id: "class:" + c.id, title: c.name, detail: "Class", symbol: "circle.fill", color: Color(hex: c.color)) { nav.go(.klass(c.id)) } }
+        out += store.visibleClasses.map { c in Item(id: "class:" + c.id, title: c.name, detail: "Class", symbol: "circle.fill", color: Ink.tint(c.color)) { nav.go(.klass(c.id)) } }
         out.append(Item(id: "add", title: "New Assignment", detail: "Command", symbol: "plus") { nav.adding = true })
         out.append(Item(id: "record", title: "New Recording", detail: "Command", symbol: "mic") { nav.recording = true })
         out.append(Item(id: "reload", title: "Reload", detail: "Command", symbol: "arrow.clockwise") { Task { await store.load() } })
@@ -34,7 +34,7 @@ struct JumpPanel: View {
         VStack(spacing: 0) {
             HStack(spacing: 11) {
                 Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).foregroundStyle(Ink.quiet)
-                TextField("Go to a page, class, assignment or note", text: $query)
+                TextField("Go to a page, class, assignment or note", text: $query, prompt: Text("")).modifier(Hint(text: "Go to a page, class, assignment or note", empty: query.isEmpty))
                     .textFieldStyle(.plain).font(.system(size: 19)).foregroundStyle(Ink.ink).focused($focused)
                     .onSubmit { run(found) }
                     .onKeyPress(.downArrow) { at = min(at + 1, found.count - 1); return .handled }

@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -75,13 +76,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func goForward() { if let b = DesignSwitch.front { b.nav.forward() } else { main?.webView.goForward() } }
     @objc func goHome() { if let b = DesignSwitch.front { b.nav.go(.today) } else { main?.loadHome() } }
     @objc func showMain() { if DesignSwitch.current == .b { DesignSwitch.show() } else { main?.show() } }
-    @objc func jump() { DesignSwitch.front?.nav.jumping.toggle() }
+    @objc func jump() { if DesignSwitch.current == .b { DesignSwitch.roomy().nav.jumping.toggle() } }
+    @objc func toggleSidebarB() { if let n = DesignSwitch.front?.nav { withAnimation { n.sidebar = n.sidebar == .detailOnly ? .all : .detailOnly } } }
+    @objc func format(_ sender: NSMenuItem) {
+        guard let t = DesignSwitch.front?.nav.tools else { return }
+        if sender.tag < AppDelegate.tools.count { t.apply(AppDelegate.tools[sender.tag].tool) } else { t.formula() }
+    }
+    static let tools: [(name: String, tool: NoteMarkdown.Tool, key: String, mods: NSEvent.ModifierFlags)] = [
+        ("Bold", .bold, "b", .command), ("Italic", .italic, "i", .command), ("Highlight", .highlight(.yellow), "h", [.command, .control]), ("Heading", .heading, "1", [.command, .option]),
+        ("Bulleted List", .bullet, "8", [.command, .shift]), ("Numbered List", .number, "7", [.command, .shift]), ("Checklist", .task, "l", [.command, .shift]),
+    ]
+    func validateMenuItem(_ i: NSMenuItem) -> Bool {
+        let nav = DesignSwitch.front?.nav
+        switch i.action {
+        case #selector(format(_:)): return nav?.tools != nil
+        case #selector(toggleSidebarB): i.title = nav?.sidebar == .detailOnly ? "Show Sidebar" : "Hide Sidebar"; return nav?.small == false
+        default: return true
+        }
+    }
     @objc func newNote() {
-        guard let nav = DesignSwitch.front?.nav else { return }
+        guard DesignSwitch.current == .b else { return }
+        let nav = DesignSwitch.roomy().nav
         nav.go(.notes)
         if let id = NoteStore.shared.create(classId: nil, term: NoteStore.shared.currentTerm, today: Day.today) { nav.naming = true; nav.note = id }
     }
-    @objc func newAssignment() { DesignSwitch.front?.nav.adding = true }
+    @objc func newAssignment() { if DesignSwitch.current == .b { DesignSwitch.roomy().nav.adding = true } }
     @objc func newBWindow() { DesignSwitch.newWindow() }
     @objc func newBTab() { DesignSwitch.newWindow(tab: true) }
     /// The + in the tab bar.
@@ -141,6 +160,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item("Paste", #selector(NSText.paste(_:)), "v"),
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
         ] + (b ? [.separator(), find] : []))
+        if b {
+            sub("Format", tools.enumerated().map { i, t in let m = item(t.name, #selector(AppDelegate.format(_:)), t.key, t.mods); m.tag = i; return m } + [
+                { let m = item("Formula", #selector(AppDelegate.format(_:)), "e", [.command, .shift]); m.tag = tools.count; return m }(),
+            ])
+        }
         let design = NSMenuItem(title: "Design", action: nil, keyEquivalent: "")
         design.submenu = NSMenu(title: "Design")
         for (title, d) in [("A: the website's design", DesignSwitch.Design.a), ("B: Liquid Glass", .b)] {
@@ -151,9 +175,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         sub("View", [design, .separator(),
             item("Reload", #selector(AppDelegate.reload), "r"),
+        ] + (b ? [item("Hide Sidebar", #selector(AppDelegate.toggleSidebarB), "s", [.command, .control])] : [
             item("Actual Size", #selector(AppDelegate.actualSize), "0"),
             item("Zoom In", #selector(AppDelegate.zoomIn), "+"),
             item("Zoom Out", #selector(AppDelegate.zoomOut), "-"),
+        ]) + [
             .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ])

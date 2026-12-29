@@ -186,7 +186,7 @@ private struct WeekColumn: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.ports[key] = $0 }
             .modifier(EdgeFade())
         }
-        .padding(tight ? 5 : 8).padding(.top, tight ? 8 : 5)
+        .padding(tight ? 3 : 8).padding(.top, tight ? 10 : 5)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .modifier(Sheet(over: over, today: today))
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.columns[key] = $0 }
@@ -244,19 +244,17 @@ private struct WorkRow: View {
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.rows[a.id] = $0 }
             .onDisappear { board.rows[a.id] = nil }
             .onTapGesture { nav.picked = a.id; nav.open = a.id }
-            .popover(isPresented: Binding(get: { nav.open == a.id }, set: { if !$0, nav.open == a.id { nav.open = nil } }), arrowEdge: day.map { Day.between(nav.week, $0) > 3 } ?? true ? .leading : .trailing) {
-                WorkDetail(id: a.id).environment(nav).padding(22).frame(width: 360)
-                    .background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
-            }
-            .contextMenu { WorkMenu(a: a, undo: nav.undo) }
+            .modifier(WorkPopover(a: a, key: a.id, edge: day.map { Day.between(nav.week, $0) > 3 } ?? true ? .leading : .trailing))
+            .contextMenu { WorkMenu(a: a, nav: nav, key: a.id) }
             .accessibilityElement(children: .contain)
             .accessibilityAction(named: "Open") { nav.open = a.id }
     }
 }
 
 struct WorkMenu: View {
-    var a: Assignment, undo: UndoManager?
+    var a: Assignment, nav: Navigator, key: String
     var body: some View {
+        let undo = nav.undo
         ForEach(WorkStatus.allCases) { s in
             Toggle(s.label, isOn: Binding(get: { a.workStatus == s }, set: { _ in Changes.set(a, s, undo) }))
         }
@@ -267,7 +265,10 @@ struct WorkMenu: View {
         Button("Plan for Today") { Changes.save(a, WeekPlan.move(a, to: Day.today), "Move", undo) }
         Button("Plan for Tomorrow") { Changes.save(a, WeekPlan.move(a, to: Day.add(1, to: Day.today)), "Move", undo) }
         Divider()
+        Button("Edit…") { nav.editing = a.id; nav.open = key }
         Button("Open in New Window") { DesignSwitch.newWindow(.work(a.id)) }
+        Divider()
+        Button("Delete…", role: .destructive) { nav.editing = a.id; nav.deleting = true; nav.open = key }
     }
 }
 

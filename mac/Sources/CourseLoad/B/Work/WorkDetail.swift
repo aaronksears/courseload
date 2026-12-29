@@ -9,6 +9,8 @@ struct WorkDetail: View {
     var id: String
     var full = false
     @State private var editing = false
+    @State private var deleting = false
+    @State private var tall: CGFloat = 300
     @State private var step = ""
     @FocusState private var adding: Bool
     @State private var links: LectureLinksData?
@@ -16,8 +18,12 @@ struct WorkDetail: View {
 
     var body: some View {
         if let a = store.assignment(id) {
-            Group { if editing { WorkForm(a: a) { editing = false } } else { details(a) } }
-                .onAppear { DispatchQueue.main.async { adding = false } } // the pop-up would start with the cursor here
+            Group { if editing { WorkForm(a: a, asksToDelete: deleting) { editing = false; deleting = false } } else { details(a) } }
+                .onAppear {
+                    if nav.editing == id { editing = true; deleting = nav.deleting; nav.editing = nil; nav.deleting = false }
+                    if full { nav.heading = a.title }
+                    DispatchQueue.main.async { adding = false }
+                } // the pop-up would start with the cursor here
                 .task(id: id) {
                     links = try? await APIClient.shared?.get("/assignments/\(id)/lectures", as: LectureLinksData.self)
                     if (a.file_count ?? 0) > 0 { files = await store.files(id) }
@@ -28,11 +34,23 @@ struct WorkDetail: View {
     }
 
     private func details(_ a: Assignment) -> some View {
+        VStack(alignment: .leading, spacing: 18) {
+            // In a pop-up a long one scrolls, and the buttons stay in reach.
+            if full { parts(a) } else {
+                ScrollView { parts(a).padding(.horizontal, 3).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 } }
+                    .scrollIndicators(.never).modifier(EdgeFade()).frame(height: min(tall, 470)).padding(.horizontal, -3)
+            }
+            buttons(a)
+        }
+        .dropDestination(for: URL.self) { urls, _ in attach(urls); return true }
+    }
+
+    private func parts(_ a: Assignment) -> some View {
         let klass = store.klass(a.class_id)
         return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 7) {
-                    Circle().fill(Color(hex: klass?.color)).frame(width: 10, height: 10)
+                    Circle().fill(Ink.tint(klass?.color)).frame(width: 10, height: 10)
                     Text([klass?.name, a.kind.label].compactMap { $0 }.joined(separator: ", ")).font(.callout.weight(.medium)).foregroundStyle(Ink.quiet).lineLimit(1)
                     Spacer()
                     if !full {
@@ -78,14 +96,17 @@ struct WorkDetail: View {
                     }
                 }
             }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func buttons(_ a: Assignment) -> some View {
             HStack {
                 Button("Edit") { editing = true }.controlSize(.large)
                 if let s = a.external_url, let u = URL(string: s), ["http", "https"].contains(u.scheme) { Button("Course Site") { openURL(u) }.controlSize(.large) }
                 Spacer()
                 Button { Changes.set(a, a.isDone ? .notStarted : .done, nav.undo) } label: { Text(a.isDone ? "Mark as not done" : "Mark as done").foregroundStyle(Ink.onAccent) }.buttonStyle(.borderedProminent).controlSize(.large)
             }
-        }
-        .dropDestination(for: URL.self) { urls, _ in attach(urls); return true }
     }
     private func head(_ t: String) -> some View { Text(t).font(.headline).foregroundStyle(Ink.ink) }
 
@@ -106,7 +127,7 @@ struct ProgressPart: View {
         let steps = !(a.subtasks ?? []).isEmpty, study = Store.shared.hasStudyPlan(a.id)
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 9) {
-                ProgressRing(assignment: a, color: Color(hex: Store.shared.klass(a.class_id)?.color), size: 26)
+                ProgressRing(assignment: a, color: Ink.tint(Store.shared.klass(a.class_id)?.color), size: 26)
                 Text(a.workStatus.label).font(.headline).foregroundStyle(Ink.ink)
                 Spacer()
                 Text("\(sliding ? Int(value) : a.effectiveProgress)%").font(.headline.monospacedDigit()).foregroundStyle(Ink.ink)

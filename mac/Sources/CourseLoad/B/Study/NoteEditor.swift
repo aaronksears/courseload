@@ -258,9 +258,9 @@ struct FormatBar: View {
     @State private var colors = false
     var body: some View {
         HStack(spacing: tight ? 0 : 4) {
-            tool(.heading, "textformat.size", "Heading (Option-Command-1)", "1", [.command, .option])
-            tool(.bold, "bold", "Bold (Command-B)", "b", .command, tools.bold)
-            tool(.italic, "italic", "Italic (Command-I)", "i", .command, tools.italic)
+            tool(.heading, "textformat.size", "Heading (Option-Command-1)")
+            tool(.bold, "bold", "Bold (Command-B)", tools.bold)
+            tool(.italic, "italic", "Italic (Command-I)", tools.italic)
             Button("Highlight", systemImage: "highlighter") { colors = true }.modifier(ToolLook(tight: tight, on: tools.highlight != nil)).help("Highlight")
                 .popover(isPresented: $colors, arrowEdge: .top) {
                     HStack(spacing: 10) {
@@ -270,15 +270,15 @@ struct FormatBar: View {
                         }
                     }.padding(14)
                 }
-            tool(.bullet, "list.bullet", "Bulleted list (Shift-Command-8)", "8", [.command, .shift])
-            tool(.number, "list.number", "Numbered list (Shift-Command-7)", "7", [.command, .shift])
-            tool(.task, "checklist", "Checklist (Shift-Command-L)", "l", [.command, .shift])
-            Button("Formula", systemImage: "function") { tools.formula() }.modifier(ToolLook(tight: tight, on: false)).help("Formula (Shift-Command-E)").keyboardShortcut("e", modifiers: [.command, .shift])
+            tool(.bullet, "list.bullet", "Bulleted list (Shift-Command-8)")
+            tool(.number, "list.number", "Numbered list (Shift-Command-7)")
+            tool(.task, "checklist", "Checklist (Shift-Command-L)")
+            Button("Formula", systemImage: "function") { tools.formula() }.modifier(ToolLook(tight: tight, on: false)).help("Formula (Shift-Command-E)")
         }
         .padding(.horizontal, tight ? 6 : 10).frame(height: 46).glassEffect(.regular, in: .capsule)
     }
-    private func tool(_ t: NoteMarkdown.Tool, _ symbol: String, _ help: String, _ key: KeyEquivalent, _ mods: EventModifiers, _ on: Bool = false) -> some View {
-        Button(help.components(separatedBy: " (")[0], systemImage: symbol) { tools.apply(t) }.modifier(ToolLook(tight: tight, on: on)).help(help).keyboardShortcut(key, modifiers: mods)
+    private func tool(_ t: NoteMarkdown.Tool, _ symbol: String, _ help: String, _ on: Bool = false) -> some View {
+        Button(help.components(separatedBy: " (")[0], systemImage: symbol) { tools.apply(t) }.modifier(ToolLook(tight: tight, on: on)).help(help)
     }
     private struct ToolLook: ViewModifier {
         var tight: Bool, on: Bool

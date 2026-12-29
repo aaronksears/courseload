@@ -9,6 +9,8 @@ struct RecordingsPage: View {
     @State private var only = ""
     @State private var find = ""
     @State private var deleting: ClassRecording?
+    @State private var at: String?
+    @FocusState private var focused: Bool
 
     /// A recording, or a lecture that went by without one.
     private struct Row: Identifiable { var id: String, date: String, title: String, klass: ClassInfo?, rec: ClassRecording? }
@@ -27,13 +29,14 @@ struct RecordingsPage: View {
 
     var body: some View {
         let list = all, weeks = Dictionary(grouping: list) { Day.weekStart($0.date) }.sorted { $0.key > $1.key }
+        ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
                 HStack(alignment: .bottom, spacing: 10) {
                     PageHead(title: "Recordings", line: line)
                     Spacer()
                     HStack(spacing: 7) { Image(systemName: "magnifyingglass").foregroundStyle(Ink.quiet); TextField("Find a lecture or topic", text: $find, prompt: Text("")).textFieldStyle(.plain).foregroundStyle(Ink.ink).modifier(Hint(text: "Find a lecture or topic", empty: find.isEmpty)) }
-                        .padding(.horizontal, 13).frame(width: 210, height: 34).glassEffect(.regular, in: .capsule)
+                        .padding(.horizontal, 13).frame(width: 210, height: 34).background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule)
                     GlassMenu(label: store.klass(only)?.name ?? "All classes", size: 13, weight: .medium, items: [.init(id: "", title: "All classes", symbol: "square.stack", on: only.isEmpty)] + store.visibleClasses.map { .init(id: $0.id, title: $0.name, symbol: "book.closed", on: only == $0.id) }) { only = $0 }
                 }
                 if rows == nil {
@@ -44,11 +47,24 @@ struct RecordingsPage: View {
                         Button("Upload Audio…") { DesignSwitch.openInA("/recordings") }.controlSize(.large)
                     }
                 }
-                ForEach(weeks, id: \.key) { start, items in Panel(title: name(start)) { ForEach(items) { row($0) } } }
+                ForEach(weeks, id: \.key) { start, items in Panel(title: name(start)) { ForEach(items) { row($0).id($0.id) } } }
             }
             .padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24)
         }
         .scrollIndicators(.never).modifier(EdgeFade())
+        .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
+        .onKeyPress(phases: [.down, .repeat]) { k in
+            let i = list.firstIndex { $0.id == at }
+            switch k.key {
+            case .downArrow, .upArrow:
+                guard !list.isEmpty else { return .ignored }
+                at = list[max(0, min(list.count - 1, (i ?? -1) + (k.key == .downArrow ? 1 : -1)))].id; proxy.scrollTo(at)
+            case .return: guard let i else { return .ignored }; open(list[i])
+            default: return .ignored
+            }
+            return .handled
+        }
+        }
         .task(id: recorder.state) {
             // While anything is uploading or being transcribed, check again every 15 seconds.
             repeat { await load(); try? await Task.sleep(for: .seconds(15)) } while !Task.isCancelled && (rows ?? []).contains { FullRecording.busy.contains($0.status) }
@@ -84,7 +100,7 @@ struct RecordingsPage: View {
             }
             .padding(10).background(Ink.row, in: .rect(cornerRadius: 11)).contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain).modifier(Outline(on: at == r.id))
         .contextMenu { if let rec { Button("Open in New Window") { DesignSwitch.newWindow(.lecture(rec.id)) }; Divider(); Button("Delete…", role: .destructive) { deleting = rec } } }
     }
     /// A lecture with no recording still has its notes.

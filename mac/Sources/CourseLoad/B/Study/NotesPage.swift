@@ -7,6 +7,7 @@ struct NotesPage: View {
     @State private var find = ""
     @State private var deleted: [NoteItem]?
     @State private var narrow = false
+    @FocusState private var listed: Bool
 
     var body: some View {
         HStack(spacing: 14) {
@@ -58,13 +59,15 @@ struct NotesPage: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     ForEach(sections, id: \.name) { s in
-                        HStack(spacing: 7) { if let c = s.color { Circle().fill(Color(hex: c)).frame(width: 9, height: 9) }; Text(s.name).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet) }.padding(.top, 10).padding(.leading, 6)
-                        ForEach(s.notes) { NoteLine(note: $0, next: $0.date == s.next && !$0.written) }
+                        HStack(spacing: 7) { if let c = s.color { Circle().fill(Ink.tint(c)).frame(width: 9, height: 9) }; Text(s.name).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet) }.padding(.top, 10).padding(.leading, 6)
+                        ForEach(s.notes) { n in NoteLine(note: n, next: n.date == s.next && !n.written) { nav.note = n.id; listed = true }.id(n.id) }
                     }
                     if sections.isEmpty, notes.loaded { Text(find.isEmpty ? "No notes yet." : "No notes with those words.").foregroundStyle(Ink.quiet).padding(8) }
                 }
             }
             .scrollIndicators(.never).modifier(EdgeFade())
+            .focusable().focusEffectDisabled().focused($listed)
+            .onKeyPress(.downArrow) { step(1) }.onKeyPress(.upArrow) { step(-1) }
         }
         .popover(isPresented: Binding(get: { deleted != nil }, set: { if !$0 { deleted = nil } }), arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: 10) {
@@ -74,6 +77,13 @@ struct NotesPage: View {
             }.padding(18).frame(width: 320)
         }
     }
+    private func step(_ n: Int) -> KeyPress.Result {
+        let all = sections.flatMap(\.notes)
+        guard !all.isEmpty else { return .ignored }
+        let i = all.firstIndex { $0.id == nav.note } ?? -1
+        nav.note = all[max(0, min(all.count - 1, i + n))].id
+        return .handled
+    }
     private func add(_ c: ClassInfo?) {
         if let id = notes.create(classId: c?.id, term: c?.term ?? notes.currentTerm, today: Day.today) { find = ""; nav.note = id; nav.naming = true } else { store.say("Your notes haven't loaded yet. Try again in a moment.", error: true) }
     }
@@ -81,17 +91,17 @@ struct NotesPage: View {
 
 private struct NoteLine: View {
     @Environment(Navigator.self) private var nav
-    var note: NoteItem, next: Bool
+    var note: NoteItem, next: Bool, choose: () -> Void
     var body: some View {
         let on = nav.note == note.id, faint = on ? Ink.onAccent : Ink.quiet
-        Button { nav.note = note.id } label: {
+        Button(action: choose) { 
             VStack(alignment: .leading, spacing: 2) {
                 HStack { Text(note.name).fontWeight(.semibold).foregroundStyle(on ? Ink.onAccent : Ink.ink).lineLimit(1); Spacer(); Text(when).font(.callout).foregroundStyle(faint) }
-                Text(next ? "Your next class" : note.preview.isEmpty ? "Nothing written yet" : note.preview).font(.callout).lineLimit(1).foregroundStyle(faint)
+                Text(note.date == Day.today && !note.written ? "Today's lecture" : next ? "Next lecture" : note.preview.isEmpty ? "Nothing written yet" : note.preview).font(.callout).lineLimit(1).foregroundStyle(faint)
             }
             .padding(10).background(on ? Ink.accent : .clear, in: .rect(cornerRadius: 11)).contentShape(.rect)
         }
-        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+        .buttonStyle(.plain).modifier(Outline()).accessibilityAddTraits(on ? .isSelected : [])
         .contextMenu { Button("Open in New Window") { DesignSwitch.newWindow(.note(note.id)) } }
     }
     private var when: String { let n = Day.between(note.date, Day.today); return n == 0 ? "Today" : (1...6).contains(n) ? Day.format(note.date, "EEE") : Day.format(note.date, "MMMd") }
@@ -122,19 +132,18 @@ struct NotePane: View {
             .background { if !bare { RoundedRectangle(cornerRadius: 18).fill(Ink.page) } }
             .overlay { if !bare { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) } }
             .overlay(alignment: .bottom) { FormatBar(tools: tools, tight: tight).padding(.bottom, bare ? 12 : 20) }
-            .overlay(alignment: .topTrailing) { if bare { saving.padding(.trailing, 14) } }
             .clipShape(.rect(cornerRadius: 18))
             .onGeometryChange(for: Bool.self) { $0.size.width < 480 } action: { tight = $0 }
             .task(id: id) {
                 // Changes from Obsidian or another device show up while the note is open.
                 while !Task.isCancelled { try? await Task.sleep(for: .seconds(10)); await notes.refresh(names: false) }
             }
-            .onAppear { title = n.name; if nav.naming { nav.naming = false; title = ""; naming = true } }
+            .onAppear { nav.tools = tools; title = n.name; if nav.naming { nav.naming = false; title = ""; naming = true } }
             .onChange(of: id) { title = notes.notes[id]?.name ?? ""; if nav.naming { nav.naming = false; title = ""; naming = true } }
-            .onChange(of: n.name) { if !naming { title = $1 } }
+            .onChange(of: n.name, initial: true) { if !naming { title = $1 }; if !bare { nav.heading = $1 } }
             .onDisappear { Task { await notes.flush() } }
             .onChange(of: notes.moved[id]) { if let copy = $1 { if nav.note == id { nav.note = copy }; store.say("This note was also changed somewhere else, so your version is kept as a copy.") } }
-            .confirmationDialog("Delete \(n.name)?", isPresented: $deleting) { Button("Delete", role: .destructive) { attempt { try await notes.delete(id); nav.note = nil } } } message: { Text("It's deleted here and in Obsidian. You can get it back for 30 days.") }
+            .confirmationDialog("Delete \(n.name)?", isPresented: $deleting) { Button("Delete", role: .destructive) { attempt { try await notes.delete(id); if nav.small { DesignSwitch.windows.first { $0.nav === nav }?.window.close() } else { nav.note = nil } } } } message: { Text("It's deleted here and in Obsidian. You can get it back for 30 days.") }
         }
     }
 
@@ -143,7 +152,7 @@ struct NotePane: View {
         return VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
                 if lecture { Text(n.name).font(.system(size: 32, weight: .bold)).foregroundStyle(Ink.ink).lineLimit(1).fixedSize(horizontal: n.name.count < 16, vertical: false).accessibilityAddTraits(.isHeader); Spacer(minLength: 0) } else {
-                    TextField("Name this note", text: $title).textFieldStyle(.plain).font(.system(size: 32, weight: .bold)).foregroundStyle(Ink.ink).focused($naming)
+                    TextField("Name this note", text: $title, prompt: Text("")).modifier(Hint(text: "Name this note", empty: title.isEmpty)).textFieldStyle(.plain).font(.system(size: 32, weight: .bold)).foregroundStyle(Ink.ink).focused($naming)
                         .onSubmit { rename(n); tools.focus() }.onChange(of: naming) { if !$1 { rename(n) } }
                 }
                 if lecture, n.date <= Day.today { ViewThatFits(in: .horizontal) {
@@ -156,17 +165,9 @@ struct NotePane: View {
                     Divider(); Button("Delete…", role: .destructive) { deleting = true }
                 } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 34, height: 34) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Note options")
             }
-            HStack(alignment: .firstTextBaseline, spacing: 4) { Text([k?.name ?? "General", Day.format(n.date, "EEEEMMMMd")].joined(separator: ", ") + ".").foregroundStyle(Ink.quiet).lineLimit(1); saving.fixedSize(horizontal: notes.state(id) == .saved, vertical: false) }
+            HStack(alignment: .firstTextBaseline, spacing: 4) { Text([k?.name ?? "General", Day.format(n.date, "EEEEMMMMd")].joined(separator: ", ") + ".").foregroundStyle(Ink.quiet).lineLimit(1); SavingText(id: id).fixedSize(horizontal: notes.state(id) == .saved, vertical: false) }
         }
         .padding(.leading, tight ? 24 : 44).padding(.trailing, 22).padding(.top, 24).padding(.bottom, 10)
-    }
-    @ViewBuilder private var saving: some View {
-        switch notes.state(id) {
-        case .saved: Text("Saved.").foregroundStyle(Ink.quiet)
-        case .saving: Text("Saving.").foregroundStyle(Ink.quiet)
-        case .waiting: Text("Kept on this Mac until your server answers.").foregroundStyle(Ink.late)
-        case .refused(let why): Text(why).foregroundStyle(Ink.late).lineLimit(2)
-        }
     }
     private func rename(_ n: NoteItem) {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -176,7 +177,11 @@ struct NotePane: View {
         guard let c = n.class_id else { return }
         attempt {
             let all = try await APIClient.shared?.get("/recordings", query: ["class_id": c, "date_from": n.date, "date_to": n.date], as: [ClassRecording].self) ?? []
-            if let r = all.first(where: { $0.kind != "other" }) ?? all.first { nav.go(.lecture(r.id)) } else { store.say("There's no recording for this lecture.") }
+            if let r = all.first(where: { $0.kind != "other" }) ?? all.first {
+                // The point is to see both, so make sure the notes are on one side.
+                let d = UserDefaults.standard, note = LecturePage.Side.notes.rawValue
+                if (d.string(forKey: "b.lecture.left") ?? "") != note { d.set(note, forKey: "b.lecture.right") }
+                nav.go(.lecture(r.id)) } else { store.say("There's no recording for this lecture.") }
         }
     }
     private func attempt(_ work: @escaping @MainActor () async throws -> Void) { Task { do { try await work() } catch { store.say(error.localizedDescription, error: true) } } }
@@ -186,4 +191,18 @@ struct NotePane: View {
 struct NotePage: View {
     var id: String
     var body: some View { NotePane(id: id).padding(26).task { await NoteStore.shared.refresh() } }
+}
+
+/// Whether what you typed is safe yet.
+struct SavingText: View {
+    @ObservedObject private var notes = NoteStore.shared
+    var id: String
+    var body: some View {
+        switch notes.state(id) {
+        case .saved: Text("Saved.").foregroundStyle(Ink.quiet)
+        case .saving: Text("Saving.").foregroundStyle(Ink.quiet)
+        case .waiting: Text("Kept on this Mac until your server answers.").foregroundStyle(Ink.late)
+        case .refused(let why): Text(why).foregroundStyle(Ink.late).lineLimit(2)
+        }
+    }
 }

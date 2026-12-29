@@ -27,7 +27,7 @@ struct QuickAdd: View {
                 GridRow { label("Title"); Text(title.isEmpty ? "What is it?" : title).foregroundStyle(title.isEmpty ? Ink.quiet : Ink.ink).fontWeight(.medium) }
                 GridRow {
                     label("Class")
-                    Picker("", selection: Binding(get: { klass?.id ?? "" }, set: { classId = $0.isEmpty ? nil : $0 })) { Text("Pick a class").tag(""); ForEach(classes) { Text($0.name).tag($0.id) } }.labelsHidden().fixedSize()
+                    FormMenu(name: "Class", items: FormMenu.classes(classes, none: "Pick a class"), choice: klass?.id ?? "") { classId = $0.isEmpty ? nil : $0 }
                 }
                 GridRow {
                     label("Due")
@@ -36,7 +36,7 @@ struct QuickAdd: View {
                         if !due.isEmpty, let t = Day.time(p.dueTime) { Text("at " + t).foregroundStyle(Ink.quiet) }
                     }
                 }
-                GridRow { label("Type"); Picker("", selection: Binding(get: { type }, set: { kind = $0 })) { ForEach(AssignmentKind.allCases) { Text($0.label).tag($0) } }.labelsHidden().fixedSize() }
+                GridRow { label("Type"); FormMenu(name: "Type", items: FormMenu.kinds, choice: type.rawValue) { kind = AssignmentKind($0) } }
             }
             if let problem { Label(problem, systemImage: "exclamationmark.circle").foregroundStyle(Ink.late) }
             HStack {
@@ -76,7 +76,7 @@ struct NoticeBar: View {
                 Text(n.text).font(.body.weight(.medium)).foregroundStyle(Ink.ink)
                 if let act = n.action { Button(act.label) { act.run(); store.notice = nil }.buttonStyle(.link) }
             }
-            .padding(.horizontal, 20).frame(minHeight: 44).background(Color(0xFFFFFF, 0x1F2130).opacity(0.6), in: .capsule).glassEffect(.regular, in: .capsule)
+            .padding(.horizontal, 20).frame(minHeight: 44).background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule)
             .padding(.bottom, 26).transition(.move(edge: .bottom).combined(with: .opacity))
             .task(id: n.id) { try? await Task.sleep(for: .seconds(n.action != nil ? 7 : n.isError ? 6 : 4)); if store.notice?.id == n.id { store.notice = nil } }
             .accessibilityAddTraits(.updatesFrequently)

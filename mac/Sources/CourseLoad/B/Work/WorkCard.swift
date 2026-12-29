@@ -38,7 +38,7 @@ struct InkDots: View {
         let shown = dots.count > 7 ? Array(dots.prefix(6)) : dots
         HStack(spacing: 5) {
             HStack(spacing: -size * 0.4) {
-                ForEach(shown, id: \.id) { d in Circle().fill(Color(hex: d.color).opacity(d.done ? 0.3 : 0.9)).frame(width: size, height: size).blendMode(scheme == .dark ? .screen : .multiply) }
+                ForEach(shown, id: \.id) { d in Circle().fill(Ink.tint(d.color).opacity(d.done ? 0.3 : 0.9)).frame(width: size, height: size).blendMode(scheme == .dark ? .screen : .multiply) }
             }
             .compositingGroup()
             if dots.count > shown.count { Text("+\(dots.count - shown.count)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.quiet) }
@@ -55,12 +55,12 @@ struct WorkCard: View {
     var showDue = false
 
     var body: some View {
-        let color = Color(hex: klass?.color), part = a.effectiveProgress > 0 && !a.isDone
+        let color = Ink.tint(klass?.color), part = a.effectiveProgress > 0 && !a.isDone
         let time = Day.time(a.due_time) ?? ""
         Group {
             if tight {
                 VStack(alignment: .leading, spacing: 6) {
-                    title.font(.callout.weight(.semibold))
+                    title.font(.system(size: 11, weight: .semibold))
                     HStack(spacing: 5) {
                         ProgressRing(assignment: a, color: color)
                         // "11:59 PM", or "11:59p" in a narrow column, rather than a cut-off time.
@@ -86,7 +86,7 @@ struct WorkCard: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(8).background(Ink.row, in: .rect(cornerRadius: 11))
+        .padding(.vertical, 8).padding(.horizontal, tight ? 5 : 8).background(Ink.row, in: .rect(cornerRadius: 11))
     }
     private var title: some View { Text(a.title).strikethrough(a.isDone).foregroundStyle(a.isDone ? Ink.quiet : Ink.ink) }
 }

@@ -9,7 +9,15 @@ struct RootView: View {
     @ObservedObject private var recorder = AppModel.shared.recorder
 
     var body: some View {
-        NavigationSplitView {
+        Group { if nav.small { detail.frame(minWidth: 460, minHeight: 420) } else { split } }
+            .tint(Ink.accent)
+            // For tabs, the Window menu and Mission Control; the page has its own big title.
+            .navigationTitle(name).toolbar(removing: .title)
+    }
+    private var name: String { nav.heading ?? title }
+
+    private var split: some View {
+        NavigationSplitView(columnVisibility: Binding(get: { nav.sidebar }, set: { nav.sidebar = $0 })) {
             List(selection: Binding(get: { nav.page }, set: { if let p = $0 { nav.go(p) } })) {
                 ForEach(Page.main, id: \.self) { p in
                     SidebarRow(page: p, title: p.title) { Image(systemName: p.symbol).foregroundStyle(nav.page == p ? Ink.onAccent : Ink.accent) }
@@ -17,7 +25,7 @@ struct RootView: View {
                 if !store.visibleClasses.isEmpty {
                     Section {
                         ForEach(store.visibleClasses) { c in
-                            SidebarRow(page: .klass(c.id), title: c.name) { Circle().fill(Color(hex: c.color)).stroke(nav.page == .klass(c.id) ? Ink.onAccent : .clear, lineWidth: 1.5).frame(width: 11, height: 11) }
+                            SidebarRow(page: .klass(c.id), title: c.name) { Circle().fill(Ink.tint(c.color)).stroke(nav.page == .klass(c.id) ? Ink.onAccent : .clear, lineWidth: 1.5).frame(width: 11, height: 11) }
                         }
                     } header: { Text("Classes").foregroundStyle(Ink.quiet) }
                 }
@@ -30,6 +38,23 @@ struct RootView: View {
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
             }
         } detail: {
+            detail
+            .toolbar { bar }
+        }
+        .overlay(alignment: .top) {
+            if nav.jumping {
+                ZStack(alignment: .top) {
+                    Color.black.opacity(0.001).onTapGesture { nav.jumping = false }.accessibilityHidden(true)
+                    JumpPanel().padding(.top, 96)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.14), value: nav.jumping)
+        .frame(minWidth: 900, minHeight: 560)
+    }
+
+    private var detail: some View {
             ZStack {
                 // Once a minute is often enough to notice that evening has come.
                 TimelineView(.everyMinute) { t in
@@ -50,23 +75,8 @@ struct RootView: View {
                     }
                 } else { signIn }
             }
-            .overlay(alignment: .bottom) { VStack(spacing: 0) { NoticeBar().animation(.snappy, value: store.notice); if !nav.onLecture { RecordingBar().animation(.snappy, value: recorder.state) } } }
-            .safeAreaInset(edge: .top, spacing: 0) { if nav.onLecture { RecordingBar().padding(.top, 8).padding(.bottom, -22) } }
-            .toolbar { bar }
-            .navigationTitle("")
-        }
-        .overlay(alignment: .top) {
-            if nav.jumping {
-                ZStack(alignment: .top) {
-                    Color.black.opacity(0.001).onTapGesture { nav.jumping = false }.accessibilityHidden(true)
-                    JumpPanel().padding(.top, 96)
-                }
-                .transition(.opacity)
-            }
-        }
-        .animation(.easeOut(duration: 0.14), value: nav.jumping)
-        .tint(Ink.accent)
-        .frame(minWidth: 900, minHeight: 560)
+            .overlay(alignment: .bottom) { VStack(spacing: 0) { NoticeBar().padding(.bottom, nav.barBelow ? 52 : 0).animation(.snappy, value: store.notice); if !nav.barBelow { RecordingBar().animation(.snappy, value: recorder.state) } } }
+            .safeAreaInset(edge: .top, spacing: 0) { if nav.barBelow { RecordingBar().padding(.top, 8).padding(.bottom, -22) } }
     }
 
     private func step(_ n: Int) {
@@ -108,14 +118,15 @@ struct RootView: View {
             // One item, so the three stay together in one piece of glass.
             ToolbarItem(placement: .navigation) {
                 HStack(spacing: 2) {
-                    Button(week ? "Earlier Week" : "Day Before", systemImage: "chevron.up") { step(-1) }.help(week ? "Earlier week" : "Day before")
+                    Button(week ? "Earlier Week" : "Day Before", systemImage: "arrow.left") { step(-1) }.help(week ? "Earlier week" : "Day before")
                     Button { nav.open = nil; if week { nav.week = Day.weekStart(Day.today) } else { nav.day = Day.today } } label: { Text(week ? "This Week" : "Today").padding(.horizontal, 8) }
-                    Button(week ? "Later Week" : "Day After", systemImage: "chevron.down") { step(1) }.help(week ? "Later week" : "Day after")
+                    Button(week ? "Later Week" : "Day After", systemImage: "arrow.right") { step(1) }.help(week ? "Later week" : "Day after")
                 }
                 .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Ink.ink).padding(.horizontal, 10).frame(height: 36).glassEffect(.regular.interactive(), in: .capsule)
             }
             .sharedBackgroundVisibility(.hidden)
         }
+        ToolbarSpacer(.flexible, placement: .primaryAction) // the hidden title no longer pushes these to the right
         ToolbarItemGroup(placement: .primaryAction) {
             Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Go to a page, class, assignment or note (Command-K)")
             Button("Record", systemImage: "mic") { nav.recording = true }.help("New recording").disabled(recorder.state != .idle)

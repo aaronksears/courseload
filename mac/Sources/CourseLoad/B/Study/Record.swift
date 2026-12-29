@@ -20,12 +20,12 @@ struct RecordPanel: View {
         VStack(alignment: .leading, spacing: 15) {
             Text("New recording").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 10) {
-                GridRow { label("Class"); Picker("", selection: $klass) { Text("No class").tag(""); ForEach(store.visibleClasses) { Text($0.name).tag($0.id) } }.labelsHidden().fixedSize() }
-                GridRow { label("Type"); Picker("", selection: $kind) { ForEach(FullRecording.kinds, id: \.0) { Text($0.1).tag($0.0) } }.labelsHidden().fixedSize() }
+                GridRow { label("Class"); FormMenu(name: "Class", items: FormMenu.classes(store.visibleClasses, none: "No class"), choice: klass) { klass = $0 } }
+                GridRow { label("Type"); FormMenu(name: "Type", items: FormMenu.recordings, choice: kind) { kind = $0 } }
                 GridRow { label("Title"); TextField("", text: $title, prompt: Text("")).textFieldStyle(.roundedBorder).overlay(alignment: .leading) { if title.isEmpty { Text(named).foregroundStyle(Ink.quiet).padding(.leading, 7).allowsHitTesting(false) } } }
-                GridRow { label("Mic"); Picker("", selection: $mic) { Text("Mac's default").tag(""); ForEach(mics, id: \.id) { Text($0.name).tag($0.id) } }.labelsHidden().frame(maxWidth: 230) }
+                GridRow { label("Mic"); FormMenu(name: "Microphone", items: [("", "Mac's default", "mic")] + mics.map { ($0.id, $0.name, "mic") }, choice: mic) { mic = $0 } }
                 let again = today.filter { ($0.class_id ?? "") == klass && !["transcribing"].contains($0.status) }
-                if !again.isEmpty { GridRow { label("Add to"); Picker("", selection: $onto) { Text("A new recording").tag(""); ForEach(again) { Text("Today's \($0.title)").tag($0.id) } }.labelsHidden().fixedSize() } }
+                if !again.isEmpty { GridRow { label("Add to"); FormMenu(name: "Add to", items: [("", "A new recording", "plus")] + again.map { ($0.id, $0.title, "waveform") }, choice: onto) { onto = $0 } } }
             }
             if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
             HStack {
@@ -94,7 +94,7 @@ struct RecordingBar: View {
                 Button("Stop") { let id = recorder.recordingId; recorder.stop(); if let id { Store.shared.say("Saved. The transcript comes next.", action: "Open") { nav.go(.lecture(id)) } } }.fontWeight(.semibold)
             }
             .buttonStyle(.plain).foregroundStyle(Ink.ink).padding(.horizontal, 22).frame(height: 46)
-            .background(Color(0xFFFFFF, 0x1F2130).opacity(0.6), in: .capsule).glassEffect(.regular, in: .capsule)
+            .background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule)
             .padding(.bottom, 22).transition(.move(edge: .bottom).combined(with: .opacity)).accessibilityElement(children: .contain).accessibilityLabel("Recording")
         }
     }

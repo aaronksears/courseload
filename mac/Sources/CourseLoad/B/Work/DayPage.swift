@@ -53,6 +53,7 @@ struct DayPage: View {
     @ObservedObject private var calendars = Schedules.shared
     @State private var board = DayBoard()
     @State private var scroll = ScrollPosition()
+    @FocusState private var focused: Bool
 
     var body: some View {
         TimelineView(.everyMinute) { t in
@@ -70,6 +71,9 @@ struct DayPage: View {
             .overlay(alignment: .topLeading) { HeldTime() }
             .coordinateSpace(.named("day"))
             .simultaneousGesture(DragGesture(minimumDistance: 4, coordinateSpace: .named("day")).onChanged { drag($0, plan) }.onEnded { _ in drop() })
+            .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
+            .onChange(of: nav.open != nil || nav.adding || nav.jumping) { if !$1 { focused = false; DispatchQueue.main.async { focused = true } } }
+            .onKeyPress(phases: [.down, .repeat]) { key($0, plan) }
         }
         .environment(board)
         .task(id: "\(nav.day)|\(calendars.version)") {
@@ -92,7 +96,7 @@ struct DayPage: View {
         return Group {
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(p.allDay) { e in Text(e.title).font(.callout.weight(.medium)).foregroundStyle(Ink.ink).padding(.horizontal, 10).padding(.vertical, 5).background(Color(hex: e.color).opacity(0.2), in: .rect(cornerRadius: 8)).padding(.leading, 70) }
+                    ForEach(p.allDay) { e in Text(e.title).font(.callout.weight(.medium)).foregroundStyle(Ink.ink).padding(.horizontal, 10).padding(.vertical, 5).background(Ink.tint(e.color).opacity(0.2), in: .rect(cornerRadius: 8)).padding(.leading, 70) }
                     ZStack(alignment: .topLeading) {
                         ForEach(Array(stride(from: p.from, through: p.to, by: 60)), id: \.self) { m in
                             HStack(spacing: 10) {
@@ -137,10 +141,9 @@ struct DayPage: View {
                     ForEach(p.needs) { a in
                         WorkCard(a: a, klass: store.klass(a.class_id), showDue: true)
                             .opacity(board.hold == .card(a.id) ? 0.35 : 1)
-                            .modifier(OpensWork(a: a, edge: .leading))
+                            .modifier(OpensWork(a: a, edge: .leading, give: { give(a, p) }))
                             .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("day")) } action: { board.rows[a.id] = $0 }
                             .onDisappear { board.rows[a.id] = nil }
-                            .accessibilityAction(named: "Give It a Time") { give(a, p) }
                     }
                 }
                 TodoPanel(day: day)
@@ -154,6 +157,28 @@ struct DayPage: View {
     private func give(_ a: Assignment, _ p: DayPlan) {
         let n = DayPlan.length(a), c = Calendar.current.dateComponents([.hour, .minute], from: Date())
         Times.add(["date": nav.day, "assignment_id": a.id, "start": BlockTime.hhmm(p.firstFree(n, from: nav.day == Day.today ? (c.hour ?? 9) * 60 + (c.minute ?? 0) : 9 * 60)), "minutes": n], nav)
+    }
+
+    /// Arrows choose, Return opens, Command with an arrow moves a time 15 minutes, Delete takes it off.
+    /// On work that needs a time, Return with Command gives it the first free one.
+    private func key(_ k: KeyPress, _ p: DayPlan) -> KeyPress.Result {
+        guard nav.open == nil, !nav.jumping else { return .ignored }
+        let ids = p.slots.filter { $0.kind == .block }.map(\.id) + p.needs.map(\.id), i = ids.firstIndex { $0 == nav.picked }
+        let block = nav.picked.flatMap { store.blocks[$0] }
+        switch k.key {
+        case .upArrow, .downArrow:
+            let n = k.key == .upArrow ? -1 : 1
+            if k.modifiers.contains(.command) {
+                guard let b = block, let s = BlockTime.minutes(b.start) else { return .ignored }
+                Times.set(b, start: max(0, min(24 * 60 - b.minutes, s + 15 * n)), minutes: b.minutes, nav)
+            } else { guard !ids.isEmpty else { return .ignored }; nav.picked = ids[max(0, min(ids.count - 1, (i ?? -1) + n))] }
+        case .return:
+            guard i != nil, let id = nav.picked else { return .ignored }
+            if k.modifiers.contains(.command), let a = p.needs.first(where: { $0.id == id }) { give(a, p) } else { nav.open = id }
+        case .delete, KeyEquivalent("\u{7F}"): guard let b = block else { return .ignored }; Times.remove(b, nav)
+        default: return .ignored
+        }
+        return .handled
     }
 
     // MARK: dragging
@@ -207,7 +232,7 @@ private struct SlotView: View {
     var slot: DayPlan.Slot, height: CGFloat
 
     var body: some View {
-        let mine = board.hold == .move(slot.id) || board.hold == .size(slot.id), color = slot.hex.map { Color(hex: $0) } ?? Ink.quiet, own = slot.kind == .block
+        let mine = board.hold == .move(slot.id) || board.hold == .size(slot.id), color = slot.hex.map { Ink.tint($0) } ?? Ink.quiet, own = slot.kind == .block
         HStack(alignment: .top, spacing: 9) {
             if own { Capsule().fill(color).frame(width: 4) }
             VStack(alignment: .leading, spacing: 1) {
@@ -219,12 +244,12 @@ private struct SlotView: View {
         }
         .padding(.horizontal, 10).padding(.vertical, height > 30 ? 6 : 1).frame(height: max(16, height - 2), alignment: .top).clipped()
         .background(own ? AnyShapeStyle(Ink.row) : AnyShapeStyle(color.opacity(0.2)), in: .rect(cornerRadius: 10))
-        .overlay { if nav.open == slot.id { RoundedRectangle(cornerRadius: 10).strokeBorder(Ink.accent, lineWidth: 2) } }
+        .modifier(SlotOutline(own: own, on: nav.open == slot.id || nav.picked == slot.id))
         .opacity(mine ? 0.3 : 1).contentShape(.rect)
         .help(own ? "Drag to move, or drag the bottom edge to change how long" : slot.line)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("day")) } action: { board.slots[slot.id] = $0 }
         .onDisappear { board.slots[slot.id] = nil }
-        .onTapGesture { if own { nav.open = slot.id } }
+        .onTapGesture { if own { nav.picked = slot.id; nav.open = slot.id } }
         .popover(isPresented: Binding(get: { nav.open == slot.id }, set: { if !$0, nav.open == slot.id { nav.open = nil } }), arrowEdge: .trailing) {
             if let b = Store.shared.blocks[slot.id] { BlockDetail(block: b).environment(nav) }
         }
@@ -232,6 +257,11 @@ private struct SlotView: View {
         .accessibilityElement(children: .combine).accessibilityAddTraits(own ? .isButton : [])
         .accessibilityAction { if own { nav.open = slot.id } }
     }
+}
+
+private struct SlotOutline: ViewModifier {
+    var own: Bool, on: Bool
+    func body(content: Content) -> some View { if own { content.modifier(Outline(on: on, radius: 10)) } else { content } }
 }
 
 /// The shaded place where what you're dragging will land.
@@ -276,7 +306,7 @@ private struct BlockDetail: View {
                     Text([store.klass(a.class_id)?.name, "due " + Day.inline(a.due_date)].compactMap { $0 }.joined(separator: ", ")).foregroundStyle(Ink.quiet)
                 }
             } else {
-                TextField("What's this time for?", text: $title).textFieldStyle(.roundedBorder).font(.body.weight(.medium)).onSubmit(rename)
+                TextField("What's this time for?", text: $title, prompt: Text("")).modifier(Hint(text: "  What's this time for?", empty: title.isEmpty)).textFieldStyle(.roundedBorder).font(.body.weight(.medium)).onSubmit(rename)
             }
             Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 10) {
                 GridRow {

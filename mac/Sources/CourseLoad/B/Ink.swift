@@ -22,6 +22,26 @@ enum Ink {
     /// Overdue, and things that went wrong.
     static let late = Color(0xA62F2B, 0xFF9C92)
     static let line = Color(0x20233A, 0xFFFFFF).opacity(0.08)
+    /// Behind quiet text that sits on glass, so it reads over any part of the background.
+    static let under = Color(0xFFFFFF, 0x1F2130).opacity(0.6)
+
+    /// A class's color for rings, dots and bars. In the dark, deep colors are lightened until they show on a row (3 to 1).
+    static func tint(_ hex: String?) -> Color {
+        guard let hex, let v = UInt32(hex.trimmingCharacters(in: ["#", " "]), radix: 16), hex.count >= 6 else { return hex == nil ? accent : Color(hex: hex) }
+        return Color(v, lifted(v))
+    }
+    static func lifted(_ c: UInt32) -> UInt32 {
+        func light(_ v: UInt32) -> Double {
+            func f(_ v: UInt32) -> Double { let x = Double(v & 255) / 255; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+            return 0.2126 * f(v >> 16) + 0.7152 * f(v >> 8) + 0.0722 * f(v)
+        }
+        for step in 0...25 {
+            func part(_ s: UInt32) -> UInt32 { let v = Double(c >> s & 255); return UInt32((v + (255 - v) * Double(step) * 0.04).rounded()) << s }
+            let new = part(16) | part(8) | part(0)
+            if (light(new) + 0.05) / (light(0x262938) + 0.05) >= 3.1 { return new }
+        }
+        return 0xFFFFFF
+    }
 }
 
 enum TimeOfDay: Equatable {
@@ -73,7 +93,7 @@ struct Inks: Equatable {
     /// A class color and its neighbors on the color wheel, at a strength that suits the
     /// background whatever color was picked. A gray class stays gray.
     static func family(_ hex: String, dark: Bool) -> [UInt32] {
-        let c = NSColor(Color(hex: hex)).usingColorSpace(.sRGB) ?? .gray
+        let c = NSColor(Ink.tint(hex)).usingColorSpace(.sRGB) ?? .gray
         let gray = c.saturationComponent < 0.12, own = c.hueComponent
         var hues = [0.0, 0.05, -0.055, 0.025, -0.03].map { (own + $0 + 1).truncatingRemainder(dividingBy: 1) }
         // Dark orange and yellow turn to brown, so in dark mode warm classes glow wine and

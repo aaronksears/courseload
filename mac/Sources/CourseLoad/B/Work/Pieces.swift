@@ -27,18 +27,31 @@ struct Panel<C: View>: View {
 struct OpensWork: ViewModifier {
     @Environment(Navigator.self) private var nav
     var a: Assignment, edge: Edge = .trailing
-    @State private var hover = false
+    /// Its own name, where the same assignment is on the page twice.
+    var key: String?
+    var give: (() -> Void)?
     func body(content: Content) -> some View {
-        let on = nav.picked == a.id
+        let id = key ?? a.id
         content
-            .overlay { RoundedRectangle(cornerRadius: 11).strokeBorder(on ? Ink.accent : hover ? Ink.accent.opacity(0.45) : .clear, lineWidth: on ? 2 : 1) }
-            .contentShape(.rect).onHover { hover = $0 }
-            .onTapGesture { nav.picked = a.id; nav.open = a.id }
-            .popover(isPresented: Binding(get: { nav.open == a.id }, set: { if !$0, nav.open == a.id { nav.open = nil } }), arrowEdge: edge) {
-                WorkDetail(id: a.id).environment(nav).padding(22).frame(width: 360).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
+            .modifier(Outline(on: nav.picked == id)).contentShape(.rect)
+            .onTapGesture { nav.picked = id; nav.open = id }
+            .modifier(WorkPopover(a: a, key: id, edge: edge))
+            .contextMenu {
+                if let give { Button("Give It a Time", action: give); Divider() }
+                WorkMenu(a: a, nav: nav, key: id)
             }
-            .contextMenu { WorkMenu(a: a, undo: nav.undo) }
-            .accessibilityElement(children: .contain).accessibilityAction(named: "Open") { nav.open = a.id }
+            .accessibilityElement(children: .contain).accessibilityAction(named: "Open") { nav.open = id }
+    }
+}
+
+/// The see-through pop-up beside an assignment.
+struct WorkPopover: ViewModifier {
+    @Environment(Navigator.self) private var nav
+    var a: Assignment, key: String, edge: Edge
+    func body(content: Content) -> some View {
+        content.popover(isPresented: Binding(get: { nav.open == key }, set: { if !$0, nav.open == key { nav.open = nil } }), arrowEdge: edge) {
+            WorkDetail(id: a.id).environment(nav).padding(22).frame(width: 360).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
+        }
     }
 }
 
@@ -48,7 +61,7 @@ struct WideRow: View {
     var body: some View {
         let k = Store.shared.klass(a.class_id), late = !a.isDone && a.due_date < Day.today
         HStack(spacing: 11) {
-            ProgressRing(assignment: a, color: Color(hex: k?.color), size: 20)
+            ProgressRing(assignment: a, color: Ink.tint(k?.color), size: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(a.title).fontWeight(.semibold).strikethrough(a.isDone).foregroundStyle(a.isDone ? Ink.quiet : Ink.ink).lineLimit(2)
                 Text(k?.name ?? "").font(.callout).foregroundStyle(Ink.quiet).lineLimit(1)

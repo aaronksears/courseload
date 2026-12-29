@@ -4,6 +4,7 @@ import SwiftUI
 struct WorkForm: View {
     @ObservedObject private var store = Store.shared
     var a: Assignment
+    var asksToDelete = false
     var done: () -> Void
     @State private var title = ""
     @State private var kind = AssignmentKind.other
@@ -21,14 +22,15 @@ struct WorkForm: View {
         let after = series.filter { $0.due_date >= a.due_date }.count, sessions = store.assignments.filter { $0.study_for_id == a.id }.count
         VStack(alignment: .leading, spacing: 14) {
             Text("Edit").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-            TextField("Title", text: $title, axis: .vertical).textFieldStyle(.roundedBorder).font(.body.weight(.medium))
+            TextField("Title", text: $title, prompt: Text(""), axis: .vertical).textFieldStyle(.roundedBorder).modifier(Hint(text: "  Title", empty: title.isEmpty)).font(.body.weight(.medium))
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 10) {
-                GridRow { label("Type"); Picker("", selection: $kind) { ForEach(AssignmentKind.allCases) { Text($0.label).tag($0) } }.labelsHidden().fixedSize() }
+                GridRow { label("Type"); FormMenu(name: "Type", items: FormMenu.kinds, choice: kind.rawValue) { kind = AssignmentKind($0) } }
                 GridRow { label("Due"); DatePicker("", selection: $due, displayedComponents: .date).labelsHidden() }
                 GridRow { label("Time"); HStack { Toggle("", isOn: $timed).labelsHidden(); if timed { DatePicker("", selection: $time, displayedComponents: .hourAndMinute).labelsHidden() } else { Text("Any time").foregroundStyle(Ink.quiet) } } }
                 GridRow { label("Points"); TextField("", text: $points).textFieldStyle(.roundedBorder).frame(width: 80) }
             }
-            TextField("Description", text: $notes, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(3...8)
+            Text("Description").foregroundStyle(Ink.quiet).padding(.bottom, -8)
+            TextField("Description", text: $notes, prompt: Text(""), axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(3...8)
             if after > 1 { Toggle("Also change the \(after - 1) after this", isOn: $later).help("Title, type, time, points and description. Each keeps its own date.") }
             HStack {
                 Button("Delete", role: .destructive) { deleting = true }.controlSize(.large)
@@ -39,6 +41,7 @@ struct WorkForm: View {
             }
         }
         .onAppear {
+            if asksToDelete { DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { deleting = true } }
             title = a.title; kind = a.kind; due = Day.date(a.due_date) ?? Date(); points = a.points ?? ""; notes = a.description ?? ""
             let p = (a.due_time ?? "").split(separator: ":").compactMap { Int($0) }
             timed = p.count == 2

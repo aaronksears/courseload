@@ -290,7 +290,9 @@ open in design A, marked "Not in design B yet".
 | Plan an assignment | Drag it to a day, or pick it with the arrow keys and press Command with an arrow |
 | Finish an assignment | Click its circle, or press Space |
 | Set how far along you are | Click the assignment and drag the slider |
-| Give work a time | Drag it onto the day in **Day** |
+| Give work a time | In **Day**, drag it onto the day, or right-click it and choose **Give It a Time** |
+| Move a time 15 minutes | Pick it with the arrow keys, then Command with an arrow |
+| Hide the sidebar | Control-Command-S |
 | Record | Click the microphone, or Shift-Command-N |
 | Choose what's beside a lecture | Use the dropdown at the top of either side |
 | Fix a transcript line | Right-click it and choose **Fix Typos** |

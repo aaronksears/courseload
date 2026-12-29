@@ -26,6 +26,16 @@ final class Navigator {
     /// The note open on the Notes page, and whether it's new and waiting for a name.
     var note: String?
     var naming = false
+    /// The formatting tools of the note on screen, for the Format menu.
+    @ObservationIgnored weak var tools: NoteTools?
+    /// Opens the pop-up on its edit form, and then on its delete question.
+    var editing: String?
+    var deleting = false
+    var sidebar = NavigationSplitViewVisibility.automatic
+    /// What the page on screen is about, for the window's name.
+    var heading: String?
+    /// A window for one assignment or note. Going anywhere else happens in a full window.
+    @ObservationIgnored var small = false
     /// Where the next lecture should start, in seconds.
     var seek: Double?
     /// The Sunday of the week on screen.
@@ -36,19 +46,22 @@ final class Navigator {
     var picked: String?
     var open: String?
 
-    var onLecture: Bool { if case .lecture = page { true } else { false } }
+    /// Pages with their own bar at the bottom.
+    var barBelow: Bool { switch page { case .lecture, .notes, .note: true; default: false } }
 
     init(_ page: Page = .today) { self.page = page }
 
     func go(_ to: Page) {
         guard to != page else { return }
-        past.append(page); future = []; page = to; open = nil
+        if small { DesignSwitch.roomy().nav.go(to); return }
+        heading = nil; past.append(page); future = []; page = to; open = nil
     }
     /// Shows an assignment on the week it's planned for, with its pop-up open.
     func show(_ a: Assignment) {
+        if small { DesignSwitch.roomy().nav.show(a); return }
         week = Day.weekStart(a.plannedDate); go(.week); picked = a.id
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { self.open = a.id }
     }
-    func back() { if let p = past.popLast() { future.append(page); page = p } }
-    func forward() { if let p = future.popLast() { past.append(page); page = p } }
+    func back() { if let p = past.popLast() { future.append(page); heading = nil; page = p } }
+    func forward() { if let p = future.popLast() { past.append(page); heading = nil; page = p } }
 }

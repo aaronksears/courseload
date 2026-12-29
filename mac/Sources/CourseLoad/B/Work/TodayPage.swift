@@ -77,20 +77,20 @@ struct TodayPage: View {
     private func schedule(_ p: DayPlan, _ now: Int) -> some View {
         Panel(title: "Schedule") {
             if p.slots.isEmpty, p.allDay.isEmpty { Text("Nothing on today.").foregroundStyle(Ink.quiet).padding(.horizontal, 4).padding(.vertical, 6) }
-            ForEach(p.allDay) { e in Label { Text(e.title).foregroundStyle(Ink.ink) } icon: { Circle().fill(Color(hex: e.color)).frame(width: 10, height: 10) }.padding(.leading, 6) }
+            ForEach(p.allDay) { e in Label { Text(e.title).foregroundStyle(Ink.ink) } icon: { Circle().fill(Ink.tint(e.color)).frame(width: 10, height: 10) }.padding(.leading, 6) }
             ForEach(p.slots) { s in
                 let past = s.end <= now, on = s.start <= now && now < s.end
                 Button { nav.day = Day.today; nav.go(.day) } label: {
                     HStack(spacing: 11) {
                         Text(BlockTime.clock(s.start)).font(.callout.monospacedDigit()).foregroundStyle(on ? Ink.accent : Ink.quiet).fontWeight(on ? .semibold : .regular).frame(width: 66, alignment: .trailing)
-                        Circle().fill((s.hex.map { Color(hex: $0) } ?? Ink.quiet).opacity(past ? 0.35 : 1)).frame(width: 10, height: 10)
+                        Circle().fill((s.hex.map { Ink.tint($0) } ?? Ink.quiet).opacity(past ? 0.6 : 1)).frame(width: 10, height: 10)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(s.title).fontWeight(.medium).strikethrough(s.done).foregroundStyle(past || s.done ? Ink.quiet : Ink.ink).lineLimit(1)
                             Text(on ? "Now, until \(BlockTime.clock(s.end))" : [s.sub, BlockTime.duration(s.minutes)].filter { !$0.isEmpty }.joined(separator: ", ")).font(.callout).foregroundStyle(Ink.quiet).lineLimit(1)
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(.vertical, 3).contentShape(.rect)
+                    .padding(.vertical, 3).contentShape(.rect).modifier(Outline(radius: 9))
                 }
                 .buttonStyle(.plain).accessibilityHint("Opens Day")
             }
@@ -104,7 +104,7 @@ struct TodayPage: View {
                 ForEach(Array(next)) { a in
                     let day = StudyPlan.takeDay(a), n = max(0, Day.between(today, day)), k = store.klass(a.class_id), sessions = StudyPlan.sessions(a, in: store.assignments)
                     HStack(spacing: 12) {
-                        ZStack { Circle().fill(Color(hex: k?.color).opacity(0.22)); Text("\(n)").font(.system(size: 18, weight: .bold).monospacedDigit()).foregroundStyle(Ink.ink) }.frame(width: 38, height: 38)
+                        ZStack { Circle().fill(Ink.tint(k?.color).opacity(0.22)); Text("\(n)").font(.system(size: 18, weight: .bold).monospacedDigit()).foregroundStyle(Ink.ink) }.frame(width: 38, height: 38)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(a.title).fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(1)
                             Text("\(n == 0 ? "Today" : n == 1 ? "Tomorrow" : "In \(n) days"), \(k?.name ?? "")").font(.callout).foregroundStyle(Ink.quiet).lineLimit(1)
@@ -112,7 +112,7 @@ struct TodayPage: View {
                         }
                         Spacer(minLength: 0)
                     }
-                    .padding(4).contentShape(.rect).onTapGesture { nav.show(a) }.accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+                    .padding(4).modifier(OpensWork(a: a, edge: .leading, key: "test:" + a.id))
                 }
             }
         }

@@ -23,9 +23,16 @@ enum DesignSwitch {
     }
     static func newWindow(_ page: Page = .today, tab: Bool = false) {
         let w = BWindow(page) { closed in windows.removeAll { $0 === closed } }
-        if tab, let f = front { f.window.addTabbedWindow(w.window, ordered: .above) } else if let f = front { w.window.setFrameTopLeftPoint(NSPoint(x: f.window.frame.minX + 28, y: f.window.frame.maxY - 28)) }
+        if tab, !w.nav.small, let f = front, !f.nav.small { f.window.addTabbedWindow(w.window, ordered: .above) } else if let f = front { w.window.setFrameTopLeftPoint(NSPoint(x: f.window.frame.minX + 28, y: f.window.frame.maxY - 28)) }
         windows.append(w)
         w.window.makeKeyAndOrderFront(nil); NSApp.activate()
+    }
+    /// A window with a sidebar, for going to pages: the front one, any other, or a new one.
+    static func roomy() -> BWindow {
+        if front?.nav.small != false, !windows.contains(where: { !$0.nav.small }) { newWindow() }
+        let w = front.flatMap { $0.nav.small ? nil : $0 } ?? windows.last { !$0.nav.small }!
+        w.window.makeKeyAndOrderFront(nil); NSApp.activate()
+        return w
     }
     /// The design B window in front, if that's what's in front.
     static var front: BWindow? { windows.first { $0.window.isKeyWindow } ?? windows.first { $0.window.isMainWindow } }
@@ -34,8 +41,7 @@ enum DesignSwitch {
     static func open(_ path: String) -> Bool {
         guard let u = URLComponents(string: path) else { return false }
         let parts = u.path.split(separator: "/").map(String.init), q = Dictionary((u.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { a, _ in a })
-        show()
-        guard let nav = (front ?? windows.last)?.nav else { return false }
+        let nav = roomy().nav
         switch (parts.first, parts.dropFirst().first) {
         case (nil, _): nav.go(.today)
         case ("week", _): nav.go(.week)
@@ -67,21 +73,27 @@ final class BWindow: NSObject, NSWindowDelegate {
 
     init(_ page: Page, onClose: @escaping (BWindow) -> Void) {
         nav = Navigator(page)
+        let small = switch page { case .work, .note: true; default: false }
+        nav.small = small
+        let room = NSScreen.main?.visibleFrame.size ?? NSSize(width: 1440, height: 900)
+        let size = small ? NSSize(width: 580, height: min(720, room.height)) : NSSize(width: min(1440, room.width), height: min(900, room.height - 28))
         self.onClose = onClose
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1320, height: 840),
+        window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         super.init()
         let host = NSHostingController(rootView: RootView().environment(nav))
-        host.sceneBridgingOptions = [.toolbars]
+        host.sceneBridgingOptions = [.toolbars, .title]
         window.contentViewController = host
         window.title = "CourseLoad"
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.isReleasedWhenClosed = false
-        window.tabbingIdentifier = "CourseLoadB"
-        window.setContentSize(NSSize(width: 1320, height: 840))
-        if !window.setFrameUsingName("CourseLoadB") { window.center() }
-        window.setFrameAutosaveName("CourseLoadB")
+        window.tabbingIdentifier = small ? "CourseLoadB item" : "CourseLoadB"
+        window.setContentSize(size)
+        if small { window.center() } else {
+            if !window.setFrameUsingName("CourseLoadB") { window.center() }
+            window.setFrameAutosaveName("CourseLoadB")
+        }
         window.delegate = self
     }
     /// Undo and redo in the Edit menu work on this window's own changes.

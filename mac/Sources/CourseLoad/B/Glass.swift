@@ -93,3 +93,23 @@ private struct GlassList: View {
     }
     private func step(_ n: Int) -> KeyPress.Result { let i = items.firstIndex { $0.id == at } ?? 0; at = items[(i + n + items.count) % items.count].id; return .handled }
 }
+
+/// The accent outline that shows what the pointer or the arrow keys are on.
+struct Outline: ViewModifier {
+    var on = false, radius: CGFloat = 11
+    @State private var hover = false
+    func body(content: Content) -> some View {
+        content.overlay { RoundedRectangle(cornerRadius: radius).strokeBorder(on ? Ink.accent : hover ? Ink.accent.opacity(0.45) : .clear, lineWidth: on ? 2 : 1) }.onHover { hover = $0 }
+    }
+}
+
+/// A glass dropdown inside a form.
+struct FormMenu: View {
+    var name: String, items: [(id: String, title: String, symbol: String)], choice: String, pick: (String) -> Void
+    var body: some View {
+        GlassMenu(label: items.first { $0.id == choice }?.title ?? "Choose", size: 13, weight: .medium, items: items.map { .init(id: $0.id, title: $0.title, symbol: $0.symbol, on: $0.id == choice) }, pick: pick).fixedSize().accessibilityLabel(name)
+    }
+    static func classes(_ list: [ClassInfo], none: String) -> [(id: String, title: String, symbol: String)] { [("", none, "minus")] + list.map { ($0.id, $0.name, "book.closed") } }
+    static let kinds = AssignmentKind.allCases.map { (id: $0.rawValue, title: $0.label, symbol: $0.symbol) }
+    static let recordings = FullRecording.kinds.map { (id: $0.0, title: $0.1, symbol: $0.0 == "lecture" ? "waveform" : $0.0 == "review" ? "arrow.counterclockwise" : "ellipsis.circle") }
+}
