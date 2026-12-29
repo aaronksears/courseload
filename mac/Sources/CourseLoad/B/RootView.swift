@@ -32,7 +32,7 @@ struct RootView: View {
                 }
             }
             .background(PlainSelection())
-            .contentMargins(.top, 20, for: .scrollContent)
+            .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 8) } // clear of the lowered buttons
             .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 300)
             .safeAreaInset(edge: .bottom) {
                 GlassMenu(label: SemesterChoice.label(store.semesterFilter), size: 13, weight: .medium, items: SemesterChoice.all(store.termNames, picked: store.semesterFilter), edge: .top, wide: true, flat: true) { store.semesterFilter = $0 }
