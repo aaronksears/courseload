@@ -8,6 +8,10 @@ The iPhone column covers the iPad too: the same app, with wider layouts where
 there's room (Week in two columns, Day beside its timeline, the concept map
 beside the topic's detail, big sheets page-sized).
 
+The Mac app has two designs, picked in **View > Design**. A is the website in a window; B is
+native. "B:" in the Mac column says what B has. Where a row only says "Web window", B opens
+that page in design A, marked "Not in design B yet".
+
 The Android app shows the website's phone layout, so a change to the web app reaches
 it without a new build. "Web page" means exactly that. Its Record tab, tab bar, digest
 and updates are native (see [android.md](../android.md)).
@@ -20,16 +24,16 @@ and updates are native (see [android.md](../android.md)).
 | Family group: share the Claude key and the Mac | Settings > Account and family | Settings > Family | Transcribes members' recordings | Web page |
 | Share class schedule, week and day with family; Me / name / Both in the planners; free times | Settings > Account and family, Day, Week | Settings > Family, Day, Week (`Schedules.swift`) | Web window | Web page |
 | Google Calendar links; events in Day, Week, Home and the digest; hiding repeating events | Settings > Assignments and calendar | Settings > Google Calendar; own events kept offline | Web window | Web page |
-| Home: greeting, term, classes, to-dos, tests, overdue, this week, heatmap | Dashboard | Home | Web window | Web page |
-| Assignment quick view and full page, subtasks, files, links | AssignmentDetail | Quick view sheet, assignment page | Web window | Web page |
-| Quick add (typed) and full form, templates, repeats | + button | + button | Web window | Web page |
-| Week planner | WeekPlanner | Week | Web window | Web page |
-| Day planner, time blocks | DayPlanner | Day | Web window | Web page |
+| Home: greeting, term, classes, to-dos, tests, overdue, this week, heatmap | Dashboard | Home | Web window; B: Today (no greeting, term or heatmap) | Web page |
+| Assignment quick view and full page, subtasks, files, links | AssignmentDetail | Quick view sheet, assignment page | Web window; B: pop-up with progress and checklist, page in its own window | Web page |
+| Quick add (typed) and full form, templates, repeats | + button | + button | Web window; B: + button, Shift-Command-A | Web page |
+| Week planner | WeekPlanner | Week | Web window; B: Week, by dragging or with the keyboard | Web page |
+| Day planner, time blocks | DayPlanner | Day | Web window; B: Day, drag to plan, move and stretch | Web page |
 | Class page | ClassDetail | Class page | Web window | Web page |
-| Recordings list, recording page, lecture page | Recordings, RecordingDetail, Lecture | Recordings, recording and lecture pages | Web window | Web page |
-| Fix typos in a transcript, one line or the same words everywhere | Fix typos on the recording page (`TranscriptView`) | Fix typos on the lecture page, or hold a line | Web window | Web page |
+| Recordings list, recording page, lecture page | Recordings, RecordingDetail, Lecture | Recordings, recording and lecture pages | Web window; B: Recordings and lecture page, any two panes side by side | Web page |
+| Fix typos in a transcript, one line or the same words everywhere | Fix typos on the recording page (`TranscriptView`) | Fix typos on the lecture page, or hold a line | Web window; B: right-click a line | Web page |
 | Record a lecture | Record (browser mic) | Record tab, screen off, Live Activity, Action button, Siri | Menu bar recorder, mark and pause hotkeys | Record tab, screen off, notification controls, icon shortcut |
-| Lecture topics: tag, untag, jump to a moment | LectureTopics | Topics card on the lecture page | Web window | Web page |
+| Lecture topics: tag, untag, jump to a moment | LectureTopics | Topics card on the lecture page | Web window; B: Topics pane, no untag yet | Web page |
 | Class topics: ranked list, search, sort, rename and merge, tag again | ClassTopics, TagTopicsPanel | Topics section on the class page, under Assignments | Web window | Web page |
 | Concept map: pan, pinch, tap a topic or a lecture dot | ConceptMap | Concept map tab of class Topics (detail beside the map on iPad, below it on iPhone) | Web window | Web page |
 | Obsidian export of a class's topics (zip) | ClassTopics | Obsidian button, then the share sheet | Web window | Web page |
@@ -49,7 +53,7 @@ and updates are native (see [android.md](../android.md)).
 | App updates | — | Settings > This app, Home banner (SideStore) | Updater | Settings > This app, bar above the tabs |
 | Obsidian sync of summaries and topics, one way | — | — | ObsidianSync | — |
 | A class's lectures: each one's recording and notes together, other notes below | Class page, Lectures tab (`ClassLectures`) | Class page, Lectures | Web window | Web page |
-| Notes: per lecture and your own, offline typing, clashes, highlight colors | Notes, Note, class Lectures tab, lecture page (`lib/noteText.js`) | Notes button in the top bar, class page, lecture page, search | Web window | Web page |
+| Notes: per lecture and your own, offline typing, clashes, highlight colors | Notes, Note, class Lectures tab, lecture page (`lib/noteText.js`) | Notes button in the top bar, class page, lecture page, search | Web window; B: Notes page and beside a lecture | Web page |
 | To-dos (private): Home, Week and Day | Todos (`lib/todos.js`) | Todos | Web window | Web page |
 | Notes both ways with an Obsidian vault | Settings card (in the Mac app) | — | VaultSync, VaultEngine | — |
 | Keyboard shortcuts | Yes | — | Hotkeys | — |

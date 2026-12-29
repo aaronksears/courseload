@@ -274,6 +274,28 @@ Speaker labels use pyannote's model, so you need a free
 [community-1 model page](https://huggingface.co/pyannote/speaker-diarization-community-1),
 make a read token, and paste it into the app. Setup downloads about 3 GB once.
 
+### Try design B on the Mac
+
+**View > Design** switches the Mac app between the website's design (A) and a native Liquid
+Glass one (B). Your work, sign-in and recordings are the same in both, and switching never
+stops a recording. Design B needs macOS 26 or later.
+
+Design B has Today, Week, Day, assignments, recordings, lectures and notes so far. Other pages
+open in design A, marked "Not in design B yet".
+
+| To | Do this |
+|---|---|
+| Go to anything | Command-K, then type |
+| Add an assignment | Shift-Command-A |
+| Plan an assignment | Drag it to a day, or pick it with the arrow keys and press Command with an arrow |
+| Finish an assignment | Click its circle, or press Space |
+| Set how far along you are | Click the assignment and drag the slider |
+| Give work a time | Drag it onto the day in **Day** |
+| Record | Click the microphone, or Shift-Command-N |
+| Choose what's beside a lecture | Use the dropdown at the top of either side |
+| Fix a transcript line | Right-click it and choose **Fix Typos** |
+| Start a note | Option-Command-N |
+
 ### Record or upload
 
 - **In the Mac app:** open today's lecture and press **Record**, or use the menu bar icon

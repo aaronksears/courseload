@@ -45,7 +45,7 @@ Success means the student opens it and knows what to do, and never loses a lectu
 |---|---|
 | Website, desktop layout | React, in `frontend/src/pages` and `frontend/src/components` |
 | Website, touch layout | React, in `frontend/src/touch`; also an installable web app |
-| Mac app | The website in a native window, plus recorder, menu bar and hotkeys |
+| Mac app | Two designs. A: the website in a native window. B: native Liquid Glass pages (in progress; see `docs/iphone-native/PARITY.md`). Both have the recorder, menu bar and hotkeys |
 | iPhone and iPad app | Fully native SwiftUI, no web view, with widgets and a Live Activity |
 | Android app | The touch website, plus native sign-in, tab bar, recorder and notifications |
 
