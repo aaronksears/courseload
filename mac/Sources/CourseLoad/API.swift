@@ -1,7 +1,7 @@
 import Foundation
 import WebKit
 
-enum APIError: LocalizedError {
+enum MacAPIError: LocalizedError {
     case notSignedIn
     case noServer
     case http(Int, String)
@@ -29,14 +29,14 @@ final class API: @unchecked Sendable {
     }()
 
     @MainActor private func base() throws -> URL {
-        guard let u = model?.serverURL else { throw APIError.noServer }
+        guard let u = model?.serverURL else { throw MacAPIError.noServer }
         return u
     }
 
     /// "/recordings" -> https://<server>/api/recordings
     @MainActor private func apiURL(_ path: String) throws -> URL {
         let b = try base()
-        guard let url = URL(string: "/api" + path, relativeTo: b)?.absoluteURL else { throw APIError.noServer }
+        guard let url = URL(string: "/api" + path, relativeTo: b)?.absoluteURL else { throw MacAPIError.noServer }
         return url
     }
 
@@ -67,7 +67,7 @@ final class API: @unchecked Sendable {
     func request(_ method: String, _ path: String, json: Any? = nil, body: Data? = nil,
                  contentType: String? = nil) async throws -> Response {
         let url = try await apiURL(path)
-        guard let header = await cookieHeader(for: url) else { throw APIError.notSignedIn }
+        guard let header = await cookieHeader(for: url) else { throw MacAPIError.notSignedIn }
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue(header, forHTTPHeaderField: "Cookie")
@@ -81,7 +81,7 @@ final class API: @unchecked Sendable {
         }
         let (data, resp) = try await session.data(for: req)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        if status == 401 { throw APIError.notSignedIn }
+        if status == 401 { throw MacAPIError.notSignedIn }
         return Response(status: status, data: data)
     }
 
@@ -90,7 +90,7 @@ final class API: @unchecked Sendable {
     func ok(_ method: String, _ path: String, json: Any? = nil) async throws -> Response {
         let r = try await request(method, path, json: json)
         guard (200..<300).contains(r.status) else {
-            throw APIError.http(r.status, r.dict["detail"] as? String ?? "")
+            throw MacAPIError.http(r.status, r.dict["detail"] as? String ?? "")
         }
         return r
     }
@@ -98,12 +98,12 @@ final class API: @unchecked Sendable {
     /// Download a file (recording audio) to a local path.
     func download(_ path: String, to dest: URL) async throws {
         let url = try await apiURL(path)
-        guard let header = await cookieHeader(for: url) else { throw APIError.notSignedIn }
+        guard let header = await cookieHeader(for: url) else { throw MacAPIError.notSignedIn }
         var req = URLRequest(url: url)
         req.setValue(header, forHTTPHeaderField: "Cookie")
         let (tmp, resp) = try await session.download(for: req)
         let status = (resp as? HTTPURLResponse)?.statusCode ?? 0
-        guard status == 200 else { throw APIError.http(status, "Couldn't download the audio") }
+        guard status == 200 else { throw MacAPIError.http(status, "Couldn't download the audio") }
         try? FileManager.default.removeItem(at: dest)
         try FileManager.default.moveItem(at: tmp, to: dest)
     }

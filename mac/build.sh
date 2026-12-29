@@ -14,10 +14,18 @@ REPO="$(cd "$MAC_DIR/.." && pwd)"
 OUT="$MAC_DIR/build/CourseLoad.staging"
 DEST="$HOME/Applications/CourseLoad.app"
 
-# The app's version is the last commit that changed mac/, so changes to the
-# web app never ask for a Mac app update.
-VERSION="$(git -C "$REPO" log -1 --format=%h -- mac 2>/dev/null || echo dev)"
-[[ -n "$(git -C "$REPO" status --porcelain -- mac 2>/dev/null)" ]] && VERSION="$VERSION+local"
+# The app is built from mac/ and the data code it shares with the iPhone app.
+SOURCES=(mac ios/Core ios/Shared)
+
+if [[ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]]; then
+  echo "ERROR This version of CourseLoad needs macOS 26 or later. This Mac has macOS $(sw_vers -productVersion). The app you have now keeps working, and so does the website."
+  exit 1
+fi
+
+# The app's version is the last commit that changed those folders, so changes to
+# the web app never ask for a Mac app update. (Updater.swift checks the same list.)
+VERSION="$(git -C "$REPO" log -1 --format=%h -- "${SOURCES[@]}" 2>/dev/null || echo dev)"
+[[ -n "$(git -C "$REPO" status --porcelain -- "${SOURCES[@]}" 2>/dev/null)" ]] && VERSION="$VERSION+local"
 
 echo "Building CourseLoad ${VERSION}…"
 cd "$MAC_DIR"

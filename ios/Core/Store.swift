@@ -1,7 +1,9 @@
 import Foundation
 import Network
 import SwiftUI
+#if os(iOS)
 import WidgetKit
+#endif
 
 /// Everything the native screens show, loaded from the server, kept on the phone
 /// for offline use, and changed optimistically: a change shows at once, goes to the
@@ -178,7 +180,9 @@ final class Store: ObservableObject {
             saveCache()
             shareWithRecorder()
             Task { await MacOwner.refresh() }
+            #if os(iOS)
             if DigestScheduler.on { Task { await DigestScheduler.refresh() } }
+            #endif
         } catch APIError.offline {
             offline = true
         } catch {
@@ -189,8 +193,10 @@ final class Store: ObservableObject {
 
     /// The recorder, widgets and Action button read classes and terms from AppModel.
     private func shareWithRecorder() {
+        #if os(iOS)
         AppModel.shared.classes = classes
         AppModel.shared.terms = terms
+        #endif
         SharedStore.classes = classes
         SharedStore.terms = terms
     }
@@ -758,8 +764,10 @@ final class Store: ObservableObject {
         Task.detached(priority: .utility) {
             if let data = try? JSONEncoder().encode(c) { try? data.write(to: url, options: .atomic) }
         }
+        #if os(iOS)
         // Something changed, so the widgets that list it fetch again.
         for kind in ["app.courseload.ios.today", "app.courseload.ios.due"] { WidgetCenter.shared.reloadTimelines(ofKind: kind) }
+        #endif
     }
 
     private func restoreCache() {

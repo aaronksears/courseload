@@ -12,7 +12,7 @@
     <key>CFBundleVersion</key><string>__VERSION__</string>
     <key>CourseLoadMacVersion</key><string>__VERSION__</string>
     <key>CourseLoadRepoPath</key><string>__REPO__</string>
-    <key>LSMinimumSystemVersion</key><string>13.0</string>
+    <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSMicrophoneUsageDescription</key><string>CourseLoad records your lectures so they can be transcribed.</string>
     <key>NSAppTransportSecurity</key>

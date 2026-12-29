@@ -1,21 +1,5 @@
 import SwiftUI
 
-/// Whose Mac transcribes this account's recordings: the family owner's, or your own.
-/// Kept on the phone so the wording is right offline too.
-enum MacOwner {
-    static var name: String {
-        get { AppGroup.defaults.string(forKey: "macOwner") ?? "" }
-        set { AppGroup.defaults.set(newValue, forKey: "macOwner") }
-    }
-    static var mac: String { name.isEmpty ? "your Mac" : "\(name)'s Mac" }
-
-    private struct Me: Decodable { var mac_owner: String? }
-    static func refresh() async {
-        guard let me = try? await APIClient.shared?.get("/auth/me", as: Me.self) else { return }
-        name = me.mac_owner ?? ""
-    }
-}
-
 private struct AccountRequest: Decodable, Identifiable {
     let id: String
     var name: String

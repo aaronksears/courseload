@@ -6,5 +6,6 @@ ios="$here/../.."
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
 swiftc -o "$out/up" "$here/main.swift" "$ios/App/PartUpload.swift" \
-  "$ios/Shared/APIClient.swift" "$ios/Shared/SharedStore.swift" "$ios/Shared/Models.swift" "$ios/Shared/DueSoon.swift"
+  "$ios/Shared/APIClient.swift" "$ios/Shared/SharedStore.swift" "$ios/Shared/Models.swift" "$ios/Shared/DueSoon.swift" \
+  "$ios/Shared/Today.swift" "$ios/Shared/Schedule.swift"
 "$out/up"

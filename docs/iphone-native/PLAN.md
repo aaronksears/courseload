@@ -13,7 +13,7 @@ Action button and controls working exactly as they do today.
   starts from the first unchecked box.
 - The web view stays as a "More > Open the website" fallback until the native
   screens cover everything, so nothing is ever missing on the phone.
-- New Swift files go in `ios/App/Native/` (synchronized folder, no project edits).
+- New Swift files go in `ios/App/Native/`, or `ios/Core/` when the Mac app can use them too (synchronized folders, no project edits).
 - Reference for look and behavior: `frontend/src/touch/*.jsx`, `frontend/src/lib/theme.jsx`,
   `frontend/src/index.css`. Screenshots for each step go in `docs/iphone-native/shots/`.
 - Every link and button opens a native screen, never the website or the web view:

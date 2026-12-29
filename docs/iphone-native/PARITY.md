@@ -70,6 +70,6 @@ and updates are native (see [android.md](../android.md)).
    After changing the upload steps, run `ios/tools/upload-tests/run.sh`.
    The Mac app has its own copy in `mac/Sources/CourseLoad/PartUpload.swift`, tested by
    `mac/tools/upload-tests/run.sh`.
-6. Saving notes exists three times: `frontend/src/lib/notes.js`, `ios/App/Native/NoteStore.swift`
+6. Saving notes exists three times: `frontend/src/lib/notes.js`, `ios/Core/NoteStore.swift`
    and `mac/Sources/CourseLoad/VaultEngine.swift`. After a change, run `npm test`,
    `ios/tools/note-tests/run.sh` and `mac/tools/vault-tests/run.sh`.

@@ -32,8 +32,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
         } else {
             item.button?.image = img
         }
-        let urgent = DueSoon.shared.urgentCount
-        item.button?.title = state == .idle ? (urgent > 0 ? " \(urgent)" : "") : " " + Clock.format(m.recorder.elapsed)
+        let urgent = DueSoonMenu.shared.urgentCount
+        item.button?.title = state == .idle ? (urgent > 0 ? " \(urgent)" : "") : " " + RecordingClock.format(m.recorder.elapsed)
         item.button?.toolTip = state == .idle && urgent > 0 ? "\(urgent) due today or overdue" : "CourseLoad"
         item.button?.imagePosition = .imageLeading
         if state != .idle, blink == nil {
@@ -55,7 +55,7 @@ final class MenuBar: NSObject, NSMenuDelegate {
             add("New recording…", #selector(newRecording), key: "")
         case .recording, .paused:
             let status = rec.state == .recording ? "Recording" : "Paused"
-            let head = NSMenuItem(title: "\(status) · \(Clock.format(rec.elapsed)) · \(rec.deviceName)", action: nil, keyEquivalent: "")
+            let head = NSMenuItem(title: "\(status) · \(RecordingClock.format(rec.elapsed)) · \(rec.deviceName)", action: nil, keyEquivalent: "")
             head.isEnabled = false
             menu.addItem(head)
             add(rec.state == .recording ? "Pause  (⌃⌥P)" : "Resume  (⌃⌥P)", #selector(togglePause), key: "")
@@ -89,8 +89,8 @@ final class MenuBar: NSObject, NSMenuDelegate {
             menu.addItem(up)
         }
         menu.addItem(.separator())
-        DueSoon.shared.addItems(to: menu, target: self, action: #selector(openAssignment(_:)))
-        DueSoon.shared.refreshIfStale()
+        DueSoonMenu.shared.addItems(to: menu, target: self, action: #selector(openAssignment(_:)))
+        DueSoonMenu.shared.refreshIfStale()
         menu.addItem(.separator())
         add("Open CourseLoad", #selector(openApp), key: "")
         add("Quit CourseLoad", #selector(quit), key: "q")

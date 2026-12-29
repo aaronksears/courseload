@@ -116,7 +116,7 @@ final class ObsidianSync {
         do {
             let r = try await api.ok("GET", "/obsidian/sync?transcripts=\(ObsidianSync.transcripts)&since=\(since)")
             let d = r.dict
-            guard let stamp = d["stamp"] as? String else { throw APIError.http(r.status, "The server didn't send the notes.") }
+            guard let stamp = d["stamp"] as? String else { throw MacAPIError.http(r.status, "The server didn't send the notes.") }
             if (d["changed"] as? Bool) == false {
                 lastSync = Date()
                 written = 0
@@ -126,7 +126,7 @@ final class ObsidianSync {
             let root = URL(fileURLWithPath: folder, isDirectory: true)
             let fm = FileManager.default
             guard fm.fileExists(atPath: root.path) else {
-                throw APIError.http(0, "The vault folder isn't there any more. Choose it again.")
+                throw MacAPIError.http(0, "The vault folder isn't there any more. Choose it again.")
             }
             var hashes: [String: String] = [:]
             var kept: [String] = []

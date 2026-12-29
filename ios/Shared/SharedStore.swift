@@ -25,7 +25,11 @@ enum AppGroup {
         if let id = identifier, let url = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) {
             return url
         }
-        let url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        var url = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        #if os(macOS)
+        // A test copy has its own app id, and keeps its files away from the real app's.
+        url.appendPathComponent([nil, "app.courseload.mac"].contains(Bundle.main.bundleIdentifier) ? "CourseLoad" : "CourseLoad Test", isDirectory: true)
+        #endif
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         return url
     }
@@ -38,10 +42,16 @@ enum SharedStore {
         get { d.string(forKey: "serverURL").flatMap(URL.init(string:)) }
         set { d.set(newValue?.absoluteString, forKey: "serverURL") }
     }
+    #if os(macOS)
+    /// The Mac signs in on the website's page and keeps that sign-in in its cookies
+    /// (Session.swift), so this copy only lives while the app runs.
+    nonisolated(unsafe) static var token: String?
+    #else
     static var token: String? {
         get { d.string(forKey: "token") }
         set { d.set(newValue, forKey: "token") }
     }
+    #endif
     static var userName: String {
         get { d.string(forKey: "userName") ?? "" }
         set { d.set(newValue, forKey: "userName") }

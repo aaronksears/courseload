@@ -1,8 +1,8 @@
 import AppKit
 import Foundation
 
-/// Rebuilds the app from your copy of the CourseLoad repository when mac/ has
-/// new commits there (after you pull or merge), then relaunches it.
+/// Rebuilds the app from your copy of the CourseLoad repository when the code
+/// it's built from has new commits there (after you pull or merge), then relaunches it.
 @MainActor
 final class Updater: ObservableObject {
     @Published private(set) var latest: String?
@@ -31,7 +31,7 @@ final class Updater: ObservableObject {
         return nil
     }
 
-    /// The last commit that changed mac/ in the repo on disk.
+    /// The last commit that changed the app's code (mac/build.sh has the same list) in the repo on disk.
     func check() async -> [String: Any] {
         let repo = AppModel.shared.repoPath
         error = nil
@@ -40,14 +40,14 @@ final class Updater: ObservableObject {
             latest = nil
             return snapshot()
         }
-        let (code, out) = await Updater.run("/usr/bin/git", ["-C", repo, "log", "-1", "--format=%h", "--", "mac"])
+        let (code, out) = await Updater.run("/usr/bin/git", ["-C", repo, "log", "-1", "--format=%h", "--", "mac", "ios/Core", "ios/Shared"])
         latest = code == 0 ? out.trimmingCharacters(in: .whitespacesAndNewlines) : nil
         if code != 0 { error = "git couldn't read the repository" }
         return snapshot()
     }
 
     func update() async throws {
-        if let why = blockedBy() { throw APIError.http(409, why) }
+        if let why = blockedBy() { throw MacAPIError.http(409, why) }
         guard !building else { return }
         building = true
         log = []
@@ -68,7 +68,7 @@ final class Updater: ObservableObject {
         }
         guard code == 0 else {
             error = "The build failed. The log below says why."
-            throw APIError.http(500, error!)
+            throw MacAPIError.http(500, error!)
         }
         // Open the new copy once this one has quit.
         let dest = NSHomeDirectory() + "/Applications/CourseLoad.app"

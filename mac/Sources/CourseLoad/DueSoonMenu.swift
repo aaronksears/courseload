@@ -4,8 +4,8 @@ import Foundation
 /// What's due in the next week, for the menu bar. Refreshed every 15 minutes and
 /// whenever the menu opens (the open menu shows the last list; the next one is fresher).
 @MainActor
-final class DueSoon {
-    static let shared = DueSoon()
+final class DueSoonMenu {
+    static let shared = DueSoonMenu()
 
     struct Item {
         let id: String
@@ -29,7 +29,7 @@ final class DueSoon {
     func start(api: API) {
         self.api = api
         timer = Timer.scheduledTimer(withTimeInterval: 15 * 60, repeats: true) { _ in
-            Task { @MainActor in await DueSoon.shared.refresh() }
+            Task { @MainActor in await DueSoonMenu.shared.refresh() }
         }
         Task { await refresh() }
     }
@@ -45,7 +45,7 @@ final class DueSoon {
             async let a = api.ok("GET", "/assignments")
             async let c = api.ok("GET", "/classes")
             let (ar, cr) = try await (a, c)
-            items = DueSoon.build(assignments: ar.list, classes: cr.list)
+            items = DueSoonMenu.build(assignments: ar.list, classes: cr.list)
             loaded = true
             MenuBar.shared?.refresh()
         } catch {
@@ -105,13 +105,13 @@ final class DueSoon {
             row.target = target
             row.representedObject = i.id
             let text = NSMutableAttributedString(string: i.title, attributes: [.font: NSFont.menuFont(ofSize: 0)])
-            let sub = "\n\(i.className) · \(DueSoon.label(i))"
+            let sub = "\n\(i.className) · \(DueSoonMenu.label(i))"
             text.append(NSAttributedString(string: sub, attributes: [
                 .font: NSFont.menuFont(ofSize: NSFont.smallSystemFontSize),
                 .foregroundColor: i.overdue ? NSColor.systemRed : NSColor.secondaryLabelColor,
             ]))
             row.attributedTitle = text
-            row.image = DueSoon.dot(i.color)
+            row.image = DueSoonMenu.dot(i.color)
             menu.addItem(row)
         }
         if items.count > 8 {

@@ -111,12 +111,12 @@ final class Recorder: ObservableObject {
 
     /// Start a new part of `recordingId` from `deviceId` (nil means the system default mic).
     func start(recordingId: String, deviceId: String?) async throws {
-        guard state == .idle else { throw APIError.http(409, "Already recording") }
+        guard state == .idle else { throw MacAPIError.http(409, "Already recording") }
         guard await AVCaptureDevice.requestAccess(for: .audio) else {
-            throw APIError.http(403, "CourseLoad needs microphone access. Turn it on in System Settings > Privacy & Security > Microphone.")
+            throw MacAPIError.http(403, "CourseLoad needs microphone access. Turn it on in System Settings > Privacy & Security > Microphone.")
         }
         let device = Recorder.devices().first { $0.uniqueID == deviceId } ?? AVCaptureDevice.default(for: .audio)
-        guard let device else { throw APIError.http(404, "No microphone found") }
+        guard let device else { throw MacAPIError.http(404, "No microphone found") }
 
         // How much audio this recording already has.
         let rec = try await api.ok("GET", "/recordings/\(recordingId)").dict
@@ -127,7 +127,7 @@ final class Recorder: ObservableObject {
         let part = try await api.ok("POST", "/recordings/\(recordingId)/parts", json: [
             "source": "mac", "original_name": "recording.aac", "content_type": "audio/aac", "started_at": iso,
         ]).dict
-        guard let pid = part["id"] as? String else { throw APIError.http(500, "The server didn't create the part") }
+        guard let pid = part["id"] as? String else { throw MacAPIError.http(500, "The server didn't create the part") }
 
         let journal = UploadJournal(partId: pid, recordingId: recordingId)
         let store = AppModel.shared.uploader.store
@@ -136,7 +136,7 @@ final class Recorder: ObservableObject {
 
         let s = AVCaptureSession()
         let input = try AVCaptureDeviceInput(device: device)
-        guard s.canAddInput(input) else { throw APIError.http(500, "Can't use \(device.localizedName)") }
+        guard s.canAddInput(input) else { throw MacAPIError.http(500, "Can't use \(device.localizedName)") }
         s.addInput(input)
         let out = AVCaptureAudioDataOutput()
         out.audioSettings = [
@@ -149,7 +149,7 @@ final class Recorder: ObservableObject {
             AVLinearPCMIsBigEndianKey: false,
         ]
         out.setSampleBufferDelegate(sink, queue: sink.queue)
-        guard s.canAddOutput(out) else { throw APIError.http(500, "Can't read audio from \(device.localizedName)") }
+        guard s.canAddOutput(out) else { throw MacAPIError.http(500, "Can't read audio from \(device.localizedName)") }
         s.addOutput(out)
 
         sink.queue.sync {

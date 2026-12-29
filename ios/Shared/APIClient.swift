@@ -48,7 +48,11 @@ struct APIClient {
     func makeRequest(_ method: String, _ path: String, query: [String: String] = [:]) -> URLRequest {
         var req = URLRequest(url: url(path, query: query))
         req.httpMethod = method
+        #if os(macOS)
+        req.setValue("CourseLoad-Mac", forHTTPHeaderField: "User-Agent")
+        #else
         req.setValue("CourseLoad-iPhone", forHTTPHeaderField: "User-Agent")
+        #endif
         if let token, !token.isEmpty { req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         let id = SharedStore.accessClientId, secret = SharedStore.accessClientSecret
         if !id.isEmpty && !secret.isEmpty {

@@ -73,7 +73,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "devices":
             return rec.deviceList()
         case "start":
-            guard let rid = p["recordingId"] as? String else { throw APIError.http(400, "recordingId is required") }
+            guard let rid = p["recordingId"] as? String else { throw MacAPIError.http(400, "recordingId is required") }
             try await rec.start(recordingId: rid, deviceId: p["deviceId"] as? String)
             if let d = p["deviceId"] as? String { UserDefaults.standard.set(d, forKey: "lastDevice") }
             return rec.snapshot()
@@ -153,7 +153,7 @@ final class Bridge: NSObject, WKScriptMessageHandlerWithReply {
         case "lastDevice":
             return UserDefaults.standard.string(forKey: "lastDevice")
         default:
-            throw APIError.http(400, "Unknown request \(type)")
+            throw MacAPIError.http(400, "Unknown request \(type)")
         }
     }
 

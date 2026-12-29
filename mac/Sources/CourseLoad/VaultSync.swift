@@ -139,7 +139,7 @@ final class VaultSync {
     /// Ask which vault to use. Cancelling changes nothing.
     func choose() async throws {
         await findAccount()
-        guard let engine else { throw APIError.notSignedIn }
+        guard let engine else { throw MacAPIError.notSignedIn }
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -157,12 +157,12 @@ final class VaultSync {
     }
 
     func set(enabled: Bool?, transcripts: Bool?) async throws {
-        guard let engine else { throw APIError.notSignedIn }
+        guard let engine else { throw MacAPIError.notSignedIn }
         try await change { try await engine.set(enabled: enabled, transcripts: transcripts) }
     }
 
     func resume(_ choice: String) async throws {
-        guard let engine else { throw APIError.notSignedIn }
+        guard let engine else { throw MacAPIError.notSignedIn }
         var names: [String] = []
         if case .existing(let n)? = result.paused { names = n }
         try await change { try await engine.resume(choice, names: names) }

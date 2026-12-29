@@ -13,14 +13,6 @@ struct MissedLectureRoute: Hashable {
     var number: Int?
 }
 
-/// "Lecture 3", "Review session" or "Recording" (recordingTitle in lib/lectures.js).
-func recordingTitle(_ klass: ClassInfo?, _ term: TermInfo?, date: String, kind: String) -> String {
-    if kind == "review" { return "Review session" }
-    if kind != "lecture" { return "Recording" }
-    let n = klass.flatMap { k in Lectures.dates(k, term).first { $0.date == date }?.number }
-    return n.map { "Lecture \($0)" } ?? "Lecture"
-}
-
 // MARK: list
 
 struct RecordingsSheet: View {

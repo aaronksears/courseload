@@ -42,7 +42,7 @@ final class HotKeys {
         case .mark:
             Task {
                 if let t = await rec.mark() {
-                    Notifier.post(title: "Marked as important", body: "At \(Clock.format(t))", path: "/record")
+                    Notifier.post(title: "Marked as important", body: "At \(RecordingClock.format(t))", path: "/record")
                 }
             }
         case .pause:
@@ -53,7 +53,7 @@ final class HotKeys {
     }
 }
 
-enum Clock {
+enum RecordingClock {
     static func format(_ seconds: Double) -> String {
         let s = Int(seconds.rounded(.down))
         let h = s / 3600, m = (s % 3600) / 60, sec = s % 60

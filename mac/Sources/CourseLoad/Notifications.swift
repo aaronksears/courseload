@@ -181,7 +181,7 @@ final class MorningDigest {
 
     /// "Send a test" in Settings shows today's digest right away.
     func test() async throws {
-        guard let api else { throw APIError.notSignedIn }
+        guard let api else { throw MacAPIError.notSignedIn }
         let d = try await api.ok("GET", "/digest").dict
         await MorningDigest.show(d, id: "digest-test-\(UUID().uuidString)")
     }

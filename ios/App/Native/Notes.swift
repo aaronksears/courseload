@@ -6,29 +6,7 @@ import UIKit
 // Saving, offline copies and clashes are in NoteStore.swift, what the Markdown means in
 // NoteText.swift, and how it looks in NoteReader.swift.
 
-private struct AppNoteServer: NoteServer {
-    func call(_ method: String, _ path: String, query: [String: String], json: Data?) async throws -> (status: Int, data: Data) {
-        guard let api = APIClient.shared, SharedStore.signedIn else { throw APIError.notSignedIn }
-        do {
-            let r = try await api.send(method, path, query: query, body: json, contentType: json == nil ? nil : "application/json")
-            return (r.status, r.data)
-        } catch APIError.http(let code, _) where code == 401 {
-            return (401, Data())
-        }
-    }
-}
-
 extension NoteStore {
-    static let shared = NoteStore(server: AppNoteServer(), folder: AppGroup.folder, client: clientName)
-
-    /// This phone's name for its saves, so the server can tell a save sent twice from a clash.
-    private static var clientName: String {
-        if let s = AppGroup.defaults.string(forKey: "noteClient") { return s }
-        let s = "ios-" + UUID().uuidString.lowercased()
-        AppGroup.defaults.set(s, forKey: "noteClient")
-        return s
-    }
-
     /// The app is going to the background: send what's typed, with the little time iOS gives.
     func flushInBackground() {
         guard !drafts.isEmpty else { return }

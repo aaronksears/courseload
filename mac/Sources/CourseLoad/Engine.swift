@@ -143,7 +143,7 @@ final class Engine: ObservableObject {
         do {
             try await api.download("/parts/\(pid)/audio", to: audio)
             guard let script = Engine.bundledEngine?.appendingPathComponent("transcribe.py") else {
-                throw APIError.http(500, "The transcription script is missing from the app")
+                throw MacAPIError.http(500, "The transcription script is missing from the app")
             }
             let result = try await runPython(script: script, args: [
                 "--audio", audio.path, "--out", outJSON.path, "--hf-token-file", Engine.tokenFile.path,
@@ -158,7 +158,7 @@ final class Engine: ObservableObject {
             }
             let data = try Data(contentsOf: outJSON)
             guard var body = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-                throw APIError.http(500, "The transcription engine wrote an unreadable result")
+                throw MacAPIError.http(500, "The transcription engine wrote an unreadable result")
             }
             body["processing_sec"] = Date().timeIntervalSince(began)
             try await api.ok("POST", "/parts/\(pid)/transcript", json: body)
@@ -245,7 +245,7 @@ final class Engine: ObservableObject {
         guard p.terminationStatus == 0 else {
             let msg = stderrTail.split(separator: "\n").last(where: { $0.hasPrefix("ERROR ") })
                 .map { String($0.dropFirst(6)) } ?? stderrTail.split(separator: "\n").suffix(3).joined(separator: " ")
-            throw APIError.http(500, msg.isEmpty ? "Transcription stopped (exit \(p.terminationStatus))" : msg)
+            throw MacAPIError.http(500, msg.isEmpty ? "Transcription stopped (exit \(p.terminationStatus))" : msg)
         }
         return .done
     }
@@ -269,10 +269,10 @@ final class Engine: ObservableObject {
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: Engine.tokenFile.path)
         }
         guard FileManager.default.fileExists(atPath: Engine.tokenFile.path) else {
-            throw APIError.http(400, "Paste your Hugging Face token first")
+            throw MacAPIError.http(400, "Paste your Hugging Face token first")
         }
         guard let setupScript = Engine.bundledEngine?.appendingPathComponent("setup.sh") else {
-            throw APIError.http(500, "The setup script is missing from the app")
+            throw MacAPIError.http(500, "The setup script is missing from the app")
         }
         status = .installing
         reason = "Installing the transcription engine (a few GB, one time)"
@@ -301,7 +301,7 @@ final class Engine: ObservableObject {
                 ?? "Setup failed. See the log below."
             reason = msg
             publish()
-            throw APIError.http(500, msg)
+            throw MacAPIError.http(500, msg)
         }
         status = .idle
         reason = ""

@@ -25,10 +25,7 @@ final class AppModel: ObservableObject {
     let version: String = Bundle.main.object(forInfoDictionaryKey: "CourseLoadMacVersion") as? String ?? "dev"
 
     nonisolated static var supportDir: URL {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = base.appendingPathComponent("CourseLoad", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir
+        AppGroup.folder
     }
 
     private init() {
@@ -41,6 +38,7 @@ final class AppModel: ObservableObject {
 
     func start() {
         api.model = self
+        Session.shared.start()
         uploader.start()
         engine.start()
         HotKeys.shared.register()
@@ -48,7 +46,7 @@ final class AppModel: ObservableObject {
         ObsidianSync.shared.start(api: api)
         VaultSync.shared.start(api: api)
         MorningDigest.shared.start(api: api)
-        DueSoon.shared.start(api: api)
+        DueSoonMenu.shared.start(api: api)
     }
 
     /// Show the main window and open a page of CourseLoad in it.
