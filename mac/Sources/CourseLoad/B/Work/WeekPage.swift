@@ -29,8 +29,7 @@ struct WeekPage: View {
         let today = Day.today
         let plan = WeekPlan(store.visibleAssignments, start: nav.week, today: today, held: board.held.map { ($0, board.over) })
         VStack(alignment: .leading, spacing: 6) {
-            Text(WeekPage.span(nav.week)).font(.system(size: 40, weight: .bold)).tracking(-0.6).foregroundStyle(Ink.ink)
-            Text(line(plan)).font(.title3).foregroundStyle(Ink.quiet).contentTransition(.numericText())
+            PageHead(title: WeekPage.span(nav.week), line: line(plan))
             GeometryReader { g in
                 VStack(spacing: 8) {
                     HStack(alignment: .top, spacing: tight ? 6 : 8) {
@@ -269,21 +268,6 @@ struct WorkMenu: View {
         Button("Plan for Tomorrow") { Changes.save(a, WeekPlan.move(a, to: Day.add(1, to: Day.today)), "Move", undo) }
         Divider()
         Button("Open in New Window") { DesignSwitch.newWindow(.work(a.id)) }
-    }
-}
-
-private struct TodoLine: View {
-    @ObservedObject private var store = Store.shared
-    var todo: Todo
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Button { Task { await store.updateTodo(todo.id, ["status": todo.isDone ? "not_started" : "done"]) } } label: {
-                Image(systemName: todo.isDone ? "checkmark.square.fill" : "square").font(.system(size: 14)).foregroundStyle(todo.isDone ? Ink.accent : Ink.quiet)
-            }
-            .buttonStyle(.plain).accessibilityLabel(todo.isDone ? "Done" : "Not done")
-            Text(todo.title).font(.callout).strikethrough(todo.isDone).foregroundStyle(todo.isDone ? Ink.quiet : Ink.ink)
-        }
-        .padding(.horizontal, 9).padding(.vertical, 3)
     }
 }
 

@@ -37,7 +37,9 @@ struct RootView: View {
                 .ignoresSafeArea()
                 if session.signedIn {
                     switch nav.page {
+                    case .today: TodayPage()
                     case .week: WeekPage()
+                    case .day: DayPage()
                     case .work(let id): WorkPage(id: id)
                     default: page
                     }
@@ -61,6 +63,10 @@ struct RootView: View {
         .frame(minWidth: 900, minHeight: 560)
     }
 
+    private func step(_ n: Int) {
+        nav.open = nil
+        if nav.page == .week { nav.week = Day.add(7 * n, to: nav.week) } else { nav.day = Day.add(n, to: nav.day) }
+    }
     private var classColor: String? { switch nav.page { case .klass(let id): store.klass(id)?.color; case .work(let id): store.klass(store.assignment(id)?.class_id)?.color; default: nil } }
     private var title: String { if case .klass(let id) = nav.page { store.klass(id)?.name ?? "Class" } else { nav.page.title } }
 
@@ -90,14 +96,15 @@ struct RootView: View {
             Button("Back", systemImage: "chevron.left") { nav.back() }.disabled(nav.past.isEmpty).help("Back")
             Button("Forward", systemImage: "chevron.right") { nav.forward() }.disabled(nav.future.isEmpty).help("Forward")
         }
-        if nav.page == .week {
+        if nav.page == .week || nav.page == .day {
+            let week = nav.page == .week
             ToolbarSpacer(.fixed, placement: .navigation)
             // One item, so the three stay together in one piece of glass.
             ToolbarItem(placement: .navigation) {
                 HStack(spacing: 2) {
-                    Button("Earlier Week", systemImage: "chevron.up") { nav.week = Day.add(-7, to: nav.week) }.help("Earlier week")
-                    Button { nav.week = Day.weekStart(Day.today) } label: { Text("This Week").padding(.horizontal, 8) }
-                    Button("Later Week", systemImage: "chevron.down") { nav.week = Day.add(7, to: nav.week) }.help("Later week")
+                    Button(week ? "Earlier Week" : "Day Before", systemImage: "chevron.up") { step(-1) }.help(week ? "Earlier week" : "Day before")
+                    Button { nav.open = nil; if week { nav.week = Day.weekStart(Day.today) } else { nav.day = Day.today } } label: { Text(week ? "This Week" : "Today").padding(.horizontal, 8) }
+                    Button(week ? "Later Week" : "Day After", systemImage: "chevron.down") { step(1) }.help(week ? "Later week" : "Day after")
                 }
                 .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(Ink.ink).padding(.horizontal, 10).frame(height: 36).glassEffect(.regular.interactive(), in: .capsule)
             }

@@ -54,4 +54,24 @@ let list = work("a", due: today, status: "in_progress", progress: 33, steps: [fa
 check("undoing done restores the exact ticks", WeekPlan.undo(["status": "done", "progress": 100], on: list)["done_items"] as? [String] == ["s1"])
 check("days are lowercase inside a sentence", Day.inline(Day.today) == "today" && Day.inline(Day.add(-1, to: Day.today)) == "yesterday" && Day.inline(Day.add(1, to: Day.today)) == "tomorrow")
 check("dates keep their capitals", Day.inline("2027-01-09").contains("Jan"))
+// Day
+func klass(_ id: String, _ days: String, _ a: String, _ b: String) -> ClassInfo { try! JSONDecoder().decode(ClassInfo.self, from: JSONSerialization.data(withJSONObject: ["id": id, "name": id, "meeting_days": days, "start_time": a, "end_time": b, "term": "T", "room": "R1"])) }
+func term(_ off: String) -> TermInfo { try! JSONDecoder().decode(TermInfo.self, from: JSONSerialization.data(withJSONObject: ["name": "T", "start_date": "2027-01-04", "end_date": "2027-04-20", "days_off": [["start": off]]])) }
+func block(_ id: String, _ start: String, _ n: Int, _ a: String? = nil) -> WorkBlock { WorkBlock(id: id, assignment_id: a, title: "free", date: today, start: start, minutes: n, done: false) }
+let chem = klass("c", "M,W,F", "09:00", "09:50"), math = klass("m", "TTh", "10:00", "11:00")
+func day(_ d: String = today, off: String = "2027-02-02", blocks: [WorkBlock] = [], work w: [Assignment] = []) -> DayPlan { DayPlan(d, today: today, classes: [chem, math], terms: [term(off)], events: [], blocks: blocks, work: w) }
+check("a class shows on the days it meets", day().slots.map(\.title) == ["c"] && day("2027-01-14").slots.map(\.title) == ["m"])
+check("no classes on a day off, or outside the term", day(off: today).slots.isEmpty && day("2027-01-01").slots.isEmpty && day("2027-04-21").slots.isEmpty)
+let hw = work("a", due: "2027-01-14")
+check("only work counts as planned", day(blocks: [block("x", "15:30", 60, "a"), block("y", "12:00", 30)], work: [hw]).planned == 90)
+check("a block takes its assignment's name", day(blocks: [block("x", "15:30", 60, "a")], work: [hw]).slots.last?.title == "a")
+check("a block for a deleted assignment is left out", day(blocks: [block("x", "15:30", 60, "gone")]).planned == 0)
+check("work with a time no longer needs one", ids(day(blocks: [block("x", "15:30", 60, "a")], work: [hw]).needs).isEmpty && ids(day(work: [hw]).needs) == ["a"])
+check("overdue work needs a time today, not on other days", ids(day(work: [work("o", due: "2027-01-02")]).needs) == ["o"] && day("2027-01-15", work: [work("o", due: "2027-01-02")]).needs.isEmpty)
+check("done and far-off work doesn't", day(work: [work("d", due: today, status: "done"), work("f", due: "2027-02-01")]).needs.isEmpty)
+let free = day(blocks: [block("x", "12:00", 60)]).longestFree(from: 8 * 60)
+check("longest free stretch is 1 to 10 PM", free?.start == 13 * 60 && free?.end == 22 * 60)
+check("no free stretch late at night", day().longestFree(from: 21 * 60 + 45) == nil)
+check("first free spot skips what's on", day().firstFree(60, from: 8 * 60 + 20) == 10 * 60 && day().firstFree(30, from: 8 * 60 + 20) == 8 * 60 + 30)
+check("the timeline stretches for early and late things", { let p = day(blocks: [block("x", "05:30", 30), block("y", "23:00", 45)]); return p.from == 5 * 60 && p.to == 24 * 60 }())
 if failed > 0 { print("\(failed) failed"); exit(1) }

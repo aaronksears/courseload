@@ -22,6 +22,8 @@ final class Navigator {
     var adding = false
     /// The Sunday of the week on screen.
     var week = Day.weekStart(Day.today)
+    /// The day on screen in Day.
+    var day = Day.today
     /// The assignment chosen with the keyboard or a click, and the one whose pop-up is open.
     var picked: String?
     var open: String?

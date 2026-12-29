@@ -96,7 +96,7 @@ struct WorkDetail: View {
 }
 
 /// Status and how far along it is. A checklist or study plan sets the amount by itself.
-private struct ProgressPart: View {
+struct ProgressPart: View {
     @Environment(Navigator.self) private var nav
     var a: Assignment
     @State private var value = 0.0

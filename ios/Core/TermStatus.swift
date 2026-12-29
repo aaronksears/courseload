@@ -94,3 +94,12 @@ func inDays(_ n: Int) -> String {
     default: return "in \(Int((Double(n) / 7).rounded())) weeks"
     }
 }
+
+/// Newest semester first: "Fall 2027" > "Summer 2027" > ...; anything else last (lib/termStatus.js).
+func termSortKey(_ term: String?) -> Int {
+    let order = ["winter": 0, "spring": 1, "summer": 2, "fall": 3]
+    guard let term, let m = term.range(of: #"(?i)(winter|spring|summer|fall)\D*(\d{4})"#, options: .regularExpression) else { return -1 }
+    let s = String(term[m]).lowercased()
+    guard let season = order.first(where: { s.hasPrefix($0.key) }), let year = Int(s.filter(\.isNumber).suffix(4)) else { return -1 }
+    return year * 10 + season.value
+}
