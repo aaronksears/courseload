@@ -1,0 +1,87 @@
+import AppKit
+import SwiftUI
+
+// Design B's colors ("Soft ink"). They belong to B alone: design A's palettes aren't used here.
+
+extension NSColor {
+    convenience init(hex: UInt32) { self.init(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1) }
+}
+
+extension Color {
+    /// One color for light mode and one for dark.
+    init(_ light: UInt32, _ dark: UInt32) {
+        self = Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(hex: dark) : NSColor(hex: light) })
+    }
+}
+
+enum Ink {
+    static let ink = Color(0x20233A, 0xECEDF6), quiet = Color(0x4A4E66, 0xB6BAD0)
+    static let accent = Color(0x4353C4, 0x9FACFF), onAccent = Color(0xFFFFFF, 0x15183A)
+    /// Behind groups of rows, behind one row, and behind text you read or write.
+    static let sheet = Color(0xFFFFFF, 0x191B28).opacity(0.62), row = Color(0xFFFFFF, 0x262938).opacity(0.95), page = Color(0xFFFFFF, 0x1B1D2A).opacity(0.93)
+    static let line = Color(0x20233A, 0xFFFFFF).opacity(0.08)
+}
+
+enum TimeOfDay: Equatable {
+    case morning, afternoon, evening, night
+    init(hour: Int) { switch hour { case 5..<12: self = .morning; case 12..<17: self = .afternoon; case 17..<21: self = .evening; default: self = .night } }
+}
+
+/// The background's paper and its five shapes.
+struct Inks: Equatable {
+    var paper: UInt32, shapes: [UInt32]
+
+    static func make(dark: Bool, time: TimeOfDay, classColor: String? = nil) -> Inks {
+        var inks = pick(dark: dark, time: time, classColor: classColor)
+        inks.shapes = inks.shapes.map { readable($0, dark: dark) }
+        return inks
+    }
+
+    /// Moves a shape toward white (or black, in dark mode) just until the quietest text reads
+    /// on it at 4.5 to 1. Most colors are already there and don't change.
+    static func readable(_ c: UInt32, dark: Bool) -> UInt32 {
+        func light(_ v: UInt32) -> Double {
+            func f(_ v: UInt32) -> Double { let x = Double(v & 255) / 255; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+            return 0.2126 * f(v >> 16) + 0.7152 * f(v >> 8) + 0.0722 * f(v)
+        }
+        let text = light(dark ? 0xB6BAD0 : 0x4A4E66), end: Double = dark ? 0 : 255
+        for step in 0...25 {
+            let t = Double(step) * 0.04
+            func part(_ s: UInt32) -> UInt32 { let v = Double(c >> s & 255); return UInt32((v + (end - v) * t).rounded()) << s }
+            let new = part(16) | part(8) | part(0), a = light(new)
+            if (max(a, text) + 0.05) / (min(a, text) + 0.05) >= 4.55 { return new }
+        }
+        return dark ? 0 : 0xFFFFFF
+    }
+
+    private static func pick(dark: Bool, time: TimeOfDay, classColor: String?) -> Inks {
+        if let hex = classColor { return Inks(paper: dark ? 0x14151F : 0xF4F5F9, shapes: family(hex, dark: dark)) }
+        switch (dark, time) {
+        case (false, .morning): return Inks(paper: 0xF7F6F6, shapes: [0xBAD3F8, 0xFBC8B0, 0xFCE497, 0xB6E3CC, 0xD9C6F3])
+        case (false, .afternoon): return Inks(paper: 0xF4F5F9, shapes: [0xA9C6F7, 0xF9B9AE, 0xFBDD80, 0xA0DCC0, 0xC9B2F2])
+        case (false, .evening): return Inks(paper: 0xF7F3F6, shapes: [0xB9B8F3, 0xF7AE9F, 0xF9CB86, 0xE6B2CF, 0xC5ABEE])
+        case (false, .night): return Inks(paper: 0xEEF0F7, shapes: [0xA3B4EC, 0xCDB6E6, 0xBFD0EE, 0xA9D2DA, 0xB6AEEB])
+        case (true, .morning): return Inks(paper: 0x15161F, shapes: [0x2C4F8C, 0x84473F, 0x5E4660, 0x2A6454, 0x4E3F86])
+        case (true, .afternoon): return Inks(paper: 0x14151F, shapes: [0x29488A, 0x7F3E44, 0x563A66, 0x235C4C, 0x483882])
+        case (true, .evening): return Inks(paper: 0x15131E, shapes: [0x38397F, 0x823D42, 0x70394E, 0x69365A, 0x4B3580])
+        case (true, .night): return Inks(paper: 0x10121B, shapes: [0x22376E, 0x40306A, 0x24405F, 0x1C4A52, 0x352F70])
+        }
+    }
+
+    /// A class color and its neighbors on the color wheel, at a strength that suits the
+    /// background whatever color was picked. A gray class stays gray.
+    static func family(_ hex: String, dark: Bool) -> [UInt32] {
+        let c = NSColor(Color(hex: hex)).usingColorSpace(.sRGB) ?? .gray
+        let gray = c.saturationComponent < 0.12, own = c.hueComponent
+        var hues = [0.0, 0.05, -0.055, 0.025, -0.03].map { (own + $0 + 1).truncatingRemainder(dividingBy: 1) }
+        // Dark orange and yellow turn to brown, so in dark mode warm classes glow wine and
+        // violet instead, and yellow ones keep a little of their own color.
+        if dark, own < 0.07 || own > 0.95 { hues = [0.95, 0.75, 0.9, 0.98, 0.71] } else if dark, own < 0.2 { hues = [0.11, 0.83, 0.93, 0.72, 0.88] }
+        return hues.enumerated().map { i, h in
+                        let s = gray ? 0.05 : dark ? 0.54 : 0.25, b = dark ? [0.42, 0.37, 0.39, 0.35, 0.40][i] : [0.97, 0.96, 0.95, 0.98, 0.94][i]
+            let n = NSColor(colorSpace: .sRGB, hue: h, saturation: s, brightness: b, alpha: 1)
+            func part(_ v: CGFloat) -> UInt32 { UInt32((v * 255).rounded()) }
+            return part(n.redComponent) << 16 | part(n.greenComponent) << 8 | part(n.blueComponent)
+        }
+    }
+}

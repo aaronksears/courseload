@@ -13,12 +13,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MenuBar.shared = MenuBar()
         if model.serverURL == nil { askForServer(first: true) }
         w.loadHome()
-        w.show()
+        if DesignSwitch.current == .b { DesignSwitch.show() } else { w.show() }
         model.start()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        main?.show()
+        showMain()
         return true
     }
 
@@ -70,11 +70,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func zoomIn() { if let w = main?.webView { w.pageZoom = min(w.pageZoom + 0.1, 3) } }
     @objc func zoomOut() { if let w = main?.webView { w.pageZoom = max(w.pageZoom - 0.1, 0.5) } }
     @objc func changeServer(_ sender: Any?) { askForServer(first: false) }
-    @objc func reload() { main?.webView.reload() }
-    @objc func goBack() { main?.webView.goBack() }
-    @objc func goForward() { main?.webView.goForward() }
-    @objc func goHome() { main?.loadHome() }
-    @objc func showMain() { main?.show() }
+    @objc func reload() { if DesignSwitch.front != nil { Task { await Store.shared.load() } } else { main?.webView.reload() } }
+    @objc func goBack() { if let b = DesignSwitch.front { b.nav.back() } else { main?.webView.goBack() } }
+    @objc func goForward() { if let b = DesignSwitch.front { b.nav.forward() } else { main?.webView.goForward() } }
+    @objc func goHome() { if let b = DesignSwitch.front { b.nav.go(.today) } else { main?.loadHome() } }
+    @objc func showMain() { if DesignSwitch.current == .b { DesignSwitch.show() } else { main?.show() } }
+    @objc func jump() { DesignSwitch.front?.nav.jumping.toggle() }
+    @objc func newBWindow() { DesignSwitch.newWindow() }
+    @objc func newBTab() { DesignSwitch.newWindow(tab: true) }
+    /// The + in the tab bar.
+    @objc func newWindowForTab(_ sender: Any?) { newBTab() }
+    @objc func goToPage(_ sender: NSMenuItem) { DesignSwitch.front?.nav.go(Page.main[sender.tag]) }
+    @objc func useDesign(_ sender: NSMenuItem) {
+        guard let d = (sender.representedObject as? String).flatMap(DesignSwitch.Design.init) else { return }
+        DesignSwitch.use(d)
+        NSApp.mainMenu = AppDelegate.buildMenu()
+    }
     @objc func newRecording() { AppModel.shared.open(path: "/record") }
 
     static func buildMenu() -> NSMenu {
@@ -102,7 +113,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .separator(),
             item("Quit CourseLoad", #selector(NSApplication.terminate(_:)), "q"),
         ])
-        sub("File", [
+        let b = DesignSwitch.current == .b
+        sub("File", (b ? [
+            item("New Window", #selector(AppDelegate.newBWindow), "n"),
+            item("New Tab", #selector(AppDelegate.newBTab), "t"),
+        ] : []) + [
             item("New Recording", #selector(AppDelegate.newRecording), "n", [.command, .shift]),
             item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
         ])
@@ -116,7 +131,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             item("Paste", #selector(NSText.paste(_:)), "v"),
             item("Select All", #selector(NSText.selectAll(_:)), "a"),
         ])
-        sub("View", [
+        let design = NSMenuItem(title: "Design", action: nil, keyEquivalent: "")
+        design.submenu = NSMenu(title: "Design")
+        for (title, d) in [("A: the website's design", DesignSwitch.Design.a), ("B: Liquid Glass", .b)] {
+            let i = item(title, #selector(AppDelegate.useDesign(_:)), "")
+            i.representedObject = d.rawValue
+            i.state = DesignSwitch.current == d ? .on : .off
+            design.submenu?.addItem(i)
+        }
+        sub("View", (DesignSwitch.offered || b ? [design, .separator()] : []) + [
             item("Reload", #selector(AppDelegate.reload), "r"),
             item("Actual Size", #selector(AppDelegate.actualSize), "0"),
             item("Zoom In", #selector(AppDelegate.zoomIn), "+"),
@@ -124,13 +147,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .separator(),
             item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
         ])
-        sub("Go", [
+        let pages = Page.main.enumerated().map { i, p in
+            let m = item(p.title, #selector(AppDelegate.goToPage(_:)), "\(i + 1)")
+            m.tag = i
+            return m
+        }
+        sub("Go", (b ? [item("Go To…", #selector(AppDelegate.jump), "k"), .separator()] + pages + [.separator()] : []) + [
             item("Back", #selector(AppDelegate.goBack), "["),
             item("Forward", #selector(AppDelegate.goForward), "]"),
             item("Home", #selector(AppDelegate.goHome), "h", [.command, .shift]),
         ])
         sub("Window", [
-            item("CourseLoad", #selector(AppDelegate.showMain), "1"),
+            item("CourseLoad", #selector(AppDelegate.showMain), b ? "" : "1"),
             item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
             item("Zoom", #selector(NSWindow.performZoom(_:)), ""),
         ])

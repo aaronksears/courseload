@@ -51,6 +51,10 @@ final class AppModel: ObservableObject {
 
     /// Show the main window and open a page of CourseLoad in it.
     func open(path: String) {
+        if DesignSwitch.current == .b {
+            if path.isEmpty { DesignSwitch.show() } else { DesignSwitch.openInA(path) }
+            return
+        }
         NSApp.activate(ignoringOtherApps: true)
         for w in NSApp.windows where w.canBecomeMain { w.makeKeyAndOrderFront(nil) }
         guard let base = serverURL, let web = webView else { return }

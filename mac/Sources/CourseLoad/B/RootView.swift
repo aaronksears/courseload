@@ -1,0 +1,130 @@
+import SwiftUI
+
+/// A design B window: glass sidebar and toolbar over the moving background.
+struct RootView: View {
+    @Environment(Navigator.self) private var nav
+    @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var store = Store.shared
+    @ObservedObject private var session = Session.shared
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: Binding(get: { nav.page }, set: { if let p = $0 { nav.go(p) } })) {
+                ForEach(Page.main, id: \.self) { p in
+                    SidebarRow(page: p, title: p.title) { Image(systemName: p.symbol).foregroundStyle(nav.page == p ? Ink.onAccent : Ink.accent) }
+                }
+                if !store.visibleClasses.isEmpty {
+                    Section("Classes") {
+                        ForEach(store.visibleClasses) { c in
+                            SidebarRow(page: .klass(c.id), title: c.name) { Circle().fill(Color(hex: c.color)).stroke(nav.page == .klass(c.id) ? Ink.onAccent : .clear, lineWidth: 1.5).frame(width: 11, height: 11) }
+                        }
+                    }
+                }
+            }
+            .background(PlainSelection())
+            .contentMargins(.top, 14, for: .scrollContent)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
+            .safeAreaInset(edge: .bottom) {
+                GlassMenu(label: SemesterChoice.label(store.semesterFilter), size: 13, weight: .medium, items: SemesterChoice.all(store.termNames, picked: store.semesterFilter), edge: .top) { store.semesterFilter = $0 }
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } detail: {
+            ZStack {
+                // Once a minute is often enough to notice that evening has come.
+                TimelineView(.everyMinute) { t in
+                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor))
+                }
+                .ignoresSafeArea()
+                if session.signedIn { page } else { signIn }
+            }
+            .toolbar { bar }
+            .navigationTitle("")
+        }
+        .overlay(alignment: .top) {
+            if nav.jumping {
+                ZStack(alignment: .top) {
+                    Color.black.opacity(0.001).onTapGesture { nav.jumping = false }.accessibilityHidden(true)
+                    JumpPanel().padding(.top, 96)
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.14), value: nav.jumping)
+        .tint(Ink.accent)
+        .frame(minWidth: 900, minHeight: 560)
+    }
+
+    private var classColor: String? { if case .klass(let id) = nav.page { store.klass(id)?.color } else { nil } }
+    private var title: String { if case .klass(let id) = nav.page { store.klass(id)?.name ?? "Class" } else { nav.page.title } }
+
+    /// Pages arrive one at a time. Until one does, it opens in today's design.
+    private var page: some View {
+        ContentUnavailableView {
+            Label(title, systemImage: nav.page.symbol).foregroundStyle(Ink.ink)
+        } description: {
+            Text("This page isn't in design B yet.").foregroundStyle(Ink.quiet)
+        } actions: {
+            Button { DesignSwitch.openInA(nav.page.webPath) } label: { Text("Open it in design A").foregroundStyle(Ink.onAccent) }.buttonStyle(.glassProminent).controlSize(.large)
+        }
+    }
+
+    private var signIn: some View {
+        ContentUnavailableView {
+            Label("Sign in to CourseLoad", systemImage: "person.crop.circle").foregroundStyle(Ink.ink)
+        } description: {
+            Text("Sign in once, and both designs use it.").foregroundStyle(Ink.quiet)
+        } actions: {
+            Button { DesignSwitch.openInA("/login") } label: { Text("Sign In").foregroundStyle(Ink.onAccent) }.buttonStyle(.glassProminent).controlSize(.large)
+        }
+    }
+
+    @ToolbarContentBuilder private var bar: some ToolbarContent {
+        ToolbarItemGroup(placement: .navigation) {
+            Button("Back", systemImage: "chevron.left") { nav.back() }.disabled(nav.past.isEmpty).help("Back")
+            Button("Forward", systemImage: "chevron.right") { nav.forward() }.disabled(nav.future.isEmpty).help("Forward")
+        }
+        ToolbarItemGroup(placement: .primaryAction) {
+            Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Go to a page, class, assignment or note (Command-K)")
+            Button("Record", systemImage: "mic") { AppModel.shared.open(path: "/record") }.help("New recording")
+        }
+    }
+}
+
+/// One line of the sidebar, highlighted in B's own accent. (The system's highlight only takes
+/// an accent color set for the whole app, which would change design A's dialogs too.)
+private struct SidebarRow<Icon: View>: View {
+    @Environment(Navigator.self) private var nav
+    var page: Page, title: String
+    @ViewBuilder var icon: Icon
+    var body: some View {
+        let on = nav.page == page
+        Label { Text(title).foregroundStyle(on ? Ink.onAccent : Ink.ink).fontWeight(on ? .semibold : .regular) } icon: { icon }
+            .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(on ? Ink.accent : .clear).padding(.horizontal, 10))
+            .tag(Optional(page))
+    }
+}
+
+/// Turns off the list's own highlight; arrow keys and clicks still work.
+private struct PlainSelection: NSViewRepresentable {
+    final class Finder: NSView {
+        override func viewDidMoveToWindow() { DispatchQueue.main.async { [weak self] in self?.find() } }
+        func find() {
+            var up = superview
+            while let v = up {
+                if let t = Self.table(in: v) { t.selectionHighlightStyle = .none; return }
+                up = v.superview
+            }
+        }
+        static func table(in v: NSView) -> NSTableView? { (v as? NSTableView) ?? v.subviews.lazy.compactMap(table).first }
+    }
+    func makeNSView(context: Context) -> Finder { Finder() }
+    func updateNSView(_ v: Finder, context: Context) { DispatchQueue.main.async { v.find() } }
+}
+
+/// The semester picker's choices (Store.semesterFilter).
+enum SemesterChoice {
+    static func label(_ f: String) -> String { f == "all" ? "All classes" : f == "archived" ? "Archived" : f.hasPrefix("term:") ? String(f.dropFirst(5)) : "Current classes" }
+    static func all(_ terms: [String], picked: String) -> [GlassMenu.Item] {
+        (["current"] + terms.map { "term:" + $0 } + ["all", "archived"]).map { .init(id: $0, title: label($0), symbol: $0 == "archived" ? "archivebox" : $0 == "all" ? "square.stack" : "calendar", on: $0 == picked) }
+    }
+}
