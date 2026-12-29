@@ -63,7 +63,12 @@ struct WorkCard: View {
                     title.font(.callout.weight(.semibold))
                     HStack(spacing: 5) {
                         ProgressRing(assignment: a, color: color)
-                        Text(part ? "\(a.effectiveProgress)%" : time).font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.quiet).lineLimit(1)
+                        // "11:59 PM", or "11:59p" in a narrow column, rather than a cut-off time.
+                        ViewThatFits(in: .horizontal) {
+                            Text(part ? "\(a.effectiveProgress)%" : time)
+                            Text(time.replacingOccurrences(of: "\\s*AM$", with: "a", options: .regularExpression).replacingOccurrences(of: "\\s*PM$", with: "p", options: .regularExpression)).fixedSize()
+                        }
+                        .font(.system(size: 11).monospacedDigit()).foregroundStyle(Ink.quiet).lineLimit(1)
                     }
                 }
                 .help([klass?.name, time].compactMap { $0 }.joined(separator: ", "))
