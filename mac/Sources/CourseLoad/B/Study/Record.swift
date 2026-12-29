@@ -22,7 +22,7 @@ struct RecordPanel: View {
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 14, verticalSpacing: 10) {
                 GridRow { label("Class"); FormMenu(name: "Class", items: FormMenu.classes(store.visibleClasses, none: "No class"), choice: klass) { klass = $0 } }
                 GridRow { label("Type"); FormMenu(name: "Type", items: FormMenu.recordings, choice: kind) { kind = $0 } }
-                GridRow { label("Title"); TextField("", text: $title, prompt: Text("")).textFieldStyle(.roundedBorder).overlay(alignment: .leading) { if title.isEmpty { Text(named).foregroundStyle(Ink.quiet).padding(.leading, 7).allowsHitTesting(false) } } }
+                GridRow { label("Title"); TextField("", text: $title, prompt: Text("")).textFieldStyle(.roundedBorder).onSubmit(start).overlay(alignment: .leading) { if title.isEmpty { Text(named).foregroundStyle(Ink.quiet).padding(.leading, 7).allowsHitTesting(false) } } }
                 GridRow { label("Mic"); FormMenu(name: "Microphone", items: [("", "Mac's default", "mic")] + mics.map { ($0.id, $0.name, "mic") }, choice: mic) { mic = $0 } }
                 let again = today.filter { ($0.class_id ?? "") == klass && !["transcribing"].contains($0.status) }
                 if !again.isEmpty { GridRow { label("Add to"); FormMenu(name: "Add to", items: [("", "A new recording", "plus")] + again.map { ($0.id, $0.title, "waveform") }, choice: onto) { onto = $0 } } }
@@ -53,6 +53,7 @@ struct RecordPanel: View {
     }
 
     private func start() {
+        guard !busy else { return }
         busy = true; problem = nil
         Task {
             defer { busy = false }
