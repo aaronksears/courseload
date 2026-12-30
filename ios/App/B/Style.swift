@@ -1,12 +1,11 @@
 import SwiftUI
 import WidgetKit
 
-/// Which of the app's two looks this phone uses: Classic (App/Native) or Liquid Glass (App/B). Classic until you switch.
+/// Which of the app's two looks this device uses: Classic (App/Native) or Liquid Glass (App/B). Classic until you switch.
 @MainActor
 final class Style: ObservableObject {
     static let shared = Style()
-    /// The iPad gets a layout of its own later, so for now only the iPhone offers it.
-    static var offered: Bool { if #available(iOS 26.0, *) { return !Device.isPad } else { return false } }
+    static var offered: Bool { if #available(iOS 26.0, *) { return true } else { return false } }
     @Published private var chosen = AppGroup.defaults.bool(forKey: "style.glass")
     var glass: Bool { chosen && Self.offered }
     private init() { paint() }

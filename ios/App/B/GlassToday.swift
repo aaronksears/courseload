@@ -9,6 +9,7 @@ struct GlassToday: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("home.showUpcomingTests", store: AppGroup.defaults) private var showTests = true
     @State private var doneTodos = false
+    @Environment(\.pad) private var pad
 
     var body: some View {
         TimelineView(.everyMinute) { t in
@@ -22,15 +23,20 @@ struct GlassToday: View {
                 GlassHead(title: Day.format(today, "EEEEMMMMd"), line: line(mine, late, plan, now))
                 if store.classes.isEmpty, store.loadedAt != nil { start } else {
                     AppUpdateBanner().tint(Theme.accent)
+                    GlassSides {
                     GlassPart("To do") { if mine.isEmpty { GlassEmpty("Nothing planned for today.") } else { GlassRows(items: mine) { GlassWork($0) } } }
                     if !late.isEmpty { GlassPart("Overdue") { GlassRows(items: late) { GlassWork($0) } } }
-                    if !store.visibleClasses.isEmpty { GlassPart("Classes") { classes } }
-                    if !plan.slots.isEmpty || !plan.allDay.isEmpty { GlassPart("Schedule") { schedule(plan, now) } }
-                    if !soon.isEmpty { GlassPart("Next three days") { GlassRows(items: soon) { GlassWork($0, dated: true) } } }
+                    if !pad, !store.visibleClasses.isEmpty { GlassPart("Classes") { classes } }
+                    if pad, !soon.isEmpty { GlassPart("Next three days") { GlassRows(items: soon) { GlassWork($0, dated: true) } } }
+                    } right: {
+                    if !plan.slots.isEmpty || !plan.allDay.isEmpty { GlassPart("Schedule") { schedule(plan, now) } } else if pad { GlassPart("Schedule") { GlassEmpty("Nothing on today.") } }
+                    if !pad, !soon.isEmpty { GlassPart("Next three days") { GlassRows(items: soon) { GlassWork($0, dated: true) } } }
                     if showTests { tests(work, today) }
+                    if pad { todos }
+                    }
                 }
-                todos
-                if !work.isEmpty {
+                if !pad || store.classes.isEmpty { todos }
+                if !pad, !work.isEmpty {
                     Button { router.push(GlassRoute.all) } label: { HStack { Text("All assignments").fontWeight(.semibold); Spacer(); Text("\(work.filter { !$0.isDone }.count) to do").foregroundStyle(Ink.quiet); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Ink.quiet) }.foregroundStyle(Ink.ink).padding(.horizontal, 16).frame(minHeight: 56).background(Ink.row, in: .rect(cornerRadius: 20)).contentShape(.rect) }.buttonStyle(.plain)
                 }
             }
@@ -126,18 +132,21 @@ struct GlassToday: View {
 struct GlassAll: View {
     @EnvironmentObject private var store: Store
     @State private var show = "open"
+    @Environment(\.pad) private var pad
     var body: some View {
         let all = store.visibleAssignments, list = all.filter { $0.isDone == (show == "done") }.sorted { show == "done" ? $0.due_date > $1.due_date : ($0.due_date, $0.title) < ($1.due_date, $1.title) }
         GlassPage {
             GlassHead(title: "Assignments", line: "\(all.filter { !$0.isDone }.count) to do, \(all.filter(\.isDone).count) done")
-            Picker("Show", selection: $show) { Text("To Do").tag("open"); Text("Done").tag("done"); Text("Month").tag("month") }.pickerStyle(.segmented)
+            Picker("Show", selection: $show) { Text("To Do").tag("open"); Text("Done").tag("done"); Text("Month").tag("month") }.pickerStyle(.segmented).frame(maxWidth: pad ? 480 : .infinity)
             if show == "month" { MonthCalendar(assignments: all).tint(Theme.accent) } else {
-                if show == "open", !all.isEmpty { WorkloadHeatmap(assignments: all).tint(Theme.accent) }
+                if !pad, show == "open", !all.isEmpty { WorkloadHeatmap(assignments: all).tint(Theme.accent) }
+                GlassSides(side: pad && show == "open" && !all.isEmpty ? 400 : 0) {
                 if list.isEmpty { GlassEmpty(show == "done" ? "Nothing finished yet." : "All caught up.") } else {
                     LazyVStack(spacing: 0) { ForEach(list) { a in if a.id != list.first?.id { Rectangle().fill(Ink.line).frame(height: 1).padding(.leading, 54) }; GlassWork(a, dated: true) } }.background(Ink.row, in: .rect(cornerRadius: 20))
                 }
+                } right: { if pad, show == "open", !all.isEmpty { WorkloadHeatmap(assignments: all).tint(Theme.accent) } }
             }
         }
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(.inline).toolbar { if pad { GlassTop() } }
     }
 }

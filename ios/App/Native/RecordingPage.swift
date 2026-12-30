@@ -41,6 +41,8 @@ struct RecordingPage: View {
     /// Liquid Glass shows one part of the lecture at a time.
     @State private var part = "Transcript"
     @State private var aside: Aside?
+    @Environment(\.pad) private var pad
+    @State private var wide = true
     private enum Aside: String, Identifiable { case explain, topics; var id: String { rawValue } }
 
     var body: some View {
@@ -115,7 +117,7 @@ struct RecordingPage: View {
 
     private func page(_ rec: FullRecording) -> some View {
         let klass = store.klass(rec.class_id)
-        return ScrollViewReader { proxy in
+        return Group { if #available(iOS 26.0, *), PaletteStore.isGlass, pad, wide { padPage(rec, klass) } else { ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.card) {
                     if PaletteStore.isGlass { glassParts(rec, klass) } else {
@@ -141,6 +143,7 @@ struct RecordingPage: View {
                 .padding(.bottom, 24)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
+                if #available(iOS 26.0, *), PaletteStore.isGlass, pad { PadPlayer() }
                 if !PaletteStore.isGlass {
                     playerBar(rec)
                         .padding(.bottom, 22)
@@ -158,7 +161,8 @@ struct RecordingPage: View {
             }
             .onChange(of: player.playing) { _, on in if on { followPlayback = true } }
             .refreshable { await load() }
-        }
+        } } }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { wide = $0 }
         .sheet(isPresented: $editing) {
             RecordingEditSheet(recording: rec) { body in Task { await patch(body) } }
         }
@@ -241,10 +245,40 @@ struct RecordingPage: View {
             transcript(rec)
         }
     }
+    @available(iOS 26.0, *)
+    private func padPage(_ rec: FullRecording, _ klass: ClassInfo?) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            GlassHead(title: rec.title.isEmpty ? "Untitled recording" : rec.title, line: [klass?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd"), lectureLength(rec.duration_sec)].filter { !$0.isEmpty }.joined(separator: ", "))
+            if let error { Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Ink.late) }
+            LectureSides { side in
+                switch side {
+                case .transcript:
+                    ScrollViewReader { proxy in
+                        SideScroll { if !rec.marks.isEmpty { marks(rec).card() }; transcript(rec) }
+                            .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in followPlayback = false })
+                            .onChange(of: activeLine(rec)) { _, line in if player.playing, followPlayback, let line { withAnimation { proxy.scrollTo("line-\(line)", anchor: .center) } } }
+                            .onChange(of: player.playing) { _, on in if on { followPlayback = true } }
+                    }
+                case .notes: LectureNoteSide(classId: rec.kind == "other" ? nil : rec.class_id, date: rec.date)
+                case .summary: SideScroll { SummarySection(recording: rec, onChange: set, onSeek: { player.seek($0) }) }
+                case .topics: SideScroll { if rec.hasLines { TopicsSection(recording: rec, onSeek: { player.seek($0) }) } else { GlassEmpty("Topics come from the transcript, once there is one.") } }
+                case .explained: SideScroll { if rec.hasLines || !(rec.summary_md ?? "").isEmpty { ExplanationsSection(recording: rec) } else { GlassEmpty("Once there's a transcript, Claude can explain parts of it here.") } }
+                case .file:
+                    LectureFileSide(classId: rec.class_id, date: rec.date) {
+                        if !rec.livePhotos.isEmpty { photos(rec) }
+                        if !rec.parts.isEmpty { VStack(spacing: 0) { ForEach(Array(rec.parts.enumerated()), id: \.element.id) { i, p in if i > 0 { Rectangle().fill(Ink.line).frame(height: 1) }; partRow(p, index: i, count: rec.parts.count) } }.background(Ink.row, in: .rect(cornerRadius: 20)) }
+                    }
+                }
+            }
+            PadPlayer().padding(.horizontal, -28).padding(.vertical, -10)
+        }
+        .padding(.horizontal, 28).padding(.top, 4).padding(.bottom, 14)
+        .toolbar { glassTools(rec) }
+    }
     @ToolbarContentBuilder private func glassTools(_ rec: FullRecording) -> some ToolbarContent {
         ToolbarItemGroup(placement: .topBarTrailing) {
-            if rec.hasLines || !(rec.summary_md ?? "").isEmpty { Button("Explain", systemImage: "lightbulb") { aside = .explain } }
-            if rec.hasLines { Button("Topics", systemImage: "tag") { aside = .topics } }
+            if !pad, rec.hasLines || !(rec.summary_md ?? "").isEmpty { Button("Explain", systemImage: "lightbulb") { aside = .explain } }
+            if !pad, rec.hasLines { Button("Topics", systemImage: "tag") { aside = .topics } }
             Menu {
                 if rec.hasLines { Button(fixing ? "Done Fixing Typos" : "Fix Typos", systemImage: "pencil") { part = "Transcript"; withAnimation(.snappy) { fixing.toggle() } } }
                 Button("Edit Details", systemImage: "square.and.pencil") { editing = true }

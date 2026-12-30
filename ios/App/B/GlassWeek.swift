@@ -25,15 +25,11 @@ struct GlassWeek: View {
         let film = Look.shared.backdrop.film, week = days(start), plan = WeekPlan(store.visibleAssignments, start: start, today: Day.today, sunday: sunday), mine = plan.byDay[day] ?? []
         GlassPage {
             HStack(alignment: .bottom) {
-                GlassHead(title: span(week), line: calendars.who == "me" ? summary(plan) : calendars.who == "all" ? "Everyone's schedule together" : (calendars.others.first { $0.id == calendars.who }.map { ScheduleMath.first($0.name) + "'s schedule" } ?? "Their schedule"))
+                GlassHead(title: span(week), line: WhoseSchedule.line ?? summary(plan))
                 Spacer(minLength: 0)
                 if !week.contains(Day.today) { Button("This week") { withAnimation(.snappy) { router.weekStart = nil; day = Day.today } }.font(.subheadline.weight(.semibold)).buttonStyle(.glass) }
             }
-            if !calendars.others.isEmpty {
-                Picker("Whose schedule", selection: Binding(get: { calendars.who }, set: { calendars.chosen = $0 })) {
-                    Text("Me").tag("me"); ForEach(calendars.others) { Text(ScheduleMath.first($0.name)).tag($0.id) }; Text(calendars.others.count > 1 ? "Everyone" : "Both").tag("all")
-                }.pickerStyle(.segmented)
-            }
+            WhoseSchedule()
             strip(week)
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
@@ -128,17 +124,7 @@ struct GlassWeek: View {
         }
         GlassPart("To-dos") { GlassTodos(list: Todo.on(day, store.todos), day: day) }
     }
-    private func move(_ id: String, to d: String) -> Bool {
-        over = nil
-        if let t = store.todos.first(where: { $0.dragId == id }) { guard t.date != d else { return false }; Task { await store.updateTodo(t.id, ["date": d]) }; return true }
-        guard let a = store.assignment(id), let p = WeekPlan.move(a, to: d) else { return false }
-        Task {
-            guard await store.update(id, p) else { return }
-            if a.due_date < d { store.say("Moved to \(Day.format(d, "EEEE")). That's after it's due, \(Day.inline(a.due_date)).", action: "Undo") { Task { await store.update(id, WeekPlan.undo(p, on: a)) } } }
-            else { store.say("Moved to \(d == Day.today ? "today" : Day.format(d, "EEEE")).", action: "Undo") { Task { await store.update(id, WeekPlan.undo(p, on: a)) } } }
-        }
-        return true
-    }
+    private func move(_ id: String, to d: String) -> Bool { over = nil; return Planning.move(id, to: d) }
 }
 
 /// How full a day is: one drop of ink for each thing on it.

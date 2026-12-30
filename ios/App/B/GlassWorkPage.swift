@@ -4,17 +4,26 @@ import SwiftUI
 @available(iOS 26.0, *)
 struct GlassWorkPage: View {
     var id: String
+    @Environment(\.pad) private var pad
     @EnvironmentObject private var store: Store
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         if let a = store.assignment(id) {
             GlassPage(klass: store.klass(a.class_id)) {
                 WorkHead(a: a)
-                WorkFacts(a: a)
-                WorkProgress(a: a)
-                if a.kind == .exam || a.kind == .quiz { StudyPlanCard(exam: a); StudyGuideCard(exam: a) }
-                WorkParts(a: a)
-                LectureLinksCard(assignment: a)
+                if pad {
+                    GlassSides(side: 380) {
+                        WorkProgress(a: a)
+                        if a.kind == .exam || a.kind == .quiz { StudyPlanCard(exam: a); StudyGuideCard(exam: a) }
+                        WorkParts(a: a)
+                    } right: { WorkFacts(a: a); LectureLinksCard(assignment: a) }
+                } else {
+                    WorkFacts(a: a)
+                    WorkProgress(a: a)
+                    if a.kind == .exam || a.kind == .quiz { StudyPlanCard(exam: a); StudyGuideCard(exam: a) }
+                    WorkParts(a: a)
+                    LectureLinksCard(assignment: a)
+                }
             }
             .navigationBarTitleDisplayMode(.inline).scrollDismissesKeyboard(.interactively).refreshable { await store.load() }
             .modifier(WorkMenu(a: a) { dismiss() })
@@ -40,7 +49,7 @@ struct GlassWorkSheet: View {
             }
             .navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { dismiss() } } }
         }
-        .tint(Ink.accent).presentationDetents([.medium, .large])
+        .tint(Ink.accent).presentationDetents(Device.isPad ? [.large] : [.medium, .large])
     }
     private func full(_ a: Assignment) {
         router.push(NativeRoute.assignment(a.id))
@@ -112,7 +121,7 @@ private struct WorkFacts: View {
             else if let u = siteHref(k?.site_url) { line; Button { openURL(u) } label: { row("globe", "Open", "Course site", go: true) }.buttonStyle(.plain) }
         }
         .background(Ink.row, in: .rect(cornerRadius: 20))
-        .sheet(isPresented: $moving) { MoveSheet(assignmentId: a.id).tint(Ink.accent).presentationDetents([.medium, .large]) }
+        .sheet(isPresented: $moving) { MoveSheet(assignmentId: a.id).tint(Ink.accent).presentationDetents(Device.isPad ? [.large] : [.medium, .large]) }
     }
     private var line: some View { Rectangle().fill(Ink.line).frame(height: 1).padding(.leading, 52) }
     private func row(_ symbol: String, _ name: String, _ value: String, color: Color = Ink.ink, go: Bool = false) -> some View {

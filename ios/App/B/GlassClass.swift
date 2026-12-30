@@ -13,6 +13,8 @@ struct GlassClass: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var part = ClassPart.overview
+    @Environment(\.pad) private var pad
+    @ObservedObject private var side = PadNav.shared
     /// Search asks for a part, and a topic to find in it, before it opens a class.
     static var wanted: (part: ClassPart, topic: String)?
     @State private var topic = ""
@@ -36,7 +38,7 @@ struct GlassClass: View {
     private func page(_ k: ClassInfo) -> some View {
         GlassPage(klass: k) {
             head(k)
-            Picker("Part of the class", selection: $part) { ForEach(ClassPart.allCases, id: \.self) { Text($0 == .assignments ? "Work" : $0.rawValue).tag($0) } }.pickerStyle(.segmented)
+            Picker("Part of the class", selection: $part) { ForEach(ClassPart.allCases, id: \.self) { Text($0 == .assignments ? "Work" : $0.rawValue).tag($0) } }.pickerStyle(.segmented).frame(maxWidth: pad ? 620 : .infinity)
             if !busy.isEmpty { HStack(spacing: 10) { ProgressView(); Text(busy).foregroundStyle(Ink.ink) }.frame(maxWidth: .infinity, minHeight: 52).background(Ink.row, in: .rect(cornerRadius: 20)) }
             switch part {
             case .overview: ClassGlance(klass: k, data: data, part: $part)
@@ -56,7 +58,8 @@ struct GlassClass: View {
         .refreshable { await load() }
         .task { await load() }
         .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == id { Task { await data.loadStudy() } } }
-        .onAppear { router.classOnScreen = id; if let w = Self.wanted { part = w.part; topic = w.topic; Self.wanted = nil } }.onDisappear { if router.classOnScreen == id { router.classOnScreen = nil } }
+        .onChange(of: side.parts[id]) { _, p in if pad, let p { part = p } }.onChange(of: part) { if pad { side.parts[id] = part } }
+        .onAppear { router.classOnScreen = id; if pad, let p = side.parts[id] { part = p }; if let w = Self.wanted { part = w.part; topic = w.topic; Self.wanted = nil } }.onDisappear { if router.classOnScreen == id { router.classOnScreen = nil } }
         .quickLookPreview($shown)
         .sheet(item: $sheet) { s in
             Group {
@@ -150,10 +153,12 @@ private struct ClassGlance: View {
         let next = left.filter { $0.kind != .exam && $0.kind != .quiz }.sorted { ($0.due_date, $0.due_time ?? "", $0.title) < ($1.due_date, $1.due_time ?? "", $1.title) }
         let test = left.filter { ($0.kind == .exam || $0.kind == .quiz) && StudyPlan.takeDay($0) >= Day.today }.min { StudyPlan.takeDay($0) < StudyPlan.takeDay($1) }
         let rows = data.schedule(klass), gone = rows.filter { $0.date <= Day.today }, ahead = rows.first { $0.state == .today || $0.state == .upcoming }
+        GlassSides(side: 440) {
         GlassPart("Due next") { if next.count > 3 { see("See all \(next.count)", .assignments) } } content: {
             if next.isEmpty { GlassEmpty(all.isEmpty ? "No assignments yet." : "Nothing left to turn in.") } else { GlassRows(items: Array(next.prefix(3))) { GlassWork($0, dated: true, inClass: true) } }
         }
         if let test { GlassPart("Next test") { NextTestRow(a: test, guide: data.study?.exams.first { $0.id == test.id }?.guide?.status) } }
+        } right: {
         GlassPart("Lectures") { if rows.count > 3 { see("See all", .lectures) } } content: {
             let few = (ahead.map { [$0] } ?? []) + gone.reversed().filter { $0.date != ahead?.date }.prefix(2)
             if few.isEmpty { GlassEmpty(data.recs == nil ? "Loading..." : "Add meeting days to this class, and dates to its semester, to see its lectures here.") } else { GlassRows(items: few, inset: 66) { ClassLectureRow(row: $0, klass: klass) } }
@@ -170,6 +175,7 @@ private struct ClassGlance: View {
                     }.buttonStyle(.plain).accessibilityValue(TopicWords.levelLabel(t.level))
                 }
             }
+        }
         }
     }
     private func see(_ t: String, _ p: ClassPart) -> some View { Button(t) { withAnimation(.snappy) { part = p } }.font(.subheadline.weight(.medium)).foregroundStyle(Ink.accent) }
@@ -210,10 +216,11 @@ private struct ClassWork: View {
     var klass: ClassInfo, add: () -> Void
     @EnvironmentObject private var store: Store
     @State private var show = "open"
+    @Environment(\.pad) private var pad
     var body: some View {
         let all = store.assignments.filter { $0.class_id == klass.id }, list = all.filter { $0.isDone == (show == "done") }.sorted { show == "done" ? $0.due_date > $1.due_date : ($0.due_date, $0.due_time ?? "99", $0.title) < ($1.due_date, $1.due_time ?? "99", $1.title) }
         HStack(spacing: 10) {
-            Picker("Show", selection: $show) { Text("To Do").tag("open"); Text("Done").tag("done"); Text("Month").tag("month") }.pickerStyle(.segmented)
+            Picker("Show", selection: $show) { Text("To Do").tag("open"); Text("Done").tag("done"); Text("Month").tag("month") }.pickerStyle(.segmented).frame(maxWidth: pad ? 420 : .infinity)
             Button(action: add) { Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Ink.accent).frame(width: 44, height: 44).contentShape(.circle) }.buttonStyle(.plain).glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("New assignment")
         }
         if show == "month" { MonthCalendar(assignments: all).tint(Theme.accent) }
@@ -339,6 +346,6 @@ struct ClassDetails: View {
                 ToolbarItemGroup(placement: .topBarTrailing) { if let u = Self.site(k) { Button("Course Site", systemImage: "globe") { openURL(u) } }; Button("Edit", action: edit) }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(Device.isPad ? [.large] : [.medium, .large])
     }
 }

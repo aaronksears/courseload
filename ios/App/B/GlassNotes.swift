@@ -12,6 +12,7 @@ struct GlassNotes: View {
     @State private var text = ""
     @State private var blank: Set<String> = []
 
+    @Environment(\.openNote) private var openNote
     private var term: String { picked ?? notes.currentTerm }
     var body: some View {
         let q = text.trimmingCharacters(in: .whitespaces), here = notes.all.filter { $0.term == term && (q.isEmpty || $0.name.localizedCaseInsensitiveContains(q) || notes.text($0.id).localizedCaseInsensitiveContains(q) || $0.preview.localizedCaseInsensitiveContains(q)) }
@@ -65,7 +66,7 @@ struct GlassNotes: View {
     }
     private func make(_ k: ClassInfo?) {
         guard let id = notes.create(classId: k?.id, term: k?.term ?? term, today: Day.today) else { store.say("Couldn't make a note. Check your connection.", error: true); return }
-        router.push(NativeRoute.newNote(id))
+        if let openNote { openNote(id, true) } else { router.push(NativeRoute.newNote(id)) }
     }
     @ViewBuilder private var bin: some View {
         Button { if deleted != nil { deleted = nil } else { Task { do { deleted = try await notes.recentlyDeleted() } catch { store.say(error.localizedDescription, error: true) } } } } label: {
@@ -88,9 +89,11 @@ struct GlassNotes: View {
 struct GlassNoteRow: View {
     var note: NoteItem, klass: ClassInfo?, next = false
     @EnvironmentObject private var router: Router
+    @Environment(\.openNote) private var openNote
+    @ObservedObject private var pad = PadNav.shared
     var body: some View {
         let lecture = note.kind == "lecture"
-        Button { router.push(NativeRoute.note(note.id)) } label: {
+        Button { if let openNote { openNote(note.id, false) } else { router.push(NativeRoute.note(note.id)) } } label: {
             HStack(spacing: 14) {
                 Image(systemName: lecture ? "calendar" : "doc.text").font(.system(size: 17, weight: .medium)).foregroundStyle(note.written ? Ink.accent : Ink.quiet).frame(width: 38, height: 38).background(note.written ? Ink.accent.opacity(0.13) : Ink.line, in: .rect(cornerRadius: 11))
                 VStack(alignment: .leading, spacing: 2) {
@@ -100,6 +103,7 @@ struct GlassNoteRow: View {
                 Spacer(minLength: 6)
                 Text(Day.format(note.date, "MMMd")).font(.subheadline.monospacedDigit()).foregroundStyle(Ink.quiet).lineLimit(1).fixedSize()
             }.padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 62).contentShape(.rect)
-        }.buttonStyle(.plain).accessibilityElement(children: .combine)
+                .background { if openNote != nil, pad.note == note.id { RoundedRectangle(cornerRadius: 14).fill(Ink.accent.opacity(0.14)).padding(4) } }
+        }.buttonStyle(.plain).hoverEffect(.highlight).accessibilityElement(children: .combine)
     }
 }

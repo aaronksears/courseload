@@ -469,7 +469,7 @@ have Claude write a study guide for it.
 
 ## Change the look
 
-**Settings > Appearance > Style** (iPhone, iOS 26 or later) switches between Classic and Liquid Glass. In Liquid Glass, tap the semester at the top left for **Colors and Background**. The widgets follow your colors, background and class icons. A class's page has a **Syllabus** button at the top right, and **More > Edit Class > Icon** changes its icon.
+**Settings > Appearance > Style** (iPhone and iPad, iOS or iPadOS 26 or later) switches between Classic and Liquid Glass. On iPad, everything is in the sidebar: tap the arrow beside a class for its parts, and the semester at the bottom for **Colors and Background**. In a lecture, tap the name at the top of either side to choose what it shows. On iPhone, tap the semester at the top left for **Colors and Background**. The widgets follow your colors, background and class icons. A class's page has a **Syllabus** button at the top right, and **More > Edit Class > Icon** changes its icon.
 
 To make your own colors on iPhone, open **Settings > Appearance**, slide the colors to the end and tap **New**. Hold a palette to copy it. Search (top right) also finds topics, notes and words said in lectures.
 

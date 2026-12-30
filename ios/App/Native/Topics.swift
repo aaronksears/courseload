@@ -474,7 +474,7 @@ struct ClassTopicsSection: View {
                 }
             } else {
                 ConceptMapView(overview: data, color: color, selected: $selected, withLectures: withLectures, seed: klass.id)
-                    .frame(height: PaletteStore.isGlass ? 360 : 420)
+                    .frame(height: PaletteStore.isGlass ? (Device.isPad ? 520 : 360) : 420)
                 if PaletteStore.isGlass { Text("Bigger, darker dots were stressed more, and red rings came up for a test.").font(.footnote).foregroundStyle(Theme.ink.opacity(0.65)).padding(.horizontal, 4) }
                 detail
             }

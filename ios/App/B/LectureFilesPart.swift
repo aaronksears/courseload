@@ -4,6 +4,8 @@ import SwiftUI
 /// The files kept with one lecture: slides, handouts, anything. They open here, not in another app.
 struct LectureFilesPart: View {
     var classId: String, date: String
+    /// Beside a lecture on iPad, a file opens right there instead of over the page.
+    var pick: ((Materials.File) -> Void)?
     @State private var files: [Materials.File]?
     @State private var problem: String?
     @State private var picking = false
@@ -62,6 +64,7 @@ struct LectureFilesPart: View {
         }
     }
     private func open(_ f: Materials.File) {
+        if let pick { pick(f); return }
         opening = f.id
         Task { do { shown = try await FileCache.url(FileSpot(f, classId)) } catch { Store.shared.say(error.localizedDescription, error: true) }; opening = nil }
     }

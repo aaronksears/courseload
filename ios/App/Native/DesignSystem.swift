@@ -155,14 +155,18 @@ enum Space {
 
 extension View {
     /// The standard page margins: sides and the gap under the top bar.
-    func pageInsets() -> some View {
-        padding(.horizontal, Space.side).padding(.top, Space.top)
-    }
+    func pageInsets() -> some View { modifier(PageInsets()) }
 
     /// The standard margins of a sheet that draws its own header (no nav bar).
     func sheetInsets() -> some View {
         padding(.horizontal, Space.sheetSide).padding(.top, Space.sheetTop).padding(.bottom, Space.sheetBottom)
     }
+}
+
+private struct PageInsets: ViewModifier {
+    @Environment(\.pad) private var pad
+    @Environment(\.bare) private var bare
+    func body(content: Content) -> some View { content.padding(.horizontal, pad && !bare ? 28 : Space.side).padding(.top, Space.top) }
 }
 
 /// Small uppercase label in the accent color (`.eyebrow`).

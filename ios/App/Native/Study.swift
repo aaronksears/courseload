@@ -337,6 +337,7 @@ struct StudyGuidePage: View {
     var examId: String
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
+    @Environment(\.pad) private var pad
 
     @State private var guide: StudyGuide?
     @State private var study: ClassStudyData?
@@ -489,6 +490,7 @@ struct StudyGuidePage: View {
                             }
                             return .handled
                         })
+                        .frame(maxWidth: pad ? 860 : .infinity, alignment: .leading)
                     if lastJob?.status == "failed" && g.status == "done", let e = lastJob?.error {
                         Text("The last rewrite didn't work: \(e)").font(.caption).foregroundStyle(Theme.danger)
                     }
@@ -516,6 +518,7 @@ struct StudyGuidePage: View {
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
             }
 
+            GlassSides(side: 440) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     FieldLabel("Lectures")
@@ -562,6 +565,7 @@ struct StudyGuidePage: View {
             }
 
             if let notes = study?.notes { notePicker(notes, g) }
+            } right: {
 
             VStack(alignment: .leading, spacing: 8) {
                 FieldLabel("Class materials")
@@ -631,6 +635,7 @@ struct StudyGuidePage: View {
             }
             if g.status == "failed", let e = lastJob?.error { Text(e).font(.subheadline).foregroundStyle(Theme.danger) }
             if let error { Text(error).font(.subheadline).foregroundStyle(Theme.danger) }
+            }
         }
         .card(padding: 20)
     }

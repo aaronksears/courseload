@@ -82,7 +82,7 @@ struct GlassRecording: View {
             }.foregroundStyle(Ink.ink)
             Text("Keeps recording with the screen off").font(.footnote).foregroundStyle(Ink.quiet).padding(.top, 16)
         }
-        .padding(.horizontal, 20).padding(.vertical, 8).background { GlassBack(klass: klass) }
+        .frame(maxWidth: 560).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity).background { GlassBack(klass: klass) }
         .sensoryFeedback(.impact, trigger: recorder.marks.count)
         .confirmationDialog("Stop recording?", isPresented: $stopping, titleVisibility: .visible) {
             Button("Stop and Save") { recorder.stop() }; Button("Keep Recording", role: .cancel) {}

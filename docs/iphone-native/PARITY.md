@@ -8,7 +8,7 @@ The iPhone column covers the iPad too: the same app, with wider layouts where
 there's room (Week in two columns, Day beside its timeline, the concept map
 beside the topic's detail, big sheets page-sized).
 
-The iPhone app has two styles, picked in **Settings > Appearance > Style**; both do everything in the iPhone column.
+The iPhone and iPad app has two styles, picked in **Settings > Appearance > Style**; both do everything in the iPhone column.
 Liquid Glass's pages are listed in [design-b.md](../design-b.md).
 
 The Mac app has two designs, picked in **View > Design**. A is the website in a window; B is

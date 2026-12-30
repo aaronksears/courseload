@@ -51,6 +51,7 @@ struct CourseLoadApp: App {
                     }
                 }
         }
+        .commands { PadCommands() }
         .onChange(of: phase) { _, now in
             if now == .background { NoteStore.shared.flushInBackground() }
             if now == .active {
@@ -74,7 +75,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if model.signedIn {
-                if #available(iOS 26.0, *), style.glass { GlassShell() } else { NativeShell() }
+                if #available(iOS 26.0, *), style.glass { GlassHome() } else { NativeShell() }
             } else {
                 SignInView()
             }

@@ -5,6 +5,8 @@ import SwiftUI
 @available(iOS 26.0, *)
 struct GlassTimeline: View {
     var day: String
+    /// The iPad lists what needs a time beside the hours, and asks for one from there.
+    var asking: Binding<String?>?
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var router: Router
     @ObservedObject private var calendars = Schedules.shared
@@ -18,13 +20,18 @@ struct GlassTimeline: View {
             let plan = DayPlan(day, today: Day.today, classes: store.visibleClasses, terms: store.terms, events: calendars.events[day] ?? [], blocks: store.blocks(on: day), work: store.visibleAssignments)
             let c = Calendar.current.dateComponents([.hour, .minute], from: t.date), now = day == Day.today ? (c.hour ?? 0) * 60 + (c.minute ?? 0) : nil
             VStack(alignment: .leading, spacing: 20) {
-                if !plan.needs.isEmpty {
+                if asking == nil, !plan.needs.isEmpty {
                     GlassPart("Needs a time") {
                         ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(plan.needs) { chip($0, plan, now) } } }.scrollIndicators(.hidden).scrollClipDisabled(!Look.shared.backdrop.film)
                     }
                 }
                 if !plan.allDay.isEmpty { Text(plan.allDay.map(\.title).joined(separator: ", ")).font(.subheadline.weight(.medium)).foregroundStyle(Ink.ink).padding(.horizontal, 16).frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).background(Ink.row, in: .rect(cornerRadius: 16)) }
                 hours(plan, now)
+            }
+            .onChange(of: asking?.wrappedValue) { _, id in
+                guard let id, let a = store.assignment(id) else { return }
+                asking?.wrappedValue = nil
+                let n = DayPlan.length(a); sheet = BlockTarget(kind: .schedule, start: plan.firstFree(n, from: now ?? 9 * 60), minutes: n, assignmentId: id)
             }
         }
         .sheet(item: $sheet) { t in
@@ -49,6 +56,13 @@ struct GlassTimeline: View {
                     Canvas { c, s in for i in 0...((to - from) / 60) { c.fill(Path(CGRect(x: 0, y: CGFloat(i) * Self.hour, width: s.width, height: 1)), with: .color(Ink.line)) } }
                         .contentShape(.rect).onTapGesture { at in let m = from + Int(at.y / px) / 30 * 30; sheet = BlockTarget(kind: .new, start: min(m, to - 30), minutes: 60) }
                         .accessibilityElement().accessibilityLabel("Open time").accessibilityHint("Adds a block").accessibilityAction { sheet = BlockTarget(kind: .new, start: p.firstFree(60, from: now ?? 9 * 60), minutes: 60) }
+                        // Work dragged in from the list lands at the nearest quarter hour.
+                        .dropDestination(for: String.self) { ids, at in
+                            guard let a = ids.first.flatMap(store.assignment) else { return false }
+                            let n = DayPlan.length(a), m = min(max(0, BlockTime.snap(from + Int(at.y / px))), 24 * 60 - n)
+                            Task { _ = await store.createBlock(["date": day, "assignment_id": a.id, "start": BlockTime.hhmm(m), "minutes": n]) }
+                            return true
+                        }
                     if let now, now >= from, now <= to { HStack(spacing: 0) { Circle().fill(Ink.late).frame(width: 9, height: 9); Rectangle().fill(Ink.late).frame(height: 2) }.offset(x: -5, y: CGFloat(now - from) * px - 4).allowsHitTesting(false).accessibilityHidden(true) }
                     ForEach(Array(p.slots.enumerated()), id: \.element.id) { i, s in
                         let l = lanes[i], w = g.size.width / CGFloat(l.lanes), mine = held?.id == s.id, at = mine ? held!.start : s.start, n = mine ? held!.minutes : s.minutes

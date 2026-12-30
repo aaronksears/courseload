@@ -25,35 +25,7 @@ struct GlassShell: View {
         .modifier(RecordStrip(open: { recording = true }))
         .overlay(alignment: .bottom) { GlassToast().padding(.bottom, 128) }
         .onChange(of: model.tab, initial: true) { _, t in follow(t) }
-        .onChange(of: recorder.isActive) { _, on in if on { recording = true } }
-        // "Open it" after a recording goes to the lecture, behind this screen.
-        .onChange(of: router.paths) { recording = false }
-        .onChange(of: router.sheet) { _, s in if s == .recordings { router.sheet = nil; model.tab = .lectures } }
-        .fullScreenCover(isPresented: Binding(get: { recording || (model.darkRoom && recorder.isActive) }, set: { if !$0 { recording = false; model.darkRoom = false } })) {
-            if model.darkRoom, recorder.isActive { DarkRoomView() } else if recorder.isActive { GlassRecording { recording = false } } else {
-                NavigationStack { RecordView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "chevron.down") { recording = false } } } }.tint(Theme.accent)
-            }
-        }
-        .sheet(isPresented: $looks) { GlassLooks() }
-        .sheet(item: Binding(get: { router.sheet == .recordings ? nil : router.sheet }, set: { router.sheet = $0 })) { s in
-            Group {
-                switch s {
-                case .settings: SettingsScreen()
-                case .search: GlassSearch()
-                case .quickAdd: QuickAddSheet()
-                case .semester: SemesterSetupSheet()
-                case .recordings: EmptyView()
-                }
-            }.tint(Theme.accent).dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        }
-        .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id).tint(Theme.accent).dynamicTypeSize(...DynamicTypeSize.accessibility1) }
-        .onChange(of: Look.shared.palette) { Style.shared.paint() }
-        .modifier(WidgetShare())
-        .environment(\.openURL, OpenURLAction { InAppLinks.result($0) })
-        .environment(\.openLooks, { looks = true }).environment(\.openRecorder, { recording = true })
-        .environmentObject(router)
-        // Text grows well past the usual sizes; past this, rows on a phone stop fitting.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .modifier(ShellParts(router: router, recording: $recording, looks: $looks))
     }
 
     /// Add opens its sheet and leaves you where you are. Tapping the tab you're on goes back to its first page.
@@ -80,20 +52,94 @@ struct GlassShell: View {
     }
     private func stack<C: View>(_ tab: AppModel.Tab, @ViewBuilder _ root: () -> C) -> some View {
         NavigationStack(path: router.path(tab)) {
-            root()
-                .navigationDestination(for: GlassRoute.self) { switch $0 { case .all: GlassAll() } }
-                .navigationDestination(for: NativeRoute.self) { $0.destination.modifier(Dressed()) }
-                .navigationDestination(for: LectureRoute.self) { RecordingPage(id: $0.id, at: $0.at).modifier(Dressed()) }
-                .navigationDestination(for: StudyGuideRoute.self) { StudyGuidePage(examId: $0.examId).modifier(Dressed()) }
-                .navigationDestination(for: MissedLectureRoute.self) { MissedLecturePage(route: $0).modifier(Dressed()) }
+            root().modifier(GlassPlaces())
         }
     }
 }
 enum GlassRoute: Hashable { case all }
 
+/// The iPhone's tabs, or the iPad's sidebar. An iPad window too narrow for a sidebar uses the iPhone's layout.
+@available(iOS 26.0, *)
+struct GlassHome: View {
+    @Environment(\.horizontalSizeClass) private var wide
+    var body: some View { if Device.isPad, wide == .regular { PadShell().environment(\.pad, true) } else { GlassShell() } }
+}
+/// A sheet with room for a whole page, on iPad.
+private struct PageSheet: ViewModifier { func body(content: Content) -> some View { if Device.isPad { content.presentationSizing(.page) } else { content } } }
+
+/// Keeps a form to a comfortable width in the middle of an iPad, with its background still edge to edge.
+struct Column: ViewModifier {
+    var width: CGFloat
+    @State private var side: CGFloat = 0
+    func body(content: Content) -> some View {
+        content.safeAreaPadding(.horizontal, side).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { side = Device.isPad ? max(0, ($0 - width) / 2) : 0 }
+    }
+}
+
+/// The sheets, messages and links both layouts share.
+@available(iOS 26.0, *)
+struct ShellParts: ViewModifier {
+    @ObservedObject var router: Router
+    @Binding var recording: Bool
+    @Binding var looks: Bool
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var recorder: Recorder
+    func body(content: Content) -> some View {
+        content
+        .onChange(of: recorder.isActive) { _, on in if on { recording = true } }
+        // "Open it" after a recording goes to the lecture, behind this screen.
+        .onChange(of: router.paths) { recording = false }
+        .onChange(of: router.sheet) { _, s in if s == .recordings { router.sheet = nil; model.tab = .lectures } }
+        .fullScreenCover(isPresented: Binding(get: { recording || (model.darkRoom && recorder.isActive) }, set: { if !$0 { recording = false; model.darkRoom = false } })) {
+            if model.darkRoom, recorder.isActive { DarkRoomView() } else if recorder.isActive { GlassRecording { recording = false } } else {
+                NavigationStack { RecordView().modifier(Column(width: 640)).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "chevron.down") { recording = false } } } }.tint(Theme.accent)
+            }
+        }
+        .sheet(isPresented: $looks) { GlassLooks() }
+        .sheet(item: Binding(get: { router.sheet == .recordings ? nil : router.sheet }, set: { router.sheet = $0 })) { s in
+            Group {
+                switch s {
+                case .settings: SettingsScreen().modifier(PageSheet())
+                case .search: GlassSearch().modifier(PageSheet())
+                case .quickAdd: QuickAddSheet()
+                case .semester: SemesterSetupSheet().modifier(PageSheet())
+                case .recordings: EmptyView()
+                }
+            }.tint(Theme.accent).dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        }
+        .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id).tint(Theme.accent).dynamicTypeSize(...DynamicTypeSize.accessibility1) }
+        .onChange(of: Look.shared.palette) { Style.shared.paint() }
+        .modifier(WidgetShare())
+        .environment(\.openURL, OpenURLAction { InAppLinks.result($0) })
+        .environment(\.openLooks, { looks = true }).environment(\.openRecorder, { recording = true })
+        .environmentObject(router)
+        // Text grows well past the usual sizes; past this, rows on a phone stop fitting.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+    }
+}
+
 extension EnvironmentValues {
     @Entry var openLooks: () -> Void = {}
     @Entry var openRecorder: () -> Void = {}
+    /// The iPad's layout: a sidebar, and pages wide enough for two columns.
+    @Entry var pad = false
+    /// Part of a page that already has a background, so it draws none.
+    @Entry var bare = false
+    /// On the iPad's Notes page, a note opens beside the list instead of over it. True for a new one.
+    @Entry var openNote: ((String, Bool) -> Void)?
+}
+
+/// Every page a link or a row can open.
+@available(iOS 26.0, *)
+struct GlassPlaces: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .navigationDestination(for: GlassRoute.self) { switch $0 { case .all: GlassAll() } }
+            .navigationDestination(for: NativeRoute.self) { $0.destination.modifier(Dressed()) }
+            .navigationDestination(for: LectureRoute.self) { RecordingPage(id: $0.id, at: $0.at).modifier(Dressed()) }
+            .navigationDestination(for: StudyGuideRoute.self) { StudyGuidePage(examId: $0.examId).modifier(Dressed()) }
+            .navigationDestination(for: MissedLectureRoute.self) { MissedLecturePage(route: $0).modifier(Dressed()) }
+    }
 }
 
 /// A page Classic has too, drawn with this style's colors, buttons and cards. A new palette redraws it.
@@ -121,7 +167,19 @@ private struct RecordStrip: ViewModifier {
     @ViewBuilder private func over(_ k: ClassInfo?) -> some View {
         if !recorder.isActive, let p = lecture.player { PlayerStrip(player: p, lecture: lecture) } else { strip(k) }
     }
-    private func strip(_ k: ClassInfo?) -> some View {
+    private func strip(_ k: ClassInfo?) -> some View { RecordNow(klass: k, now: now, open: open) }
+}
+
+/// What's recording, or the class meeting now and a way to record it.
+@available(iOS 26.0, *)
+struct RecordNow: View {
+    var klass: ClassInfo?
+    var now: Date
+    var open: () -> Void
+    @EnvironmentObject private var model: AppModel
+    @EnvironmentObject private var recorder: Recorder
+    var body: some View {
+        let k = klass
         Button {
             if !recorder.isActive { model.recordClass = k?.id }
             open()
@@ -151,26 +209,37 @@ private struct RecordStrip: ViewModifier {
 /// The top bar on the main pages: which semester, search and record.
 @available(iOS 26.0, *)
 struct GlassTop: ToolbarContent {
-    @EnvironmentObject private var store: Store
-    @Environment(\.openLooks) private var openLooks
+    @EnvironmentObject private var recorder: Recorder
+    @Environment(\.pad) private var pad
     @Environment(\.openRecorder) private var openRecorder
     var body: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Menu {
-                Picker("Show", selection: $store.semesterFilter) {
-                    Text("Current Classes").tag("current"); Text("All Classes").tag("all"); Text("Archived").tag("archived")
-                    ForEach(store.termNames, id: \.self) { Text($0).tag("term:\($0)") }
-                }
-                Divider()
-                Button("Colors and Background", systemImage: "paintpalette", action: openLooks)
-                Button("Settings", systemImage: "gearshape") { Router.shared.sheet = .settings }
-            } label: { Text(name).fontWeight(.medium).padding(.horizontal, 4) }
-            .accessibilityLabel("\(name). Semester and settings")
-        }
+        // The iPad keeps the semester and settings at the foot of its sidebar.
+        if !pad { ToolbarItem(placement: .topBarLeading) { TermMenu() } }
         ToolbarItemGroup(placement: .topBarTrailing) {
             Button("Search", systemImage: "magnifyingglass") { Router.shared.sheet = .search }
-            Button("Record", systemImage: "mic", action: openRecorder)
+            if pad, recorder.isActive { Button(action: openRecorder) { Label(Clock.format(recorder.elapsed), systemImage: "record.circle.fill").labelStyle(.titleAndIcon).monospacedDigit().foregroundStyle(Ink.late) }.accessibilityLabel("Recording. Opens the recorder") }
+            else { Button("Record", systemImage: "mic", action: openRecorder) }
+            if pad { Button("Add", systemImage: "plus") { Router.shared.sheet = .quickAdd } }
         }
+    }
+}
+
+/// Which semester to show, colors and settings.
+@available(iOS 26.0, *)
+struct TermMenu: View {
+    @EnvironmentObject private var store: Store
+    @Environment(\.openLooks) private var openLooks
+    var body: some View {
+        Menu {
+            Picker("Show", selection: $store.semesterFilter) {
+                Text("Current Classes").tag("current"); Text("All Classes").tag("all"); Text("Archived").tag("archived")
+                ForEach(store.termNames, id: \.self) { Text($0).tag("term:\($0)") }
+            }
+            Divider()
+            Button("Colors and Background", systemImage: "paintpalette", action: openLooks)
+            Button("Settings", systemImage: "gearshape") { Router.shared.sheet = .settings }
+        } label: { Text(name).fontWeight(.medium).padding(.horizontal, 4) }
+        .accessibilityLabel("\(name). Semester and settings")
     }
     private var name: String {
         let f = store.semesterFilter
@@ -183,7 +252,7 @@ struct GlassTop: ToolbarContent {
 
 /// Short messages, on glass above the tab bar.
 @available(iOS 26.0, *)
-private struct GlassToast: View {
+struct GlassToast: View {
     @EnvironmentObject private var store: Store
     var body: some View {
         ZStack {

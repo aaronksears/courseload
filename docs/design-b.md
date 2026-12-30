@@ -78,4 +78,20 @@ Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stay
 | Family schedules in Week: Me, a person, or everyone, for the day you pick | New layout |
 | Quick add, assignment form, study guides and plans, topics and concept map, semester setup, settings | Dressed: Classic's layout in the new colors, cards and glass buttons |
 | Text size | Grows up to the first accessibility size; past that, rows stop fitting |
-| iPad | Later; it doesn't offer the style yet |
+
+### iPad
+
+Built from the same pieces as the iPhone, laid out like the Mac (`PadShell.swift`, `PadWeek.swift`, `PadLecture.swift`).
+`GlassHome` picks the layout: a window wide enough for a sidebar gets `PadShell`, a narrow one gets the iPhone's tabs.
+Pages read `\.pad` from the environment to use two columns.
+
+| Part | On iPad |
+|---|---|
+| Sidebar | Today, Week, Day, Assignments, Lectures, Notes, classes that open to their parts, the class meeting now, semester, settings. Hidden upright, back when turned sideways |
+| Week | A column for each day, drag between them, "From other weeks" along the bottom |
+| Day | Hours beside what needs a time; drag onto the hours, or tap the calendar button |
+| Lecture | Two sides, each showing any of transcript, notes, summary, topics, explanations or files; drag the bar between them |
+| Notes | The list beside the open note |
+| Today, class overview, assignment, making a study guide | Two columns |
+| Keyboard | Command-1 to 6 for pages, N add, K search, P play, Shift-Command-R record. Command-comma belongs to iPadOS; adding it again crashes the app |
+| Not built | Handwriting with Apple Pencil, more than one window |

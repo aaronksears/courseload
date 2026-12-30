@@ -7,8 +7,10 @@ import SwiftUI
 struct GlassPage<C: View>: View {
     var klass: ClassInfo?
     @ViewBuilder var content: C
+    @Environment(\.pad) private var pad
+    @Environment(\.bare) private var bare
     var body: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 20) { content }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 28) }
+        ScrollView { VStack(alignment: .leading, spacing: 20) { content }.frame(maxWidth: pad && !bare ? 1180 : .infinity, alignment: .leading).padding(.horizontal, pad && !bare ? 28 : 16).frame(maxWidth: .infinity).padding(.top, 4).padding(.bottom, 28) }
             .scrollIndicators(.hidden)
             .background { GlassBack(klass: klass) }
     }
@@ -16,9 +18,11 @@ struct GlassPage<C: View>: View {
 struct GlassBack: View {
     var klass: ClassInfo?
     @Environment(\.colorScheme) private var scheme
-    var body: some View {
+    @Environment(\.bare) private var bare
+    var body: some View { if !bare { back } }
+    private var back: some View {
         let dark = scheme == .dark, look = Look.shared
-        TimelineView(.everyMinute) { t in
+        return TimelineView(.everyMinute) { t in
             InkBackground(inks: .make(dark: dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: klass?.color, palette: look.palette), scene: look.backdrop, tune: look.tune(dark: dark))
         }
         .overlay(alignment: .top) {
@@ -33,6 +37,26 @@ struct GlassBack: View {
             }
         }
         .ignoresSafeArea()
+    }
+}
+
+/// Two columns where there's room, one under the other where there isn't.
+struct GlassSides<L: View, R: View>: View {
+    var side: CGFloat = 360
+    @ViewBuilder var left: L
+    @ViewBuilder var right: R
+    @Environment(\.pad) private var pad
+    @State private var wide = true
+    var body: some View {
+        if pad {
+            (wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 22)) : AnyLayout(VStackLayout(alignment: .leading, spacing: 20))) {
+                VStack(alignment: .leading, spacing: 20) { left }.frame(maxWidth: .infinity, alignment: .leading)
+                // A side of 0 means there's nothing for it.
+                if side > 0 { VStack(alignment: .leading, spacing: 20) { right }.frame(maxWidth: wide ? side : .infinity, alignment: .leading) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: Bool.self) { $0.size.width >= 720 } action: { wide = $0 }
+        } else { left; right }
     }
 }
 
@@ -98,6 +122,8 @@ struct GlassEmpty: View {
 struct GlassRing: View {
     var a: Assignment, color: Color
     var size: CGFloat = 26
+    /// How much room it takes, all of it tappable.
+    var room: CGFloat = 54
     @Environment(\.accessibilityReduceMotion) private var still
     @State private var slosh = 0.0
     @State private var pop = false
@@ -113,7 +139,7 @@ struct GlassRing: View {
                 if done { Image(systemName: "checkmark").font(.system(size: size * 0.5, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 1).transition(.scale(scale: 0.3).combined(with: .opacity)) }
             }
             .frame(width: size, height: size).scaleEffect(pop ? 1.22 : 1).animation(.smooth(duration: 0.45), value: level)
-            .frame(width: 54, height: 54).contentShape(.rect)
+            .frame(width: room, height: room).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .onGeometryChange(for: CGPoint.self) { let f = $0.frame(in: .global); return CGPoint(x: f.midX, y: f.midY) } action: { at = $0 }
@@ -152,6 +178,8 @@ struct GlassWork<E: View>: View {
     var body: some View {
         let k = store.klass(a.class_id), late = !a.isDone && a.due_date < Day.today, has = E.self != EmptyView.self
         HStack(spacing: 0) {
+            // The button at the end stays outside: glass inside a lifted row blanks the rest of it.
+            HStack(spacing: 0) {
             GlassRing(a: a, color: Ink.tint(k?.color))
             Button { if tap { router.openAssignment(a.id) } } label: {
                 // With very large text, when it's due goes under the name.
@@ -172,16 +200,17 @@ struct GlassWork<E: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 9).frame(minHeight: 62).contentShape(.rect)
             }
-            .buttonStyle(.plain)
-            end
-        }
-        .padding(.trailing, 14)
+            .buttonStyle(.plain).hoverEffect(.highlight)
+            }
         .contentShape(.dragPreview, .rect(cornerRadius: 18))
         .draggable(a.id) {
             HStack(spacing: 10) { Circle().fill(Ink.tint(k?.color)).frame(width: 12, height: 12); Text(a.title).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.ink).lineLimit(1) }
                 .padding(.horizontal, 16).frame(height: 46).background(Color(0xFFFFFF, 0x262938), in: .rect(cornerRadius: 16))
         }
         .contextMenu { GlassWorkMenu(a: a) }
+            end
+        }
+        .padding(.trailing, 14)
     }
     private func when(_ late: Bool) -> String {
         if late { return Day.pretty(a.due_date) }
@@ -249,5 +278,37 @@ struct GlassTile: View {
     var body: some View {
         let t = Self.shades(klass, dark: scheme == .dark)
         Image(systemName: ClassIcon.of(klass).symbol).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(Color(t.mark, t.mark)).frame(width: size, height: size).background(Color(t.back, t.back), in: .rect(cornerRadius: size * 0.28)).accessibilityHidden(true)
+    }
+}
+
+/// Whose schedule Week and Day show, once someone in your family shares theirs.
+struct WhoseSchedule: View {
+    @ObservedObject private var calendars = Schedules.shared
+    var body: some View {
+        if !calendars.others.isEmpty {
+            Picker("Whose schedule", selection: Binding(get: { calendars.who }, set: { calendars.chosen = $0 })) {
+                Text("Me").tag("me"); ForEach(calendars.others) { Text(ScheduleMath.first($0.name)).tag($0.id) }; Text(calendars.others.count > 1 ? "Everyone" : "Both").tag("all")
+            }.pickerStyle(.segmented)
+        }
+    }
+    static var line: String? {
+        let c = Schedules.shared
+        return c.who == "me" ? nil : c.who == "all" ? "Everyone's schedule together" : c.others.first { $0.id == c.who }.map { ScheduleMath.first($0.name) + "'s schedule" } ?? "Their schedule"
+    }
+}
+
+/// Moves an assignment or a to-do that was dropped on a day.
+@MainActor
+enum Planning {
+    static func move(_ id: String, to d: String) -> Bool {
+        let store = Store.shared
+        if let t = store.todos.first(where: { $0.dragId == id }) { guard t.date != d else { return false }; Task { await store.updateTodo(t.id, ["date": d]) }; return true }
+        guard let a = store.assignment(id), let p = WeekPlan.move(a, to: d) else { return false }
+        Task {
+            guard await store.update(id, p) else { return }
+            if a.due_date < d { store.say("Moved to \(Day.format(d, "EEEE")). That's after it's due, \(Day.inline(a.due_date)).", action: "Undo") { Task { await store.update(id, WeekPlan.undo(p, on: a)) } } }
+            else { store.say("Moved to \(d == Day.today ? "today" : Day.format(d, "EEEE")).", action: "Undo") { Task { await store.update(id, WeekPlan.undo(p, on: a)) } } }
+        }
+        return true
     }
 }
