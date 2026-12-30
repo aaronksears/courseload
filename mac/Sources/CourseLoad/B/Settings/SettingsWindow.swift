@@ -69,7 +69,7 @@ struct SettingsView: View {
                         .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(on ? Ink.accent : .clear).padding(.horizontal, 10)).tag(t)
                 }
             }
-            .background(PlainSelection()).background(Ink.veil.ignoresSafeArea()).safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 8) }
+            .background(PlainSelection()).safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 8) }
             .frame(minWidth: 232).navigationSplitViewColumnWidth(min: 232, ideal: 232, max: 280).toolbar(removing: .sidebarToggle)
         } detail: {
             ZStack {

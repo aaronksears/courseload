@@ -304,7 +304,7 @@ Finishing an assignment lets a drop of its class's ink spread and fade.
 
 **The No Glass on Glass Rule.** Glass can't bend other glass, and it smears under the pointer. A control on a larger piece of glass uses a quiet fill of Ink instead: 7% at rest, 12% under the pointer, 16% when open. The sidebar's semester menu, and arrows inside a glass pill, work this way.
 
-**The Strong Background Rule.** Film gradients are too strong for words. Over them sheets go from 62% to 80% solid, and glass pills, the player and the sidebar get a 55% backing (`Ink.veil`). Protect the words this way, never by washing the background out.
+**The Strong Background Rule.** Film gradients are too strong for words. Over them sheets go from 62% to 80% solid, and glass pills and the player get a 55% backing (`Ink.veil`). The sidebar stays clear glass and its small text goes full strength instead (`Ink.side`). Protect the words this way, never by washing the background out.
 
 **The Resting Background Rule.** The background stops when Reduce Motion is on, when its window isn't in front, or when it's covered. It only runs at full speed while it's answering someone.
 

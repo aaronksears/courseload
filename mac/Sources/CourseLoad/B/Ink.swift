@@ -28,7 +28,9 @@ enum Ink {
     /// Behind quiet text that sits on glass, so it reads over any part of the background.
     static var under: Color { Color(0xFFFFFF, 0x1F2130).opacity(Look.shared.backdrop.film ? 0.8 : 0.6) }
 
-    /// Behind glass and the sidebar, only over the strong film backgrounds, where glass alone lets too much color through to read on.
+    /// Small text in the sidebar, which stays clear glass: full strength over the film backgrounds.
+    static var side: Color { Look.shared.backdrop.film ? ink : quiet }
+    /// Behind glass buttons and bars, only over the strong film backgrounds, where glass alone lets too much color through to read on.
     static var veil: Color { Color(0xFFFFFF, 0x16151C).opacity(Look.shared.backdrop.film ? 0.55 : 0) }
 
     /// A class's color for rings, dots and bars. In the dark, deep colors are lightened until they show on a row (3 to 1).

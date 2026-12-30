@@ -33,11 +33,11 @@ struct RootView: View {
                                 ForEach(ClassPart.allCases, id: \.self) { p in PartRow(part: p, klass: c, on: chosen == .part(c.id, p), left: p == .assignments ? left[c.id] ?? 0 : 0).tag(SideItem.part(c.id, p)) }
                             }
                         }
-                    } header: { Text("Classes").foregroundStyle(Ink.quiet).contextMenu { Button("New Class…") { nav.classForm = "" }; Divider(); Button("Expand All") { folds.set(store.visibleClasses.map { Self.key($0.id) }, shut: true) }; Button("Collapse All") { folds.set(store.visibleClasses.map { Self.key($0.id) }, shut: false) } } }
+                    } header: { Text("Classes").foregroundStyle(Ink.side).contextMenu { Button("New Class…") { nav.classForm = "" }; Divider(); Button("Expand All") { folds.set(store.visibleClasses.map { Self.key($0.id) }, shut: true) }; Button("Collapse All") { folds.set(store.visibleClasses.map { Self.key($0.id) }, shut: false) } } }
                 }
             }
             .onKeyPress(.rightArrow) { fold(true) }.onKeyPress(.leftArrow) { fold(false) }
-            .background(PlainSelection()).background(Ink.veil.ignoresSafeArea())
+            .background(PlainSelection())
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 8) } // clear of the lowered buttons
             .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 300)
             .safeAreaInset(edge: .bottom) {
@@ -177,10 +177,10 @@ private struct ClassRow: View {
             ClassTile(klass: klass)
             VStack(alignment: .leading, spacing: 1) {
                 Text(code.isEmpty ? klass.name : code).font(.system(size: 13, weight: .semibold)).foregroundStyle(lit ? Ink.onAccent : Ink.ink)
-                if !code.isEmpty { Text(klass.name).font(.system(size: 11)).foregroundStyle(lit ? Ink.onAccent.opacity(0.92) : Ink.quiet) }
+                if !code.isEmpty { Text(klass.name).font(.system(size: 11)).foregroundStyle(lit ? Ink.onAccent.opacity(0.92) : Ink.side) }
             }.lineLimit(1)
             Spacer(minLength: 0)
-            Button(open ? "Collapse \(klass.name)" : "Expand \(klass.name)", systemImage: "chevron.right", action: toggle).labelStyle(.iconOnly).buttonStyle(FoldArrow(open: open, color: lit ? Ink.onAccent : Ink.quiet)).focusable(false)
+            Button(open ? "Collapse \(klass.name)" : "Expand \(klass.name)", systemImage: "chevron.right", action: toggle).labelStyle(.iconOnly).buttonStyle(FoldArrow(open: open, color: lit ? Ink.onAccent : Ink.side)).focusable(false)
         }
         .padding(.vertical, 4).contentShape(.rect)
         .listRowBackground(RoundedRectangle(cornerRadius: 11).fill(lit ? Ink.accent : hover ? Ink.ink.opacity(0.05) : .clear).padding(.horizontal, 10)).onHover { hover = $0 }
@@ -219,7 +219,7 @@ private struct PartRow: View {
             Image(systemName: part.symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(on ? Ink.onAccent : Ink.accent).frame(width: 18)
             Text(part.rawValue).font(.system(size: 13, weight: on ? .semibold : .regular)).foregroundStyle(on ? Ink.onAccent : Ink.ink)
             Spacer(minLength: 0)
-            if left > 0 { Text("\(left)").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(on ? Ink.onAccent : Ink.quiet).padding(.trailing, 7).accessibilityLabel("\(left) left") }
+            if left > 0 { Text("\(left)").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(on ? Ink.onAccent : Ink.side).padding(.trailing, 7).accessibilityLabel("\(left) left") }
         }
         .padding(.leading, 36).contentShape(.rect)
         .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(on ? Ink.accent : hover ? Ink.ink.opacity(0.05) : .clear).padding(.leading, 44).padding(.trailing, 10)).onHover { hover = $0 }
