@@ -93,7 +93,7 @@ struct TopicsPart: View {
         if let e = d.error, !e.isEmpty, d.queued == 0 { Text(e).font(.callout).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
     }
     private func working(_ n: Int) -> some View {
-        HStack(spacing: 9) { ProgressView().controlSize(.small); Text("Claude is finding topics in \(TopicWords.plural(n, "lecture")). You can leave this page.").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
+        HStack(spacing: 9) { ProgressView().controlSize(.small); Text("Finding topics in \(TopicWords.plural(n, "lecture")).").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
     }
     private func map(_ d: ClassTopicsData) -> some View {
         TopicMap(data: d, color: klass.color, seed: klass.id, withLectures: withLectures, picked: Binding(get: { nav.topic }, set: { nav.topic = $0 }), open: { id, t in nav.seek = t; nav.go(.lecture(id)) }) {
@@ -119,7 +119,7 @@ struct TopicsPart: View {
     private func empty(_ d: ClassTopicsData) -> some View {
         Panel(title: "Topics") {
             VStack(alignment: .leading, spacing: 14) {
-                Text(d.transcribed > 0 ? "Claude can read this class's transcripts and list what was taught, how much each thing was stressed, and how it all connects." : "Once lectures have transcripts, Claude can list what they taught and how it connects.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                Text(d.transcribed > 0 ? "No topics yet." : "Needs a transcript first.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
                 if d.queued > 0 { working(d.queued) } else if d.transcribed > 0 { ClassTopicsAsk(estimate: d.estimate_new ?? d.estimate_all, again: false, cancel: nil) { await start($0, false) } }
                 if let e = d.error, !e.isEmpty, d.queued == 0 { Text(e).foregroundStyle(Ink.late) }
             }
@@ -136,7 +136,7 @@ struct TopicsPart: View {
     private func export() {
         let s = NSSavePanel(); s.nameFieldStringValue = klass.name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: " -") + " topics.zip"
         guard s.runModal() == .OK, let u = s.url else { return }
-        Task { do { if let r = try await APIClient.shared?.ok("GET", "/classes/\(klass.id)/obsidian.zip") { try r.data.write(to: u); Store.shared.say("Saved \(u.lastPathComponent). It holds linked notes, one for each lecture and topic.") } } catch { Store.shared.say(error.localizedDescription, error: true) } }
+        Task { do { if let r = try await APIClient.shared?.ok("GET", "/classes/\(klass.id)/obsidian.zip") { try r.data.write(to: u); Store.shared.say("Saved \(u.lastPathComponent).") } } catch { Store.shared.say(error.localizedDescription, error: true) } }
     }
 }
 
@@ -153,7 +153,7 @@ struct ClassTopicsAsk: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(again ? "Find all topics again?" : "Find topics in \(TopicWords.plural(n, "lecture"))").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-                Text(again ? "This replaces the topics found in \(TopicWords.plural(n, "lecture"))." : "Topics keep their names from lecture to lecture, so later lectures add to the same ones.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                if again { Text("This replaces the topics found in \(TopicWords.plural(n, "lecture")).").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
             }
             ClaudeNotice()
             if let e {
@@ -165,7 +165,7 @@ struct ClassTopicsAsk: View {
                     Button { guard let c = choice, !busy else { return }; busy = true; Task { await send(c); busy = false } } label: { MainLabel(busy ? "Sending" : "Find Topics\(price.map { ", about \($0)" } ?? "")") }
                         .buttonStyle(.glassProminent).disabled(busy || choice == nil || desk.settings?.has_key != true)
                 }.controlSize(.large)
-            } else { Text("There's nothing new to look through.").foregroundStyle(Ink.quiet) }
+            } else { Text("Nothing new to tag.").foregroundStyle(Ink.quiet) }
         }
         .onChange(of: desk.usual, initial: true) { if choice == nil { choice = $1 } }
     }
@@ -223,7 +223,7 @@ private struct TopicCard: View {
             TextField("Name", text: $name)
             Button("Save") { save() }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("Type another topic's name to merge the two into one.") }
+        } message: { Text("Another topic's name merges the two.") }
     }
     private func open(_ l: ClassTopicsData.Lecture, _ t: Double?) { nav.seek = t; nav.go(.lecture(l.recording_id)) }
     private func save() {

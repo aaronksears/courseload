@@ -235,7 +235,7 @@ struct RecordingPage: View {
         case "Summary": SummarySection(recording: rec, onChange: set, onSeek: { player.seek($0) })
         case "Notes":
             if let c = rec.class_id, rec.kind != "other" { LectureNoteCard(classId: c, date: rec.date) }
-            else { Text("Give this recording a class to keep notes with it: More, then Edit Details.").foregroundStyle(Ink.quiet).card(padding: 20) }
+            else { Text("To add notes, choose a class in Edit Details.").foregroundStyle(Ink.quiet).card(padding: 20) }
         case "Files":
             if let c = rec.class_id { LectureFilesPart(classId: c, date: rec.date) }
             if !rec.livePhotos.isEmpty { photos(rec) }
@@ -261,8 +261,8 @@ struct RecordingPage: View {
                     }
                 case .notes: LectureNoteSide(classId: rec.kind == "other" ? nil : rec.class_id, date: rec.date)
                 case .summary: SideScroll { SummarySection(recording: rec, onChange: set, onSeek: { player.seek($0) }) }
-                case .topics: SideScroll { if rec.hasLines { TopicsSection(recording: rec, onSeek: { player.seek($0) }) } else { GlassEmpty("Topics come from the transcript, once there is one.") } }
-                case .explained: SideScroll { if rec.hasLines || !(rec.summary_md ?? "").isEmpty { ExplanationsSection(recording: rec) } else { GlassEmpty("Once there's a transcript, Claude can explain parts of it here.") } }
+                case .topics: SideScroll { if rec.hasLines { TopicsSection(recording: rec, onSeek: { player.seek($0) }) } else { GlassEmpty("Needs a transcript first.") } }
+                case .explained: SideScroll { if rec.hasLines || !(rec.summary_md ?? "").isEmpty { ExplanationsSection(recording: rec) } else { GlassEmpty("Needs a transcript first.") } }
                 case .file:
                     LectureFileSide(classId: rec.class_id, date: rec.date) {
                         if !rec.livePhotos.isEmpty { photos(rec) }
@@ -492,7 +492,7 @@ struct RecordingPage: View {
             .padding(.top, 10)
         } else if !rec.parts.isEmpty || rec.status == "empty" {
             Text(rec.parts.isEmpty ? "No audio yet." : rec.parts.contains { $0.status == "recording" } ? "The audio is still uploading."
-                 : "The audio for this recording was deleted. The transcript is kept below.")
+                 : "The audio was deleted. The transcript is kept.")
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
                 .frame(maxWidth: .infinity)
                 .padding(14)
@@ -593,8 +593,7 @@ struct RecordingPage: View {
             if lines.isEmpty {
                 transcriptPlaceholder(rec)
             } else {
-                Text(fixing ? "Tap a line to correct it." : "Tap a line to play from there. Tap a speaker's name to rename them.")
-                    .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
+                if fixing { Text("Tap a line to correct it.").font(.caption).foregroundStyle(Theme.ink.opacity(0.5)) }
                 LazyVStack(alignment: .leading, spacing: 14) {
                     ForEach(Array(blocks.enumerated()), id: \.offset) { _, b in
                         VStack(alignment: .leading, spacing: 2) {
@@ -665,14 +664,14 @@ struct RecordingPage: View {
         let s = rec.status
         Group {
             if s == "empty" || s == "recording" {
-                Text("The audio is still uploading. The transcript appears here once it's transcribed.")
+                Text("The audio is still uploading.")
             } else if let busy = rec.parts.first(where: { $0.status == "transcribing" }) {
                 Label("Transcribing on \(MacOwner.mac)… \(busy.progress.map { "\($0)%" } ?? "")", systemImage: "hourglass")
             } else if s == "waiting" {
-                Label("Waiting for \(MacOwner.mac). It's transcribed the next time the CourseLoad app is open there and the Mac is plugged in or above 40% battery.",
+                Label("Waiting for \(MacOwner.mac), plugged in or above 40% battery.",
                       systemImage: "laptopcomputer")
             } else if s == "failed" {
-                Label("Transcription failed. Use the retry button above to try again.", systemImage: "exclamationmark.triangle")
+                Label("Transcription failed. Try again above.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Theme.danger)
             } else {
                 Text("No speech was found in this recording.")

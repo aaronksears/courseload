@@ -10,7 +10,7 @@ struct ObsidianTab: View {
     var body: some View {
         let v = VaultSync.shared.snapshot(), folder = str(v["folder"]), on = v["enabled"] as? Bool ?? false
         Panel(title: "Your notes, both ways") {
-            Say("Pick a vault, and it gets a folder for each semester and class, with a note for every lecture. Write there or here and it shows up in both while CourseLoad is open. The rest of the vault is never read or changed.")
+            Say("Keeps your notes the same here and in Obsidian. The rest of your vault isn't touched.")
             if let folder {
                 SetSwitch("Sync with \(name(folder))", state(v), on: Binding(get: { on }, set: { x in run { try await VaultSync.shared.set(enabled: x, transcripts: nil) } }))
                 SetSwitch("Include full transcripts", on: Binding(get: { v["transcripts"] as? Bool ?? false }, set: { x in run { try await VaultSync.shared.set(enabled: nil, transcripts: x) } }))
@@ -30,7 +30,7 @@ struct ObsidianTab: View {
         .task { await VaultSync.shared.findAccount(); app.objectWillChange.send() }
         let o = ObsidianSync.shared.snapshot(), place = ObsidianSync.folder
         Panel(title: "Lectures only, one way") {
-            Say("Writes your summaries and topics into a CourseLoad folder every 15 minutes. You don't need this if you use the one above. Notes you change there are left alone.")
+            Say("Summaries and topics only. Not needed with notes sync on.")
             if let place {
                 SetSwitch("Sync to \(name(place))/CourseLoad", oneWay(o), on: Binding(get: { ObsidianSync.enabled }, set: { ObsidianSync.enabled = $0; app.objectWillChange.send(); if $0 { Task { await ObsidianSync.shared.sync() } } }))
                 SetSwitch("Include full transcripts", on: Binding(get: { ObsidianSync.transcripts }, set: { ObsidianSync.transcripts = $0; app.objectWillChange.send(); if ObsidianSync.enabled { Task { await ObsidianSync.shared.sync() } } }))
@@ -42,7 +42,6 @@ struct ObsidianTab: View {
             }.padding(.top, 2)
         }
         Panel(title: "Download as a vault") {
-            Say("One note for each lecture, topic and class, linked together, ready to unzip into a vault. Downloading again later replaces the same notes.")
             SetRow(title: "Which classes") { FormMenu(name: "Which classes", items: [("", "Every class", "square.stack")] + store.termNames.map { ($0, $0, "calendar") }, choice: term, wide: true) { term = $0 }.frame(width: 190) }
             SetSwitch("Include full transcripts", on: $transcripts)
             HStack(spacing: 10) { Button("Download...") { var q: [String: String] = [:]; if !term.isEmpty { q["term"] = term }; if transcripts { q["transcripts"] = "true" }; Task { await Settle.save("/obsidian.zip", q, name: term.isEmpty ? "CourseLoad vault.zip" : "CourseLoad \(term).zip") } }; Spacer() }.padding(.top, 5)

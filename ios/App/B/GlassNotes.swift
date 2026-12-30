@@ -34,9 +34,9 @@ struct GlassNotes: View {
                     ForEach(store.visibleClasses) { k in Button { make(k) } label: { Label(k.name, systemImage: ClassIcon.of(k).symbol) } }
                 } label: { round("square.and.pencil") }.glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("New note").disabled(!notes.loaded)
             }
-            if notes.unsupported { GlassEmpty("Your server needs an update. Press Update now in Settings, Server, and notes will show up here.") }
+            if notes.unsupported { GlassEmpty("Your server needs an update. Press Update now in Settings, Server.") }
             else if !notes.loaded { if notes.unreachable { GlassEmpty("Couldn't load your notes. Check your connection.") } else { ProgressView().frame(maxWidth: .infinity).padding(.top, 40) } }
-            else if here.isEmpty { GlassEmpty(q.isEmpty ? "No notes yet. Add a class with its meeting days, and set the semester's dates, to get a note for each lecture." : "Nothing matches.") }
+            else if here.isEmpty { GlassEmpty(q.isEmpty ? "No notes yet. Classes need meeting days and semester dates." : "Nothing matches.") }
             ForEach(classes, id: \.self) { id in part(store.klass(id)?.name ?? "Class", id, here.filter { $0.class_id == id }, find: !q.isEmpty) }
             if !general.isEmpty { part("General", "general", general, find: !q.isEmpty) }
             if notes.loaded { bin }

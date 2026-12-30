@@ -8,7 +8,7 @@ struct LectureFilesButton: View {
     @State private var files: [Materials.File] = []
     @State private var problem: String?
     var body: some View {
-        RoundButton("Files", "paperclip", help: files.isEmpty ? "Add slides or handouts to this lecture" : "This lecture's files") { open = true }
+        RoundButton("Files", "paperclip", help: files.isEmpty ? "Add files" : "This lecture's files") { open = true }
             .overlay(alignment: .topTrailing) {
                 if !files.isEmpty { Text("\(files.count)").font(.system(size: 10, weight: .bold).monospacedDigit()).foregroundStyle(Ink.onAccent).padding(.horizontal, 5).frame(minWidth: 17, minHeight: 17).background(Ink.accent, in: .capsule).offset(x: 4, y: -4).allowsHitTesting(false) }
             }
@@ -18,7 +18,7 @@ struct LectureFilesButton: View {
                     Text("Files for this lecture").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink).padding(.bottom, 4)
                     if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
                     FileList(classId: classId, files: files) { f in open = false; nav.fileBeside = f }
-                    DropSlot(hint: "Or drop them anywhere on the page. Study guides can use them too.") { Materials.choose(classId, date: date) }
+                    DropSlot(hint: "Or drop them here") { Materials.choose(classId, date: date) }
                 }
                 .buttonStyle(ClearGlass()).padding(22).frame(width: 380).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
             }
@@ -46,7 +46,7 @@ struct TakesFiles: ViewModifier {
 /// The place to add a file, wherever files can be added: a row like the ones it adds to. Click it, or drop on it.
 struct DropSlot: View {
     var title = "Add files"
-    var hint = "Click to choose, or drop them here"
+    var hint = "Or drop them here"
     var symbol = "plus"
     var over = false
     var act: () -> Void
@@ -142,7 +142,7 @@ struct FileList: View {
         }
         .confirmationDialog("Delete \(removing?.title ?? "this file")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { m in
             Button("Delete", role: .destructive) { Materials.remove(classId, m) }
-        } message: { _ in Text("It's removed from the class and from any study guide that uses it. This can't be undone.") }
+        } message: { _ in Text("Study guides lose it too. This can't be undone.") }
     }
 }
 
@@ -182,7 +182,7 @@ struct MissedLecture: View {
                 } _: {
                   if reading ?? !shelf.lecture.isEmpty { FileSide(shelf: shelf) } else {
                     VStack(alignment: .leading, spacing: 14) {
-                        Text(ahead ? "This lecture hasn't happened yet. You can write notes and add files before it." : today ? "Not recorded yet." : "This lecture wasn't recorded. If you have audio of it, from Voice Memos or someone else, add it here and it gets a transcript.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                        Text(ahead ? "This lecture hasn't happened yet." : today ? "Not recorded yet." : "Not recorded.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
                         if !ahead {
                             HStack {
                                 if today { Button { nav.recordClass = classId; nav.recording = true } label: { MainLabel("Record…") }.buttonStyle(.glassProminent).disabled(recorder.state != .idle) }
@@ -196,7 +196,7 @@ struct MissedLecture: View {
                 half { Text("Your notes").font(.system(size: 16, weight: .bold)).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader) } _: {
                     if let n = notes.lecture(classId, date) { NotePane(id: n.id, bare: true) } else {
                         VStack(alignment: .leading, spacing: 12) {
-                            Text("No notes for this lecture yet.").foregroundStyle(Ink.quiet)
+                            Text("No notes yet.").foregroundStyle(Ink.quiet)
                             Button("Start Notes") { Task { do { _ = try await notes.openLecture(classId, date) } catch { store.say(error.localizedDescription, error: true) } } }.controlSize(.large)
                         }.padding(.horizontal, 24)
                     }

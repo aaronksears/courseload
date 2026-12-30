@@ -24,8 +24,6 @@ struct CurrentTermCard: View {
                         Image(systemName: "calendar").font(.title2).foregroundStyle(Theme.accent)
                         VStack(alignment: .leading, spacing: 2) {
                             Text("Put your classes in a term").displayFont(19).foregroundStyle(Theme.ink)
-                            Text("Add the term's dates to see what week it is, your next day off and when finals start.")
-                                .font(.subheadline).foregroundStyle(Theme.muted)
                         }
                     }
                     Button { editing = .new } label: { Label("Add a term", systemImage: "plus") }.buttonStyle(.primary)
@@ -51,7 +49,7 @@ struct CurrentTermCard: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 Text(headline).displayFont(19).foregroundStyle(Theme.ink)
-                Text(sub).font(.subheadline).foregroundStyle(Theme.muted)
+                if !sub.isEmpty { Text(sub).font(.subheadline).foregroundStyle(Theme.muted) }
             }
             if s.phase == .nodates {
                 Button { editing = .term(term.name) } label: { Label("Add dates", systemImage: "calendar") }
@@ -68,7 +66,7 @@ struct CurrentTermCard: View {
 
     private func lines(_ t: TermInfo, _ s: TermStatus) -> (String, String) {
         switch s.phase {
-        case .nodates: return ("No dates yet", "Add the first and last day of class to see what week it is.")
+        case .nodates: return ("No dates yet", "")
         case .before: return ("Starts \(inDays(s.startsIn))", "First day of class is \(Day.format(t.start_date!, "EEEMMMd"))")
         case .classes: return ("Week \(s.week) of \(s.weeks)", s.classesEndIn == 0 ? "Last day of class is today" : "Classes end \(inDays(s.classesEndIn))")
         case .dayoff: return (s.todayOff?.label.flatMap { $0.isEmpty ? nil : $0 } ?? "Day off", "No class today · week \(s.week) of \(s.weeks)")
@@ -86,11 +84,9 @@ struct CurrentTermCard: View {
         if let n = s.nextOff, s.phase != .dayoff {
             let label = (n.day.label ?? "").isEmpty ? "Day off" : n.day.label!
             out.append("Next day off: \(label), \(range(n.day.start, n.day.end ?? n.day.start)) (\(inDays(n.inDays)))")
-        } else if s.nextOff == nil && (t.days_off ?? []).isEmpty {
-            out.append("No days off added")
         }
         if [.before, .classes, .dayoff].contains(s.phase), let e = t.end_date { out.append("Last day of class \(short(e))") }
-        if let fs = t.finals_start { out.append("Finals \(range(fs, t.finals_end ?? fs))") } else { out.append("No finals week set") }
+        if let fs = t.finals_start { out.append("Finals \(range(fs, t.finals_end ?? fs))") }
         return out
     }
 }
@@ -204,7 +200,7 @@ struct TermEditorSheet: View {
 
                     if let c = conflict {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("You already have a term called **\(c)**. Merge \(original ?? "this term") into it? Their classes come together, and dates you filled in here replace that term's.")
+                            Text("You already have a term called **\(c)**. Merge \(original ?? "this term") into it? Dates filled in here replace that term's.")
                                 .font(.subheadline).foregroundStyle(Theme.ink)
                             HStack {
                                 Button("Merge") { Task { await save(merge: true) } }.buttonStyle(.primary).disabled(saving)

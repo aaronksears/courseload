@@ -99,7 +99,7 @@ struct WorkDetail: View {
                     ForEach(moments.prefix(place == .popup ? 3 : 12)) { l in
                         Button((l.title ?? "Lecture") + ", " + Day.inline(l.date), systemImage: "waveform") { nav.open = nil; nav.seek = l.moments.first?.t; nav.go(.lecture(l.recording_id)) }.buttonStyle(.link).lineLimit(1)
                     }
-                    if moments.isEmpty { Text("Nothing from your lectures matches this yet.").font(.callout).foregroundStyle(Ink.quiet) }
+                    if moments.isEmpty { Text("No matching lectures yet.").font(.callout).foregroundStyle(Ink.quiet) }
                     if let links { LectureMatch(id: id, links: links, open: $matching) { self.links = $0 }.padding(.top, 2) }
                 }
             }
@@ -220,7 +220,6 @@ private struct LectureMatch: View {
         VStack(alignment: .leading, spacing: 12) {
             if !links.topics.isEmpty { Text("Topics: " + links.topics.map(\.name).joined(separator: ", ")).font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
             if open, let e = links.estimate {
-                Text("Claude picks which of this class's topics the assignment covers.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
                 ClaudeNotice()
                 ModelTable(choice: $choice, tokensIn: e.input_tokens, tokensOut: e.output_tokens, rightAway: true)
                 HStack {

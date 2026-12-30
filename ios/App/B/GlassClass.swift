@@ -79,10 +79,10 @@ struct GlassClass: View {
                 busy = ""
             }
         }
-        .alert("Add the syllabus?", isPresented: $askSyllabus) { Button("Choose a File") { pick(.syllabus) }; Button("Cancel", role: .cancel) {} } message: { Text("Add it once, and this button opens it from then on. A PDF works best.") }
+        .alert("Add the syllabus?", isPresented: $askSyllabus) { Button("Choose a File") { pick(.syllabus) }; Button("Cancel", role: .cancel) {} } message: { Text("No syllabus yet.") }
         .confirmationDialog("Delete \(k.name)?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete Class", role: .destructive) { Task { if await store.deleteClass(id) { store.say("Deleted \(k.name)."); dismiss() } } }
-        } message: { Text("Its \(store.assignments.filter { $0.class_id == id }.count) assignments are deleted too. This can't be undone. To keep it but hide it, archive it instead.") }
+        } message: { Text("Its \(store.assignments.filter { $0.class_id == id }.count) assignments are deleted too. This can't be undone. You can archive it instead.") }
     }
 
     private func head(_ k: ClassInfo) -> some View {
@@ -161,7 +161,7 @@ private struct ClassGlance: View {
         } right: {
         GlassPart("Lectures") { if rows.count > 3 { see("See all", .lectures) } } content: {
             let few = (ahead.map { [$0] } ?? []) + gone.reversed().filter { $0.date != ahead?.date }.prefix(2)
-            if few.isEmpty { GlassEmpty(data.recs == nil ? "Loading..." : "Add meeting days to this class, and dates to its semester, to see its lectures here.") } else { GlassRows(items: few, inset: 66) { ClassLectureRow(row: $0, klass: klass) } }
+            if few.isEmpty { GlassEmpty(data.recs == nil ? "Loading..." : "Needs meeting days and semester dates.") } else { GlassRows(items: few, inset: 66) { ClassLectureRow(row: $0, klass: klass) } }
         }
         let top = Array((data.topics?.topics ?? []).sorted { $0.score > $1.score }.prefix(4))
         if !top.isEmpty {
@@ -250,7 +250,7 @@ private struct ClassLectures: View {
             Button(action: upload) { Label("Add audio", systemImage: "square.and.arrow.down").frame(maxWidth: .infinity, minHeight: 32) }
         }.buttonStyle(.glass).fontWeight(.semibold).foregroundStyle(Ink.accent)
         dates
-        if rows.isEmpty { GlassEmpty(data.recs == nil ? "Loading..." : "No lectures yet. Record one to see it here.") }
+        if rows.isEmpty { GlassEmpty(data.recs == nil ? "Loading..." : "No lectures yet.") }
         if !later.isEmpty { GlassPart("Still to come", open: $ahead) { Text("\(later.count)").foregroundStyle(Ink.quiet) } content: { list(later) } }
         ForEach(weeks, id: \.key) { w, l in GlassPart(Day.weekName(w)) { list(l) } }
         OtherNotesCard(klass: klass)
@@ -263,11 +263,11 @@ private struct ClassLectures: View {
         if t?.start_date == nil || t?.end_date == nil {
             if let name = klass.term, !name.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Add the first and last day of class for \(name) to list every lecture here.").foregroundStyle(Ink.ink)
+                    Text("\(name) needs its dates.").foregroundStyle(Ink.ink)
                     Button("Set the Dates") { term = .term(name) }.buttonStyle(.glass).foregroundStyle(Ink.accent)
                 }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(Ink.row, in: .rect(cornerRadius: 20))
-            } else { GlassEmpty("Give this class a semester, under Edit Class, to list every lecture here.") }
-        } else if (klass.meeting_days ?? "").isEmpty { GlassEmpty("Add its meeting days, under Edit Class, to list every lecture here.") }
+            } else { GlassEmpty("Needs a semester. Choose one in Edit Class.") }
+        } else if (klass.meeting_days ?? "").isEmpty { GlassEmpty("Needs meeting days. Add them in Edit Class.") }
     }
 }
 
@@ -326,7 +326,7 @@ struct ClassDetails: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack(spacing: 14) { GlassTile(klass: k, size: 52); Text(k.name).font(.title2.weight(.bold)).foregroundStyle(Ink.ink) }
-                    if rows.isEmpty, notes.isEmpty { GlassEmpty("Nothing here yet. Add its code, professor, times and place.") }
+                    if rows.isEmpty, notes.isEmpty { GlassEmpty("No details yet.") }
                     if !rows.isEmpty {
                         VStack(spacing: 0) {
                             ForEach(rows, id: \.0) { n, v in

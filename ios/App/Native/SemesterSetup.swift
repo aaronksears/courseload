@@ -56,9 +56,9 @@ enum FeedKind: String, CaseIterable, Identifiable {
     }
     var help: String {
         switch self {
-        case .canvas: "In Canvas, open Calendar and tap Calendar Feed (bottom right). Copy the link. One feed covers all your Canvas courses."
-        case .learningSuite: "In Learning Suite, open a course, go to Schedule, tap Get iCalendar Feed and copy the link. Add one per course. Learning Suite refreshes it once a day."
-        case .canvasAPI: "Optional, adds points and marks work you've submitted as done. In Canvas, go to Account, Settings, New Access Token. Your school may not allow student tokens."
+        case .canvas: "In Canvas: Calendar, then Calendar Feed at the bottom right."
+        case .learningSuite: "In Learning Suite: a course's Schedule, then Get iCalendar Feed. Each course has its own."
+        case .canvasAPI: "Optional, for points and submitted work. In Canvas: Account, Settings, New Access Token."
         }
     }
     var urlLabel: String { self == .canvasAPI ? "Canvas address" : "Feed link" }
@@ -165,8 +165,6 @@ struct SemesterSetupSheet: View {
     @ViewBuilder private var wizard: some View {
         VStack(alignment: .leading, spacing: Space.subtitle) {
             PageHeader(eyebrow: "New semester", title: "Set up \(term.isEmpty ? "your semester" : term)")
-            Text("Classes, course links, feeds and colors in one go. You can change any of it later.")
-                .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
         }
         stepDots
         switch step {
@@ -248,19 +246,17 @@ struct SemesterSetupSheet: View {
                         .frame(width: 90).modifier(InputFieldStyle(focused: false))
                 }
                 if store.termNames.contains(term) {
-                    Text("You already have classes in \(term). New ones will join them.").font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
+                    Text("\(term) already has classes. New ones join them.").font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
                 }
             }
             dateRow("First day of class", $start, min: nil)
             dateRow("Last day of class", $end, min: start)
-            Text("These show what week it is on Home and list each class's lectures. Add finals and days off later from Settings > Terms.")
-                .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
             if !oldClasses.isEmpty {
                 Toggle(isOn: $archive) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Archive last semester's \(plain("es", oldClasses.count, "class"))")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                        Text("\(oldTerms.filter { !$0.isEmpty }.joined(separator: ", ").isEmpty ? "Classes without a term" : oldTerms.filter { !$0.isEmpty }.joined(separator: ", ")) will move to Archived, out of your planners. Nothing is deleted.")
+                        Text("\(oldTerms.filter { !$0.isEmpty }.joined(separator: ", ").isEmpty ? "Classes without a term" : oldTerms.filter { !$0.isEmpty }.joined(separator: ", ")) will be archived. Nothing is deleted.")
                             .font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
                     }
                 }
@@ -300,7 +296,7 @@ struct SemesterSetupSheet: View {
                 withAnimation(.snappy) { classes.append(NewClass(color: classColorChoices[classes.count % classColorChoices.count])) }
             } label: { Label("Add another class", systemImage: "plus") }
                 .buttonStyle(.ghost(fullWidth: true))
-            Text("Tip: include the class number. Canvas matches its courses to your classes by name or number.")
+            Text("Include the class number so Canvas can match it.")
                 .font(.caption).foregroundStyle(Theme.ink.opacity(0.55)).multilineTextAlignment(.center)
         }
     }
@@ -410,7 +406,7 @@ struct SemesterSetupSheet: View {
             VStack(alignment: .leading, spacing: 10) {
                 CardTitle(text: "Canvas", symbol: "link")
                 if hasCanvasFeed {
-                    Blurb("Your Canvas feed is already connected. It covers every course, so it will bring in \(term) assignments on its own.")
+                    Blurb("Canvas is already connected.")
                 } else {
                     Blurb(FeedKind.canvas.help)
                     feedField($canvasFeed, FeedKind.canvas.placeholder)
@@ -419,7 +415,7 @@ struct SemesterSetupSheet: View {
             .card(padding: 20)
             VStack(alignment: .leading, spacing: 12) {
                 CardTitle(text: "Learning Suite", symbol: "link")
-                Blurb(FeedKind.learningSuite.help + " Leave any class empty if it doesn't use Learning Suite.")
+                Blurb(FeedKind.learningSuite.help)
                 ForEach($classes) { $c in
                     if !c.name.trimmingCharacters(in: .whitespaces).isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
@@ -433,9 +429,6 @@ struct SemesterSetupSheet: View {
                 }
             }
             .card(padding: 20)
-            Text("Feeds are optional. You can add them later in Settings > Canvas and Learning Suite.")
-                .font(.caption).foregroundStyle(Theme.ink.opacity(0.55)).frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
         }
     }
 
@@ -644,7 +637,6 @@ struct SchoolSyncPage: View {
     var body: some View {
         SettingsPage(title: "Canvas and Learning Suite") {
             VStack(alignment: .leading, spacing: 12) {
-                Blurb("New and changed assignments come in automatically every few hours. Your progress, status and planner days are never overwritten.")
                 if let sources {
                     if !sources.isEmpty {
                         VStack(spacing: 0) {
@@ -688,7 +680,7 @@ struct SchoolSyncPage: View {
                 Task { await setCourse(pair.source, pair.course, ["skip": true, "remove_existing": true]) }
             }
             Button("Keep them") { Task { await setCourse(pair.source, pair.course, ["skip": true, "remove_existing": false]) } }
-        } message: { _ in Text("Anything you've started, finished or attached files to is kept either way.") }
+        } message: { _ in Text("Work you've started or finished is kept.") }
     }
 
     private func row(_ s: SyncSource) -> some View {
@@ -732,7 +724,7 @@ struct SchoolSyncPage: View {
                 Text("Last sync: \(last.added ?? 0) new, \(last.updated ?? 0) updated\((last.skipped ?? 0) > 0 ? ", \(last.skipped!) skipped" : "")."
                      + ((last.new_courses ?? []).isEmpty ? "" : " First seen: \(last.new_courses!.joined(separator: ", ")).")).font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
             } else {
-                Text("Sync it to see which courses this link brings in.").font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
+                Text("Not synced yet").font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
             }
             ForEach(s.courses) { c in
                 let key = "\(s.id)|\(c.course)"
@@ -771,7 +763,7 @@ struct SchoolSyncPage: View {
             }
             if s.kind != FeedKind.learningSuite.rawValue {
                 Toggle(isOn: Binding(get: { s.include_new }, set: { v in Task { await includeNew(s, v) } })) {
-                    Text("Automatically include courses that show up later").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.75))
+                    Text("Include courses that show up later").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.75))
                 }
                 .tint(Theme.accent)
             }
@@ -940,7 +932,6 @@ struct ImportWrapUpPage: View {
         SettingsPage(title: "Import and wrap up") {
             VStack(alignment: .leading, spacing: 12) {
                 CardTitle(text: "Import from a spreadsheet", symbol: "tablecells")
-                Blurb("Fill in the template in Excel, Google Sheets or Numbers, save it as CSV, and import it here. Use the class column to say which class each assignment belongs to. Importing the same sheet again only adds the new rows.")
                 HStack(spacing: 8) {
                     Button { Task { await template() } } label: { Label("Template", systemImage: "arrow.down.doc") }
                         .buttonStyle(.ghost(fullWidth: true))
@@ -955,7 +946,6 @@ struct ImportWrapUpPage: View {
 
             VStack(alignment: .leading, spacing: 12) {
                 CardTitle(text: "Wrap up a semester", symbol: "archivebox")
-                Blurb("Download everything from a term as one zip, with a folder for each class: assignments as a spreadsheet, attached files, and each lecture's summary, transcript, audio and photos. Then delete the photos to free up space.")
                 if let terms {
                     if terms.isEmpty { Blurb("No classes yet.") } else {
                         Toggle(isOn: $audio) {
@@ -980,7 +970,7 @@ struct ImportWrapUpPage: View {
                             isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }),
                             titleVisibility: .visible, presenting: confirming) { t in
             Button("Delete photos", role: .destructive) { Task { await removePhotos(t) } }
-        } message: { _ in Text("This can't be undone. Download the semester first if you want to keep them.") }
+        } message: { _ in Text("This can't be undone. Download the semester first to keep them.") }
     }
 
     private func termRow(_ t: TermExport) -> some View {

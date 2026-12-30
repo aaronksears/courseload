@@ -37,9 +37,9 @@ struct ClassForm: View {
                     line("Icon") { IconPick(klass: $c) }
                     line("Credits") { FormField(hint: "like 4", text: text(\.credits)) }
                     line("Course site") { FormField(hint: "like https://canvas.school.edu/courses/1234", text: text(\.site_url)) }
-                    line("Nicknames") { FormField(hint: "like orgo, ochem (for quick add)", text: text(\.nicknames)) }
+                    line("Nicknames") { FormField(hint: "like orgo, ochem", text: text(\.nicknames)) }
                     line("Notes", tall: true) { FormField(hint: "Textbook, office hours, syllabus links", text: text(\.notes), lines: 3...6) }
-                    line("Summaries", tall: true) { FormField(hint: "Instructions for this class's lecture summaries. Empty uses your usual ones.", text: text(\.summary_instructions), lines: 2...6) }
+                    line("Summaries", tall: true) { FormField(hint: "Your usual instructions", text: text(\.summary_instructions), lines: 2...6) }
                 }
                 .padding(.horizontal, 3).padding(.vertical, 2)
             }
@@ -91,7 +91,7 @@ struct ClassForm: View {
     }
     private func kept(_ saved: ClassInfo?) {
         func lost(_ k: KeyPath<ClassInfo, String?>) -> Bool { let v = c[keyPath: k] ?? ""; return !v.isEmpty && saved?[keyPath: k] != v }
-        if lost(\.icon) || lost(\.icon_color) { store.say("The class is saved, but choosing its icon or icon color needs the newest server. Open Settings, then Server, and press Update now.", error: true) }
+        if lost(\.icon) || lost(\.icon_color) { store.say("Class saved. Update the server to choose its icon.", error: true) }
     }
     /// The message belongs in the form, not behind it.
     private func fail() { problem = store.notice?.text ?? "Couldn't save the class."; store.notice = nil }

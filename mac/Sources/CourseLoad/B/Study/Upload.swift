@@ -27,7 +27,7 @@ struct UploadSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(onto == nil ? "Upload audio" : "Add audio to \(onto!.title.isEmpty ? "this recording" : onto!.title)").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-            DropSlot(title: file?.lastPathComponent ?? "Choose an audio or video file", hint: file == nil ? "Voice Memos, mp3, wav, mov, mp4 and more. You can also drop one here." : length > 0 ? lectureLength(length) : "Ready to upload", symbol: "waveform", over: over, act: choose)
+            DropSlot(title: file?.lastPathComponent ?? "Choose an audio or video file", hint: file == nil ? "Or drop one here" : length > 0 ? lectureLength(length) : "Ready to upload", symbol: "waveform", over: over, act: choose)
                 .disabled(sent != nil || started != nil)
             if file != nil, onto == nil {
                 VStack(spacing: 9) {

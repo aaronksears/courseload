@@ -88,10 +88,6 @@ struct SignInView: View {
             Text("CourseLoad")
                 .displayFont(38, relativeTo: .largeTitle)
                 .foregroundStyle(Theme.ink)
-            Text("Sign in with the same account you use on the web.")
-                .font(.subheadline)
-                .foregroundStyle(Theme.ink.opacity(0.6))
-                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -128,7 +124,7 @@ struct SignInView: View {
                     SecureField("", text: $accessSecret, prompt: prompt("Client secret"))
                         .submitLabel(.done)
                 }
-                Text("If your site asks for a Cloudflare sign-in before CourseLoad's, create a service token in Zero Trust > Access > Service credentials, allow it in your app's policy, and paste it here.")
+                Text("From Zero Trust > Access > Service credentials.")
                     .font(.footnote).foregroundStyle(Theme.ink.opacity(0.55))
                     .fixedSize(horizontal: false, vertical: true)
             }

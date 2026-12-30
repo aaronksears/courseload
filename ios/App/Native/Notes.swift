@@ -122,7 +122,7 @@ struct OtherNotesCard: View {
                 if notes.loaded {
                     let own = notes.inClass(klass.id).filter { $0.kind != "lecture" }
                     if own.isEmpty {
-                        Text("For exam plans, formulas or anything else that isn't one lecture.")
+                        Text("No other notes yet.")
                             .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
                     } else { NoteListView(notes: own) }
                 } else { LoadingNotes() }
@@ -230,12 +230,12 @@ struct NotesPage: View {
                 }
                 if notes.unsupported {
                     EmptyStateView(symbol: "square.and.pencil", title: "Your server needs an update",
-                                   message: "Press Update now in Settings, Server, and notes will show up here.").card()
+                                   message: "Press Update now in Settings, Server.").card()
                 } else if !notes.loaded {
                     LoadingNotes().card(padding: 20)
                 } else if here.isEmpty {
                     EmptyStateView(symbol: "square.and.pencil", title: "No notes yet",
-                                   message: "Add a class with its meeting days, and set the semester's dates, to get a note for each lecture.").card()
+                                   message: "Classes need meeting days and semester dates.").card()
                 }
                 ForEach(classes, id: \.self) { id in
                     section(store.klass(id)?.name ?? "Class", store.klass(id).map { Color(hex: $0.color) }, here.filter { $0.class_id == id }, id)
@@ -355,7 +355,7 @@ struct NotePage: View {
             } else if notes.loaded {
                 ScrollView {
                     EmptyStateView(symbol: "square.and.pencil", title: "Note not found",
-                                   message: "It may have been deleted. Look under Recently deleted on the Notes page.").card().padding(16)
+                                   message: "It may be under Recently deleted.").card().padding(16)
                 }
             } else {
                 LoadingNotes().padding(20)

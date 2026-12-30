@@ -141,7 +141,7 @@ struct PhotoMatchView: View {
                         .frame(maxHeight: .infinity)
                 } else {
                     ScrollView {
-                        Text("Photos taken during \(className.isEmpty ? "this recording" : className). Tap to choose. Each is pinned to the moment it was taken.")
+                        Text("Photos taken during \(className.isEmpty ? "this recording" : className)")
                             .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, Space.sheetSide).padding(.vertical, Space.heading)
@@ -158,7 +158,7 @@ struct PhotoMatchView: View {
                         }
                         .padding(4)
                         if access == .limited {
-                            Text("CourseLoad can only see the photos you've allowed. To pick more, change it in Settings > Apps > CourseLoad > Photos.")
+                            Text("Allow more photos in Settings > Apps > CourseLoad > Photos.")
                                 .font(.footnote).foregroundStyle(Theme.muted).padding(Space.sheetSide)
                         }
                     }
@@ -188,7 +188,7 @@ struct PhotoMatchView: View {
     }
 
     private var emptyText: String {
-        "Photos you take with the Camera between the start and end of the recording show up here. " +
+        "No photos taken during this recording. " +
         (access == .limited ? "CourseLoad can only see the photos you've allowed it to." : "")
     }
 

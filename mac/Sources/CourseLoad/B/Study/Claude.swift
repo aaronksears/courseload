@@ -113,8 +113,8 @@ struct SummaryAsk: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(again ? "Summarize again?" : "Summarize with Claude").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-                Text(again ? (rec.summary_edited == true ? "This replaces the summary you have, including your own edits." : "This replaces the summary you have.") : "You get a summary with links to the moments it came from.")
-                    .foregroundStyle(again && rec.summary_edited == true ? Ink.late : Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                if again { Text((rec.summary_edited == true ? "This replaces the summary you have, including your own edits." : "This replaces the summary you have."))
+                    .foregroundStyle(again && rec.summary_edited == true ? Ink.late : Ink.quiet).fixedSize(horizontal: false, vertical: true) }
             }
             ClaudeNotice()
             ModelTable(choice: $choice, tokensIn: e.input_tokens, tokensOut: e.output_tokens)
@@ -131,7 +131,7 @@ struct SummaryAsk: View {
                 .buttonStyle(.plain)
                 if showWords {
                     TextEditor(text: $words).font(.system(size: 13)).scrollContentBackground(.hidden).foregroundStyle(Ink.ink).frame(height: 150).padding(8).background(Ink.ink.opacity(0.05), in: .rect(cornerRadius: 10)).accessibilityLabel("Instructions")
-                    Text(e.instructions_source?.from == "class" ? "These are \(e.instructions_source?.class_name ?? "this class")'s own instructions. Changes here are only for this recording." : e.instructions_source?.from == "recording" ? "These were used last time for this recording." : "These are your usual instructions. Changes here are only for this recording.")
+                    Text(e.instructions_source?.from == "class" ? "\(e.instructions_source?.class_name ?? "this class")'s instructions. Changes are only for this recording." : e.instructions_source?.from == "recording" ? "Used last time for this recording." : "Changes are only for this recording.")
                         .font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -166,11 +166,10 @@ struct TopicsAsk: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(again ? "Find topics again?" : "Find this lecture's topics").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-                Text(again ? "This replaces the topics found for this lecture." : "Claude lists what the lecture taught, how much each thing was stressed, and the moments that cover it.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                if again { Text("This replaces the topics found for this lecture.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
             }
             ClaudeNotice()
             ModelTable(choice: $choice, tokensIn: estimate.input_tokens, tokensOut: estimate.output_tokens)
-            Text("Haiku is plenty for finding topics. Sonnet is better at judging what was stressed.").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Text("Prices are estimates.").font(.callout).foregroundStyle(Ink.quiet)
                 Spacer()
@@ -271,7 +270,7 @@ struct ExplainsSelection: ViewModifier {
                     if let p = picked, asking == nil {
                         Button("Explain", systemImage: "lightbulb") { asking = p }.buttonStyle(ClearGlass(height: 32, weight: .semibold, under: true))
                             .position(x: min(max(p.rect.midX, 60), g.size.width - 60), y: p.rect.maxY + 26 > g.size.height ? max(20, p.rect.minY - 24) : p.rect.maxY + 24)
-                            .help("Have Claude explain these words. You see the price first.")
+                            .help("Explain with Claude")
                     }
                 }
             }
@@ -290,7 +289,7 @@ struct ExplanationsSide: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 if let items = saved?.items {
-                    if items.isEmpty { Text("Select words in the transcript or summary, then press Explain. The answers are kept here.").foregroundStyle(Ink.quiet) }
+                    if items.isEmpty { Text("Nothing explained yet. Select words in the transcript or summary to start.").foregroundStyle(Ink.quiet) }
                     ForEach(items) { e in
                         VStack(alignment: .leading, spacing: 9) {
                             HStack(alignment: .top) {

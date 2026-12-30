@@ -131,7 +131,6 @@ data class RecordHint(val classId: String?, val recordingId: String?, val title:
         Btn("Start recording", R.drawable.ic_mic, Look.RECORD, Modifier.fillMaxWidth(), tall = true) {
             ask.launch(if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS) else arrayOf(Manifest.permission.RECORD_AUDIO))
         }
-        Small("Recording keeps going with the screen off, and saves on this phone first, so it works with no signal.")
     }
 }
 
@@ -157,7 +156,6 @@ data class RecordHint(val classId: String?, val recordingId: String?, val title:
                 for (l in rec.levels) Box(Modifier.weight(1f).height((44 * l.coerceIn(0.08f, 1f)).dp).clip(CircleShape).background(tone.copy(alpha = 0.35f + 0.65f * l)))
             }
             rec.notice?.let { Problem(it) }
-            if (rec.notice == null) Small(if (rec.phase == Phase.PAUSED) "Nothing is recorded until you resume." else "You can turn the screen off or use other apps. Recording keeps going.", align = TextAlign.Center)
         }
         Btn(if (rec.marks == 0) "Mark important" else "Mark important (${rec.marks})", R.drawable.ic_star, modifier = Modifier.fillMaxWidth(), tall = true) {
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -171,7 +169,7 @@ data class RecordHint(val classId: String?, val recordingId: String?, val title:
     }
     if (confirm) AlertDialog({ confirm = false }, containerColor = pal.surface,
         title = { Title("Stop recording?", 22) },
-        text = { Small("It's saved on this phone and uploads when there's a connection.") },
+        text = { Small("It uploads when you're online.") },
         confirmButton = { Btn("Stop and save", look = Look.DANGER) { confirm = false; scope.launch(Dispatchers.IO) { Recorder.stop() } } },
         dismissButton = { Btn("Keep recording", look = Look.GHOST) { confirm = false } })
 }
@@ -185,14 +183,14 @@ data class RecordHint(val classId: String?, val recordingId: String?, val title:
             Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button) { Recorder.dismissSaved() }, contentAlignment = Alignment.Center) { Ico(R.drawable.ic_x, 18.dp, pal.muted, "Dismiss") }
         }
         val rid = done[j.id]
-        Small("${j.target.title}, ${j.target.className}. " + if (rid == null) "It's safe on this phone and will upload on its own." else "Uploaded. The transcript appears once the Mac has worked through it.")
+        Small("${j.target.title}, ${j.target.className}. " + if (rid == null) "Uploads when you're online." else "Uploaded.")
         if (rid != null) Btn("Open it", look = Look.GHOST) { Recorder.dismissSaved(); onOpen("/recordings/$rid") }
     }
 }
 
 @Composable private fun Battery(onBattery: () -> Unit) = Card {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { Ico(R.drawable.ic_battery, 18.dp); Title("Long recordings", 20) }
-    Small("Android may stop an app to save battery. Let CourseLoad run without limits, so a long lecture isn't cut off.")
+    Small("Stops Android from cutting off a long lecture.")
     Btn("Allow long recordings", look = Look.GHOST, modifier = Modifier.fillMaxWidth(), onClick = onBattery)
     if (Build.MANUFACTURER.equals("samsung", true)) Small("On a Samsung, also add CourseLoad in Settings > Battery > Background usage limits > Never auto sleeping apps.")
 }

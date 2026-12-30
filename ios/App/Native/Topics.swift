@@ -226,7 +226,7 @@ struct TopicDetail: View {
             Button("Save") { Task { await rename() } }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Use another topic's name to merge the two.")
+            Text("Another topic's name merges the two.")
         }
     }
 
@@ -302,14 +302,14 @@ struct ClassTopicsSection: View {
         return VStack(alignment: .leading, spacing: 12) {
             Text(data.topics.isEmpty
                  ? (data.transcribed > 0
-                    ? "Have Claude tag your lectures to browse this class by concept and see what was stressed most."
-                    : "Once lectures are transcribed, Claude can tag them with the concepts they taught.")
-                 : "\(TopicWords.plural(data.topics.count, "topic")) from \(TopicWords.plural(tagged, "lecture")), ranked by how much the professor stressed them.")
+                    ? "No topics yet."
+                    : "Needs a transcript first.")
+                 : "\(TopicWords.plural(data.topics.count, "topic")) from \(TopicWords.plural(tagged, "lecture"))")
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
             if data.queued > 0 {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Claude is tagging \(TopicWords.plural(data.queued, "lecture")). Batches usually take a few minutes; you can leave this page.")
+                    Text("Tagging \(TopicWords.plural(data.queued, "lecture")).")
                 }
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
             }
@@ -339,8 +339,6 @@ struct ClassTopicsSection: View {
                         Task { await start(m, md, retag: true) }
                     }
                 }
-                Text("Topics keep their names from lecture to lecture, so later lectures add to the same topics.\(settings?.auto_topics == true ? " New summaries tag their lecture's topics automatically." : "")")
-                    .font(.caption).foregroundStyle(Theme.ink.opacity(0.5)).fixedSize(horizontal: false, vertical: true)
             }
             if let e = data.error, !e.isEmpty, data.queued == 0 { Text(e).font(.subheadline).foregroundStyle(Theme.danger) }
             if let error { Text(error).font(.subheadline).foregroundStyle(Theme.danger) }
@@ -387,9 +385,6 @@ struct ClassTopicsSection: View {
                 .accessibilityLabel("Sort topics")
             }
             VStack(alignment: .leading, spacing: 0) {
-                Label("Emphasis meter: how strongly and how long the professor covered each topic, across every lecture.", systemImage: "gauge.with.dots.needle.50percent")
-                    .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
-                    .padding(.bottom, 8)
                 ForEach(Array(rows.enumerated()), id: \.element.id) { i, t in
                     if i > 0 { Divider().overlay(Theme.line.opacity(0.7)) }
                     topicRow(t, data)
@@ -451,13 +446,7 @@ struct ClassTopicsSection: View {
                             onRenamed: { id in Task { await load(); selected = id } },
                             onClose: { selected = nil })
             } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Tap a topic to see where it was taught.").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                    Text("Lines are connections a lecture made between two topics. Drag to move the map, pinch to zoom.")
-                        .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
-                    Text("Want this in Obsidian? Export the notes above and open the folder as a vault; its graph view shows the same web.")
-                        .font(.caption).foregroundStyle(Theme.ink.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
-                }
+                Text("Choose a topic").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -475,7 +464,7 @@ struct ClassTopicsSection: View {
             } else {
                 ConceptMapView(overview: data, color: color, selected: $selected, withLectures: withLectures, seed: klass.id)
                     .frame(height: PaletteStore.isGlass ? (Device.isPad ? 520 : 360) : 420)
-                if PaletteStore.isGlass { Text("Bigger, darker dots were stressed more, and red rings came up for a test.").font(.footnote).foregroundStyle(Theme.ink.opacity(0.65)).padding(.horizontal, 4) }
+                if PaletteStore.isGlass { Text("Red rings came up for a test.").font(.footnote).foregroundStyle(Theme.ink.opacity(0.65)).padding(.horizontal, 4) }
                 detail
             }
         }
@@ -746,10 +735,10 @@ struct LectureLinksCard: View {
             CardTitle(text: "From your lectures", symbol: "waveform")
             if data.topics.isEmpty {
                 if hasTopics {
-                    Text("No topics match this assignment's words yet. Add one, or let Claude pick.")
+                    Text("No matching topics yet.")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                 } else {
-                    Text("Tag this class's lectures in the Topics section of its class page to see the moments that cover this.")
+                    Text("This class's lectures aren't tagged yet.")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
                     if !assignment.class_id.isEmpty { let cid = assignment.class_id
                         Button { router.push(NativeRoute.klass(cid)) } label: { Label("Open the class", systemImage: "arrow.right") }
@@ -757,8 +746,6 @@ struct LectureLinksCard: View {
                     }
                 }
             } else {
-                Text("The parts of your lectures that cover this. Tap a time to play from there.")
-                    .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
             }
             if hasTopics {
                 ViewThatFits(in: .horizontal) {

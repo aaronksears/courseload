@@ -148,7 +148,7 @@ struct DayPage: View {
         ScrollView {
             VStack(spacing: 14) {
                 Panel(title: "Needs a time") {
-                    Text(p.needs.isEmpty ? "Everything for this day has a time." : "Drag one onto the day.").font(.callout).foregroundStyle(Ink.quiet).padding(.leading, 4)
+                    if p.needs.isEmpty { Text("Everything for this day has a time.").font(.callout).foregroundStyle(Ink.quiet).padding(.leading, 4) }
                     ForEach(p.needs) { a in
                         WorkCard(a: a, klass: store.klass(a.class_id), showDue: true)
                             .opacity(board.hold == .card(a.id) ? 0.35 : 1)
@@ -313,7 +313,7 @@ private struct SlotView: View {
             }
         }
         .background { if held != nil { RoundedRectangle(cornerRadius: 10).fill(Color(0xFFFFFF, 0x262938)).shadow(color: .black.opacity(0.2), radius: 10, y: 5) } }.contentShape(.rect).onHover { hover = $0 }
-        .help(own ? "Drag to move, or drag the bottom edge to change how long" : slot.kind == .meeting ? "Open this lecture" : slot.line)
+        .help(own ? "Drag to move or resize" : slot.kind == .meeting ? "Open this lecture" : slot.line)
         .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("day")) } action: { board.slots[slot.id] = $0 }
         .onDisappear { board.slots[slot.id] = nil }
         .onTapGesture { if own { nav.picked = slot.id; nav.open = slot.id } else { openLecture() } }

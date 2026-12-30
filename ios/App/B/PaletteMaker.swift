@@ -87,7 +87,6 @@ struct PaletteMaker: View {
                     part("Buttons and links") { swatch(-1, "Buttons and links") }
                     part("Behind the glass") { HStack(spacing: 8) { ForEach(0..<5, id: \.self) { swatch($0, "Color \($0 + 1)") } } }
                     SoftColors(hex: Binding(get: { at < 0 ? p.accent : p.shapes[at] }, set: { if at < 0 { p.accent = $0 } else { p.shapes[at] = $0 } }), most: at < 0 ? 0.125 : 0.085).id(at)
-                    Text("Colors are adjusted a little where they'd make words hard to read.").font(.footnote).foregroundStyle(Ink.quiet)
                 }.padding(20)
             }
             .navigationTitle(start.id.isEmpty ? "New palette" : "Edit palette").navigationBarTitleDisplayMode(.inline)

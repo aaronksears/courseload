@@ -34,8 +34,8 @@ struct ClaudeTab: View {
 
     private func keyPart(_ s: Full) -> some View {
         Panel(title: "Your key") {
-            if let who = s.shared_key_from, !who.isEmpty { Say("You're using \(who)'s key, so what you ask Claude is billed to \(who). To pay for your own, save a key here.") }
-            else { Say("Claude is billed to your own Anthropic account. The key is kept on your server and never shown again.") }
+            if let who = s.shared_key_from, !who.isEmpty { Say("Billed to \(who), with their key.") }
+            else { Say("Billed to your Anthropic account.") }
             SetRow(title: s.own ? "Saved, ending in \(s.key_hint.filter { $0.isLetter || $0.isNumber })" : "Anthropic API key") {
                 SecretField(hint: s.own ? "Paste a new one" : "sk-ant-...", text: $key).frame(width: 210)
                 Button { let k = key.trimmingCharacters(in: .whitespacesAndNewlines); Task { if await put(["api_key": k], "Key saved.") { key = "" } } } label: { MainLabel(s.own ? "Replace" : "Save") }.modifier(MainButton()).disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -53,18 +53,16 @@ struct ClaudeTab: View {
         let done = (u?.jobs ?? []).filter { $0.status == "done" && $0.kind == "summary" && ($0.input_tokens ?? 0) > 0 }
         let tin = done.isEmpty ? 28000 : done.reduce(0) { $0 + ($1.input_tokens ?? 0) } / done.count, tout = done.isEmpty ? 5000 : done.reduce(0) { $0 + ($1.output_tokens ?? 0) } / done.count
         return Panel(title: "Usual model and speed") {
-            Say("What's picked when a Claude panel opens. You always see the price and can change it before anything is sent.")
             ModelTable(choice: Binding(get: { desk.usual }, set: { c in if let c { Task { await put(["summary_model": c.model, "summary_mode": c.mode], nil) } } }), tokensIn: tin, tokensOut: tout)
                 .padding(.horizontal, 13).padding(.vertical, 8).background(Ink.row, in: .rect(cornerRadius: 11))
-            Say(done.isEmpty ? "Prices are for one typical 50-minute lecture. Longer ones cost more." : "Prices are for one lecture, from your average so far.")
-            if !newer.isEmpty { Say("Anthropic has released \(newer.joined(separator: " and ")). This version of CourseLoad can't use \(newer.count == 1 ? "it" : "them") yet, so nothing changes until you update.") }
+            Say(done.isEmpty ? "Prices are for a 50-minute lecture." : "Prices are for your average lecture.")
+            if !newer.isEmpty { Say("Update CourseLoad to use \(newer.joined(separator: " and ")).") }
         }
     }
 
     private func wordsPart(_ s: Full) -> some View {
         let now = s.summary_instructions.isEmpty ? s.default_instructions : s.summary_instructions
-        return Panel(title: "What to ask for in summaries") {
-            Say("Used for every lecture, unless its class has its own below.")
+        return Panel(title: "Summary instructions") {
             WriteBox(text: $words)
             HStack {
                 Button { Task { await put(["summary_instructions": words], "Instructions saved.", fresh: true) } } label: { MainLabel("Save") }.modifier(MainButton()).disabled(words == now || words.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -77,8 +75,7 @@ struct ClaudeTab: View {
 
     @ViewBuilder private var classPart: some View {
         if !store.visibleClasses.isEmpty {
-            Panel(title: "For each class") {
-                Say("Give a class its own, like \"list every reaction mechanism\" for chemistry.")
+            Panel(title: "Instructions by class") {
                 ForEach(store.visibleClasses) { c in
                     let own = !(c.summary_instructions ?? "").isEmpty
                     Button { editing = c } label: {
@@ -103,7 +100,7 @@ struct ClaudeTab: View {
                 stat("Text sent and written", tokens(u.input_tokens + u.output_tokens), "tokens, \(tokens(u.output_tokens)) of them written")
             }
             if let r = u.remaining_usd, u.added_usd > 0, !u.shared { PartBar(part: r / u.added_usd, bad: u.low).padding(.horizontal, 4).padding(.vertical, 2) }
-            if u.low { Say("Credit is below \(ClaudeSettings.money(u.warn_below)). Add more in the Anthropic Console, then write it down here.", bad: true) }
+            if u.low { Say("Credit is below \(ClaudeSettings.money(u.warn_below)). Add more in the Anthropic Console.", bad: true) }
             if let f = u.family, !f.isEmpty { Say("Includes " + f.map { "\($0.name): \(ClaudeSettings.money($0.spent_usd)) for \(Settle.many($0.requests, "request"))" }.joined(separator: ", ") + ".") }
             if !u.by_month.isEmpty { head("By month"); ForEach(u.by_month, id: \.month) { m in plain(Day.format(m.month + "-01", "MMMMyyyy"), Settle.many(m.summaries, "request"), ClaudeSettings.money(m.cost_usd)) } }
             if !u.jobs.isEmpty {
@@ -125,7 +122,7 @@ struct ClaudeTab: View {
                     FormField(hint: "Dollars", text: $warn).frame(width: 90)
                     Button("Save") { if let n = Double(warn), n >= 0 { Task { await put(["credit_warn_below": n], "Saved.") } } }.disabled(Double(warn).map { $0 < 0 || $0 == s?.credit_warn_below } ?? true)
                 }
-                Say("Anthropic doesn't share your balance with apps, so this is what you've added minus what CourseLoad has spent.")
+                Say("Estimated from the credit you've added.")
             }
         }
     }
@@ -167,7 +164,6 @@ private struct ClassWords: View {
     var body: some View {
         let own = !(klass.summary_instructions ?? "").isEmpty
         SetSheet(title: "Summaries for \(klass.name)", width: 560) {
-            Say(own ? "This class has its own instructions." : "This class uses the usual ones. Change them here and only this class changes.")
             WriteBox(text: $text, height: 280)
         } buttons: {
             if own { Button("Use the Usual") { save("") } }

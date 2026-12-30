@@ -57,7 +57,7 @@ struct JumpPanel: View {
         VStack(spacing: 0) {
             HStack(spacing: 11) {
                 Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .medium)).foregroundStyle(Ink.quiet)
-                TextField("Search everything, or go to a page", text: $query, prompt: Text("")).modifier(Hint(text: "Search everything, or go to a page", empty: query.isEmpty))
+                TextField("Search", text: $query, prompt: Text("")).modifier(Hint(text: "Search", empty: query.isEmpty))
                     .textFieldStyle(.plain).font(.system(size: 19)).foregroundStyle(Ink.ink).focused($focused)
                     .onSubmit { run() }
                     .onKeyPress(.downArrow) { at = max(0, min(at + 1, self.groups.reduce(0) { $0 + $1.items.count } - 1)); return .handled }

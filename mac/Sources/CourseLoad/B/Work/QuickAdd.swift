@@ -105,7 +105,7 @@ struct QuickAdd: View {
     private func dates(_ due: String) -> [Date] { guard let a = Day.date(due), let b = Day.date(until) else { return [] }; return Recurrence.dates(from: a, freq, until: b, weekdays: weekdays(due).sorted()) }
     private func series(_ due: String) -> String {
         let d = dates(due); guard let last = d.last else { return "Pick a due date and a last day." }
-        return "Makes \(Settle.many(d.count, "assignment"))\(d.count >= Recurrence.maxOccurrences ? ", the most at once" : ""), the last due \(Day.inline(Day.string(last))). Put {n} in the title to number them, like Quiz {n}."
+        return "Makes \(Settle.many(d.count, "assignment"))\(d.count >= Recurrence.maxOccurrences ? ", the most at once" : ""), the last due \(Day.inline(Day.string(last))). Number them with {n}."
     }
     private func keep(_ due: String, _ time: String, _ type: AssignmentKind, _ p: QuickAddResult) {
         let by = planned(due)

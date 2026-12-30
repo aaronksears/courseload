@@ -118,8 +118,6 @@ struct QuickAddSheet: View {
                     .foregroundStyle(Theme.danger)
             }
 
-            Text("Tap a chip to change it · no time means 11:59 pm")
-                .font(.caption).foregroundStyle(Theme.muted)
 
             HStack(spacing: 10) {
                 Button("More details") {
@@ -142,7 +140,7 @@ struct QuickAddSheet: View {
     private var noClasses: some View {
         VStack(spacing: 16) {
             EmptyStateView(symbol: "books.vertical", title: "Add a class first",
-                           message: "Quick add puts each assignment in a class. Set up your semester's classes first.")
+                           message: "Set up your semester's classes first.")
             Button("Set up a semester") {
                 dismiss()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { Router.shared.sheet = .semester }

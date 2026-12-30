@@ -14,7 +14,7 @@ struct NotesPage: View {
         HStack(spacing: 14) {
             list.padding(12).frame(width: narrow ? 230 : 290).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
             if let id = nav.note, notes.notes[id] != nil { NotePane(id: id) } else {
-                ContentUnavailableView { Label(notes.loaded ? "Choose a note" : "Loading your notes", systemImage: "note.text").foregroundStyle(Ink.ink) } description: { Text(notes.unreachable ? "Can't reach your CourseLoad server right now." : "Or start a new one with Command-Option-N.").foregroundStyle(Ink.quiet) }
+                ContentUnavailableView { Label(notes.loaded ? "Choose a note" : "Loading your notes", systemImage: "note.text").foregroundStyle(Ink.ink) } description: { if notes.unreachable { Text("Can't reach your CourseLoad server right now.").foregroundStyle(Ink.quiet) } }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.page, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
             }
         }
@@ -206,7 +206,7 @@ struct SavingText: View {
         switch notes.state(id) {
         case .saved: Text("Saved.").foregroundStyle(Ink.quiet)
         case .saving: Text("Saving.").foregroundStyle(Ink.quiet)
-        case .waiting: Text("Kept on this Mac until your server answers.").foregroundStyle(Ink.late)
+        case .waiting: Text("Not synced yet").foregroundStyle(Ink.late)
         case .refused(let why): Text(why).foregroundStyle(Ink.late).lineLimit(2)
         }
     }

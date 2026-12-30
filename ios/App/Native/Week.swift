@@ -310,7 +310,7 @@ struct WeekScreen: View {
             if let events = schedules.events[selected], !events.isEmpty { EventList(events: events) }
             DayTodos(day: selected, onDrag: { dragging = $0 }, swiping: swipingDays)
             if items.isEmpty {
-                Text("Nothing planned. Tap the calendar button on any assignment, or hold one and drag it onto a day.")
+                Text("Nothing planned.")
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)

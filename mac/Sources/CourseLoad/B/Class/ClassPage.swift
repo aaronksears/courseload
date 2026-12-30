@@ -46,7 +46,7 @@ struct ClassPage: View {
             .modifier(DropGlow(on: dropping, words: "Add to \(k.name)"))
             .confirmationDialog("Delete \(k.name)?", isPresented: $deleting) {
                 Button("Delete Class", role: .destructive) { Task { if await store.deleteClass(id) { store.say("Deleted \(k.name)."); nav.go(.today) } } }
-            } message: { Text("Its \(store.assignments.filter { $0.class_id == id }.count) assignments are deleted too. This can't be undone. To keep it but hide it, archive it instead.") }
+            } message: { Text("Its \(store.assignments.filter { $0.class_id == id }.count) assignments are deleted too. This can't be undone. You can archive it instead.") }
         } else if store.loadedAt == nil { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) } else {
             ContentUnavailableView { Label("This class was deleted", systemImage: "book.closed").foregroundStyle(Ink.ink) }
         }
@@ -59,14 +59,13 @@ struct ClassPage: View {
             HStack(alignment: .title, spacing: 10) {
                 ClassHead(klass: k)
                 Spacer()
-                RoundButton("Class Details", "info", help: "Professor, section, notes and the rest") { facts = true }
+                RoundButton("Class Details", "info", help: "Class details") { facts = true }
                     .popover(isPresented: $facts, arrowEdge: .bottom) { ClassFacts(klass: k) { facts = false; nav.classForm = id } }
                 RoundButton("Syllabus", "list.clipboard", help: syllabus == nil ? "Add the syllabus" : "Open the syllabus") { if let s = syllabus { nav.go(.file(FileSpot(s, id))) } else { adding = true } }
                     .popover(isPresented: $adding, arrowEdge: .bottom) {
                         VStack(alignment: .leading, spacing: 14) {
                             Text("Syllabus").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-                            Text("Add it once, and this button opens it from then on.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
-                            DropSlot(title: "Choose the syllabus", hint: "Or drop it here. A PDF works best.", symbol: "list.clipboard", over: over) { adding = false; Materials.choose(id, kind: "syllabus") }
+                            DropSlot(title: "Choose the syllabus", hint: "Or drop it here", symbol: "list.clipboard", over: over) { adding = false; Materials.choose(id, kind: "syllabus") }
                                 .dropDestination(for: URL.self) { u, _ in guard let f = u.first(where: \.isFileURL) else { return false }; adding = false; Task { await Materials.add(id, [f], kind: "syllabus") }; return true } isTargeted: { over = $0 }
                         }.modifier(PopUp(width: 370))
                     }
@@ -103,7 +102,7 @@ struct ClassPage: View {
 
     private func archive(_ k: ClassInfo) {
         var c = k; c.archived = !(k.archived ?? false)
-        Task { if await store.updateClass(c) { store.say(c.archived == true ? "Archived \(k.name). Choose Archived at the bottom of the sidebar to see it." : "\(k.name) is back.", action: "Undo") { var b = c; b.archived = k.archived ?? false; Task { await store.updateClass(b) } } } }
+        Task { if await store.updateClass(c) { store.say(c.archived == true ? "Archived \(k.name)." : "\(k.name) is back.", action: "Undo") { var b = c; b.archived = k.archived ?? false; Task { await store.updateClass(b) } } } }
     }
     private func importFile() {
         let p = NSOpenPanel(); p.allowedContentTypes = [.commaSeparatedText, .tabSeparatedText, .xml, .plainText]; p.message = "Choose a CSV or XML file of assignments for this class."
@@ -161,7 +160,7 @@ private struct ClassFacts: View {
         let rows = [("Code", k.class_number), ("Section", k.section), ("Professor", k.professor), ("Days", ClassPage.days(k)), ("Time", times), ("Place", ClassPage.place(k)), ("Semester", k.term), ("Credits", k.credits)].filter { !($0.1 ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
         VStack(alignment: .leading, spacing: 16) {
             Text("Class details").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-            if rows.isEmpty, notes.isEmpty { Text("Nothing here yet. Add its code, professor, times and place.").foregroundStyle(Ink.quiet) }
+            if rows.isEmpty, notes.isEmpty { Text("No details yet.").foregroundStyle(Ink.quiet) }
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 9) {
                 ForEach(rows, id: \.0) { n, v in GridRow { Text(n).foregroundStyle(Ink.quiet); Text(v ?? "").fontWeight(.medium).foregroundStyle(Ink.ink).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) } }
             }
@@ -208,7 +207,7 @@ private struct Overview: View {
                 }
                 box("Lectures", gone.isEmpty ? "" : "\(recorded) of \(gone.count) recorded") {
                     let ahead = rows.first { $0.state == .today || $0.state == .upcoming }
-                    if rows.isEmpty { Text(data.recs == nil ? "Loading." : "Add meeting days to this class, and dates to its semester, to see its lectures here.").foregroundStyle(Ink.quiet).padding(.horizontal, 4).padding(.vertical, 6) }
+                    if rows.isEmpty { Text(data.recs == nil ? "Loading." : "Needs meeting days and semester dates.").foregroundStyle(Ink.quiet).padding(.horizontal, 4).padding(.vertical, 6) }
                     ForEach((ahead.map { [$0] } ?? []) + gone.reversed().filter { $0.date != ahead?.date }.prefix(3)) { LectureRow(row: $0, klass: klass) }
                     if rows.count > 4 { Button("All Lectures") { nav.parts[klass.id] = .lectures }.padding(.top, 5) }
                 }
@@ -314,7 +313,7 @@ private struct LecturesPart: View {
                 Button("Upload Audio…") { nav.uploadFor = (klass.id, today); nav.uploading = true }
             }
             if rows.isEmpty {
-                Panel(title: data.recs == nil ? "Loading" : "No lectures yet") { Text(data.recs == nil ? "Getting this class's recordings." : "Record one, or give the class meeting days and its semester dates to see every lecture here.").foregroundStyle(Ink.quiet).padding(.leading, 4) }
+                Panel(title: data.recs == nil ? "Loading" : "No lectures yet") { Text(data.recs == nil ? "Getting this class's recordings." : "Needs meeting days and semester dates.").foregroundStyle(Ink.quiet).padding(.leading, 4) }
             }
             if !ahead.isEmpty, only == "all" {
                 let key = "class:ahead", shut = !folds.shut.contains(key) // folded until you open it

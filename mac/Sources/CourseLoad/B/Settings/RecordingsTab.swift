@@ -15,11 +15,11 @@ struct RecordingsTab: View {
         Panel(title: "Transcripts on this Mac") {
             if engine.isInstalled, engine.status != .setupNeeded, engine.status != .installing { working } else { setup }
             if uploader.pendingBytes > 0 {
-                SetRow(title: "Uploading \(Settle.size(Int64(uploader.pendingBytes)))", hint: uploader.lastError ?? "It carries on by itself.") { Button("Try Now") { uploader.kick() } }
+                SetRow(title: "Uploading \(Settle.size(Int64(uploader.pendingBytes)))", hint: uploader.lastError ?? "") { Button("Try Now") { uploader.kick() } }
             }
         }
         Panel(title: "Class reminders") {
-            SetSwitch("Remind me to record", "A notification with a Record button when a class starts.", on: $remind)
+            SetSwitch("Remind me to record", on: $remind)
             if remind {
                 SetRow(title: "When") {
                     FormMenu(name: "When", items: [0, 1, 2, 5, 10].map { (id: "\($0)", title: $0 == 0 ? "At the start" : "\($0) minute\($0 == 1 ? "" : "s") before", symbol: "clock") }, choice: "\(minutes)", wide: true) { minutes = Int($0) ?? 1 }.frame(width: 190)
@@ -27,7 +27,7 @@ struct RecordingsTab: View {
             }
         }
         Panel(title: "Audio on your server") {
-            Say("Audio stays on the server for the semester. When it's over, download it for your own backup, then delete it here. Transcripts and summaries are kept.")
+            Say("Deleting audio keeps transcripts and summaries.")
             if let rows {
                 if rows.isEmpty { Say("No recordings yet.") }
                 ForEach(rows) { r in
@@ -58,7 +58,7 @@ struct RecordingsTab: View {
             }.padding(13).frame(maxWidth: .infinity, alignment: .leading).background(Ink.row, in: .rect(cornerRadius: 11))
         } else if engine.status == .paused {
             SetRow(title: "Waiting", hint: engine.reason) { if !waiting.isEmpty, !engine.reason.localizedCaseInsensitiveContains("recording") { Button("Transcribe Now Anyway") { engine.processNow() } } }
-        } else { SetRow(title: waiting.isEmpty ? "Nothing waiting" : "\(waiting.count) waiting", hint: "New recordings are transcribed by themselves.") { EmptyView() } }
+        } else { SetRow(title: waiting.isEmpty ? "Nothing waiting" : "\(waiting.count) waiting") { EmptyView() } }
         ForEach(Array(waiting.enumerated()), id: \.offset) { _, q in
             // A family member's recording: this Mac transcribes it, but only they can open it.
             let id = q["owner_name"] == nil || q["owner_name"] is NSNull ? q["recording_id"] as? String : nil
@@ -69,7 +69,7 @@ struct RecordingsTab: View {
     private func title(_ q: [String: Any]) -> String { q["recording_title"] as? String ?? "Recording" }
 
     @ViewBuilder private var setup: some View {
-        Say("Transcripts are made on this Mac, free. It needs one download of about 3 GB, and a free Hugging Face account for the part that tells speakers apart.")
+        Say("Needs a 3 GB download and a free Hugging Face account.")
         if engine.status == .installing {
             HStack(spacing: 10) { ProgressView().controlSize(.small); Text("Setting up. This takes a few minutes.").foregroundStyle(Ink.ink) }.padding(.leading, 4)
             if let log = engine.snapshot()["setupLog"] as? String, !log.isEmpty { LogBox(text: log) }

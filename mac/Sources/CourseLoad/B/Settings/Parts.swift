@@ -33,7 +33,7 @@ struct Say: View {
     @Environment(\.sayInset) private var inset
     var text: String, bad = false
     init(_ t: String, bad: Bool = false) { text = t; self.bad = bad }
-    var body: some View { Text(text).font(.callout).foregroundStyle(bad ? Ink.late : Ink.quiet).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, inset) }
+    var body: some View { if !text.isEmpty { Text(text).font(.callout).foregroundStyle(bad ? Ink.late : Ink.quiet).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, inset) } }
 }
 /// A box for many lines of writing.
 struct WriteBox: View {

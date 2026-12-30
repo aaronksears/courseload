@@ -544,7 +544,6 @@ export default function DayPlanner() {
           <aside className="space-y-5 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pb-2">
             <div className="card p-4">
               <h2 className="font-display text-xl text-ink">For this day</h2>
-              <p className="mb-3 text-xs text-quiet">From your weekly planner. Drag onto the timeline to set the time.</p>
               <Tray>
                 {forToday.length ? forToday.map(trayCard) : <p className="rounded-xl border border-dashed border-line py-6 text-center text-xs text-quiet">Nothing here yet</p>}
               </Tray>
@@ -556,7 +555,6 @@ export default function DayPlanner() {
             {dueSoon.length > 0 && (
               <div className="card p-4">
                 <h2 className="font-display text-xl text-ink">Due soon</h2>
-                <p className="mb-3 text-xs text-quiet">Due in the next three days and planned for another day.</p>
                 <div className="space-y-2">{dueSoon.slice(0, 8).map(trayCard)}</div>
               </div>
             )}
@@ -624,9 +622,6 @@ export default function DayPlanner() {
                 )}
               </Timeline>
             </div>
-            <p className="mt-3 text-center text-xs text-quiet">
-              Click an open time to add a block. Drag a block to move it, its bottom edge to change its length, or onto the list to take it off.
-            </p>
           </section>
         </div>
 

@@ -36,7 +36,6 @@ private struct CalendarsPanel: View {
 
     var body: some View {
         Panel(title: "Google calendars") {
-            Say("Events show in Today, Week and Day, apart from homework. CourseLoad checks every 30 minutes, but Google can take a few hours to pass changes on. Nothing here changes your Google Calendar.")
             if let list { ForEach(list) { row($0) } } else { ProgressView().controlSize(.small) }
             HStack(spacing: 10) {
                 Button("Add a Calendar...") { adding = true }
@@ -66,11 +65,11 @@ private struct CalendarsPanel: View {
                 Button("Remove", role: .destructive) { removing = c }
             }
             if family {
-                HStack { Text("Family can see it when you share your day or week").foregroundStyle(Ink.ink); Spacer(minLength: 8); Toggle("Family can see it", isOn: Binding(get: { c.shared }, set: { v in Task { await act("PATCH", "/calendars/\(c.id)", ["shared": v]) } })).labelsHidden().toggleStyle(.switch).tint(Ink.accent) }
+                HStack { Text("Family can see it").foregroundStyle(Ink.ink); Spacer(minLength: 8); Toggle("Family can see it", isOn: Binding(get: { c.shared }, set: { v in Task { await act("PATCH", "/calendars/\(c.id)", ["shared": v]) } })).labelsHidden().toggleStyle(.switch).tint(Ink.accent) }
             }
             if open {
                 if let series {
-                    Text(series.isEmpty ? "Nothing in this calendar repeats." : "Turn off the ones you don't want here, like classes CourseLoad already has. New dates stay hidden too.").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                    Text(series.isEmpty ? "Nothing in this calendar repeats." : "Turn off any you don't want here.").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
                     ForEach(series) { s in
                         HStack(spacing: 12) {
                             Toggle(s.title, isOn: Binding(get: { !s.hidden }, set: { on in Task { await hide(s, !on, c) } })).labelsHidden().toggleStyle(.switch).tint(Ink.accent)
@@ -120,14 +119,14 @@ private struct CalendarsPanel: View {
         @State private var problem: String?
         var body: some View {
             SetSheet(title: "Add a Google calendar") {
-                Say("At calendar.google.com, point at the calendar's name, click the three dots, then Settings and sharing. Under Integrate calendar, copy \"Secret address in iCal format\". Some school and work accounts don't offer it.")
+                Say("At calendar.google.com, open the calendar's Settings and sharing, then copy \"Secret address in iCal format\".")
                 VStack(spacing: 9) {
                     FormLine(name: "Address") { SecretField(hint: "Paste the secret address", text: $url) }
                     FormLine(name: "Name") { FormField(hint: "like Campus events", text: $name) }
                     FormLine(name: "Color") { ColorDots(colors: Self.colors, hex: $color) }
-                    if family { FormLine(name: "Family") { Toggle("Can see it when you share your day or week", isOn: $shared).toggleStyle(.switch).tint(Ink.accent).foregroundStyle(Ink.ink) } }
+                    if family { FormLine(name: "Family") { Toggle("Can see it", isOn: $shared).toggleStyle(.switch).tint(Ink.accent).foregroundStyle(Ink.ink) } }
                 }
-                Say("Anyone with that address can read the calendar, so CourseLoad keeps it private and never shows it again.")
+                Say("Anyone with this address can read the calendar.")
                 if let problem { Say(problem, bad: true) }
             } buttons: {
                 Spacer()
@@ -172,8 +171,7 @@ private struct ImportPanel: View {
     @State private var note: (ok: Bool, text: String)?
     var body: some View {
         Panel(title: "Import a spreadsheet") {
-            Say("Add many assignments at once from a CSV file saved by Excel, Google Sheets or Numbers. Importing the same file again only adds the new rows.")
-            DropSlot(title: busy ? "Importing..." : "Choose a CSV file", hint: "Or drop one here. Each row needs at least a class, a title and a due date.", symbol: "tablecells", over: over) { choosing = true }.disabled(busy)
+            DropSlot(title: busy ? "Importing..." : "Choose a CSV file", hint: "Needs a class, title and due date", symbol: "tablecells", over: over) { choosing = true }.disabled(busy)
             .dropDestination(for: URL.self) { u, _ in guard !busy, let f = u.first, f.isFileURL else { return false }; read(f); return true } isTargeted: { over = $0 }
             if let note { Say(note.text, bad: !note.ok) }
             Button("Get the Template...") { Task { await Settle.save("/import/csv-template", name: "CourseLoad import template.csv") } }.padding(.top, 5)
@@ -181,7 +179,7 @@ private struct ImportPanel: View {
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText]) { if case .success(let u) = $0 { read(u) } }
     }
     private func read(_ u: URL) {
-        guard ["csv", "tsv", "txt"].contains(u.pathExtension.lowercased()) else { note = (false, "That isn't a CSV file. In your spreadsheet app, export or download it as CSV first."); return }
+        guard ["csv", "tsv", "txt"].contains(u.pathExtension.lowercased()) else { note = (false, "That isn't a CSV file. Export it as CSV first."); return }
         let scoped = u.startAccessingSecurityScopedResource(); defer { if scoped { u.stopAccessingSecurityScopedResource() } }
         guard let data = try? Data(contentsOf: u) else { note = (false, "Couldn't read that file."); return }
         busy = true; note = nil

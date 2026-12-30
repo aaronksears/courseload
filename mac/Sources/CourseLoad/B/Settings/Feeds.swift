@@ -51,9 +51,9 @@ enum FeedKind: String, CaseIterable, Identifiable {
     var symbol: String { self == .canvasAPI ? "key" : "link" }
     var help: String {
         switch self {
-        case .canvas: "In Canvas, open Calendar and click Calendar Feed at the bottom right, then copy the link. One feed covers all your Canvas courses."
-        case .learningSuite: "In Learning Suite, open a course, go to Schedule, click Get iCalendar Feed and copy the link. Add one for each course. Learning Suite refreshes it once a day."
-        case .canvasAPI: "Optional. It adds points and marks work you've submitted as done. In Canvas, go to Account, Settings, New Access Token. Your school may not allow student tokens."
+        case .canvas: "In Canvas: Calendar, then Calendar Feed at the bottom right."
+        case .learningSuite: "In Learning Suite: a course's Schedule, then Get iCalendar Feed. Each course has its own."
+        case .canvasAPI: "Optional, for points and submitted work. In Canvas: Account, Settings, New Access Token."
         }
     }
     var hint: String { switch self { case .canvas: "https://byu.instructure.com/feeds/calendars/user_...ics"; case .learningSuite: "https://learningsuite.byu.edu/..."; case .canvasAPI: "https://byu.instructure.com" } }
@@ -80,7 +80,6 @@ struct FeedsPanel: View {
 
     var body: some View {
         Panel(title: "Canvas and Learning Suite") {
-            Say("New and changed assignments come in on their own every few hours. Your progress and planned days are never overwritten.")
             if let sources { ForEach(sources) { row($0) } } else { ProgressView().controlSize(.small) }
             HStack(spacing: 10) { Button("Connect a Feed...") { adding = true }; Spacer() }.padding(.top, 5)
             if let note { Say(note.text, bad: !note.ok) }
@@ -93,7 +92,7 @@ struct FeedsPanel: View {
         .confirmationDialog("Stop syncing \(skipping?.course.course ?? "")?", isPresented: Binding(get: { skipping != nil }, set: { if !$0 { skipping = nil } }), presenting: skipping) { p in
             Button("Remove Its \(Settle.many(p.course.count, "Assignment"))", role: .destructive) { Task { await set(p.source, p.course, ["skip": true, "remove_existing": true]) } }
             Button("Keep Them") { Task { await set(p.source, p.course, ["skip": true, "remove_existing": false]) } }
-        } message: { _ in Text("Anything you've started, finished or attached files to is kept either way.") }
+        } message: { _ in Text("Work you've started or finished is kept.") }
     }
 
     private func row(_ s: SyncSource) -> some View {
@@ -136,7 +135,7 @@ struct FeedsPanel: View {
     }
     /// What the line above it doesn't already say.
     private func last(_ s: SyncSource) -> String? {
-        guard let r = s.last_run else { return "Sync it to see which courses this link brings in." }
+        guard let r = s.last_run else { return "Not synced yet" }
         let said = [(r.skipped ?? 0) > 0 ? "Skipped \(r.skipped!)." : "", (r.new_courses ?? []).isEmpty ? "" : "First seen: \(r.new_courses!.joined(separator: ", "))."].filter { !$0.isEmpty }.joined(separator: " ")
         return said.isEmpty ? nil : said
     }

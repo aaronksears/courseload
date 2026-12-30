@@ -17,8 +17,8 @@ struct SignIn: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(sent ? "Request sent" : !asking ? "Sign in to CourseLoad" : open ? "Create an account" : "Ask for an account").font(.system(size: 24, weight: .bold)).tracking(-0.3).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader)
-            if sent { Text("Once the server's owner says yes, sign in with the username and password you just chose.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) } else {
-                if asking, !open { Text("The server's owner gets a notification and approves it.").foregroundStyle(Ink.quiet) }
+            if sent { Text("You can sign in once the server's owner approves it.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) } else {
+                if asking, !open { Text("The server's owner approves new accounts.").foregroundStyle(Ink.quiet) }
                 VStack(spacing: 9) {
                     if asking { line("Name") { FormField(hint: "What to call you", text: $name, starts: true).textContentType(.name) } }
                     line("Username") { FormField(hint: "", text: $user, submit: go, starts: !asking).textContentType(.username) }

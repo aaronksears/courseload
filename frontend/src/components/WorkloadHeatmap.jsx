@@ -108,9 +108,6 @@ export default function WorkloadHeatmap({ assignments, classesById }) {
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl text-ink">Semester workload</h2>
-          <p className="text-sm text-quiet">
-            What's due each day, weighted so exams and projects count more. Click a week to plan it.
-          </p>
         </div>
         <div className="flex items-center gap-1.5 text-xs font-semibold text-quiet" aria-hidden="true">
           Lighter

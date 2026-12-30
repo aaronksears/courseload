@@ -311,7 +311,6 @@ struct DescriptionView: View {
             Button("Cancel", role: .cancel) {}
             Button("Add") { insertLink() }
         } message: {
-            Text("The selected words become the link.")
         }
     }
 

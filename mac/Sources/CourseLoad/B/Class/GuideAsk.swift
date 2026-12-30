@@ -125,14 +125,13 @@ struct GuideAsk: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     if let cost { Text("About \(cost)").font(.system(size: 24, weight: .bold)).foregroundStyle(Ink.ink).contentTransition(.numericText()) }
-                    Text(empty ? "Pick a lecture or a note to write from." : going).font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                    Text(empty ? "Pick a lecture or note." : going).font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
                 }
                 if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
                 HStack(spacing: 10) {
                     if let cancel { Button("Cancel", action: cancel).keyboardShortcut(.cancelAction) }
                     Button { write() } label: { MainLabel(busy ? "Sending" : "Write the Guide").frame(maxWidth: .infinity) }.buttonStyle(.glassProminent).disabled(busy || choice == nil || desk.settings?.has_key != true || empty)
                 }.controlSize(.large)
-                Text("Nothing is sent to Claude until you press Write.").font(.callout).foregroundStyle(Ink.quiet)
             }.padding(.horizontal, 4).padding(.bottom, 4)
         }
         .animation(.snappy(duration: 0.2), value: cost)

@@ -72,7 +72,6 @@ struct AssignmentParts: View {
         let work = classId.map { c in store.assignments.filter { $0.class_id == c } } ?? store.visibleAssignments
         if work.isEmpty {
             Panel(title: "No assignments yet") {
-                Text("Add one here, or import a list from a class's page.").foregroundStyle(Ink.quiet).padding(.leading, 4)
                 Button("New Assignment…") { nav.adding = true }.controlSize(.large)
             }
         } else if view == "month" { MonthPanel(work: work) } else {

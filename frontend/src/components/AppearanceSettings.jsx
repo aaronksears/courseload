@@ -115,10 +115,6 @@ function PaletteEditor({ palette, onChange, onDelete, onDone }) {
           </label>
         ))}
       </div>
-      <p className="mt-3 text-xs text-quiet">
-        Changes apply as you pick. Borders and hover colors are worked out from these five. Your palettes are saved to your
-        account, so they show up on every device you sign in on.
-      </p>
     </div>
   );
 }
@@ -283,13 +279,12 @@ export default function AppearanceSettings() {
 
       <div className="mt-4 divide-y divide-line">
         {prefs.background !== "none" && (
-          <Toggle checked={prefs.classBackdrop} onChange={(v) => update({ classBackdrop: v })} label="Class colors in the background" hint="Fades to a class's colors on its pages, and blends all your classes on Home, Week and other pages." />
+          <Toggle checked={prefs.classBackdrop} onChange={(v) => update({ classBackdrop: v })} label="Class colors in the background" />
         )}
         <div className="py-3">
           <Slider label="Card glow" min={0} max={300} value={prefs.glow} onChange={(v) => update({ glow: v })} />
-          <span className="block text-xs text-quiet">How brightly cards light up under your cursor. Move the cursor over this card to see it. 0% is off.</span>
         </div>
-        <Toggle checked={prefs.grain} onChange={(v) => update({ grain: v })} label="Paper texture" hint="A faint grain over the page, like printed paper." />
+        <Toggle checked={prefs.grain} onChange={(v) => update({ grain: v })} label="Paper texture" />
         <Toggle checked={prefs.celebrations} onChange={(v) => update({ celebrations: v })} label="Celebrations" hint="A small flourish when you finish an exam or project, or clear a whole week." />
         <Toggle checked={prefs.showSunday} onChange={(v) => update({ showSunday: v })} label="Show Sunday in the planner" hint="Off: the week runs Monday to Saturday, and study plans skip Sundays." />
         <Toggle checked={prefs.showUpcomingTests} onChange={(v) => update({ showUpcomingTests: v })} label="Upcoming tests on the dashboard" hint="Countdowns and study progress for exams and quizzes in the next 14 days." />

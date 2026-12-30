@@ -26,7 +26,6 @@ struct GlassSearch: View {
         let q = query.trimmingCharacters(in: .whitespaces), groups = q.isEmpty ? [] : groups(q)
         NavigationStack {
             GlassPage {
-                if q.isEmpty { Text("Classes, assignments, topics, notes, and anything said in a lecture.").foregroundStyle(Look.shared.backdrop.film ? Ink.ink : Ink.quiet).padding(.horizontal, 4) }
                 ForEach(groups, id: \.name) { g in GlassPart(g.name) { GlassRows(items: g.hits, inset: 60) { row($0) } } }
                 if !q.isEmpty, groups.isEmpty { if looking { ProgressView().frame(maxWidth: .infinity).padding(.top, 30) } else { GlassEmpty("Nothing matches \u{201C}\(q)\u{201D}.") } }
             }

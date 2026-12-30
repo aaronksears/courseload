@@ -230,9 +230,6 @@ struct DayScreen: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("For this day").displayFont(20).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                Text("From your weekly planner. Tap the calendar button to give one a time.")
-                    .font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
-                    .padding(.bottom, 8)
                 if forToday.isEmpty {
                     Text("Nothing planned for this day")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
@@ -246,9 +243,6 @@ struct DayScreen: View {
             if !dueSoon.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Due soon").displayFont(20).foregroundStyle(Theme.ink).accessibilityAddTraits(.isHeader)
-                    Text("Due in the next three days and planned for another day.")
-                        .font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
-                        .padding(.bottom, 8)
                     VStack(spacing: 8) { ForEach(dueSoon) { listRow($0) } }
                 }
             }
@@ -362,11 +356,6 @@ struct DayScreen: View {
                 .frame(height: CGFloat(end - start) * pm)
             }
             .padding(.top, 8)
-            Text("Tap an open time to add a block. Tap a block to change it, or hold and drag to move it.")
-                .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 8)
         }
         .padding(12)
         .card(padding: 0)

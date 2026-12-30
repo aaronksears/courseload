@@ -190,13 +190,13 @@ private struct ShareLinks: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Share this guide").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-            Text("Anyone with a link can read this guide without an account. They can't see anything else of yours.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+            Text("Anyone with a link can read this guide, and nothing else.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 9) {
-                FormLine(name: "For") { FormField(hint: "Who it's for, if you like", text: $label, submit: make) }
+                FormLine(name: "For") { FormField(hint: "Optional", text: $label, submit: make) }
                 FormLine(name: "Works") { FormMenu(name: "How long it works", items: [("", "Until I turn it off", "infinity"), ("7", "For a week", "calendar"), ("30", "For 30 days", "calendar")], choice: days, wide: true) { days = $0 } }
             }
             if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
-            if local { Text("Your server's address only works on your own network, so these links do too.").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
+            if local { Text("These links only work on your own network.").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
             HStack { Spacer(); Button(action: make) { MainLabel("Make a Link") }.buttonStyle(.glassProminent).controlSize(.large).disabled(busy) }
             if let links, !links.isEmpty {
                 Divider()
@@ -220,7 +220,7 @@ private struct ShareLinks: View {
         .task { await load() }
         .confirmationDialog("Turn off this link?", isPresented: Binding(get: { off != nil }, set: { if !$0 { off = nil } }), presenting: off) { l in
             Button("Turn Off", role: .destructive) { Task { do { try await APIClient.shared?.ok("DELETE", "/shares/\(l.id)"); await load() } catch { problem = error.localizedDescription } } }
-        } message: { _ in Text("Anyone who has it won't be able to open the guide anymore.") }
+        } message: { _ in Text("It stops working for anyone who has it.") }
     }
     private var local: Bool { guard links?.first?.url == nil, let h = APIClient.shared?.base.host else { return false }; return h == "localhost" || h.hasSuffix(".local") || h.firstMatch(of: /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/) != nil }
     private func about(_ l: GuideShareLink) -> String {

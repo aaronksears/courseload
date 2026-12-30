@@ -28,10 +28,10 @@ struct AccountTab: View {
         }
         .task { me = try? await APIClient.shared?.get("/auth/me", as: Me.self); await load() }
         .sheet(isPresented: $password) { PasswordSheet() }
-        .confirmationDialog("Sign out of CourseLoad?", isPresented: $out) { Button("Sign Out") { Task { await Session.shared.signOut() } } } message: { Text("Recordings still waiting to upload stay on this Mac and go up after you sign in again.") }
+        .confirmationDialog("Sign out of CourseLoad?", isPresented: $out) { Button("Sign Out") { Task { await Session.shared.signOut() } } } message: { Text("Recordings waiting to upload stay on this Mac.") }
         if let asked, !asked.isEmpty {
             Panel(title: "Asking for an account") {
-                Say("Approve only people you know. They can't see anything until you do.")
+                Say("Approve only people you know.")
                 ForEach(asked) { r in
                     VStack(alignment: .leading, spacing: 9) {
                         SetRow(title: r.name, hint: "\(r.username), asked \(Settle.ago(Settle.date(r.created_at)))") {
@@ -40,7 +40,7 @@ struct AccountTab: View {
                         }
                         if r.taken { Say("That username is already in use. Decline this and ask them to pick another.", bad: true) } else {
                             if r.repeated { Say("More than one request has this username. Check with them which is theirs.", bad: true) }
-                            SetSwitch("Add \(r.name) to my family", "They'd use your Claude key, and your Mac would transcribe their recordings.", on: Binding(get: { join.contains(r.id) }, set: { if $0 { join.insert(r.id) } else { join.remove(r.id) } }))
+                            SetSwitch("Add \(r.name) to my family", "Shares your Claude key and Mac", on: Binding(get: { join.contains(r.id) }, set: { if $0 { join.insert(r.id) } else { join.remove(r.id) } }))
                         }
                     }
                 }
@@ -51,13 +51,13 @@ struct AccountTab: View {
 
     private func familyPart(_ f: Family) -> some View {
         Panel(title: "Family") {
-            if f.can_invite { Say("People here use your Claude key, which they never see, and your Mac transcribes their recordings. Everything else stays private, except the schedules you each choose to share.") }
-            else if f.membership == nil { Say("You're not in a family. The owner of this CourseLoad can invite you to share their Claude key and Mac.") }
+            if f.can_invite { Say("Everyone here uses your Claude key and Mac.") }
+            else if f.membership == nil { Say("You're not in a family.") }
             if let m = f.membership {
                 if m.status == "joined" {
-                    SetRow(title: "\(m.owner_name)'s family", hint: "\(m.owner_name) pays for what you ask Claude, and their Mac transcribes your recordings.") { Button("Leave...") { leaving = m } }
+                    SetRow(title: "\(m.owner_name)'s family", hint: "You share \(m.owner_name)'s Claude key and Mac.") { Button("Leave...") { leaving = m } }
                 } else {
-                    SetRow(title: "\(m.owner_name) invited you", hint: "You'd use their Claude key, and their Mac would download and transcribe your recordings. They'd see their titles and what your requests cost.") {
+                    SetRow(title: "\(m.owner_name) invited you", hint: "You'd share their Claude key and Mac. They'd see your recordings' titles and what your requests cost.") {
                         Button("Decline") { act("DELETE", "/family/members/\(m.id)") }
                         Button { act("POST", "/family/accept") } label: { MainLabel("Join") }.modifier(MainButton())
                     }
@@ -67,7 +67,7 @@ struct AccountTab: View {
                 SetRow(title: m.name, hint: "\(m.username), " + (m.status == "invited" ? "invited, hasn't joined yet" : "\(ClaudeSettings.money(m.spent_usd)) spent with your key")) { Button(m.status == "invited" ? "Cancel" : "Remove...") { removing = m } }
             }
             if f.can_invite {
-                SetRow(title: "Invite someone", hint: "They need an account here first.") {
+                SetRow(title: "Invite someone") {
                     FormField(hint: "Their username", text: $invite, submit: send).frame(width: 170)
                     Button("Invite", action: send).disabled(invite.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
@@ -86,10 +86,10 @@ struct AccountTab: View {
         let others = family.people.filter { !$0.me }.map(\.name)
         if let me = family.people.first(where: \.me), !others.isEmpty {
             Panel(title: "Share your schedule") {
-                Say("\(others.formatted(.list(type: .and))) can look but not change anything. Notes, points, files and recordings are never shared.")
-                share("Class schedule", "Your classes with their days, times and rooms.", "classes", me.classes)
-                share("Week", "Classes, calendar events, and the names of work planned or due each day.", "week", me.week)
-                share("Day", "The same for one day, with your planned times. Also shows when you're both free.", "day", me.day)
+                Say("\(others.formatted(.list(type: .and))) can see what you turn on, but not change it.")
+                share("Class schedule", "Days, times and rooms", "classes", me.classes)
+                share("Week", "Classes, events and work", "week", me.week)
+                share("Day", "Planned times, and when you're both free", "day", me.day)
             }
         }
     }

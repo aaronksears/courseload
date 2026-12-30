@@ -26,7 +26,6 @@ struct TranscriptSide: View {
         let lines = rec.flatLines, now = player.playing || player.time > 0 ? lines.lastIndex { $0.start <= player.time + 0.05 } : nil
         if lines.isEmpty { Text(waiting).foregroundStyle(Ink.quiet).padding(.horizontal, 24) } else {
             VStack(spacing: 0) {
-                if fixing { Text("Click in a line and type. Return saves it, and Escape puts it back.").font(.callout).foregroundStyle(Ink.quiet).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 24).padding(.bottom, 8).transition(.opacity) }
                 TranscriptText(rec: rec, lines: lines, now: now, follow: follow && player.playing, fixing: fixing, dark: scheme == .dark, images: images, hands: hands)
                     .mask { FadeMask(ends: ends) }
                     .modifier(ExplainsSelection(rec: rec, seek: { player.seek($0) }, picked: $picked, asking: $asking))
@@ -94,7 +93,7 @@ struct TranscriptSide: View {
     private var waiting: String {
         if let p = rec.parts.first(where: { $0.status == "transcribing" }) { return "Transcribing on \(MacOwner.mac), \(p.progress ?? 0)%." }
         switch rec.status {
-        case "empty", "recording": return "The audio is still uploading. The transcript appears here once it's ready."
+        case "empty", "recording": return "The audio is still uploading."
         case "waiting": return "Waiting for \(MacOwner.mac). It's transcribed when the Mac is plugged in or above 40% battery."
         case "failed": return "Transcribing failed. Choose Transcribe Again from the menu at the top."
         default: return "No speech was found in this recording."

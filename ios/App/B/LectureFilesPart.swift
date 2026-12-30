@@ -22,7 +22,7 @@ struct LectureFilesPart: View {
             Button { picking = true } label: {
                 HStack(spacing: 14) {
                     Group { if adding { ProgressView() } else { Image(systemName: "plus").font(.body.weight(.semibold)).foregroundStyle(Ink.accent) } }.frame(width: 34)
-                    VStack(alignment: .leading, spacing: 2) { Text(adding ? "Adding..." : "Add files").fontWeight(.semibold).foregroundStyle(Ink.ink); if (files ?? []).isEmpty { Text("Slides or handouts. Study guides can use them too.").font(.subheadline).foregroundStyle(Ink.quiet) } }
+                    VStack(alignment: .leading, spacing: 2) { Text(adding ? "Adding..." : "Add files").fontWeight(.semibold).foregroundStyle(Ink.ink) }
                     Spacer(minLength: 0)
                 }.padding(.horizontal, 14).frame(minHeight: 60).contentShape(.rect)
             }.buttonStyle(.plain).disabled(adding)
@@ -42,7 +42,7 @@ struct LectureFilesPart: View {
         }
         .confirmationDialog("Delete \(removing?.title ?? "this file")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { f in
             Button("Delete", role: .destructive) { Materials.remove(classId, f) }
-        } message: { _ in Text("It's removed from the class and from any study guide that uses it. This can't be undone.") }
+        } message: { _ in Text("Study guides lose it too. This can't be undone.") }
     }
     private func load() async { do { files = try await Materials.of(classId, date); problem = nil } catch { if !Task.isCancelled { problem = error.localizedDescription } } }
     private func row(_ f: Materials.File) -> some View {

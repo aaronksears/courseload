@@ -69,7 +69,7 @@ struct HomeScreen: View {
         VStack(spacing: 12) {
             Image(systemName: "book").font(.system(size: 34, weight: .light)).foregroundStyle(Theme.accent)
             Text("No classes yet").displayFont(24).foregroundStyle(Theme.ink)
-            Text("Add your first class to start tracking readings, homework and exams for it.")
+            Text("Add your first class to get started.")
                 .font(.subheadline).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
             Button { router.sheet = .semester } label: { Label("Set up a semester", systemImage: "sparkles") }
                 .buttonStyle(.primary(fullWidth: true)).padding(.top, 6)
@@ -386,8 +386,6 @@ struct WorkloadHeatmap: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Semester workload").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
-                Text("What's due each day, weighted so exams and projects count more. Tap a week to plan it.")
-                    .font(.subheadline).foregroundStyle(Theme.muted)
             }
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {

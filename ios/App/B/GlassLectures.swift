@@ -36,7 +36,7 @@ struct GlassLectures: View {
                 }.padding(14).background(Ink.row, in: .rect(cornerRadius: 20))
             }
             if rows == nil { ProgressView().frame(maxWidth: .infinity).padding(.top, 40) }
-            else if list.isEmpty { GlassEmpty(failed ? "Couldn't load your lectures. Pull down to try again." : !text.isEmpty || !only.isEmpty ? "Nothing matches." : "Record a lecture, or add an audio file you already have.") }
+            else if list.isEmpty { GlassEmpty(failed ? "Couldn't load your lectures. Pull down to try again." : !text.isEmpty || !only.isEmpty ? "Nothing matches." : "No lectures yet.") }
             else {
                 LazyVStack(alignment: .leading, spacing: 20) {
                     ForEach(weeks, id: \.key) { w, items in GlassPart(Day.weekName(w)) { GlassRows(items: items.sorted { $0.date > $1.date }, inset: 70) { r in Button { router.push(LectureRoute(id: r.id)) } label: { row(r) }.buttonStyle(.plain) } } }

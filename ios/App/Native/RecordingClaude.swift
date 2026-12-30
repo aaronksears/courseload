@@ -54,8 +54,8 @@ struct SummarySection: View {
                 HStack(alignment: .top, spacing: 8) {
                     ProgressView()
                     Text(lastJob?.mode == "standard"
-                         ? "Claude is writing the summary. It should be ready in about a minute; you can leave this page."
-                         : "Claude is writing the summary. Batch summaries usually take a few minutes; you can leave this page.")
+                         ? "Writing the summary, about a minute."
+                         : "Writing the summary, a few minutes.")
                 }
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
             }
@@ -82,7 +82,7 @@ struct SummarySection: View {
             }
 
             if !recording.hasLines {
-                Text("Once the transcript is ready, you can summarize it with Claude here.")
+                Text("Needs a transcript first.")
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
             } else if noKey, ["none", "failed", "empty"].contains(status) {
                 Text("To summarize with Claude, add your Anthropic API key in Settings.")
@@ -254,7 +254,7 @@ private struct InstructionsSheet: View {
                             .padding(10)
                             .background(Theme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     }
-                    Text(sourceText + "Changes here are only for this recording. Set defaults for every class in Settings.")
+                    Text(sourceText + "Changes are only for this recording.")
                         .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
                     if !costLine.isEmpty { Text(costLine).font(.caption).foregroundStyle(Theme.ink.opacity(0.55)) }
                 }
@@ -278,9 +278,9 @@ private struct InstructionsSheet: View {
 
     private var sourceText: String {
         switch source?.from {
-        case "class": return "These start from \(source?.class_name ?? "the class")'s own instructions. "
-        case "recording": return "These are the instructions last used for this recording. "
-        default: return "These start from your default instructions. "
+        case "class": return "\(source?.class_name ?? "The class")'s instructions. "
+        case "recording": return "Used last time for this recording. "
+        default: return ""
         }
     }
 }
@@ -367,13 +367,11 @@ struct TopicsSection: View {
             if data.status == "queued" {
                 HStack(spacing: 8) {
                     ProgressView()
-                    Text("Claude is finding this lecture's topics. You can leave this page.")
+                    Text("Finding topics.")
                 }
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
             }
             if data.tags.isEmpty && data.status != "queued" {
-                Text("Claude can list the concepts this lecture taught, how long each took and how much the professor stressed it, so you can browse the class by concept.")
-                    .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                 if s?.has_key == false {
                     Text("Add your Anthropic API key in Settings to tag topics.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                 } else {

@@ -63,7 +63,7 @@ struct GlassRecording: View {
             Text(t?.title ?? "").foregroundStyle(Ink.quiet).multilineTextAlignment(.center).lineLimit(2).padding(.top, 2)
             Text(Clock.format(recorder.elapsed)).font(.system(size: 78, weight: .bold).monospacedDigit()).tracking(-2).foregroundStyle(on ? Ink.ink : Ink.quiet).lineLimit(1).minimumScaleFactor(0.5).padding(.top, 26).contentTransition(.numericText())
             LevelBars(levels: recorder.levels, color: on ? tint : Ink.quiet, spacing: 4).frame(height: 56).padding(.top, 10).accessibilityHidden(true)
-            Text(on ? "Recording" : recorder.state == .interrupted ? "Paused by another app" : "Paused. Nothing is recorded until you go on.").font(.subheadline.weight(.medium)).foregroundStyle(on ? Ink.late : Ink.quiet).padding(.top, 12)
+            Text(on ? "Recording" : recorder.state == .interrupted ? "Paused by another app" : "Paused").font(.subheadline.weight(.medium)).foregroundStyle(on ? Ink.late : Ink.quiet).padding(.top, 12)
             if let n = recorder.notice { Text(n).font(.subheadline).foregroundStyle(Ink.late).multilineTextAlignment(.center).padding(.top, 8) }
             if !recorder.marks.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
@@ -80,12 +80,11 @@ struct GlassRecording: View {
                     Button { stopping = true } label: { Image(systemName: "stop.fill").font(.title2).foregroundStyle(Ink.late).frame(width: 50, height: 56) }.buttonStyle(.glass).buttonBorderShape(.circle).accessibilityLabel("Stop and save")
                 }
             }.foregroundStyle(Ink.ink)
-            Text("Keeps recording with the screen off").font(.footnote).foregroundStyle(Ink.quiet).padding(.top, 16)
         }
         .frame(maxWidth: 560).padding(.horizontal, 20).padding(.vertical, 8).frame(maxWidth: .infinity).background { GlassBack(klass: klass) }
         .sensoryFeedback(.impact, trigger: recorder.marks.count)
         .confirmationDialog("Stop recording?", isPresented: $stopping, titleVisibility: .visible) {
             Button("Stop and Save") { recorder.stop() }; Button("Keep Recording", role: .cancel) {}
-        } message: { Text("It uploads to CourseLoad when you have a connection. You can add whiteboard photos after class.") }
+        } message: { Text("It uploads when you're online.") }
     }
 }

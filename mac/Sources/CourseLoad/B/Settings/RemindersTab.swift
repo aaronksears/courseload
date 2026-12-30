@@ -16,7 +16,6 @@ struct RemindersTab: View {
 
     var body: some View {
         Panel(title: "Morning digest") {
-            Say("One notification with what you planned for today, what's due soon, your classes and the next test.")
             if let d {
                 SetSwitch("Send a morning digest", on: Binding(get: { d.enabled }, set: { put(["enabled": $0]) }))
                 if d.enabled {
@@ -36,7 +35,7 @@ struct RemindersTab: View {
             ForEach(Self.keys, id: \.0) { k in
                 HStack { Text(k.0).foregroundStyle(Ink.ink); Spacer(); Text(k.1).font(.body.weight(.medium)).foregroundStyle(Ink.quiet) }.padding(.horizontal, 13).frame(height: 34).background(Ink.row, in: .rect(cornerRadius: 11))
             }
-            SetRow(title: "Change one", hint: "The Mac can change the keys for anything in CourseLoad's menus: Keyboard, Keyboard Shortcuts, App Shortcuts.") { Button("Open Keyboard Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!) } }
+            SetRow(title: "Change shortcuts") { Button("Open Keyboard Settings") { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension")!) } }
         }
     }
     private func load() async { do { d = try await APIClient.shared?.get("/digest/upcoming", query: ["days": "7"], as: Upcoming.self) } catch { Store.shared.say(error.localizedDescription, error: true) } }

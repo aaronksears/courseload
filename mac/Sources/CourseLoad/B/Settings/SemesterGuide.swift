@@ -101,11 +101,10 @@ struct SemesterGuide: View {
             FormLine(name: "Year") { FormField(hint: "like 2027", text: Binding(get: { year }, set: { year = String($0.filter(\.isNumber).prefix(4)) })).frame(width: 110) }
             FormLine(name: "Classes") { HStack(spacing: 8) { DateOrNone(date: $start, none: "First day", name: "First day"); Text("to").foregroundStyle(Ink.quiet); DateOrNone(date: $end, none: "Last day", name: "Last day") } }
         }
-        Say("The dates set which week you're in and which lectures each class expects. You can add finals and days off later in Semesters.")
-        if store.termNames.contains(term) { Say("You already have classes in \(term). New ones join them.") }
+        if store.termNames.contains(term) { Say("\(term) already has classes. New ones join them.") }
         if !old.isEmpty {
             let from = Set(old.map { ($0.term ?? "").isEmpty ? "no semester" : $0.term! }).sorted().joined(separator: ", ")
-            SetSwitch("Archive your \(Settle.many(old.count, "older class", "older classes"))", "From \(from). They leave your planner and sidebar. Nothing is deleted.", on: $archive)
+            SetSwitch("Archive your \(Settle.many(old.count, "older class", "older classes"))", "From \(from). Nothing is deleted.", on: $archive)
         }
     }
 
@@ -130,12 +129,12 @@ struct SemesterGuide: View {
             .padding(14).background(Ink.row, in: .rect(cornerRadius: 16))
         }
         Button("Add Another Class") { withAnimation(.snappy(duration: 0.25)) { classes.append(Draft(color: fresh)) } }
-        Say("Include the class number: Canvas matches its courses to your classes by name or number.")
+        Say("Include the class number so Canvas can match it.")
     }
 
     @ViewBuilder private var feeds: some View {
         Text("Canvas").font(.system(size: 15, weight: .bold)).foregroundStyle(Ink.ink).padding(.leading, 4)
-        if hasCanvas { Say("Your Canvas feed is already connected. It covers every course, so \(term) assignments come in on their own.") } else {
+        if hasCanvas { Say("Canvas is already connected.") } else {
             Say(FeedKind.canvas.help)
             FormField(hint: FeedKind.canvas.hint, text: $canvas)
         }
@@ -150,7 +149,6 @@ struct SemesterGuide: View {
                 }.padding(.leading, 4)
             }
         }
-        Say("All of this is optional. You can connect feeds later in Calendars and Import.")
     }
 
     @ViewBuilder private var finish: some View {

@@ -55,10 +55,6 @@ export default function CalendarsCard() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="mb-1 flex items-center gap-2 font-display text-xl text-ink"><CalendarDays size={17} /> Google Calendar</h2>
-          <p className="text-sm text-quiet">
-            Events show in your day, week and Home, apart from homework. CourseLoad checks for changes every 30 minutes,
-            but Google can take a few hours to pass them on. Nothing here changes your Google Calendar.
-          </p>
         </div>
         {list?.length > 0 && (
           <button type="button" className="icon-btn flex-shrink-0" disabled={busy} onClick={() => act(() => api.post("/calendars/refresh"))} aria-label="Check for changes now" title="Check for changes now">

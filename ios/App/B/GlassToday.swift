@@ -9,6 +9,7 @@ struct GlassToday: View {
     @Environment(\.scenePhase) private var phase
     @AppStorage("home.showUpcomingTests", store: AppGroup.defaults) private var showTests = true
     @State private var doneTodos = false
+    @State private var dating: TermEditorTarget?
     @Environment(\.pad) private var pad
 
     var body: some View {
@@ -23,6 +24,7 @@ struct GlassToday: View {
                 GlassHead(title: Day.format(today, "EEEEMMMMd"), line: line(mine, late, plan, now))
                 if store.classes.isEmpty, store.loadedAt != nil { start } else {
                     AppUpdateBanner().tint(Theme.accent)
+                    if !store.classes.isEmpty { semester }
                     GlassSides {
                     GlassPart("To do") { if mine.isEmpty { GlassEmpty("Nothing planned for today.") } else { GlassRows(items: mine) { GlassWork($0) } } }
                     if !late.isEmpty { GlassPart("Overdue") { GlassRows(items: late) { GlassWork($0) } } }
@@ -59,10 +61,15 @@ struct GlassToday: View {
         if let n = p.slots.first(where: { $0.start > now && $0.kind != .block }) { s += ". \(n.title) at \(BlockTime.clock(n.start))" }
         return s + "."
     }
+    private var semester: some View {
+        let term = TermPick.pick(store.terms, filter: store.semesterFilter)
+        return SemesterBar(term: term) { dating = term.map { .term($0.name) } ?? .new }.buttonStyle(.glass)
+            .padding(16).background(Ink.row, in: .rect(cornerRadius: 20))
+            .sheet(item: $dating) { TermEditorSheet(target: $0) }
+    }
     private var start: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("No classes yet").font(.title3.weight(.bold)).foregroundStyle(Ink.ink)
-            Text("Set up a semester and its classes to start planning.").foregroundStyle(Ink.quiet)
             Button("Set Up a Semester") { router.sheet = .semester }.buttonStyle(.glassProminent).foregroundStyle(Ink.onAccent).controlSize(.large)
         }.padding(18).frame(maxWidth: .infinity, alignment: .leading).background(Ink.row, in: .rect(cornerRadius: 20))
     }

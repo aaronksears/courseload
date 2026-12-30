@@ -37,7 +37,7 @@ struct WeekPage: View {
                 WhoPicker()
                 let hidden = sunday || shared ? 0 : onSunday(plan)
                 if hidden > 0 {
-                    Button("\(hidden) on Sunday") { withAnimation(.smooth(duration: 0.3)) { sunday = true } }.buttonStyle(ClearGlass(height: 36)).help("Sunday is hidden. Click to show it.")
+                    Button("\(hidden) on Sunday") { withAnimation(.smooth(duration: 0.3)) { sunday = true } }.buttonStyle(ClearGlass(height: 36)).help("Show Sunday")
                 }
                 Menu { Toggle("Show Sunday", isOn: $sunday.animation(.smooth(duration: 0.3))) } label: { Image(systemName: "ellipsis") }
                     .menuStyle(.button).buttonStyle(RoundGlass()).menuIndicator(.hidden).accessibilityLabel("Week options").help("Week options")

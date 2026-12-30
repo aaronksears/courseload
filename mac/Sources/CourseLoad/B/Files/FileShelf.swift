@@ -26,12 +26,12 @@ struct FileSide: View {
     @ObservedObject var shelf: FileShelf
     var body: some View {
         if let f = shelf.now { FileView(file: f).id(f) } else if shelf.classId == nil {
-            Text("Give this recording a class in Edit Details to see its files here.").foregroundStyle(Ink.quiet).padding(.horizontal, 24)
+            Text("To add files, choose a class in Edit Details.").foregroundStyle(Ink.quiet).padding(.horizontal, 24)
         } else if !shelf.ready { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 9) {
                     if let p = shelf.problem { Text(p).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
-                    DropSlot(title: "Add files to this lecture", hint: "Slides or a handout to read beside your notes") { shelf.choose("+") }
+                    DropSlot(title: "Add files to this lecture", hint: "Or drop them here") { shelf.choose("+") }
                     part("Rest of the class", shelf.others)
                     part("From assignments", shelf.work)
                 }.padding(.horizontal, 18).padding(.bottom, 22)

@@ -55,7 +55,6 @@ import kotlinx.coroutines.withContext
             verticalArrangement = Arrangement.spacedBy(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             AppMark(64.dp)
             Title("CourseLoad", 38)
-            Small("Sign in with the same account you use on the web.", align = TextAlign.Center)
             Card {
                 val next = KeyboardActions { focus.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

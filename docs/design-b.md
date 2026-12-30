@@ -8,6 +8,7 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 | Area | Feature | Design B |
 |---|---|---|
 | Today | Today, overdue, next days, tests, to-dos, schedule | Done |
+| Today | Semester progress bar (`ios/Glass/SemesterBar.swift`, shared by Mac, iPhone and iPad) | Done |
 | Today | Workload chart, full assignment list with sorting, month calendar, classes with progress | Done, on the Assignments page and each class's Overview |
 | Assignments | Status, progress, checklist, files, course link, pop-up, side view, window, series and study session deletes | Done |
 | Assignments | Quick add | Done |

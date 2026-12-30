@@ -65,7 +65,7 @@ struct RecordingsSheet: View {
                         ProgressView().frame(maxWidth: .infinity).padding(.top, 40)
                     } else if shown.isEmpty {
                         EmptyStateView(symbol: "waveform", title: "No recordings yet",
-                                       message: "Record a lecture on the Record tab, or upload a Voice Memo.")
+                                       message: "Record a lecture or upload one.")
                             .card()
                     } else {
                         LazyVStack(spacing: 8) {
@@ -224,10 +224,10 @@ struct MissedLecturePage: View {
                     .card(padding: 0)
 
                     Text(future
-                         ? "This lecture hasn't happened yet. On the day, record it on the Record tab."
+                         ? "This lecture hasn't happened yet."
                          : isToday
-                         ? "Record it on the Record tab, or upload audio afterwards. The transcript and summary will appear here."
-                         : "This lecture wasn't recorded. If you have audio from it (a Voice Memo, a classmate's recording), upload it and the transcript and summary will appear here.")
+                         ? "Not recorded yet."
+                         : "Not recorded.")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .card(padding: 20)
@@ -360,7 +360,7 @@ struct UploadAudioSheet: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(file == nil ? "Choose an audio or video file" : fileName)
                                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
-                                Text(file == nil ? "Voice Memos (m4a), mp3, wav, mov, mp4 and more"
+                                Text(file == nil ? "Voice Memos, mp3, mp4 and more"
                                      : [lectureLength(duration), String(format: "%.1f MB", Double(fileSize) / 1_048_576)].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
                             }
@@ -390,7 +390,7 @@ struct UploadAudioSheet: View {
                     }
                     .buttonStyle(.primary(fullWidth: true))
                     .disabled(file == nil || busy)
-                    Text("It's transcribed on \(MacOwner.mac) the next time the CourseLoad app is open there.")
+                    Text("Transcribed on \(MacOwner.mac) when CourseLoad is open there.")
                         .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
                 }
                 .padding(16)

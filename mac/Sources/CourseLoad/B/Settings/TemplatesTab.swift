@@ -33,7 +33,6 @@ struct TemplatesTab: View {
     var body: some View {
         let ideas = Self.ideas.filter { i in !store.templates.contains { $0.name.lowercased() == i.name.lowercased() } }
         Panel(title: "Your templates") {
-            Say("Pick one when you add an assignment, and it starts with these details and steps.")
             ForEach(store.templates) { t in
                 let k = AssignmentKind(t.type)
                 OpenRow(symbol: k.symbol, title: t.name, detail: Self.line(t), end: "", quiet: false) { editing = Draft(t) }
@@ -44,7 +43,6 @@ struct TemplatesTab: View {
         .sheet(item: $editing) { TemplateEditor(start: $0) }
         if !ideas.isEmpty {
             Panel(title: "Ideas") {
-                Say("Look one over and change what you like before you save it.")
                 ForEach(ideas) { d in SetRow(title: d.name, hint: d.steps.map(\.text).joined(separator: ", ")) { Button("Use...") { editing = d } } }
             }
         }

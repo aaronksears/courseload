@@ -154,7 +154,7 @@ struct Blurb: View {
     var text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
+        if !text.isEmpty { Text(text).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6)).fixedSize(horizontal: false, vertical: true) }
     }
 }
 
@@ -187,10 +187,9 @@ private struct TermsSettingsPage: View {
         let sorted = store.terms.sorted { ($0.start_date ?? "") > ($1.start_date ?? "") }
         SettingsPage(title: "Terms") {
             VStack(alignment: .leading, spacing: 12) {
-                Blurb("Each term's dates set the week shown on your dashboard and the lectures listed on each class page.")
                 Button { editing = .new } label: { Label("New term", systemImage: "plus") }.buttonStyle(.ghost(fullWidth: true))
                 if sorted.isEmpty {
-                    Blurb("No terms yet. Add one, or give a class a term, and it shows up here.")
+                    Blurb("No terms yet.")
                 } else {
                     VStack(spacing: 0) {
                         ForEach(Array(sorted.enumerated()), id: \.element.name) { i, t in
@@ -315,9 +314,8 @@ private struct DigestSettingsPage: View {
     var body: some View {
         SettingsPage(title: "Morning digest") {
             VStack(alignment: .leading, spacing: 16) {
-                Blurb("One notification each morning with what you planned for today, what's due soon, your classes and the next test.")
                 if oldServer {
-                    Note("Your CourseLoad server needs an update before this \(Device.name) can show the digest. Update it, then come back here. Until then you can still turn the digest on and pick its time for your browsers and the Mac app.", ok: false)
+                    Note("Update the server to get the digest on this \(Device.name).", ok: false)
                 }
                 if let d = data { settings(d) } else if let failed { Note(failed, ok: false) } else { ProgressView() }
                 if let msg { Note(msg.text, ok: msg.ok) }
@@ -374,8 +372,6 @@ private struct DigestSettingsPage: View {
                 }
             }
             .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line))
-            Text("On this \(Device.name) the next week's digests are set up whenever the app refreshes, so they're as current as the last time you opened it. Browsers and the Mac app are turned on from the website.")
-                .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
         }
         HStack {
             Button { Task { await test() } } label: {
@@ -438,13 +434,13 @@ private struct DigestSettingsPage: View {
     private func setPhone(_ on: Bool) async {
         let allowed = on ? await DigestScheduler.allow() : true
         if !allowed {
-            msg = (false, "Notifications are off for CourseLoad. Turn them on in the Settings app under Notifications, then try again.")
+            msg = (false, "Notifications are off for CourseLoad. Turn them on in the Settings app.")
             return
         }
         phone = on
         DigestScheduler.on = on
         await DigestScheduler.refresh(data)
-        msg = on ? (true, "This \(Device.name) will get the digest. Send a test to see it.") : nil
+        msg = on ? (true, "This \(Device.name) will get the digest.") : nil
     }
 
     private func remove(_ d: DigestScheduler.Upcoming.Device) async {
@@ -483,9 +479,9 @@ private struct AppearanceSettingsPage: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 CardTitle(text: "Planner", symbol: "calendar")
-                SettingToggle(label: "Show Sunday in the planner", hint: "Off: the week runs Monday to Saturday, and study plans skip Sundays.", isOn: $showSunday)
+                SettingToggle(label: "Show Sunday in the planner", isOn: $showSunday)
                 Divider().overlay(Theme.line)
-                SettingToggle(label: PaletteStore.isGlass ? "Tests coming up on Today" : "Upcoming tests on Home", hint: "Countdowns and study progress for exams and quizzes in the next 14 days.", isOn: $showTests)
+                SettingToggle(label: PaletteStore.isGlass ? "Tests coming up on Today" : "Upcoming tests on Home", isOn: $showTests)
             }
             .card(padding: 20)
         }
@@ -499,8 +495,6 @@ private struct AppearanceSettingsPage: View {
                 grid(PaletteStore.lightChoices, selected: $appearance.lightId)
                 FieldLabel("Dark palette")
                 grid(PaletteStore.darkChoices, selected: $appearance.darkId)
-                Text("Palettes you make on the website show up here too, and widgets use the same colors.")
-                    .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
             }
             .card(padding: 20)
 
@@ -583,7 +577,6 @@ private struct TemplatesSettingsPage: View {
         let unused = starterTemplates.filter { s in !store.templates.contains { $0.name.lowercased() == s.name.lowercased() } }
         SettingsPage(title: "Templates") {
             VStack(alignment: .leading, spacing: 12) {
-                Blurb("Save a setup you use a lot, like a lab report with its usual steps. Pick it at the top of the new-assignment form.")
                 Button { editing = TemplateDraft() } label: { Label("New template", systemImage: "plus") }.buttonStyle(.ghost(fullWidth: true))
                 ForEach(store.templates) { t in
                     let kind = AssignmentKind(t.type)
@@ -680,7 +673,7 @@ private struct TemplateSheet: View {
                         }
                         .pickerStyle(.menu).tint(Theme.ink)
                     }
-                    InputField(label: "Assignment title (optional)", text: $draft.title, prompt: "Leave empty to use the template name")
+                    InputField(label: "Assignment title (optional)", text: $draft.title, prompt: "Same as the template")
                     HStack {
                         FieldLabel("Due time")
                         Spacer()
@@ -738,8 +731,6 @@ private struct TemplateSheet: View {
     private var steps: some View {
         VStack(alignment: .leading, spacing: 6) {
             FieldLabel("Subtasks")
-            Text("The usual steps. Each new assignment made from this template starts with them.")
-                .font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
             ForEach(draft.steps.indices, id: \.self) { i in
                 HStack(spacing: 4) {
                     Text("\(i + 1)").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Theme.ink.opacity(0.5)).frame(width: 20)
@@ -824,20 +815,18 @@ private struct RecordingSettingsPage: View {
         SettingsPage(title: "Recording") {
             VStack(alignment: .leading, spacing: 4) {
                 CardTitle(text: "On this \(Device.name)", symbol: "mic")
-                SettingToggle(label: "Start in dark-room mode", hint: "The screen goes dark while recording, to save battery.", isOn: $darkRoom)
+                SettingToggle(label: "Start in dark-room mode", isOn: $darkRoom)
                 Divider().overlay(Theme.line)
                 SettingToggle(label: "Upload while recording", hint: nil, isOn: $duringClass)
                 Divider().overlay(Theme.line)
                 SettingToggle(label: "Use cellular data for uploads", hint: nil, isOn: $cellular)
-                Text("Audio is always saved on the \(Device.name) first, so a lecture is never lost to a bad connection. Turning off uploads while recording saves a little battery; it all goes up after you stop. Photos are only sent after class, when you add them.")
-                    .font(.caption).foregroundStyle(Theme.ink.opacity(0.55)).padding(.top, 6)
             }
             .card(padding: 20)
 
             VStack(alignment: .leading, spacing: 12) {
                 CardTitle(text: "Recording storage", symbol: "externaldrive")
                 let total = (rows ?? []).reduce(Int64(0)) { $0 + $1.bytes }
-                Blurb("Audio is kept on your server for the semester. At the end, download a term's audio for your backup, then delete it here. Transcripts and summaries stay." + ((rows ?? []).isEmpty ? "" : " Using \(bytes(total)) in total."))
+                Blurb("Deleting audio keeps transcripts and summaries." + ((rows ?? []).isEmpty ? "" : " Using \(bytes(total)) in total."))
                 if let rows {
                     if rows.isEmpty { Blurb("No recordings yet.") }
                     ForEach(rows) { r in storageRow(r) }
@@ -850,11 +839,9 @@ private struct RecordingSettingsPage: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 CardTitle(text: "Action button and Siri", symbol: "button.horizontal.top.press")
-                Text("Settings > Action Button, swipe to **Controls**, and pick **CourseLoad: Record lecture**. Press it to start recording the class meeting now; press again while recording to mark an important moment. Stop from the Live Activity or the app.")
+                Text("In Settings > Action Button > **Controls**, pick **CourseLoad: Record lecture**. Press once to record, again to mark a moment.")
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.75))
-                Text("The same control works in Control Center and on the Lock Screen. Siri: \"Record lecture in CourseLoad\", \"Mark important in CourseLoad\", \"What's due in CourseLoad\".")
-                    .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
-                Text("Widgets: touch and hold your Home Screen or Lock Screen, tap Edit > Add Widget, and choose **CourseLoad · Due Soon**.")
+                Text("Siri: \"Record lecture in CourseLoad\"")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
             }
             .card(padding: 20)
@@ -1012,12 +999,12 @@ private struct ClaudeSettingsPage: View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle(text: "Anthropic API key", symbol: "key")
             if let from = s.shared_key_from, !from.isEmpty {
-                Text("You're using \(from)'s key, so your summaries are billed to \(from). There's nothing to set up. To pay for your own instead, save a key here.")
+                Text("Billed to \(from), with their key.")
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.8))
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
-            Blurb("\(s.ownKey || !s.has_key ? "Summaries" : "With a key of your own, summaries") and study guides are billed to your own Anthropic account. Make a key at console.anthropic.com. It's stored on your CourseLoad server and never shown again.")
+            Blurb("\(s.ownKey || !s.has_key ? "Billed" : "Your own key is billed") to your Anthropic account. Make a key at console.anthropic.com.")
             if s.ownKey {
                 Text("Key saved, ending in \(s.key_hint.replacingOccurrences(of: "…", with: "")).").font(.subheadline).foregroundStyle(Theme.ink)
             }
@@ -1051,7 +1038,7 @@ private struct ClaudeSettingsPage: View {
         let tout = done.isEmpty ? 5000 : done.reduce(0) { $0 + ($1.output_tokens ?? 0) } / done.count
         return VStack(alignment: .leading, spacing: 10) {
             CardTitle(text: "Model and speed", symbol: "cpu")
-            Blurb("The default for the Summarize button. You can still pick another for any one lecture. Batch is half price and usually takes a few minutes; Standard is full price and done in about a minute.")
+            Blurb("Batch is half price and takes a few minutes. Standard takes about a minute.")
             if let c = catalog {
                 ForEach(c.modes) { md in
                     FieldLabel(md.name)
@@ -1080,12 +1067,11 @@ private struct ClaudeSettingsPage: View {
                     }
                     .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line))
                 }
-                Text(done.isEmpty ? "Prices per lecture, for a typical 50-minute lecture (about 28k tokens in, 5k out). Longer lectures cost more."
-                     : "Prices per lecture, from your average so far (about \(tin / 1000)k tokens in, \(tout / 1000)k out).")
+                Text(done.isEmpty ? "Prices are for a 50-minute lecture."
+                     : "Prices are for your average lecture.")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
                 if !newModels.isEmpty {
-                    let it = newModels.count > 1 ? "them" : "it"
-                    Text("Anthropic has released \(newModels.map(\.name).joined(separator: " and ")). This version of CourseLoad can't use \(it) yet, so nothing changes until an update adds \(it).")
+                    Text("Update CourseLoad to use \(newModels.map(\.name).joined(separator: " and ")).")
                         .font(.footnote).foregroundStyle(Theme.ink.opacity(0.8))
                         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -1099,7 +1085,6 @@ private struct ClaudeSettingsPage: View {
         let isDefault = instructions.trimmingCharacters(in: .whitespacesAndNewlines) == s.default_instructions.trimmingCharacters(in: .whitespacesAndNewlines)
         return VStack(alignment: .leading, spacing: 10) {
             CardTitle(text: "Default summary instructions", symbol: "sparkles")
-            Blurb("What Claude is asked to write for every lecture, unless the class has its own (below). Times like [12:34] in a summary play the lecture from there.")
             TextEditor(text: $instructions)
                 .font(.footnote.monospaced())
                 .scrollContentBackground(.hidden)
@@ -1124,7 +1109,6 @@ private struct ClaudeSettingsPage: View {
         if !classes.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
                 CardTitle(text: "Instructions for each class", symbol: "book")
-                Blurb("Give a class its own instructions, like \"list every reaction mechanism\" for Chemistry. Classes without their own use your default.")
                 VStack(spacing: 0) {
                     ForEach(Array(classes.enumerated()), id: \.element.id) { i, c in
                         if i > 0 { Divider().overlay(Theme.line) }
@@ -1154,7 +1138,7 @@ private struct ClaudeSettingsPage: View {
         VStack(alignment: .leading, spacing: 14) {
             CardTitle(text: "Usage and credit", symbol: "creditcard")
             if u.low {
-                Label("Credit is below \(ClaudeSettings.money(u.warn_below)). Add more in the Anthropic Console, then record it here.", systemImage: "exclamationmark.triangle")
+                Label("Credit is below \(ClaudeSettings.money(u.warn_below)). Add more in the Anthropic Console.", systemImage: "exclamationmark.triangle")
                     .font(.subheadline).foregroundStyle(Theme.danger)
                     .padding(10).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.danger.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -1243,7 +1227,7 @@ private struct ClaudeSettingsPage: View {
                 Button("Save") { Task { if let n = Double(warn), n >= 0 { await put(["credit_warn_below": n], done: nil) } } }
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
             }
-            Text("Anthropic doesn't share your balance with apps, so this is the top-ups you've entered minus what CourseLoad has spent.")
+            Text("Estimated from the credit you've added.")
                 .font(.caption).foregroundStyle(Theme.ink.opacity(0.5))
         }
     }
@@ -1322,7 +1306,7 @@ private struct AccountSettingsPage: View {
                 .confirmationDialog("Sign out of CourseLoad?", isPresented: $signingOut, titleVisibility: .visible) {
                     Button("Sign out", role: .destructive) { model.signOut() }
                 } message: {
-                    Text("Recordings waiting on this \(Device.name) stay here and upload after you sign in again.")
+                    Text("Recordings waiting to upload stay on this \(Device.name).")
                 }
         }
     }
@@ -1425,7 +1409,7 @@ private struct ServerHealthPage: View {
             ForEach(d.parts, id: \.id) { p in legend(Color(hex: Self.partColors[p.id] ?? "#a3a3a3"), p.label, p.bytes) }
             legend(Theme.wash, "Free", d.free)
             if d.low {
-                Note("The disk is \(Int(d.percent))% full. Recordings stop uploading when it runs out. Grow the container's root disk in Proxmox, or download and delete last term's audio and photos.", ok: false)
+                Note("The disk is \(Int(d.percent))% full. Delete last term's audio and photos, or make the disk bigger.", ok: false)
             }
         }
         .card(padding: 20)
@@ -1445,8 +1429,7 @@ private struct ServerHealthPage: View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle(text: "Backups", symbol: "externaldrive.badge.timemachine")
             if let last = b.last { status(b.ok, "Last one \(ago(last.at))") } else { status(false, "No backups yet") }
-            Blurb((b.nightly_hour >= 0 ? "The database is copied every night after \(b.nightly_hour):00 and the last \(b.keep_nightly) are kept, plus one before each update. " : "Nightly backups are off. ")
-                  + "These hold your classes, assignments, notes, transcripts and summaries. Audio and attached files are covered by a Proxmox backup of the whole container.")
+            Blurb((b.nightly_hour >= 0 ? "Every night after \(b.nightly_hour):00" : "Nightly backups are off."))
             ForEach(b.recent.prefix(4), id: \.name) { r in
                 HStack {
                     Text(r.kind).font(.subheadline).foregroundStyle(Theme.ink)
@@ -1472,13 +1455,13 @@ private struct ServerHealthPage: View {
                 Blurb("Your web address works: \(t.connections ?? 0) live link\(t.connections == 1 ? "" : "s") to Cloudflare.")
             case "down":
                 status(false, "Down")
-                Blurb("cloudflared is running but can't reach Cloudflare, so your web address won't load from outside your home network. Check the tunnel in the Cloudflare dashboard.")
+                Blurb("The server can't reach Cloudflare, so your address won't load away from home.")
             case "off":
                 status(nil, "Off")
                 Blurb("The tunnel check is turned off.")
             default:
                 status(nil, "Can't tell")
-                Blurb("The app can't ask the tunnel how it's doing. To turn on this check, run docker compose up -d cloudflared once in the CourseLoad folder on the server.")
+                Blurb("To check it, run on the server: docker compose up -d cloudflared")
             }
         }
         .card(padding: 20)
@@ -1556,7 +1539,7 @@ private struct AboutAppPage: View {
                         InstallExpiry.remindersOn = on
                         InstallExpiry.schedule()
                     }))
-                    Text("Apps installed from Xcode with a free Apple ID stop opening 7 days after Xcode makes their signing files. Pressing Run again doesn't add time by itself. To start another 7 days, run ios/renew-install.sh on the Mac, then plug in and press Run. You'll get a reminder the day before and a couple of hours before. If you use SideStore, which renews by itself, you can turn this off.")
+                    Text("Not needed with SideStore. To renew, run ios/renew-install.sh on the Mac, then press Run in Xcode.")
                         .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
                 }
                 .card(padding: 20)

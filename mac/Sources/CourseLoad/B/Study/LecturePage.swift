@@ -144,7 +144,7 @@ struct LecturePage: View {
             GlassMenu(label: s.rawValue, size: 16, weight: .bold, items: Side.allCases.map { .init(id: $0.rawValue, title: $0.rawValue, symbol: $0.symbol, on: $0 == s) }) { t in if let o = Side(rawValue: t) { pick(o, onLeft) } }
                 .help("Choose what's on this side").frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .trailing) { if s == .notes, let c = rec.class_id, let n = notes.lecture(c, rec.date) { SavingText(id: n.id).font(.callout).padding(.leading, 170) } else if s == .transcript, rec.hasLines {
-                    Button(fixing ? "Done" : "Fix Typos", systemImage: fixing ? "checkmark" : "pencil") { fixing.toggle() }.buttonStyle(ClearGlass(height: 32)).background(fixing ? Ink.accent.opacity(0.3) : .clear, in: .capsule).help(fixing ? "Stop fixing" : "Correct the transcript by typing in it")
+                    Button(fixing ? "Done" : "Fix Typos", systemImage: fixing ? "checkmark" : "pencil") { fixing.toggle() }.buttonStyle(ClearGlass(height: 32)).background(fixing ? Ink.accent.opacity(0.3) : .clear, in: .capsule).help(fixing ? "Stop fixing" : "Correct the transcript")
                 } else if s == .file { FilePick(shelf: shelf).padding(.leading, 100) } }
                 .padding(.leading, 14).padding(.trailing, 20).padding(.top, 14).padding(.bottom, 14)
             Group {
@@ -165,11 +165,11 @@ struct LecturePage: View {
         if let c = rec.class_id, rec.kind != "other" {
             if let n = notes.lecture(c, rec.date) { NotePane(id: n.id, bare: true) } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("No notes for this lecture yet.").foregroundStyle(Ink.quiet)
+                    Text("No notes yet.").foregroundStyle(Ink.quiet)
                     Button("Start Notes") { Task { do { _ = try await notes.openLecture(c, rec.date) } catch { store.say(error.localizedDescription, error: true) } } }.controlSize(.large)
                 }.padding(.horizontal, 24)
             }
-        } else { Text("Give this recording a class in Edit Details to keep notes with it.").foregroundStyle(Ink.quiet).padding(.horizontal, 24) }
+        } else { Text("To add notes, choose a class in Edit Details.").foregroundStyle(Ink.quiet).padding(.horizontal, 24) }
     }
 }
 
@@ -239,7 +239,7 @@ private struct SummarySide: View {
         let status = rec.summary_status ?? "none", md = rec.summary_md ?? ""
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                if status == "queued" { HStack(spacing: 10) { ProgressView().controlSize(.small); Text(job?.mode == "standard" ? "Claude is writing the summary. It should be ready in about a minute." : "Claude is writing the summary. This usually takes a few minutes.").foregroundStyle(Ink.quiet) } }
+                if status == "queued" { HStack(spacing: 10) { ProgressView().controlSize(.small); Text(job?.mode == "standard" ? "Writing the summary, about a minute." : "Writing the summary, a few minutes.").foregroundStyle(Ink.quiet) } }
                 else if editing {
                     TextEditor(text: $draft).font(.system(size: 14, design: .monospaced)).scrollContentBackground(.hidden).frame(minHeight: 340).padding(8).background(Ink.ink.opacity(0.05), in: .rect(cornerRadius: 10))
                     HStack { Spacer(); Button("Cancel") { editing = false }; Button("Save") { save() }.keyboardShortcut("s") }.controlSize(.large)
@@ -252,7 +252,7 @@ private struct SummarySide: View {
                             .popover(isPresented: $asking, arrowEdge: .top) { if let e = estimate { ask(e) { asking = false }.buttonStyle(ClearGlass()).padding(22).frame(width: 460).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) } } }
                         if rec.summary_edited == true { Text("Edited by you").font(.callout).foregroundStyle(Ink.quiet).padding(.leading, 4) }
                     }.controlSize(.large)
-                } else if !rec.hasLines { Text("Once the transcript is ready, you can summarize it with Claude here.").foregroundStyle(Ink.quiet) }
+                } else if !rec.hasLines { Text("Needs a transcript first.").foregroundStyle(Ink.quiet) }
                 else if let e = estimate { ask(e, nil).frame(maxWidth: 520) } else { ProgressView().controlSize(.small) }
                 if job?.status == "failed", let e = job?.error, !e.isEmpty { Text("The last summary didn't work: \(e)").foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
             }
@@ -285,7 +285,7 @@ private struct TopicsSide: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if data?.status == "queued" { HStack(spacing: 10) { ProgressView().controlSize(.small); Text("Claude is finding this lecture's topics.").foregroundStyle(Ink.quiet) } }
+                if data?.status == "queued" { HStack(spacing: 10) { ProgressView().controlSize(.small); Text("Finding topics.").foregroundStyle(Ink.quiet) } }
                 else if let d = data, !d.tags.isEmpty {
                     ForEach(d.tags) { row($0); Divider() }
                     HStack {
@@ -293,7 +293,7 @@ private struct TopicsSide: View {
                         if let c = rec.class_id { Button("All of This Class's Topics") { nav.go(class: c, .topics) } }
                     }.controlSize(.large).padding(.top, 16)
                 }
-                else if !rec.hasLines { Text("Topics can be found once the transcript is ready.").foregroundStyle(Ink.quiet) }
+                else if !rec.hasLines { Text("Needs a transcript first.").foregroundStyle(Ink.quiet) }
                 else if let e = data?.estimate { ask(e, false, nil).frame(maxWidth: 520).padding(.top, 8) }
                 else if data == nil { ProgressView().controlSize(.small) }
                 if data?.status == "failed", let e = data?.error { Text(e).foregroundStyle(Ink.late).padding(.top, 12) }

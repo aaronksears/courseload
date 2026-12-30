@@ -170,7 +170,7 @@ struct ClassPage: View {
                     Text(n).font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                 }
                 if klass.archived == true {
-                    Text("Archived. This class is hidden from home and the planners.")
+                    Text("Archived")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
                 }
                 HStack(spacing: 8) {
@@ -277,16 +277,16 @@ struct LectureScheduleCard: View {
                     ProgressView().frame(maxWidth: .infinity).padding(.vertical, 12)
                 } else if noDates {
                     if let name = klass.term, !name.isEmpty {
-                        (Text("Add the first and last day of class for **\(name)** to list every lecture here."))
+                        (Text("**\(name)** needs its dates."))
                             .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                         Button("Set the term's dates") { editingTerm = .term(name) }
                             .buttonStyle(.ghost)
                     } else {
-                        Text("Give this class a term (Edit) and set that term's dates to list every lecture here.")
+                        Text("This class needs a term with dates.")
                             .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                     }
                 } else if (klass.meeting_days ?? "").isEmpty {
-                    Text("Add this class's meeting days (Edit) to list its lectures.")
+                    Text("This class needs meeting days.")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                 }
 
@@ -508,7 +508,7 @@ struct ClassFormSheet: View {
 
                     DisclosureGroup(isExpanded: $showInstructions) {
                         InputField(label: "", text: $f.instructions,
-                                   prompt: "Leave empty to use your default from Settings. Example: List every reaction mechanism with its conditions.",
+                                   prompt: "Your usual instructions",
                                    axis: .vertical)
                             .font(.footnote.monospaced())
                     } label: {
@@ -655,7 +655,7 @@ struct ClassFormSheet: View {
         if initial != nil {
             if await store.updateClass(c) {
                 if PaletteStore.isGlass, let now = store.klass(c.id), (now.icon ?? "") != f.icon || (now.icon_color ?? "") != f.iconColor {
-                    store.say("The class is saved, but choosing its icon or icon color needs the newest server. Open Settings, then Server, and press Update now.", error: true)
+                    store.say("Class saved. Update the server to choose its icon.", error: true)
                 }
                 onSaved?(c); dismiss()
             }

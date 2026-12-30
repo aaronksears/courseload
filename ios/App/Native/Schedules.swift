@@ -410,10 +410,10 @@ struct SharingSwitches: View {
         if let me = schedules.people.first(where: \.me), !others.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 CardTitle(text: "Share your schedule", symbol: "calendar.badge.clock")
-                Blurb("\(others.joined(separator: " and ")) can look but not change anything. Notes, points, files and recordings are never shared.")
-                toggle("classes", "Class schedule", "Your classes with their days, times and rooms", me.classes)
-                toggle("week", "Week", "Classes, calendar events, and the names of work planned or due each day", me.week)
-                toggle("day", "Day", "Classes, calendar events, planned times, and that day's work. This also shows when you're both free", me.day)
+                Blurb("\(others.joined(separator: " and ")) can see what you turn on, but not change it.")
+                toggle("classes", "Class schedule", "Days, times and rooms", me.classes)
+                toggle("week", "Week", "Classes, events and work", me.week)
+                toggle("day", "Day", "Planned times, and when you're both free", me.day)
                 if let error { Note(error, ok: false) }
             }
             .card(padding: 20)
@@ -463,7 +463,6 @@ struct CalendarsSettingsPage: View {
         SettingsPage(title: "Google Calendar") {
             if let error { Note(error, ok: false) }
             VStack(alignment: .leading, spacing: 12) {
-                Blurb("Events show in your day, week and Home, apart from homework. CourseLoad checks for changes every 30 minutes, but Google can take a few hours to pass them on. Nothing here changes your Google Calendar.")
                 ForEach(list ?? []) { c in
                     Divider().overlay(Theme.line)
                     row(c)
@@ -519,7 +518,7 @@ struct CalendarsSettingsPage: View {
         if open {
             if let series {
                 Blurb(series.isEmpty ? "Nothing in this calendar repeats."
-                      : "Turn off the ones you don't want in CourseLoad, like classes it already has. New dates stay hidden too.")
+                      : "Turn off any you don't want here.")
                 ForEach(series) { s in
                     SettingToggle(label: s.title, hint: s.same_as.isEmpty ? s.when : "\(s.when) · same time as \(s.same_as)",
                                   isOn: Binding(get: { !s.hidden }, set: { on in Task { await hide(s, !on, in: c) } }))
@@ -557,14 +556,14 @@ struct CalendarsSettingsPage: View {
     }
 
     private func sharedToggle(_ on: Binding<Bool>) -> some View {
-        SettingToggle(label: "Family can see it", hint: "When you share your day or week. If this is off, you may look free during its events", isOn: on)
+        SettingToggle(label: "Family can see it", isOn: on)
     }
 
     private var addCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle(text: "Add a calendar", symbol: "calendar.badge.plus")
-            Blurb("On a computer, open calendar.google.com. Point at the calendar's name, click the three dots, then Settings and sharing. Under Integrate calendar, copy \"Secret address in iCal format\" and send it to yourself.")
-            Blurb("Some school and work accounts don't offer that address. Anyone with it can read the calendar, so CourseLoad keeps it private.")
+            Blurb("On a computer, at calendar.google.com, open the calendar's Settings and sharing, then copy \"Secret address in iCal format\".")
+            Blurb("Anyone with this address can read the calendar.")
             field("Secret address", $url).keyboardType(.URL).textInputAutocapitalization(.never).autocorrectionDisabled()
             field("Name, such as Campus events", $name)
             HStack(spacing: 4) {

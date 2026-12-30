@@ -134,7 +134,7 @@ struct RootView: View {
         }
         ToolbarSpacer(.flexible, placement: .primaryAction) // the hidden title no longer pushes these to the right
         ToolbarItemGroup(placement: .primaryAction) {
-            Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Search your classes, lectures and notes, or go anywhere (Command-K)")
+            Button("Search", systemImage: "magnifyingglass") { nav.jumping = true }.help("Search (Command-K)")
             Button("Record", systemImage: "mic") { nav.recording = true }.help("New recording").disabled(recorder.state != .idle)
                 .popover(isPresented: Binding(get: { nav.recording }, set: { nav.recording = $0 }), arrowEdge: .bottom) { RecordPanel().environment(nav).buttonStyle(ClearGlass()) }
         }

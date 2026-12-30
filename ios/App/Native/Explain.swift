@@ -75,8 +75,6 @@ struct ExplanationsSection: View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle(text: "Explain it simpler", symbol: "lightbulb")
             if settings?.has_key == true {
-                Text("Select words you don't follow and Claude explains them more simply, with an analogy or with an example. Answers are saved here.")
-                    .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6)).fixedSize(horizontal: false, vertical: true)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 10) { buttons }
                     VStack(spacing: 10) { buttons }
@@ -212,7 +210,7 @@ private struct ExplainSheet: View {
     // Step 1: select the words.
     private var pick: some View {
         VStack(spacing: 0) {
-            Text("Select the words you want explained. Touch and hold to start, then drag the handles.")
+            Text("Select the words to explain.")
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, Space.sheetSide).padding(.vertical, 12)
@@ -278,7 +276,7 @@ private struct ExplainSheet: View {
                     }
                     .buttonStyle(.primary(fullWidth: true))
                     .disabled(busy)
-                    Text("Sends \(source == "transcript" ? "the transcript around it" : "this summary") and your selection to \(chosen?.name ?? "Claude") (standard, so it answers in seconds).")
+                    Text("Sends \(source == "transcript" ? "the transcript around it" : "this summary") and your selection to \(chosen?.name ?? "Claude").")
                         .font(.caption).foregroundStyle(Theme.ink.opacity(0.45)).fixedSize(horizontal: false, vertical: true)
                     Button { self.passage = nil } label: { Text("Choose other words") }
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)

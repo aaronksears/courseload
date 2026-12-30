@@ -47,8 +47,8 @@ struct PeopleSettingsPage: View {
     private func requestsCard(_ list: [AccountRequest]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle(text: "Account requests", symbol: "person.badge.plus")
-            Blurb(list.isEmpty ? "Nobody is waiting. Anyone can ask from the website's sign-in page, and they show up here for you to approve."
-                  : "Approve only people you know. They can't see anything until you do.")
+            Blurb(list.isEmpty ? "Nobody is waiting."
+                  : "Approve only people you know.")
             ForEach(list) { r in
                 Divider().overlay(Theme.line)
                 VStack(alignment: .leading, spacing: 8) {
@@ -61,7 +61,7 @@ struct PeopleSettingsPage: View {
                         if r.repeated {
                             Note("More than one request has this username. Check with them which is theirs.", ok: false)
                         }
-                        SettingToggle(label: "Add to my family", hint: "They use your Claude key, and your Mac transcribes their recordings",
+                        SettingToggle(label: "Add to my family", hint: "Shares your Claude key and Mac",
                                       isOn: Binding(get: { addToFamily.contains(r.id) },
                                                     set: { on in if on { addToFamily.insert(r.id) } else { addToFamily.remove(r.id) } }))
                     }
@@ -86,9 +86,9 @@ struct PeopleSettingsPage: View {
         VStack(alignment: .leading, spacing: 12) {
             CardTitle(text: "Family", symbol: "person.2")
             if f.can_invite {
-                Blurb("People here use your Claude key, which they never see, and your Mac transcribes their recordings. Everything else stays private to each of you, except the schedules you choose to share. You see the titles of recordings your Mac is working on.")
+                Blurb("Everyone here uses your Claude key and Mac.")
             } else if f.membership == nil {
-                Blurb("You're not in a family. The owner of this CourseLoad can invite you to share their Claude key and Mac.")
+                Blurb("You're not in a family.")
             }
             if let m = f.membership { membership(m) }
             ForEach(f.members) { m in
@@ -134,7 +134,7 @@ struct PeopleSettingsPage: View {
 
     @ViewBuilder private func membership(_ m: FamilyInfo.Membership) -> some View {
         if m.status == "joined" {
-            Blurb("You're in \(m.owner_name)'s family. Your Claude requests are billed to \(m.owner_name), and \(m.owner_name)'s Mac transcribes your recordings: it downloads the audio, sends back the transcript and deletes its copy. \(m.owner_name) sees the titles in line and what your requests cost, but can't open your recordings here.")
+            Blurb("You're in \(m.owner_name)'s family. You share their Claude key and Mac. They see your recordings' titles and what your requests cost.")
             Button("Leave family") { leaving = true }
                 .buttonStyle(.ghost(fullWidth: true))
                 .confirmationDialog("Leave \(m.owner_name)'s family?", isPresented: $leaving, titleVisibility: .visible) {
@@ -143,7 +143,7 @@ struct PeopleSettingsPage: View {
                     Text("You'll need your own Claude key and Mac for new recordings.")
                 }
         } else {
-            Blurb("\(m.owner_name) invited you to their family. You'd use their Claude key, and their Mac would download and transcribe your recordings. They'd see the titles in line and what your requests cost, but couldn't open your recordings here.")
+            Blurb("\(m.owner_name) invited you to their family. You'd share their Claude key and Mac. They'd see your recordings' titles and what your requests cost.")
             HStack(spacing: 8) {
                 Button("Join") { Task { await act("POST", "/family/accept") } }.buttonStyle(.primary(fullWidth: true))
                 Button("Decline") { Task { await act("DELETE", "/family/members/\(m.id)") } }.buttonStyle(.ghost(fullWidth: true))

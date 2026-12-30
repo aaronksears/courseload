@@ -15,13 +15,13 @@ struct IconPick: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 11) {
                     ClassTile(klass: klass, size: 32); Text("Class icon").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink); Spacer()
-                    Button("Automatic") { klass.icon = ""; open = false }.disabled(!own).help("Pick one from the class's name")
+                    Button("Automatic") { klass.icon = ""; open = false }.disabled(!own)
                 }
                 VStack(alignment: .leading, spacing: 9) {
                     Text("Icon color").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.leading, 3)
                     HStack {
                         ColorDots(colors: ClassForm.colors, hex: Binding(get: { klass.icon_color ?? "" }, set: { klass.icon_color = $0 })); Spacer()
-                        Button("Match Class") { klass.icon_color = "" }.disabled((klass.icon_color ?? "").isEmpty).help("Use a soft shade of the class's color")
+                        Button("Match Class") { klass.icon_color = "" }.disabled((klass.icon_color ?? "").isEmpty)
                     }
                 }
                 ForEach(ClassIcon.groups, id: \.name) { g in

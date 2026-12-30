@@ -38,8 +38,6 @@ struct StyleCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 CardTitle(text: "Style", symbol: "sparkles")
                 PillSegmented(selection: Binding(get: { style.glass }, set: { style.use(glass: $0) }), options: [(false, "Classic"), (true, "Liquid Glass")])
-                Text(style.glass ? "Classic keeps its own colors and fonts for when you switch back." : "A new look with its own colors and moving backgrounds.")
-                    .font(.caption).foregroundStyle(Theme.ink.opacity(0.6))
             }
             .card(padding: 20)
         }

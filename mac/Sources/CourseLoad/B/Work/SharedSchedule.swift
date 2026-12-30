@@ -43,7 +43,7 @@ extension ScheduleMath {
     /// The line under the page's title when it isn't your own.
     @MainActor static func whose(_ s: Schedules, _ what: String) -> String {
         if s.who == "all" { return s.others.count > 1 ? "Everyone's \(what), side by side." : "Your \(what) beside \(first(s.others.first?.name ?? ""))'s." }
-        return "\(first(s.others.first { $0.id == s.who }?.name ?? ""))'s \(what). Only they can change it."
+        return "\(first(s.others.first { $0.id == s.who }?.name ?? ""))'s \(what)."
     }
 }
 

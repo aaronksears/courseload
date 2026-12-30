@@ -105,9 +105,6 @@ private struct StartCard: View {
             .disabled(busy)
             .padding(.top, 4)
 
-            Text("Recording keeps going with the screen off, and saves on your \(Device.name) first, so it works with no signal.")
-                .font(.footnote).foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
         }
         .card(padding: 20)
         .onAppear(perform: guess)
@@ -230,7 +227,7 @@ struct RecordingPanel: View {
                 Button("Stop and save", role: .destructive) { recorder.stop() }
                 Button("Keep recording", role: .cancel) {}
             } message: {
-                Text("It uploads to CourseLoad when you have a connection. You can add whiteboard photos after class.")
+                Text("It uploads when you're online.")
             }
         }
         .card(padding: 20)
@@ -238,8 +235,8 @@ struct RecordingPanel: View {
 
     private var statusText: String {
         switch recorder.state {
-        case .recording: return "You can lock your \(Device.name). Recording keeps going, and the lock screen shows the timer."
-        case .paused: return "Paused. Nothing is recorded until you resume."
+        case .recording: return "Recording"
+        case .paused: return "Paused"
         case .interrupted: return "Paused by another app."
         case .idle: return ""
         }
@@ -274,7 +271,7 @@ private struct SavedCard: View {
                 .padding(.vertical, -12).padding(.trailing, -12)
                 .accessibilityLabel("Dismiss")
             }
-            Text("Took whiteboard photos with the Camera? Add them now and they'll line up with the recording.")
+            Text("Add whiteboard photos from this class?")
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 10) {

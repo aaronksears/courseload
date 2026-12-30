@@ -33,7 +33,7 @@ struct WorkForm: View {
                 FormLine(name: "Points") { FormField(hint: "None", text: $points) }
                 FormLine(name: "Details", tall: true) { FormField(hint: "Description", text: $notes, lines: 3...8) }
             }
-            if after > 1 { Toggle("Also change the \(after - 1) after this", isOn: $later).help("Title, type, time, points and description. Each keeps its own date.") }
+            if after > 1 { Toggle("Also change the \(after - 1) after this", isOn: $later).help("Dates stay the same") }
             HStack {
                 Button("Delete", role: .destructive) { deleting = true }.controlSize(.large)
                 Spacer()

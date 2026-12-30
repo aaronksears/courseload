@@ -407,6 +407,7 @@ Anything sent to Claude first shows the models to choose from, each with its est
 
 ### Do:
 
+- **Do** let titles and controls speak for themselves. Extra words are only for a problem and its fix, what a delete or replace loses, what something costs, and who can see it. One short sentence.
 - **Do** use San Francisco everywhere, titles included.
 - **Do** make every button, dropdown and pill real glass with a hover you can see (12% Ink on the Mac).
 - **Do** put text you read or write on a sheet, row or page.
@@ -421,6 +422,7 @@ Anything sent to Claude first shows the models to choose from, each with its est
 
 ### Don't:
 
+- **Don't** explain how a page works, why it's built that way, or which gestures to use.
 - **Don't** change the website, Android or Design A to match this file.
 - **Don't** use flat buttons. A quiet fill is only for a control already on glass.
 - **Don't** use Apple's stock date and time fields. Use the glass pills.

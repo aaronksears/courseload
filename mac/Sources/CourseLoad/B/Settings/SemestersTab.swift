@@ -16,12 +16,11 @@ struct SemestersTab: View {
 
     var body: some View {
         Panel(title: "Start a new semester") {
-            SetRow(title: "Set up a semester", hint: "Archive the last one, then add your classes, course links and calendar feeds in one go.") {
+            SetRow(title: "Set up a semester") {
                 Button { DesignSwitch.setup() } label: { MainLabel("Set Up...") }.modifier(MainButton())
             }
         }
         Panel(title: "Semesters") {
-            Say("Dates set which week you're in and which lectures each class expects.")
             ForEach(store.terms.sorted { ($0.start_date ?? "") > ($1.start_date ?? "") }, id: \.name) { t in
                 OpenRow(symbol: t.archived == true ? "archivebox" : "calendar", title: t.name, detail: line(t), end: t.archived == true ? "Archived" : "", quiet: t.archived == true) { editing = .init(name: t.name) }
                     .contextMenu {
@@ -34,18 +33,16 @@ struct SemestersTab: View {
         .sheet(item: $editing) { TermEditor(original: $0.name) }
         .confirmationDialog("Archive \(archiving?.name ?? "")?", isPresented: Binding(get: { archiving != nil }, set: { if !$0 { archiving = nil } }), presenting: archiving) { t in
             Button("Archive") { Task { await store.archiveSemester(t.name); await store.reloadTerms() } }
-        } message: { _ in Text("Its classes leave the sidebar and your planner. Nothing is deleted, and you can bring them back.") }
+        } message: { _ in Text("Nothing is deleted, and you can bring them back.") }
         Panel(title: "Wrap up a semester") {
-            Say("Download everything as one zip, with a folder for each class: assignments as a spreadsheet, files, and each lecture's summary, transcript, audio and photos. Then delete the photos to free up space.")
             if let exports {
-                if exports.isEmpty { Say("No classes yet.") } else { SetSwitch("Include lecture audio", "The biggest part.", on: $audio) }
+                if exports.isEmpty { Say("No classes yet.") } else { SetSwitch("Include lecture audio", on: $audio) }
                 ForEach(exports) { t in
                     SetRow(title: t.term.isEmpty ? "No semester" : t.term, hint: line(t)) {
                         Button("Download...") { Task { await Settle.save("/semester/export.zip", ["term": t.term, "audio": audio ? "true" : "false"], name: "\(t.term.isEmpty ? "No semester" : t.term).zip") } }
                         Button("Delete Photos", role: .destructive) { clearing = t }.disabled(t.photos == 0)
                     }
                 }
-                if !exports.isEmpty { Say("Photos are lecture photos and pictures attached to assignments. To delete audio, use Recordings.") }
             } else { ProgressView().controlSize(.small) }
         }
         .task { await load() }
@@ -54,7 +51,7 @@ struct SemestersTab: View {
                 let r = try await api.ok("DELETE", "/semester/photos", query: ["term": t.term]).dict
                 store.say("Deleted \(Settle.many(r["deleted"] as? Int ?? 0, "photo")) and freed \(Settle.size((r["bytes"] as? NSNumber)?.int64Value ?? 0)).")
             }; await load() } }
-        } message: { _ in Text("This can't be undone. Download the semester first if you want to keep them.") }
+        } message: { _ in Text("This can't be undone. Download the semester first to keep them.") }
     }
     private func load() async { exports = (try? await APIClient.shared?.get("/semester/terms", as: [TermExport].self)) ?? exports ?? [] }
     private func line(_ t: TermInfo) -> String {

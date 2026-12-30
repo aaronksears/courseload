@@ -7,6 +7,7 @@ struct TodayPage: View {
     @FocusState private var focused: Bool
     /// Too narrow for two columns: the schedule goes under the work.
     @State private var narrow = false
+    @State private var dating = false
 
     var body: some View {
         TimelineView(.everyMinute) { t in
@@ -21,6 +22,7 @@ struct TodayPage: View {
                 VStack(alignment: .leading, spacing: 18) {
                     PageHead(title: Day.format(today, "EEEEMMMMd"), line: line(mine, late, plan, now))
                     if store.classes.isEmpty, store.loadedAt != nil { start } else {
+                        if !store.classes.isEmpty { semester }
                         let sides = narrow ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(alignment: .top, spacing: 14))
                         sides {
                             VStack(spacing: 14) {
@@ -67,9 +69,15 @@ struct TodayPage: View {
         return s + "."
     }
 
+    private var semester: some View {
+        let term = TermPick.pick(store.terms, filter: store.semesterFilter)
+        return SemesterBar(term: term) { dating = true }.buttonStyle(ClearGlass())
+            .padding(.horizontal, 18).padding(.vertical, 15).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
+            .sheet(isPresented: $dating) { TermEditor(original: term?.name) }
+    }
+
     private var start: some View {
         Panel(title: "No classes yet") {
-            Text("Set up a semester and its classes to start planning.").foregroundStyle(Ink.quiet).padding(.leading, 4)
             Button { nav.setup = true } label: { MainLabel("Set Up a Semester...") }.modifier(MainButton())
         }
     }

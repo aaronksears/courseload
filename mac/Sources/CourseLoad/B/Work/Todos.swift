@@ -26,7 +26,7 @@ struct TodoLine: View {
                     .task { for _ in 0..<6 where !typing { typing = true; try? await Task.sleep(for: .milliseconds(50)) } }
             } else {
                 Text(todo.title).strikethrough(todo.isDone).foregroundStyle(todo.isDone ? Ink.quiet : Ink.ink).frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(.rect).pointerStyle(.horizontalText).onTapGesture(perform: rename).help("Click to change it, drag to move it")
+                    .contentShape(.rect).pointerStyle(.horizontalText).onTapGesture(perform: rename).help("Click to edit")
             }
             if showDay, !editing {
                 if let d = todo.date {

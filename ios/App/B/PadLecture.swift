@@ -70,11 +70,11 @@ struct LectureNoteSide: View {
                     .onDisappear { Task { await notes.flush() } }
             } else {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("No notes for this lecture yet.").foregroundStyle(Ink.quiet)
+                    Text("No notes yet.").foregroundStyle(Ink.quiet)
                     Button("Start Notes") { Task { do { _ = try await notes.openLecture(c, date) } catch { Store.shared.say(error.localizedDescription, error: true) } } }.buttonStyle(.glassProminent).foregroundStyle(Ink.onAccent).controlSize(.large)
                 }.padding(20).task { await notes.refresh() }
             }
-        } else { Text("Give this recording a class to keep notes with it: More, then Edit Details.").foregroundStyle(Ink.quiet).padding(20) }
+        } else { Text("To add notes, choose a class in Edit Details.").foregroundStyle(Ink.quiet).padding(20) }
     }
 }
 

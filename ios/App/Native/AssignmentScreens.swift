@@ -477,7 +477,7 @@ struct AssignmentFormSheet: View {
                         }
                         .frame(minHeight: 44)
                         Divider().overlay(Theme.line)
-                        DateRow(label: "My preferred date", note: "Get it done before the real deadline", date: $preferred,
+                        DateRow(label: "My preferred date", date: $preferred,
                                 from: Calendar.current.date(byAdding: .day, value: -2, to: due))
                         Divider().overlay(Theme.line)
                         HStack {
@@ -512,7 +512,7 @@ struct AssignmentFormSheet: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Label("Also change the later ones in this series", systemImage: "repeat")
                                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
-                                Text("Copies the title, type, time, points and notes. Dates stay as they are. Use {n} in the title to keep them numbered.")
+                                Text("Dates stay the same. Number titles with {n}.")
                                     .font(.caption).foregroundStyle(Theme.muted)
                             }
                         }
@@ -558,7 +558,7 @@ struct AssignmentFormSheet: View {
                 Button("Cancel", role: .cancel) {}
                 Button("Save") { Task { await saveTemplate() } }
             } message: {
-                Text("Keeps the type, time, points, notes and how early you like to finish, to start the next one from.")
+                Text("Keeps everything but the dates.")
             }
         }
         .onAppear(perform: load)
@@ -695,7 +695,7 @@ struct AssignmentFormSheet: View {
         let dates = Recurrence.dates(from: due, freq, until: until, weekdays: weekdays)
         let last = dates.last!.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
         let most = dates.count >= Recurrence.maxOccurrences ? " (the most at once)" : ""
-        return "Makes \(dates.count) assignment\(dates.count == 1 ? "" : "s"), the last due \(last)\(most). Put {n} in the title to number them, like \"Reading quiz {n}\"."
+        return "Makes \(dates.count) assignment\(dates.count == 1 ? "" : "s"), the last due \(last)\(most). Number them with {n}."
     }
 
     private func saveTemplate() async {

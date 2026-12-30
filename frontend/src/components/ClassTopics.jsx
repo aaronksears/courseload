@@ -174,7 +174,7 @@ export default function ClassTopics({ klass }) {
             <h2 className="flex items-center gap-2 font-display text-xl text-ink"><Tags size={17} /> Topics</h2>
             <p className="text-sm text-quiet">
               {topics.length
-                ? `${topics.length} topics from ${tagged} lecture${tagged === 1 ? "" : "s"}, ranked by how much the professor stressed them.`
+                ? `${topics.length} topics from ${tagged} lecture${tagged === 1 ? "" : "s"}.`
                 : data.transcribed
                   ? "Have Claude tag your lectures to browse this class by concept and see what was stressed most."
                   : "Once lectures are transcribed, Claude can tag them with the concepts they taught."}
@@ -247,7 +247,7 @@ export default function ClassTopics({ klass }) {
       {topics.length > 0 && view === "list" && (
         <div className="card divide-y divide-line/70 p-2">
           <div className="flex items-center gap-2 px-3 pb-2 pt-2 text-xs text-quiet">
-            <Gauge size={14} /> Emphasis meter: how strongly and how long the professor covered each topic, across every lecture.
+            <Gauge size={14} /> Emphasis
           </div>
           {shown.map((t) => {
             const isOpen = open === t.id;

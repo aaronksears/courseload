@@ -131,7 +131,7 @@ struct AppUpdateCard: View {
             if let m = updates.message {
                 Note(m, ok: false)
             }
-            Blurb("To publish a new build, run build-ipa.sh with --publish on your Mac (see the iPhone guide). Add source puts your server in SideStore once, so SideStore lists each new build too.")
+            Blurb("")
         }
         .card(padding: 20)
         .task { await updates.check() }

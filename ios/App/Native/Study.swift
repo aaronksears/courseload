@@ -36,8 +36,6 @@ struct StudyPlanCard: View {
             }
             if sessions.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Spread review sessions over your lightest days before the test.")
-                        .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                     Button { planning = true } label: { Label("Make a study plan", systemImage: "sparkles") }
                         .buttonStyle(.primary(fullWidth: true))
                 }
@@ -168,7 +166,7 @@ struct StudyPlanSheet: View {
 
     private var previewBox: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("SESSIONS GO ON YOUR LIGHTEST DAYS", systemImage: "calendar.badge.checkmark")
+            Label("SESSIONS", systemImage: "calendar.badge.checkmark")
                 .font(.caption.weight(.semibold)).tracking(0.4).foregroundStyle(Theme.ink.opacity(0.6))
             if !error.isEmpty {
                 Text(error).font(.subheadline).foregroundStyle(Theme.danger)
@@ -182,14 +180,14 @@ struct StudyPlanSheet: View {
                     }
                 }
                 if let f = form, preview.count < f.sessions {
-                    Text("Only \(preview.count) days fit before the test, so that's how many sessions you'll get.")
+                    Text("Only \(preview.count) days fit before the test.")
                         .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
                 }
             } else {
                 Text("Working it out…").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.5))
             }
             if hasPlan {
-                Text("Sessions you've finished are kept; unfinished ones are replaced.")
+                Text("Finished sessions are kept.")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
             }
         }
@@ -316,9 +314,9 @@ struct StudyGuideCard: View {
                     Text("Study guide").displayFont(18, relativeTo: .headline).foregroundStyle(Theme.ink)
                     let n = info?.lectures_in_range, written = info.map { $0.status != "none" } == true
                     // Beside its badge there's no room for a sentence, and the badge says it.
-                    if !(written && PaletteStore.isGlass) { Text(info.map { $0.status != "none" } == true ? "Open the guide Claude wrote from your lectures."
-                         : n == nil ? "Have Claude write one from your lectures."
-                         : "Have Claude write one from \(n == 1 ? "the 1 lecture" : "the \(n!) lectures") since the last exam.")
+                    if !(written && PaletteStore.isGlass) { Text(info.map { $0.status != "none" } == true ? "Ready to read"
+                         : n == nil ? "Not written yet"
+                         : n == 1 ? "1 lecture since the last exam" : "\(n!) lectures since the last exam")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                         .multilineTextAlignment(.leading) }
                 }
@@ -469,8 +467,8 @@ struct StudyGuidePage: View {
                 HStack(spacing: 10) {
                     ProgressView()
                     Text(lastJob?.mode == "standard"
-                         ? "Claude is writing the study guide. It usually takes a minute or two; you can leave this page."
-                         : "Claude is writing the study guide. Batch requests usually take a few minutes; you can leave this page.")
+                         ? "Writing the study guide, a minute or two."
+                         : "Writing the study guide, a few minutes.")
                 }
                 .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.7))
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -513,9 +511,6 @@ struct StudyGuidePage: View {
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
                 CardTitle(text: hasGuide ? "Rewrite the study guide" : "Make the study guide", symbol: "sparkles")
-                Text((g.default_start.map { "Starting with the lectures since the last exam (\(Day.format($0, "MMMd")))." } ?? "Starting with every lecture before the exam.")
-                     + " Change anything below; nothing is sent until you press the button.")
-                    .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
             }
 
             GlassSides(side: 440) {
@@ -531,7 +526,7 @@ struct StudyGuidePage: View {
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                 }
                 if lectures.isEmpty {
-                    Text("No lectures in \(store.klass(g.class_id)?.name ?? "this class") have a transcript or summary yet. Record or upload lectures first.")
+                    Text("No lectures in \(store.klass(g.class_id)?.name ?? "this class") have a transcript or summary yet.")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.wash.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -559,8 +554,8 @@ struct StudyGuidePage: View {
                 FieldLabel("From each lecture, use")
                 PillSegmented(selection: Binding(get: { source }, set: { source = $0; savePicks() }),
                               options: [("summaries", "Summaries"), ("transcripts", "Full transcripts")])
-                Text(source == "summaries" ? "Cheaper and focused. Lectures without a summary use their transcript."
-                     : "Catches every detail and example, but costs several times more.")
+                Text(source == "summaries" ? "Costs less"
+                     : "More detail, but costs several times more")
                     .font(.caption).foregroundStyle(Theme.ink.opacity(0.55))
             }
 
@@ -570,7 +565,7 @@ struct StudyGuidePage: View {
             VStack(alignment: .leading, spacing: 8) {
                 FieldLabel("Class materials")
                 if materials.isEmpty {
-                    Text("Add slides, readings or old exams in the Study section of the class page and they can go into the guide too. Old exams help Claude write practice questions in the same style.")
+                    Text("No class materials yet.")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                         .background(Theme.wash.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -665,10 +660,6 @@ struct StudyGuidePage: View {
                 }
             }
             if notes.isEmpty {
-                Text("Notes you write for this class, here or in Obsidian, can go into the guide too.")
-                    .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
-                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Theme.wash.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             } else {
                 VStack(spacing: 0) {
                     if inside.isEmpty {
@@ -869,7 +860,7 @@ struct ShareLinksSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    Text("Anyone with a link can read this guide. They don't need an account, and they can't see anything else: not your lectures, recordings or other classes. Turn a link off any time.")
+                    Text("Anyone with a link can read this guide, and nothing else.")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.65))
                     InputField(label: "Who it's for (optional)", text: $label)
                     VStack(alignment: .leading, spacing: 6) {
@@ -912,7 +903,7 @@ struct ShareLinksSheet: View {
                     }
                 }
             } message: { _ in
-                Text("Anyone who has it won't be able to open the guide anymore.")
+                Text("It stops working for anyone who has it.")
             }
         }
         .presentationBackground(Theme.surface)
@@ -1043,10 +1034,8 @@ struct ClassStudySection: View {
     private func exams(_ data: ClassStudyData) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle(text: "Exam study guides", symbol: "graduationcap")
-            Text("Claude writes each guide from your lectures since the exam before it, plus any materials you pick. You see the cost before anything is sent.")
-                .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
             if data.exams.isEmpty {
-                Text("No exams or quizzes in \(klass.name) yet. Add one as an assignment with the type Exam or Quiz and it shows up here.")
+                Text("No exams or quizzes yet.")
                     .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
                     .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                     .background(Theme.wash.opacity(0.6), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -1082,8 +1071,6 @@ struct ClassStudySection: View {
     private func materials(_ data: ClassStudyData) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             CardTitle(text: "Class materials", symbol: "books.vertical")
-            Text("Slides, readings, old exams and notes. PDFs, PowerPoint (.pptx), Word (.docx) and text files are read for study guides.")
-                .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
             HStack(spacing: 8) {
                 Menu {
                     ForEach(data.kindList, id: \.0) { k in

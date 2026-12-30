@@ -10,7 +10,7 @@ struct LookTab: View {
 
     var body: some View {
         Panel(title: "Look") {
-            SetRow(title: "Style", hint: "Switch any time. A recording keeps going.") {
+            SetRow(title: "Style") {
                 Segments(items: [("a", "Classic"), ("b", "Liquid Glass")], choice: "b", name: "Style") { if $0 == "a" { SettingsWindow.shared.close(); DesignSwitch.use(.a); NSApp.mainMenu = AppDelegate.buildMenu() } }.frame(width: 250)
             }
             SetRow(title: "Light or dark") {
@@ -18,7 +18,6 @@ struct LookTab: View {
             }
         }
         Panel(title: "Colors") {
-            Say("Each one has a light and a dark version\(Look.shared.backdrop.film ? "" : " and changes a little through the day"). A class's page mixes in its own color.")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                 ForEach(looks.all) { p in
                     PaletteCard(palette: p, on: Look.shared.palette.id == p.id) { looks.pick(p) }
@@ -38,7 +37,6 @@ struct LookTab: View {
             }
         }
         Panel(title: "Background") {
-            Say("What moves behind the glass. The strong ones, from Edge to Veil, remember their own colors, apart from the pale ones.")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                 ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in BackdropCard(scene: b, on: Look.shared.backdrop == b) { looks.pick(b) } }
             }
@@ -50,8 +48,8 @@ struct LookTab: View {
             Button("Delete", role: .destructive) { Task { _ = await looks.save { $0.removeAll { $0.id == p.id } } } }
         } message: { _ in Text("It goes from your other devices too.") }
         Panel(title: "On this Mac") {
-            SetSwitch("Show Sunday in the week", "When it's hidden, the week still says how much is on it.", on: $sunday)
-            SetSwitch("Find things in Spotlight", "Classes, assignments and lectures, by name and date. Never your notes or transcripts.", on: $spotlight)
+            SetSwitch("Show Sunday in the week", on: $sunday)
+            SetSwitch("Find things in Spotlight", "Names and dates only", on: $spotlight)
         }
         .onChange(of: spotlight) { Task { await Spotlight.shared.update() } }
     }
@@ -63,19 +61,19 @@ extension LookTab {
     @ViewBuilder fileprivate var tuning: some View {
         let scene = Look.shared.backdrop, now = Look.shared.tune(dark: dark)
         VStack(spacing: 12) {
-            dial("Opacity", "Lower is paler", \.opacity)
-            dial("Color", "How strong the colors are", \.color)
-            dial("Softness", "How blurred the edges are", \.softness)
-            if scene.film { dial("Grain", "Like old film", \.grain) }
-            if scene.moves { dial("Speed", "All the way down stops it", \.speed) }
+            dial("Opacity", \.opacity)
+            dial("Color", \.color)
+            dial("Softness", \.softness)
+            if scene.film { dial("Grain", \.grain) }
+            if scene.moves { dial("Speed", \.speed) }
         }.padding(.top, 8)
         HStack {
-            Say("These are for \(dark ? "dark" : "light") mode. \(dark ? "Light" : "Dark") mode keeps its own.")
+            Say("For \(dark ? "dark" : "light") mode")
             Button("Reset") { looks.tune(dark: dark, Tune()) }.disabled(now == Tune())
         }
     }
-    private func dial(_ name: String, _ hint: String, _ key: WritableKeyPath<Tune, Double>) -> some View {
-        SetRow(title: name, hint: hint) {
+    private func dial(_ name: String, _ key: WritableKeyPath<Tune, Double>) -> some View {
+        SetRow(title: name) {
             Slider(value: Binding(get: { Look.shared.tune(dark: dark)[keyPath: key] }, set: { var t = Look.shared.tune(dark: dark); t[keyPath: key] = $0; looks.tune(dark: dark, t) }), in: 0...1)
                 .tint(Ink.accent).frame(width: 250).accessibilityLabel(name)
         }
@@ -197,7 +195,6 @@ private struct PaletteEditor: View {
                     }
                 }
             }
-            Say("Colors are adjusted a little where they'd make words hard to read.")
         } buttons: {
             Spacer()
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
