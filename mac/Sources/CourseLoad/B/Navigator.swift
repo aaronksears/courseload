@@ -4,12 +4,14 @@ enum Page: Hashable {
     case today, week, day, assignments, recordings, notes, klass(String), work(String), lecture(String), note(String)
     /// A test's study guide, and a lecture nobody recorded.
     case guide(String), missed(String, String)
+    /// A file from a class or an assignment.
+    case file(FileSpot)
 
     static let main: [Page] = [.today, .week, .day, .assignments, .recordings, .notes]
-    var title: String { switch self { case .today: "Today"; case .week: "Week"; case .day: "Day"; case .assignments: "Assignments"; case .recordings: "Recordings"; case .notes: "Notes"; case .klass: "Class"; case .work: "Assignment"; case .lecture, .missed: "Lecture"; case .note: "Note"; case .guide: "Study guide" } }
-    var symbol: String { switch self { case .today: "sun.max"; case .week: "calendar"; case .day: "calendar.day.timeline.left"; case .assignments: "checklist"; case .recordings: "waveform"; case .notes: "note.text"; case .klass: "book.closed"; case .work: "doc.text"; case .lecture, .missed: "waveform"; case .note: "note.text"; case .guide: "graduationcap" } }
+    var title: String { switch self { case .today: "Today"; case .week: "Week"; case .day: "Day"; case .assignments: "Assignments"; case .recordings: "Recordings"; case .notes: "Notes"; case .klass: "Class"; case .work: "Assignment"; case .lecture, .missed: "Lecture"; case .note: "Note"; case .guide: "Study guide"; case .file: "File" } }
+    var symbol: String { switch self { case .today: "sun.max"; case .week: "calendar"; case .day: "calendar.day.timeline.left"; case .assignments: "checklist"; case .recordings: "waveform"; case .notes: "note.text"; case .klass: "book.closed"; case .work: "doc.text"; case .lecture, .missed: "waveform"; case .note: "note.text"; case .guide: "graduationcap"; case .file: "doc" } }
     /// The same page on the website, for the ones design B doesn't have yet.
-    var webPath: String { switch self { case .today: "/"; case .week: "/week"; case .day: "/day"; case .assignments: "/"; case .recordings: "/recordings"; case .notes: "/notes"; case .klass(let id): "/classes/\(id)"; case .work(let id): "/assignments/\(id)"; case .lecture(let id): "/recordings/\(id)"; case .note(let id): "/notes/\(id)"; case .guide(let id): "/exams/\(id)/guide"; case .missed(let c, let d): "/lectures/\(c)/\(d)" } }
+    var webPath: String { switch self { case .today: "/"; case .week: "/week"; case .day: "/day"; case .assignments: "/"; case .recordings: "/recordings"; case .notes: "/notes"; case .klass(let id): "/classes/\(id)"; case .work(let id): "/assignments/\(id)"; case .lecture(let id): "/recordings/\(id)"; case .note(let id): "/notes/\(id)"; case .guide(let id): "/exams/\(id)/guide"; case .missed(let c, let d): "/lectures/\(c)/\(d)"; case .file(let f): f.classId.map { "/classes/\($0)" } ?? "/" } }
 }
 
 /// Where one window is, and where it's been. Every window has its own.
@@ -60,6 +62,8 @@ final class Navigator {
     @ObservationIgnored var small = false
     /// Where the next lecture should start, in seconds.
     var seek: Double?
+    /// A file the lecture on screen, or the next one, should show on one side.
+    var fileBeside: FileSpot?
     /// The Sunday of the week on screen.
     var week = Day.weekStart(Day.today)
     /// The day on screen in Day.

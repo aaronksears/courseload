@@ -104,7 +104,7 @@ struct RootView: View {
         nav.open = nil; nav.turn = n
         if nav.page == .week { nav.week = Day.add(7 * n, to: nav.week) } else { nav.day = Day.add(n, to: nav.day) }
     }
-    private var classColor: String? { switch nav.page { case .klass(let id), .missed(let id, _): store.klass(id)?.color; case .guide(let exam): store.assignment(exam).flatMap { store.klass($0.class_id)?.color }; default: nil } }
+    private var classColor: String? { switch nav.page { case .klass(let id), .missed(let id, _): store.klass(id)?.color; case .file(let f): store.klass(f.classId)?.color; case .guide(let exam): store.assignment(exam).flatMap { store.klass($0.class_id)?.color }; default: nil } }
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
             Button("Back", systemImage: "chevron.left") { nav.back() }.disabled(nav.past.isEmpty).help("Back")
@@ -200,15 +200,15 @@ private struct FoldArrow: ButtonStyle {
         c.label.font(.system(size: 10, weight: .bold)).foregroundStyle(color).rotationEffect(.degrees(open ? 90 : 0)).frame(width: 24, height: 24).background(color.opacity(hover ? 0.16 : 0), in: .circle).contentShape(.circle).onHover { hover = $0 }
     }
 }
-/// A square of the class's color with two letters from its code, a bit like an element in the periodic table.
+/// A square of the class's color with its icon.
 struct ClassTile: View {
     var klass: ClassInfo, size: CGFloat = 28
     var body: some View {
-        let from = (klass.class_number ?? "").contains(where: \.isLetter) ? klass.class_number! : klass.name, l = from.filter(\.isLetter).prefix(2), hex = Shade.number(klass.color ?? "#7A7F9A")
-        // The tile is the same in light and dark, so its letters only depend on the color.
-        Text(l.prefix(1).uppercased() + l.dropFirst().lowercased()).font(.system(size: size * 0.43, weight: .bold)).foregroundStyle(Color(nsColor: NSColor(hex: Shade.ratio(0xFFFFFF, hex) >= 3.6 ? 0xFFFFFF : 0x20233A)))
+        Image(systemName: ClassIcon.of(klass).symbol).resizable().scaledToFit().fontWeight(.semibold).foregroundStyle(Self.over(klass.color)).frame(width: size * 0.6, height: size * 0.54)
             .frame(width: size, height: size).background(Color(hex: klass.color).gradient, in: .rect(cornerRadius: size * 0.29)).accessibilityHidden(true)
     }
+    /// What reads on a class's color. The tile is the same in light and dark, so this only depends on the color.
+    static func over(_ color: String?) -> Color { Color(nsColor: NSColor(hex: Shade.ratio(0xFFFFFF, Shade.number(color ?? "#7A7F9A")) >= 3.6 ? 0xFFFFFF : 0x20233A)) }
 }
 private struct PartRow: View {
     var part: ClassPart, klass: ClassInfo, on: Bool, left: Int

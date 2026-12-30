@@ -30,7 +30,7 @@ final class Session: NSObject, ObservableObject, WKHTTPCookieStoreObserver {
         let was = signedIn
         SharedStore.token = token
         signedIn = token != nil
-        if signedIn { await Store.shared.load(); await LookStore.shared.load() } else if was { SharedStore.signOut(); Store.shared.signedOut(); ClassData.clear() }
+        if signedIn { await Store.shared.load(); await LookStore.shared.load() } else if was { SharedStore.signOut(); Store.shared.signedOut(); ClassData.clear(); FileShelf.clear(); FileCache.clear() }
     }
 
     /// Keeps a sign-in made here, where the website looks for it too.

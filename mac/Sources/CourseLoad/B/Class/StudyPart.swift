@@ -34,9 +34,13 @@ struct StudyPart: View {
                 }
             }
             Panel(title: "Class materials") {
-                let files = data.study?.materials ?? [], numbers = names
+                let all = data.study?.materials ?? [], syllabus = all.filter { $0.kind == "syllabus" }, files = all.filter { $0.kind != "syllabus" }, numbers = names
+                Text("Syllabus").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.leading, 4)
+                FileList(classId: klass.id, files: syllabus) { nav.go(.file($0)) }
+                if syllabus.isEmpty { DropSlot(title: "Add the syllabus", hint: "It gets a button at the top of the class", symbol: "list.clipboard") { Materials.choose(klass.id, kind: "syllabus") } }
+                Text("Files").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.leading, 4).padding(.top, 12)
                 Text("Study guides can use these. Files added to a lecture are here too.").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true).padding(.leading, 4)
-                FileList(classId: klass.id, files: files) { numbers[$0] ?? Day.format($0, "MMMd") }
+                FileList(classId: klass.id, files: files, lecture: { numbers[$0] ?? Day.format($0, "MMMd") }, open: { nav.go(.file($0)) }) { f, d in nav.fileBeside = f; nav.lecture(klass.id, d) }
                 DropSlot(hint: "Or drop them anywhere on this page") { Materials.choose(klass.id) }
                 HStack { Spacer(); Button("Paste Text…", systemImage: "doc.on.clipboard") { pasting = true }.popover(isPresented: $pasting, arrowEdge: .bottom) { PasteText(classId: klass.id) { pasting = false } } }.padding(.top, 5)
             }

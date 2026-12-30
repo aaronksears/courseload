@@ -37,7 +37,11 @@ struct FadeMask: View {
 
 /// A dropdown made of glass: a glass button, and a glass list that works with the arrow keys.
 struct GlassMenu: View {
-    struct Item: Identifiable { var id: String; var title: String; var symbol: String; var on: Bool }
+    struct Item: Identifiable {
+        var id: String; var title: String; var symbol: String; var on: Bool
+        /// Starts a group with this name above it. Empty is just a gap.
+        var head: String?
+    }
     var label: String, size: CGFloat, weight: Font.Weight, items: [Item]
     var edge: Edge = .bottom
     /// Fills the width it's given, so the list lines up with it and nothing moves when the choice changes.
@@ -46,6 +50,7 @@ struct GlassMenu: View {
     var flat = false
     /// To match the buttons beside it.
     var height: CGFloat?
+    var listWidth: CGFloat = 210
     var pick: (String) -> Void
     @State private var open = false
     @State private var hover = false
@@ -64,7 +69,7 @@ struct GlassMenu: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .popover(isPresented: $open, arrowEdge: edge) {
             // The list closes first; changing the page under it at the same moment makes it stutter.
-            GlassList(items: items, small: flat, width: wide ? max(flat ? 0 : 210, width) : 210) { t in open = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { pick(t) } }
+            GlassList(items: items, small: flat, width: wide ? max(flat ? 0 : 210, width) : listWidth) { t in open = false; DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { pick(t) } }
         }
         .accessibilityValue(items.first(where: \.on)?.title ?? "")
     }
@@ -75,6 +80,9 @@ private struct GlassList: View {
     var items: [GlassMenu.Item], small: Bool, width: CGFloat
     var choose: (String) -> Void
     @State private var at: String?
+    @State private var tall: CGFloat = 0
+    /// Pointing at a row never scrolls the list; only the arrow keys do.
+    @State private var over = false
     @FocusState private var focused: Bool
 
     init(items: [GlassMenu.Item], small: Bool, width: CGFloat, choose: @escaping (String) -> Void) {
@@ -83,8 +91,19 @@ private struct GlassList: View {
     }
 
     var body: some View {
+        // Only a list too long for the screen scrolls; the rest stay plain, so they open at their full size.
+        Group { if tall > 460 { ScrollViewReader { r in ScrollView { rows }.scrollIndicators(.never).modifier(EdgeFade(depth: 16)).frame(height: 460).onAppear { if let at { r.scrollTo(at, anchor: .center) } }.onChange(of: at) { if !over, let at { r.scrollTo(at) } } } } else { rows } }
+        .padding(8).frame(width: width)
+        // A list with groups opens over files, and small gray headings need more behind them than bare glass there.
+        .background { if items.contains(where: { $0.head != nil }) { Color(0xFFFFFF, 0x1F2130).opacity(0.6).padding(-40) } }
+        .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
+        .onKeyPress(.downArrow) { step(1) }.onKeyPress(.upArrow) { step(-1) }
+        .onKeyPress(.return) { if let at { choose(at) }; return .handled }
+    }
+    private var rows: some View {
         VStack(spacing: 2) {
             ForEach(items) { i in
+                if let h = i.head { if h.isEmpty { Divider().padding(.vertical, 5).padding(.horizontal, 11) } else { Text(h).font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.quiet).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 11).padding(.top, i.id == items.first?.id ? 4 : 10).padding(.bottom, 2).accessibilityAddTraits(.isHeader) } }
                 Button { choose(i.id) } label: {
                     HStack(spacing: small ? 8 : 10) {
                         Image(systemName: i.symbol).frame(width: small ? 16 : 18).foregroundStyle(Ink.accent)
@@ -95,16 +114,13 @@ private struct GlassList: View {
                     .font(.system(size: small ? 13 : 14, weight: .medium)).padding(.horizontal, small ? 9 : 11).frame(height: 34)
                     .background(at == i.id ? Ink.accent.opacity(0.16) : .clear, in: .rect(cornerRadius: 10)).contentShape(.rect)
                 }
-                .buttonStyle(.plain).focusable(false).onHover { if $0 { at = i.id } }
+                .buttonStyle(.plain).focusable(false).onHover { if $0 { over = true; at = i.id } }.id(i.id)
                 .accessibilityAddTraits(i.on ? .isSelected : [])
             }
         }
-        .padding(8).frame(width: width)
-        .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }
-        .onKeyPress(.downArrow) { step(1) }.onKeyPress(.upArrow) { step(-1) }
-        .onKeyPress(.return) { if let at { choose(at) }; return .handled }
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 }
     }
-    private func step(_ n: Int) -> KeyPress.Result { let i = items.firstIndex { $0.id == at } ?? 0; at = items[(i + n + items.count) % items.count].id; return .handled }
+    private func step(_ n: Int) -> KeyPress.Result { over = false; let i = items.firstIndex { $0.id == at } ?? 0; at = items[(i + n + items.count) % items.count].id; return .handled }
 }
 
 /// The accent outline that shows what the pointer or the arrow keys are on.

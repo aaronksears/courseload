@@ -117,8 +117,8 @@ status running "Restarting the app"
 APP_VERSION="$NEW" docker compose up -d --no-deps --no-build "$SERVICE"
 
 if healthy; then
-  docker image prune -f >/dev/null 2>&1 || true
   status success "Updated to ${NEW:0:7}."
+  docker image prune -f >/dev/null 2>&1 || true  # can take a while, and nobody needs to wait for it
   exit 0
 fi
 

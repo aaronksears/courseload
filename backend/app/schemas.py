@@ -55,6 +55,8 @@ class ClassIn(BaseModel):
     color: str = "#6366f1"
     archived: Optional[bool] = None  # left out = unchanged
     summary_instructions: Optional[str] = None  # lecture summary instructions for this class; left out = unchanged
+    # Left out = unchanged, so the website and older apps, which don't know about icons, can't clear one.
+    icon: Optional[str] = Field(default=None, max_length=40, pattern=r"^[a-z0-9-]*$")
 
 
 class ClassOut(ClassIn):

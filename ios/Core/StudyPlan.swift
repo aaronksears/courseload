@@ -140,7 +140,7 @@ struct ClassStudyData: Decodable {
     var kinds: [String: String]
 
     var kindList: [(String, String)] {
-        let order = ["slides", "reading", "old_exam", "notes", "other"]
+        let order = ["slides", "reading", "old_exam", "notes", "syllabus", "other"]
         return kinds.sorted { (order.firstIndex(of: $0.key) ?? 9) < (order.firstIndex(of: $1.key) ?? 9) }.map { ($0.key, $0.value) }
     }
 }

@@ -57,13 +57,13 @@ enum Materials {
     }
 
     /// Asks for files, then adds them.
-    static func choose(_ classId: String, date: String? = nil) {
-        let p = NSOpenPanel(); p.allowsMultipleSelection = true; p.canChooseDirectories = false; p.prompt = "Add"
-        if p.runModal() == .OK { let urls = p.urls; Task { await add(classId, urls, date: date) } }
+    static func choose(_ classId: String, date: String? = nil, kind: String? = nil) {
+        let p = NSOpenPanel(); p.allowsMultipleSelection = kind == nil; p.canChooseDirectories = false; p.prompt = "Add"
+        if p.runModal() == .OK { let urls = p.urls; Task { await add(classId, urls, date: date, kind: kind) } }
     }
 
     @discardableResult
-    static func add(_ classId: String, _ urls: [URL], date: String? = nil) async -> Bool {
+    static func add(_ classId: String, _ urls: [URL], date: String? = nil, kind: String? = nil) async -> Bool {
         let store = Store.shared
         // One at a time: each saves on its own, and a big one can't hold up the rest.
         var added = 0
@@ -75,12 +75,14 @@ enum Materials {
             do {
                 // An older server would quietly keep it without its lecture.
                 if let date, added == 0 { _ = try await of(classId, date) }
-                var fields = ["kind": guess(u.lastPathComponent)]
+                var fields = ["kind": kind ?? guess(u.lastPathComponent)]
                 if let date { fields["lecture_date"] = date }
                 let form = Store.form(fields, files: [.init(filename: u.lastPathComponent, contentType: UTType(filenameExtension: u.pathExtension)?.preferredMIMEType ?? "application/octet-stream", data: data)])
                 guard let r = try await APIClient.shared?.send("POST", "/classes/\(classId)/materials", body: form.body, contentType: form.type) else { throw APIError.offline }
                 guard r.ok else { throw APIError.http(r.status, r.detail) }
                 added += 1
+                // An older server keeps it, but as an ordinary file.
+                if kind == "syllabus", (try? r.decode([File].self))?.first?.kind != kind { store.say("It's in Class materials, but keeping it as the syllabus needs the newest server. Open Settings, then Server, and press Update now.", error: true) }
             } catch { store.say(error.localizedDescription, error: true); break }
         }
         if added > 0 { changed(classId); if store.notice?.isError != true { store.say(added == 1 ? "File added." : "\(added) files added.") } }
@@ -90,24 +92,13 @@ enum Materials {
     /// What a file probably is, from its name. You can change it.
     nonisolated static func guess(_ name: String) -> String {
         let n = name.lowercased(), ext = (n as NSString).pathExtension
+        if n.contains("syllabus") { return "syllabus" }
         if ["ppt", "pptx", "key"].contains(ext) || n.contains("slide") { return "slides" }
         if ["exam", "midterm", "quiz", "final"].contains(where: n.contains) { return "old_exam" }
         if ["chapter", "reading", "textbook"].contains(where: n.contains) { return "reading" }
         return n.contains("notes") ? "notes" : "other"
     }
 
-    static func open(_ m: File) {
-        Task {
-            do {
-                guard let r = try await APIClient.shared?.ok("GET", "/materials/\(m.id)/file") else { return }
-                let folder = FileManager.default.temporaryDirectory.appendingPathComponent("materials/\(m.id)", isDirectory: true)
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let name = (m.filename.isEmpty ? m.title + ".txt" : m.filename).replacingOccurrences(of: "/", with: "-"), url = folder.appendingPathComponent(name)
-                try r.data.write(to: url, options: .atomic)
-                NSWorkspace.shared.open(url)
-            } catch { Store.shared.say(error.localizedDescription, error: true) }
-        }
-    }
     static func change(_ classId: String, _ m: File, _ json: [String: Any]) {
         Task { do { try await APIClient.shared?.ok("PATCH", "/materials/\(m.id)", json: json); changed(classId) } catch { Store.shared.say(error.localizedDescription, error: true) } }
     }
@@ -116,8 +107,8 @@ enum Materials {
     }
     private static func changed(_ classId: String) { NotificationCenter.default.post(name: .materialsChanged, object: classId) }
 
-    static func symbol(_ kind: String) -> String {
-        switch kind { case "slides": "rectangle.on.rectangle"; case "reading": "book"; case "old_exam": "doc.questionmark"; case "notes": "note.text"; default: "doc" }
+    nonisolated static func symbol(_ kind: String) -> String {
+        switch kind { case "slides": "rectangle.on.rectangle"; case "reading": "book"; case "old_exam": "doc.questionmark"; case "notes": "note.text"; case "syllabus": "list.clipboard"; default: "doc" }
     }
-    static let kinds = [("slides", "Slides"), ("reading", "Reading"), ("old_exam", "Old exam"), ("notes", "Notes"), ("other", "Other")]
+    static let kinds = [("slides", "Slides"), ("reading", "Reading"), ("old_exam", "Old exam"), ("notes", "Notes"), ("syllabus", "Syllabus"), ("other", "Other")]
 }

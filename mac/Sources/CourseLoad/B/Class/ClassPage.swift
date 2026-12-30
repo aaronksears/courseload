@@ -11,6 +11,8 @@ struct ClassPage: View {
     @State private var importing = false
     @State private var dropping = false
     @State private var facts = false
+    @State private var adding = false
+    @State private var over = false
     @State private var narrow = false
     @FocusState private var focused: Bool
     var id: String
@@ -59,6 +61,15 @@ struct ClassPage: View {
                 Spacer()
                 RoundButton("Class Details", "info", help: "Professor, section, notes and the rest") { facts = true }
                     .popover(isPresented: $facts, arrowEdge: .bottom) { ClassFacts(klass: k) { facts = false; nav.classForm = id } }
+                RoundButton("Syllabus", "list.clipboard", help: syllabus == nil ? "Add the syllabus" : "Open the syllabus") { if let s = syllabus { nav.go(.file(FileSpot(s, id))) } else { adding = true } }
+                    .popover(isPresented: $adding, arrowEdge: .bottom) {
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("Syllabus").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
+                            Text("Add it once, and this button opens it from then on.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                            DropSlot(title: "Choose the syllabus", hint: "Or drop it here. A PDF works best.", symbol: "list.clipboard", over: over) { adding = false; Materials.choose(id, kind: "syllabus") }
+                                .dropDestination(for: URL.self) { u, _ in guard let f = u.first(where: \.isFileURL) else { return false }; adding = false; Task { await Materials.add(id, [f], kind: "syllabus") }; return true } isTargeted: { over = $0 }
+                        }.modifier(PopUp(width: 370))
+                    }
                 if let u = ClassPage.site(k) { RoundButton("Course Site", "globe", help: "Open the course site") { openURL(u) } }
                 RoundMenu(name: "Class options") {
                     Button("Edit Class…") { nav.classForm = id }
@@ -86,6 +97,9 @@ struct ClassPage: View {
     }
     static func place(_ k: ClassInfo) -> String { [k.location, k.room].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ") }
     static func site(_ k: ClassInfo) -> URL? { k.site_url.flatMap(URL.init(string:)).flatMap { ["http", "https"].contains($0.scheme ?? "") ? $0 : nil } }
+
+    /// The newest, if there's more than one.
+    private var syllabus: Materials.File? { data.study?.materials.first { $0.kind == "syllabus" } }
 
     private func archive(_ k: ClassInfo) {
         var c = k; c.archived = !(k.archived ?? false)

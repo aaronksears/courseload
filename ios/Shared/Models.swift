@@ -19,6 +19,8 @@ struct ClassInfo: Codable, Identifiable, Hashable {
     var notes: String?
     var site_url: String?
     var nicknames: String?
+    /// A name from ClassIcon's list. Empty picks one from the class's name.
+    var icon: String?
     var summary_instructions: String?
 }
 

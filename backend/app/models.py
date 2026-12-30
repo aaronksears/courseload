@@ -64,6 +64,7 @@ class ClassModel(Base):
     site_url = Column(String, default="")  # course website, opened from assignment titles
     nicknames = Column(String, default="")  # comma-separated names quick add recognizes, e.g. "orgo, ochem"
     color = Column(String, default="#6366f1")  # hex color for the class
+    icon = Column(String, default="")  # a name from the Apple apps' list, like "flask"; empty = picked from the class's name
     archived = Column(Boolean, default=False)  # hidden from the dashboard/planner once a semester is over
     summary_instructions = Column(Text, default="")  # overrides the account default for this class
     created_at = Column(DateTime, default=datetime.datetime.utcnow)

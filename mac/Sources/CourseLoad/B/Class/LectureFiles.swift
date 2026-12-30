@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The Files button on a lecture's page: what's kept with that lecture, and a way to add more.
 struct LectureFilesButton: View {
+    @Environment(Navigator.self) private var nav
     var classId: String, date: String
     @State private var open = false
     @State private var files: [Materials.File] = []
@@ -16,7 +17,7 @@ struct LectureFilesButton: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("Files for this lecture").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink).padding(.bottom, 4)
                     if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
-                    FileList(classId: classId, files: files)
+                    FileList(classId: classId, files: files) { f in open = false; nav.fileBeside = f }
                     DropSlot(hint: "Or drop them anywhere on the page. Study guides can use them too.") { Materials.choose(classId, date: date) }
                 }
                 .buttonStyle(ClearGlass()).padding(22).frame(width: 380).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
@@ -91,11 +92,6 @@ struct FileRow<M: View>: View {
         }
         .padding(.horizontal, 11).padding(.vertical, 9).background(Ink.row, in: .rect(cornerRadius: 11)).modifier(Outline()).contextMenu { menu }
     }
-    static func symbol(_ filename: String) -> String {
-        switch (filename as NSString).pathExtension.lowercased() {
-        case "pdf": "doc.richtext"; case "png", "jpg", "jpeg", "heic", "gif", "webp": "photo"; case "ppt", "pptx", "key": "rectangle.on.rectangle"; case "xls", "xlsx", "csv", "numbers": "tablecells"
-        case "mp3", "m4a", "wav": "waveform"; case "mp4", "mov": "film"; case "zip": "doc.zipper"; default: "doc.text" }
-    }
 }
 /// Says a drop will land, over the whole page that takes it.
 struct DropGlow: ViewModifier {
@@ -115,14 +111,22 @@ struct DropGlow: ViewModifier {
 struct FileList: View {
     var classId: String, files: [Materials.File]
     var lecture: ((String) -> String)? = nil
+    var open: (FileSpot) -> Void
+    /// Where it's offered, shows the file on one side of its lecture.
+    var beside: ((FileSpot, String) -> Void)? = nil
     @State private var renaming: Materials.File?
     @State private var name = ""
     @State private var removing: Materials.File?
     var body: some View {
         ForEach(files) { m in
             let detail = m.usable ? [m.kind_label, "\(m.words.formatted()) words"] : [m.kind_label, m.note.isEmpty ? "Guides can't read it" : m.note]
-            FileRow(symbol: Materials.symbol(m.kind), title: m.title, detail: ((m.lecture_date.flatMap { lecture?($0) }.map { [$0] } ?? []) + detail).joined(separator: ", ")) { Materials.open(m) } menu: {
-                    Button("Open") { Materials.open(m) }
+            FileRow(symbol: Materials.symbol(m.kind), title: m.title, detail: ((m.lecture_date.flatMap { lecture?($0) }.map { [$0] } ?? []) + detail).joined(separator: ", ")) { open(FileSpot(m, classId)) } menu: {
+                    Button("Open") { open(FileSpot(m, classId)) }
+                    if let beside, let d = m.lecture_date { Button("Open Beside Its Lecture") { beside(FileSpot(m, classId), d) } }
+                    Button("Open in New Tab") { DesignSwitch.newWindow(.file(FileSpot(m, classId)), tab: true) }
+                    Button("Open in Another App") { FileCache.openElsewhere(FileSpot(m, classId)) }
+                    Button("Save a Copy…") { FileCache.save(FileSpot(m, classId)) }
+                    Divider()
                     Button("Rename…") { name = m.title; renaming = m }
                     Menu("Kind") { ForEach(Materials.kinds, id: \.0) { k, t in Toggle(t, isOn: Binding(get: { m.kind == k }, set: { _ in Materials.change(classId, m, ["kind": k]) })) } }
                     if m.lecture_date != nil { Button("Take Off This Lecture") { Materials.change(classId, m, ["lecture_date": NSNull()]) } }
@@ -148,6 +152,9 @@ struct MissedLecture: View {
     @ObservedObject private var store = Store.shared
     @ObservedObject private var notes = NoteStore.shared
     @ObservedObject private var recorder = AppModel.shared.recorder
+    @StateObject private var shelf = FileShelf()
+    /// Starts on the lecture's files if it has any.
+    @State private var reading: Bool?
     var classId: String, date: String
 
     var body: some View {
@@ -168,7 +175,12 @@ struct MissedLecture: View {
                 }
             }
             HStack(spacing: 14) {
-                half("Recording") {
+                half {
+                    let file = reading ?? !shelf.lecture.isEmpty
+                    GlassMenu(label: file ? "File" : "Recording", size: 16, weight: .bold, items: [.init(id: "r", title: "Recording", symbol: "waveform", on: !file), .init(id: "f", title: "File", symbol: "doc", on: file)]) { reading = $0 == "f" }.help("Choose what's on this side").frame(maxWidth: .infinity, alignment: .leading)
+                        .overlay(alignment: .trailing) { if file { FilePick(shelf: shelf).padding(.leading, 100) } }.padding(.leading, -10).padding(.trailing, -4).padding(.vertical, -7)
+                } _: {
+                  if reading ?? !shelf.lecture.isEmpty { FileSide(shelf: shelf) } else {
                     VStack(alignment: .leading, spacing: 14) {
                         Text(ahead ? "This lecture hasn't happened yet. You can write notes and add files before it." : today ? "Not recorded yet." : "This lecture wasn't recorded. If you have audio of it, from Voice Memos or someone else, add it here and it gets a transcript.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
                         if !ahead {
@@ -179,8 +191,9 @@ struct MissedLecture: View {
                         }
                     }
                     .frame(maxWidth: 460, alignment: .leading).padding(.horizontal, 24)
+                  }
                 }
-                half("Your notes") {
+                half { Text("Your notes").font(.system(size: 16, weight: .bold)).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader) } _: {
                     if let n = notes.lecture(classId, date) { NotePane(id: n.id, bare: true) } else {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("No notes for this lecture yet.").foregroundStyle(Ink.quiet)
@@ -193,14 +206,16 @@ struct MissedLecture: View {
         .padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24)
         .modifier(TakesFiles(classId: classId, date: date))
         .onAppear { nav.heading = title }
-        .task { await notes.refresh() }
+        .task { await notes.refresh() }.task(id: classId + date) { await shelf.load(classId, date) }
+        .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == classId { Task { await shelf.load(classId, date) } } }
+        .onChange(of: nav.fileBeside, initial: true) { if let f = $1 { nav.fileBeside = nil; reading = true; Task { await shelf.load(classId, date); shelf.show(f) } } }
         // Once it has a recording, this is that recording's page.
         .onChange(of: recorder.state) { if $1 == .idle, date == Day.today { nav.lecture(classId, date) } }
     }
     private func upload() { nav.uploadFor = (classId, date); nav.uploading = true }
-    private func half<C: View>(_ t: String, @ViewBuilder _ c: () -> C) -> some View {
+    private func half<H: View, C: View>(@ViewBuilder _ head: () -> H, @ViewBuilder _ c: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(t).font(.system(size: 16, weight: .bold)).foregroundStyle(Ink.ink).padding(.horizontal, 24).padding(.top, 21).padding(.bottom, 14).accessibilityAddTraits(.isHeader)
+            head().frame(height: 22).padding(.horizontal, 24).padding(.top, 21).padding(.bottom, 21)
             c().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(Ink.page, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }.clipShape(.rect(cornerRadius: 18))

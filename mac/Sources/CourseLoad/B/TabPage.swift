@@ -42,6 +42,7 @@ struct TabPage: View {
         case .klass(let id): ClassPage(id: id)
         case .guide(let id): GuidePage(examId: id)
         case .missed(let c, let d): MissedLecture(classId: c, date: d)
+        case .file(let f): FilePage(file: f).id(f)
         case .notes: NotesPage()
         case .note(let id): NotePage(id: id)
         case .lecture(let id): LecturePage(id: id)

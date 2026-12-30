@@ -7,6 +7,8 @@ struct ServerTab: View {
     @State private var up: Status?
     @State private var found: Found?
     @State private var following: String?
+    /// The version an update just finished on, so leftovers of that update don't look like a new one.
+    @State private var settled: String?
     @State private var saying = ""
     @State private var busy = false
     @State private var asking = false
@@ -56,19 +58,27 @@ struct ServerTab: View {
         .task(id: following) { if let v = following { await follow(v) } }
     }
     private func start(_ s: Status) { Task { if await Settle.run({ try await $0.ok("POST", "/update/start") }) { saying = "Waiting for the server to start..."; following = s.version ?? "" } } }
-    /// The server goes offline while it restarts, so requests that fail are expected. A new version answering means it's done.
     private func follow(_ was: String) async {
         struct Alive: Decodable { var version: String? }
+        var watch = UpdateWatch(was: was)
         while !Task.isCancelled, following != nil {
             try? await Task.sleep(for: .seconds(3)); guard !Task.isCancelled, let api = APIClient.shared else { return }
-            guard let a = try? await api.get("/health", as: Alive.self) else { saying = "Restarting..."; continue }
-            if let v = a.version, v != was { following = nil; found = nil; await load(); Store.shared.say("The server is updated."); await Store.shared.load(); return }
-            guard let n = try? await api.get("/update/status", as: Status.self) else { saying = "Restarting..."; continue }
-            up = n
-            if n.stalled == true { following = nil; Store.shared.say("The server didn't pick up the request. Check that its updater is installed.", error: true) }
-            else if n.status?.state == "running" { saying = n.status?.message ?? "Working..." } else if n.pending == true { saying = "Waiting for the server to start..." }
-            else if ["failed", "up_to_date", "success"].contains(n.status?.state) { following = nil; Store.shared.say(n.status?.message ?? "Done.", error: n.status?.state == "failed") }
+            let a = try? await api.get("/health", as: Alive.self), n = a == nil ? nil : try? await api.get("/update/status", as: Status.self)
+            guard !Task.isCancelled else { return }
+            if let n { up = n }
+            switch watch.see(alive: a != nil, version: a?.version, status: n != nil, state: n?.status?.state, message: n?.status?.message, pending: n?.pending == true, stalled: n?.stalled == true) {
+            case .wait(let t): saying = t
+            case .done(let t): finish(t, a?.version, error: false); return
+            case .failed(let t): finish(t, a?.version, error: true); return
+            }
         }
+    }
+    /// Ending `following` cancels the task that called this, so the reload needs one of its own. Without that it was
+    /// cancelled too, the old "running" status stayed, and the page followed the finished update again and again.
+    private func finish(_ text: String, _ version: String?, error: Bool) {
+        settled = version; following = nil; found = nil
+        Store.shared.say(text, error: error)
+        Task { await load(); if !error { await Store.shared.load() } }
     }
 
     private static let colors: [String: Color] = ["recordings": Ink.tint("#5B7FD6"), "uploads": Ink.tint("#D98A5B"), "database": Ink.tint("#4FA38A"), "backups": Ink.tint("#C9A13F")]
@@ -104,7 +114,7 @@ struct ServerTab: View {
         guard let api = APIClient.shared else { return }
         // Only the owner may see these two. Everyone else just sees this app's own part.
         up = (try? await api.get("/update/status", as: Status.self)) ?? up; h = (try? await api.get("/server/health", as: Health.self)) ?? h
-        if let u = up, following == nil, u.can_update, u.pending == true || u.status?.state == "running" { following = u.version ?? "" }
+        if let u = up, following == nil, u.can_update, u.pending == true || u.status?.state == "running" && u.version != settled { following = u.version ?? "" }
     }
     private func choose() {
         let p = NSOpenPanel(); p.canChooseDirectories = true; p.canChooseFiles = false; p.message = "Choose your copy of the CourseLoad code. The app rebuilds itself from it."; p.prompt = "Use This Folder"

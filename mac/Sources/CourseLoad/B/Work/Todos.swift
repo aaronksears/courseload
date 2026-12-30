@@ -22,6 +22,8 @@ struct TodoLine: View {
             if editing {
                 TextField("To-do", text: $text, axis: .vertical).textFieldStyle(.plain).foregroundStyle(Ink.ink).focused($typing)
                     .onSubmit(save).onExitCommand { editing = false }.onChange(of: typing) { if !$1 { save() } }.onAppear { typing = true }
+                    // Now and then the field isn't ready to take the cursor yet, so it asks again.
+                    .task { for _ in 0..<6 where !typing { typing = true; try? await Task.sleep(for: .milliseconds(50)) } }
             } else {
                 Text(todo.title).strikethrough(todo.isDone).foregroundStyle(todo.isDone ? Ink.quiet : Ink.ink).frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(.rect).pointerStyle(.horizontalText).onTapGesture(perform: rename).help("Click to change it, drag to move it")

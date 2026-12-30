@@ -4,14 +4,15 @@ import UniformTypeIdentifiers
 /// One lecture: any two of its transcript, notes, summary, topics and explanations side by side, with the player below.
 struct LecturePage: View {
     enum Side: String, CaseIterable {
-        case transcript = "Transcript", notes = "Your notes", summary = "Summary", topics = "Topics", explained = "Explanations"
-        var symbol: String { switch self { case .transcript: "text.quote"; case .notes: "note.text"; case .summary: "text.alignleft"; case .topics: "tag"; case .explained: "lightbulb" } }
+        case transcript = "Transcript", notes = "Your notes", summary = "Summary", topics = "Topics", explained = "Explanations", file = "File"
+        var symbol: String { switch self { case .transcript: "text.quote"; case .notes: "note.text"; case .summary: "text.alignleft"; case .topics: "tag"; case .explained: "lightbulb"; case .file: "doc" } }
     }
     @Environment(Navigator.self) private var nav
     @ObservedObject private var store = Store.shared
     @ObservedObject private var notes = NoteStore.shared
     @ObservedObject private var recorder = AppModel.shared.recorder
     @StateObject private var player = LecturePlayerModel()
+    @StateObject private var shelf = FileShelf()
     @AppStorage("b.lecture.left") private var left = Side.transcript
     @AppStorage("b.lecture.right") private var right = Side.notes
     @AppStorage("b.lecture.share") private var share = 0.54
@@ -36,6 +37,9 @@ struct LecturePage: View {
             repeat { await load(); try? await Task.sleep(for: .seconds(15)) } while !Task.isCancelled && (rec == nil || rec!.summary_status == "queued" || rec!.parts.contains { FullRecording.busy.contains($0.status) })
         }
         .onDisappear { player.stop() }
+        .task(id: [rec?.class_id, rec?.date]) { if let rec { await shelf.load(rec.class_id, rec.date) } }
+        .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if let rec, $0.object as? String == rec.class_id { Task { await shelf.load(rec.class_id, rec.date) } } }
+        .onChange(of: [nav.fileBeside?.id, rec?.id], initial: true) { if let f = nav.fileBeside, let rec { nav.fileBeside = nil; beside(f, rec) } }
         .onReceive(NotificationCenter.default.publisher(for: .lectureChanged)) { if $0.object as? String == id { Task { await load() } } }
         .onChange(of: nav.seek) { if let t = $1, rec != nil { nav.seek = nil; player.seek(t, play: false) } }
         .onChange(of: recorder.state) { if $1 == .recording { player.pause() } }
@@ -127,6 +131,11 @@ struct LecturePage: View {
 
     // MARK: the two sides
 
+    /// Shows a file next to your notes if they're here, otherwise on the right.
+    private func beside(_ f: FileSpot, _ rec: FullRecording) {
+        if left != .file, right != .file { pick(.file, right == .notes) }
+        Task { await shelf.load(rec.class_id, rec.date); shelf.show(f) }
+    }
     private func pick(_ s: Side, _ onLeft: Bool) {
         withAnimation(.snappy) { if onLeft { if s == right { right = left }; left = s } else { if s == left { left = right }; right = s } }
     }
@@ -136,7 +145,7 @@ struct LecturePage: View {
                 .help("Choose what's on this side").frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .trailing) { if s == .notes, let c = rec.class_id, let n = notes.lecture(c, rec.date) { SavingText(id: n.id).font(.callout).padding(.leading, 170) } else if s == .transcript, rec.hasLines {
                     Button(fixing ? "Done" : "Fix Typos", systemImage: fixing ? "checkmark" : "pencil") { fixing.toggle() }.buttonStyle(ClearGlass(height: 32)).background(fixing ? Ink.accent.opacity(0.3) : .clear, in: .capsule).help(fixing ? "Stop fixing" : "Correct the transcript by typing in it")
-                } }
+                } else if s == .file { FilePick(shelf: shelf).padding(.leading, 100) } }
                 .padding(.leading, 14).padding(.trailing, 20).padding(.top, 14).padding(.bottom, 14)
             Group {
                 switch s {
@@ -145,6 +154,7 @@ struct LecturePage: View {
                 case .summary: SummarySide(rec: rec, set: set) { player.seek($0) }
                 case .topics: TopicsSide(rec: rec) { player.seek($0) }
                 case .explained: ExplanationsSide(rec: rec) { player.seek($0) }
+                case .file: FileSide(shelf: shelf)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

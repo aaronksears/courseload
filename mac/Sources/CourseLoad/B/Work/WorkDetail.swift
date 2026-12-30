@@ -106,7 +106,13 @@ struct WorkDetail: View {
             VStack(alignment: .leading, spacing: 10) {
                     head("Files")
                     ForEach(files) { f in
-                        FileRow(symbol: FileRow<EmptyView>.symbol(f.filename), title: f.filename, detail: f.size > 0 ? Settle.size(Int64(f.size)) : "") { Task { if let u = await store.download(f) { NSWorkspace.shared.open(u) } } } menu: {
+                        let spot = FileSpot(f, a.class_id, work: a.title)
+                        FileRow(symbol: spot.symbol, title: f.filename, detail: f.size > 0 ? Settle.size(Int64(f.size)) : "") { nav.open = nil; nav.go(.file(spot)) } menu: {
+                            Button("Open") { nav.open = nil; nav.go(.file(spot)) }
+                            Button("Open in New Tab") { DesignSwitch.newWindow(.file(spot), tab: true) }
+                            Button("Open in Another App") { FileCache.openElsewhere(spot) }
+                            Button("Save a Copy…") { FileCache.save(spot) }
+                            Divider()
                             Button("Remove", role: .destructive) { Task { if await store.deleteFile(f) { files.removeAll { $0.id == f.id } } } }
                         }
                     }

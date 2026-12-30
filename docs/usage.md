@@ -447,6 +447,10 @@ have Claude write a study guide for it.
   cost).
 - **My notes:** notes you've written since the exam before are ticked too. Blank ones are never
   sent.
+- **Files in the Mac app (Liquid Glass):** files open inside the app. In a lecture, choose **File** at the top
+  of either side to read one beside your notes or summary; it starts with that lecture's files, and the list next
+  to it has the rest of the class. The clipboard button at the top of a class holds its **syllabus**. Choose a
+  class's **icon** in Edit Class; until you do, it's guessed from the class's name.
 - **Class materials:** on the Study tab, add slides, readings, old exams and notes with
   **Add files** (PDF, PowerPoint .pptx, Word .docx or text) or **Paste text**, then tick
   them on the guide. Old exams help Claude write practice questions in the same style.

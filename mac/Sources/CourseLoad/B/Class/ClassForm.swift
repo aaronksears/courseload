@@ -34,6 +34,7 @@ struct ClassForm: View {
                     line("Color") {
                         ColorDots(colors: Self.colors, hex: Binding(get: { c.color ?? "" }, set: { c.color = $0 }))
                     }
+                    line("Icon") { IconPick(klass: $c) }
                     line("Credits") { FormField(hint: "like 4", text: text(\.credits)) }
                     line("Course site") { FormField(hint: "like https://canvas.school.edu/courses/1234", text: text(\.site_url)) }
                     line("Nicknames") { FormField(hint: "like orgo, ochem (for quick add)", text: text(\.nicknames)) }
@@ -82,12 +83,13 @@ struct ClassForm: View {
         saving = true
         Task {
             defer { saving = false }
-            if klass != nil { if await store.updateClass(c) { dismiss() } else { fail() }; return }
+            if klass != nil { if await store.updateClass(c) { kept(store.klass(c.id)); dismiss() } else { fail() }; return }
             var body = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(c))) as? [String: Any] ?? [:]
             body.removeValue(forKey: "id")
-            if let made = await store.createClass(body) { dismiss(); nav.go(.klass(made.id)) } else { fail() }
+            if let made = await store.createClass(body) { kept(made); dismiss(); nav.go(.klass(made.id)) } else { fail() }
         }
     }
+    private func kept(_ saved: ClassInfo?) { if let i = c.icon, !i.isEmpty, saved?.icon != i { store.say("The class is saved, but choosing an icon needs the newest server. Open Settings, then Server, and press Update now.", error: true) } }
     /// The message belongs in the form, not behind it.
     private func fail() { problem = store.notice?.text ?? "Couldn't save the class."; store.notice = nil }
 }

@@ -1,0 +1,41 @@
+import SwiftUI
+
+/// Chooses a class's picture. Until you do, it's guessed from the class's name.
+struct IconPick: View {
+    @Binding var klass: ClassInfo
+    @State private var open = false
+    var body: some View {
+        let own = !(klass.icon ?? "").isEmpty, now = ClassIcon.of(klass)
+        Button { open = true } label: {
+            HStack(spacing: 9) { Image(systemName: now.symbol).foregroundStyle(Ink.accent).frame(width: 20); Text(own ? now.name : "Automatic (\(now.name.lowercased()))"); Spacer(minLength: 0); Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).foregroundStyle(Ink.quiet) }.frame(maxWidth: .infinity)
+        }
+        .buttonStyle(ClearGlass(height: 32)).accessibilityLabel("Icon").accessibilityValue(now.name)
+        .popover(isPresented: $open, arrowEdge: .bottom) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Class icon").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink); Spacer()
+                    Button("Automatic") { klass.icon = ""; open = false }.disabled(!own).help("Pick one from the class's name")
+                }
+                ForEach(ClassIcon.groups, id: \.name) { g in
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(g.name).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.leading, 3)
+                        HStack(spacing: 4) { ForEach(g.icons) { i in Cell(icon: i, color: klass.color, on: i == now) { klass.icon = i.id; open = false } } }
+                    }
+                }
+            }
+            .modifier(PopUp(width: 520))
+        }
+    }
+    private struct Cell: View {
+        var icon: ClassIcon, color: String?, on: Bool, pick: () -> Void
+        @State private var hover = false
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: 10)
+            Button(action: pick) {
+                Image(systemName: icon.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(on ? ClassTile.over(color) : Ink.ink).frame(width: 36, height: 36)
+                    .background(on ? AnyShapeStyle(Color(hex: color).gradient) : AnyShapeStyle(Ink.ink.opacity(hover ? 0.12 : 0.05)), in: shape).overlay { if hover { shape.strokeBorder(Ink.accent, lineWidth: 1.5) } }.contentShape(.rect)
+            }
+            .buttonStyle(.plain).onHover { hover = $0 }.help(icon.name).accessibilityLabel(icon.name).accessibilityAddTraits(on ? .isSelected : [])
+        }
+    }
+}

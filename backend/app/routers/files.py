@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from .. import models, schemas, auth
 from ..database import DATA_DIR, get_db
 from .assignments import get_owned_assignment
+from .classes import get_owned_class
 
 router = APIRouter(prefix="/api", tags=["files"])
 
@@ -51,6 +52,16 @@ def _owned_file(file_id: str, db: Session, user: models.User) -> models.Assignme
 def list_files(assignment_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     a = get_owned_assignment(assignment_id, db, current_user)
     return sorted(a.files, key=lambda f: f.created_at)
+
+
+@router.get("/classes/{class_id}/files")
+def class_files(class_id: str, current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
+    """Every file attached to a class's assignments, newest first, with the assignment's title."""
+    klass = get_owned_class(class_id, db, current_user)
+    rows = db.query(models.AssignmentFile, models.Assignment.title).join(
+        models.Assignment, models.Assignment.id == models.AssignmentFile.assignment_id
+    ).filter(models.Assignment.class_id == klass.id, models.AssignmentFile.owner_id == current_user.id).order_by(models.AssignmentFile.created_at.desc())
+    return [{"file": schemas.AssignmentFileOut.model_validate(f), "assignment": title} for f, title in rows]
 
 
 @router.post("/assignments/{assignment_id}/files", response_model=list[schemas.AssignmentFileOut])

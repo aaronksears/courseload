@@ -31,6 +31,7 @@ MATERIAL_KINDS = {
     "reading": "Reading",
     "old_exam": "Old exam",
     "notes": "Notes",
+    "syllabus": "Syllabus",
     "other": "Other",
 }
 
