@@ -56,15 +56,16 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 
 ## iPhone
 
-Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stays the default. Screens are in `ios/App/B`; pages not redrawn yet open in Classic with a line at the top saying so.
+Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stays the default. Screens are in `ios/App/B`. Pages both styles share take their colors, cards and buttons from `DesignSystem.swift` and `PaletteStore`, which switch with the style; widgets follow the same colors.
 
 | Page | State |
 |---|---|
-| Tab bar (Today, Week, Add, Lectures, Notes), record strip, semester menu, messages | Done |
-| Today, with classes, schedule, tests and to-dos | Done |
-| Week: one day at a time as a list or a timeline, drag to a day, "From other weeks" (folds away) | Done. A family member's schedule still uses Classic's cards |
-| All assignments: to do, done, month | Done. The workload chart and month still use Classic's cards |
-| Lectures list, colors and background | Done. Making a palette is only on the Mac so far |
-| Recording, one lecture, notes, quick add, assignment, search | Classic for now |
-| Class pages, topics, guides, files, settings, widgets | Classic for now |
+| Tab bar (Today, Week, Add, Lectures, Notes), record strip, semester menu, messages | New layout |
+| Today, with classes, schedule, tests and to-dos | New layout |
+| Week: one day at a time as a list or a timeline, drag to a day, "From other weeks" (folds away) | New layout |
+| Assignments, lectures list, colors and background | New layout. Making a palette is only on the Mac so far |
+| Recording, one lecture (transcript, summary, notes, files), the player over the tab bar | New layout |
+| Files kept with a lecture: add, open in the app, rename, take off, delete | New on iPhone |
+| Class pages, notes, assignment, quick add, search, study guides, topics, settings, family schedules | Dressed: Classic's layout in the new colors, cards and glass buttons |
+| Syllabus, choosing a class icon and its color, code and formulas in notes | Not on iPhone yet |
 | iPad | Later; it doesn't offer the style yet |

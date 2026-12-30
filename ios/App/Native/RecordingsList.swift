@@ -50,8 +50,7 @@ struct RecordingsSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(Theme.ink)
                             .padding(.horizontal, 14).frame(height: 44)
-                            .background(Theme.surface, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Theme.line))
+                            .controlShape(Capsule())
                         }
                         HStack(spacing: 6) {
                             Image(systemName: "magnifyingglass").foregroundStyle(Theme.ink.opacity(0.4))
@@ -59,8 +58,7 @@ struct RecordingsSheet: View {
                                 .submitLabel(.search)
                         }
                         .padding(.horizontal, 14).frame(height: 44)
-                        .background(Theme.surface, in: Capsule())
-                        .overlay(Capsule().strokeBorder(Theme.line))
+                        .controlShape(Capsule())
                     }
 
                     if rows == nil {
@@ -178,7 +176,7 @@ struct MissedLecturePage: View {
                 let isToday = route.date == today
                 VStack(alignment: .leading, spacing: Space.card) {
                     VStack(alignment: .leading, spacing: 0) {
-                        Rectangle().fill(color).frame(height: 8)
+                        Rectangle().fill(color).frame(height: PaletteStore.isGlass ? 0 : 8)
                         VStack(alignment: .leading, spacing: Space.subtitle) {
                             VStack(alignment: .leading, spacing: Space.eyebrow) {
                                 Eyebrow("\(klass.name) · Lecture", color: color)
@@ -242,7 +240,7 @@ struct MissedLecturePage: View {
         }
         .paperBackground()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .paperBar()
         .dockSpace()
         .task { await redirectIfRecorded() }
         .sheet(isPresented: $uploading) {

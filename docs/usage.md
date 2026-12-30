@@ -469,6 +469,8 @@ have Claude write a study guide for it.
 
 ## Change the look
 
+**Settings > Appearance > Style** (iPhone, iOS 26 or later) switches between Classic and Liquid Glass. In Liquid Glass, tap the semester at the top left for **Colors and Background**.
+
 **Settings > Appearance** has color palettes, heading and body fonts, and backgrounds. To
 make your own palette, pick one and click **Customize a copy**. **Celebrations** turns
 the small animation for finished exams, projects and cleared weeks on or off.

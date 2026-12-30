@@ -48,7 +48,8 @@ struct Palette: Codable, Identifiable, Hashable {
     var tokens: Tokens { Tokens(self) }
 
     struct Tokens {
-        let paper, surface, ink, line, wash, accent, accentInk, bloom, danger, success, shadow, muted: UIColor
+        let paper, surface, ink, line, wash, accent, accentInk, bloom, danger, success, shadow: UIColor
+        var muted: UIColor
 
         init(_ p: Palette) {
             let paper = RGB(p.colors.paper), surface = RGB(p.colors.surface), ink = RGB(p.colors.ink)
@@ -118,12 +119,27 @@ enum PaletteStore {
     private static var cache: (light: Palette.Tokens, dark: Palette.Tokens)?
     private static let lock = NSLock()
 
+    /// The Liquid Glass style's colors, while the phone uses that style. They stand in for the palettes everywhere, widgets too.
+    struct GlassPair: Codable, Equatable { var light, dark: Palette }
+    private static var glassPair: GlassPair? = SharedStore.load(GlassPair.self, key: "glassColors")
+    static var isGlass: Bool { lock.lock(); defer { lock.unlock() }; return glassPair != nil }
+    static func setGlass(_ p: GlassPair?) -> Bool {
+        lock.lock(); let same = glassPair == p; glassPair = p; cache = nil; lock.unlock()
+        if !same { if let p { SharedStore.save(p, as: "glassColors") } else { AppGroup.defaults.removeObject(forKey: "glassColors") } }
+        return !same
+    }
+
     static func reload() {
         lock.lock(); cache = nil; lock.unlock()
     }
 
     static func tokens(dark: Bool) -> Palette.Tokens {
         lock.lock(); defer { lock.unlock() }
+        if cache == nil, let g = glassPair {
+            var light = g.light.tokens, dark = g.dark.tokens
+            light.muted = RGB(0x4A4E66).ui; dark.muted = RGB(0xB6BAD0).ui
+            cache = (light, dark)
+        }
         if cache == nil {
             let palettes = all
             let light = palettes.first { $0.id == lightId && !$0.isDark } ?? Palette.defaultLight

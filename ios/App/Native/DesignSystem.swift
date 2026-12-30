@@ -63,14 +63,14 @@ enum DisplayFont: String, CaseIterable, Identifiable {
 extension Font {
     /// A title in the display font, scaling with the text size setting.
     static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        DisplayFont.current.font(size, relativeTo: style)
+        (PaletteStore.isGlass ? DisplayFont.system : .current).font(size, relativeTo: style)
     }
 }
 
 extension View {
     /// Display-font text, with the font's own letter spacing.
     func displayFont(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> some View {
-        font(.display(size, relativeTo: style)).tracking(DisplayFont.current.tracking)
+        font(.display(size, relativeTo: style)).tracking(PaletteStore.isGlass ? -0.4 : DisplayFont.current.tracking)
     }
 }
 
@@ -88,24 +88,35 @@ struct CardModifier: ViewModifier {
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
+                if PaletteStore.isGlass { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Ink.row) } else {
                 // .shadow-card: a soft drop under the card only (not its text).
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .fill(Theme.surface)
                     .shadow(color: Theme.shadow.opacity(lifted ? 0.3 : 0.16), radius: lifted ? 18 : 12, y: lifted ? 10 : 7)
+                }
             }
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Theme.line, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(PaletteStore.isGlass ? .clear : Theme.line, lineWidth: 1))
     }
 }
 
 extension View {
+    /// A small control's shape: a bordered pill in Classic, real glass in Liquid Glass.
+    @ViewBuilder func controlShape<S: InsettableShape>(_ shape: S) -> some View {
+        if #available(iOS 26.0, *), PaletteStore.isGlass { glassEffect(.regular.interactive(), in: shape) }
+        else { background(Theme.surface, in: shape).overlay(shape.strokeBorder(Theme.line)) }
+    }
+    /// Classic's solid bar at the top of a page. Liquid Glass lets the page run under it.
+    @ViewBuilder func paperBar() -> some View {
+        if PaletteStore.isGlass { self } else { toolbarBackground(Theme.paper, for: .navigationBar) }
+    }
     /// The web's `.card`: surface fill, hairline border, soft shadow, 20pt corners.
     func card(padding: CGFloat = 16, radius: CGFloat = 20, lifted: Bool = false) -> some View {
         modifier(CardModifier(padding: padding, radius: radius, lifted: lifted))
     }
 
     /// The paper background behind a whole screen, edge to edge.
-    func paperBackground() -> some View {
-        background(Theme.paper.ignoresSafeArea())
+    func paperBackground(_ klass: ClassInfo? = nil) -> some View {
+        background { if PaletteStore.isGlass { GlassBack(klass: klass) } else { Theme.paper.ignoresSafeArea() } }
     }
 }
 
@@ -161,9 +172,9 @@ struct Eyebrow: View {
     init(_ text: String, color: Color = Theme.accent) { self.text = text; self.color = color }
 
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption.weight(.semibold))
-            .tracking(1.4)
+        Text(PaletteStore.isGlass ? text : text.uppercased())
+            .font(PaletteStore.isGlass ? .subheadline.weight(.semibold) : .caption.weight(.semibold))
+            .tracking(PaletteStore.isGlass ? 0 : 1.4)
             .foregroundStyle(color)
     }
 }
@@ -173,9 +184,9 @@ struct FieldLabel: View {
     var text: String
     init(_ text: String) { self.text = text }
     var body: some View {
-        Text(text.uppercased())
-            .font(.caption2.weight(.semibold))
-            .tracking(0.9)
+        Text(PaletteStore.isGlass ? text : text.uppercased())
+            .font(PaletteStore.isGlass ? .subheadline.weight(.semibold) : .caption2.weight(.semibold))
+            .tracking(PaletteStore.isGlass ? 0 : 0.9)
             .foregroundStyle(Theme.muted)
     }
 }
@@ -235,6 +246,12 @@ struct PillSegmented<Value: Hashable>: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        if PaletteStore.isGlass {
+            Picker("", selection: $selection) { ForEach(options.indices, id: \.self) { Text(options[$0].1).tag(options[$0].0) } }
+                .pickerStyle(.segmented).controlSize(.large).labelsHidden().dynamicTypeSize(...Space.controlTextCap)
+        } else { classic }
+    }
+    private var classic: some View {
         HStack(spacing: 4) {
             ForEach(options.indices, id: \.self) { i in
                 let (value, label) = options[i]
@@ -274,6 +291,8 @@ struct PillSegmented<Value: Hashable>: View {
 struct StatusRing: View {
     var status: WorkStatus
     var size: CGFloat = 24
+    /// Liquid Glass rings are in the class's color.
+    var tint: String?
     var onChange: ((WorkStatus) -> Void)?
 
     var body: some View {
@@ -290,11 +309,11 @@ struct StatusRing: View {
     }
 
     private var ring: some View {
-        let c = status.color
+        let glass = PaletteStore.isGlass, c = glass ? Ink.tint(tint) : status.color
         return ZStack {
             Circle().fill(status == .done ? c : .clear)
             if status == .inProgress {
-                Circle().fill(c).mask(alignment: .leading) { Rectangle().frame(width: size / 2) }
+                Circle().fill(c).mask(alignment: glass ? .bottom : .leading) { Rectangle().frame(width: glass ? size : size / 2, height: glass ? size / 2 : size) }
             }
             Circle().strokeBorder(c, lineWidth: 2)
             if status == .done {
@@ -312,6 +331,11 @@ struct StatusPicker: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        if PaletteStore.isGlass {
+            Picker("Progress", selection: $status) { ForEach(WorkStatus.allCases) { Text($0.label).tag($0) } }.pickerStyle(.segmented).controlSize(.large)
+        } else { classic }
+    }
+    private var classic: some View {
         HStack(spacing: 4) {
             ForEach(WorkStatus.allCases) { s in
                 let on = s == status
@@ -372,14 +396,32 @@ struct PrimaryButtonStyle: ButtonStyle {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Theme.accentInk)
             .padding(.horizontal, 20)
-            .frame(minHeight: 44)
+            .frame(minHeight: PaletteStore.isGlass ? 50 : 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background {
-                Capsule().fill(Theme.accent.opacity(configuration.isPressed ? 0.88 : 1))
-                    .shadow(color: Theme.ink.opacity(0.18), radius: 0, y: configuration.isPressed ? 1 : 2)
-            }
-            .offset(y: configuration.isPressed ? 1 : 0)
+            .modifier(AccentShape(pressed: configuration.isPressed))
             .opacity(enabled ? 1 : 0.5)
+    }
+}
+
+private struct AccentShape: ViewModifier {
+    var pressed: Bool
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(Capsule()).glassEffect(.regular.tint(Theme.accent).interactive(), in: Capsule()) } else {
+            content
+                .background {
+                    Capsule().fill(Theme.accent.opacity(pressed ? 0.88 : 1))
+                        .shadow(color: Theme.ink.opacity(0.18), radius: 0, y: pressed ? 1 : 2)
+                }
+                .offset(y: pressed ? 1 : 0)
+        }
+    }
+}
+/// Classic's bordered buttons, or glass.
+private struct QuietShape: ViewModifier {
+    var fill: Color, line: Color
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(Capsule()).glassEffect(.regular.interactive(), in: Capsule()) }
+        else { content.background(fill, in: Capsule()).overlay(Capsule().strokeBorder(line)) }
     }
 }
 
@@ -395,8 +437,7 @@ struct GhostButtonStyle: ButtonStyle {
             .padding(.horizontal, 20)
             .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(configuration.isPressed ? Theme.wash : Theme.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(configuration.isPressed ? Theme.ink.opacity(0.25) : Theme.line))
+            .modifier(QuietShape(fill: configuration.isPressed ? Theme.wash : Theme.surface, line: configuration.isPressed ? Theme.ink.opacity(0.25) : Theme.line))
             .opacity(enabled ? 1 : 0.5)
     }
 }
@@ -411,8 +452,7 @@ struct DangerButtonStyle: ButtonStyle {
             .padding(.horizontal, 16)
             .frame(minHeight: 44)
             .frame(maxWidth: fullWidth ? .infinity : nil)
-            .background(configuration.isPressed ? Theme.danger.opacity(0.1) : Theme.surface, in: Capsule())
-            .overlay(Capsule().strokeBorder(Theme.danger.opacity(0.25)))
+            .modifier(QuietShape(fill: configuration.isPressed ? Theme.danger.opacity(0.1) : Theme.surface, line: Theme.danger.opacity(0.25)))
     }
 }
 
@@ -572,7 +612,7 @@ struct AssignmentRow<Trailing: View>: View {
         let typeColor = data.kind.tint(scheme)
         Button { onOpen?() } label: {
             HStack(spacing: 12) {
-                StatusRing(status: data.status, onChange: onStatus)
+                StatusRing(status: data.status, tint: data.classColor, onChange: onStatus)
                     .padding(.leading, -2)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(data.title)
@@ -604,16 +644,16 @@ struct AssignmentRow<Trailing: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 trailing()
             }
-            .padding(.leading, 20)
+            .padding(.leading, PaletteStore.isGlass ? 8 : 20)
             .padding(.trailing, 8)
             .padding(.vertical, 10)
             .frame(minHeight: 68)
-            .background(Theme.surface)
+            .background(PaletteStore.isGlass ? Ink.row : Theme.surface)
             .overlay(alignment: .leading) {
-                Rectangle().fill(data.classColor.map { Color(hex: $0) } ?? typeColor).frame(width: 10)
+                Rectangle().fill(data.classColor.map { Color(hex: $0) } ?? typeColor).frame(width: PaletteStore.isGlass ? 0 : 10)
             }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.line))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(PaletteStore.isGlass ? .clear : Theme.line))
             .opacity(done ? 0.6 : 1)
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }

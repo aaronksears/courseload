@@ -206,7 +206,7 @@ struct AssignmentPage: View {
         }
         .paperBackground()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .paperBar()
     }
 
     private func page(_ a: Assignment, _ klass: ClassInfo) -> some View {
@@ -215,7 +215,7 @@ struct AssignmentPage: View {
             VStack(alignment: .leading, spacing: Space.card) {
                 // Header card with the class color along the top.
                 VStack(alignment: .leading, spacing: 0) {
-                    Rectangle().fill(Color(hex: klass.color)).frame(height: 8)
+                    Rectangle().fill(Color(hex: klass.color)).frame(height: PaletteStore.isGlass ? 0 : 8)
                     VStack(alignment: .leading, spacing: 8) {
                         AssignmentChips(assignment: a, klass: klass, classTappable: true)
                         Text(a.title).displayFont(32, relativeTo: .largeTitle).foregroundStyle(Theme.ink)

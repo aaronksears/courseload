@@ -36,7 +36,7 @@ struct ClassPage: View {
         }
         .paperBackground()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .paperBar()
         .onAppear { router.classOnScreen = id }
         .onDisappear { if router.classOnScreen == id { router.classOnScreen = nil } }
     }
@@ -151,7 +151,7 @@ struct ClassPage: View {
         let site = siteHref(klass.site_url)
         let number = [klass.class_number, klass.section.flatMap { $0.isEmpty ? nil : "· Sec \($0)" }].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
         return VStack(alignment: .leading, spacing: 0) {
-            Rectangle().fill(color).frame(height: 8)
+            Rectangle().fill(color).frame(height: PaletteStore.isGlass ? 0 : 8)
             VStack(alignment: .leading, spacing: Space.subtitle) {
                 VStack(alignment: .leading, spacing: Space.eyebrow) {
                     if !number.isEmpty { Eyebrow(number, color: color) }

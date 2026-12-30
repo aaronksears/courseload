@@ -201,8 +201,7 @@ struct OfflineBanner: View {
                 .foregroundStyle(Theme.ink.opacity(0.75))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
-                .background(Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Theme.line))
+                .controlShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityHint("Double-tap to try again")
@@ -422,8 +421,7 @@ struct ToastHost: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .background(Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Theme.line))
+                .controlShape(Capsule())
                 .shadow(color: Theme.shadow.opacity(0.3), radius: 16, y: 8)
                 .padding(.horizontal, 24)
                 .transition(.move(edge: .bottom).combined(with: .opacity))

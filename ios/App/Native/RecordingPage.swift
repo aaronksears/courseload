@@ -38,6 +38,10 @@ struct RecordingPage: View {
     @State private var shareItem: SharedFile?
     @State private var followPlayback = true
     @State private var addingAudio = false
+    /// Liquid Glass shows one part of the lecture at a time.
+    @State private var part = "Transcript"
+    @State private var aside: Aside?
+    private enum Aside: String, Identifiable { case explain, topics; var id: String { rawValue } }
 
     var body: some View {
         Group {
@@ -52,11 +56,11 @@ struct RecordingPage: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .paperBackground()
+        .paperBackground(store.klass(rec?.class_id))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .paperBar()
         .task(id: id) { await poll() }
-        .onDisappear { player.stop() }
+        .onDisappear { player.stop(); LecturePlaying.shared.clear(player) }
     }
 
     /// Loads it, and while a part is uploading or being transcribed, checks again every 15 seconds.
@@ -91,6 +95,7 @@ struct RecordingPage: View {
     private func set(_ r: FullRecording) {
         rec = r
         player.configure(r)
+        if PaletteStore.isGlass { LecturePlaying.shared.show(player, r) { t in Task { await patch(["marks": (rec?.marks ?? []) + [t]]) } } }
         if let at, !jumped {
             jumped = true
             player.seek(at, play: false)
@@ -113,6 +118,7 @@ struct RecordingPage: View {
         return ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.card) {
+                    if PaletteStore.isGlass { glassParts(rec, klass) } else {
                     header(rec, klass)
                     if let error {
                         Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Theme.danger)
@@ -129,17 +135,21 @@ struct RecordingPage: View {
                         ExplanationsSection(recording: rec)
                     }
                     transcript(rec)
+                    }
                 }
                 .pageInsets()
                 .padding(.bottom, 24)
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                playerBar(rec)
-                    .padding(.bottom, 22)
-                    .dockSpace()
-                    .background(.regularMaterial, ignoresSafeAreaEdges: .bottom)
-                    .overlay(alignment: .top) { Divider().overlay(Theme.line) }
+                if !PaletteStore.isGlass {
+                    playerBar(rec)
+                        .padding(.bottom, 22)
+                        .dockSpace()
+                        .background(.regularMaterial, ignoresSafeAreaEdges: .bottom)
+                        .overlay(alignment: .top) { Divider().overlay(Theme.line) }
+                }
             }
+            .toolbar { if PaletteStore.isGlass { glassTools(rec) } }
             .scrollDismissesKeyboard(.interactively)
             .simultaneousGesture(DragGesture(minimumDistance: 8).onChanged { _ in followPlayback = false })
             .onChange(of: activeLine(rec)) { _, line in
@@ -159,6 +169,15 @@ struct RecordingPage: View {
             PhotoViewer(recording: rec, start: p, onSeek: { t in photo = nil; player.seek(t) }, onChange: { await load() })
         }
         .sheet(item: $shareItem) { item in ActivitySheet(items: [item.url]) }
+        .sheet(item: $aside) { a in
+            NavigationStack {
+                ScrollView {
+                    Group { if a == .explain { ExplanationsSection(recording: rec) } else { TopicsSection(recording: rec, onSeek: { aside = nil; player.seek($0) }) } }.padding(16)
+                }
+                .navigationTitle(a == .explain ? "Explain" : "Topics").navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { aside = nil } } }
+            }.presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: $addingAudio) {
             UploadAudioSheet(recordingId: rec.id) { _ in Task { await poll() } }
         }
@@ -199,13 +218,51 @@ struct RecordingPage: View {
         }
     }
 
+    // MARK: Liquid Glass
+
+    @ViewBuilder private func glassParts(_ rec: FullRecording, _ klass: ClassInfo?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(rec.title.isEmpty ? "Untitled recording" : rec.title).font(.system(.title, weight: .bold)).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader)
+            Text([klass?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd"), lectureLength(rec.duration_sec)].filter { !$0.isEmpty }.joined(separator: ", ")).foregroundStyle(Look.shared.backdrop.film ? Ink.ink : Ink.quiet)
+        }
+        Picker("Show", selection: $part) { ForEach(["Transcript", "Summary", "Notes", "Files"], id: \.self) { Text($0) } }.pickerStyle(.segmented).controlSize(.large)
+        if let error { Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Ink.late).padding(14).background(Ink.row, in: .rect(cornerRadius: 16)) }
+        switch part {
+        case "Summary": SummarySection(recording: rec, onChange: set, onSeek: { player.seek($0) })
+        case "Notes":
+            if let c = rec.class_id, rec.kind != "other" { LectureNoteCard(classId: c, date: rec.date) }
+            else { Text("Give this recording a class to keep notes with it: More, then Edit Details.").foregroundStyle(Ink.quiet).card(padding: 20) }
+        case "Files":
+            if let c = rec.class_id { LectureFilesPart(classId: c, date: rec.date) }
+            if !rec.livePhotos.isEmpty { photos(rec) }
+            if !rec.parts.isEmpty { VStack(spacing: 0) { ForEach(Array(rec.parts.enumerated()), id: \.element.id) { i, p in if i > 0 { Rectangle().fill(Ink.line).frame(height: 1) }; partRow(p, index: i, count: rec.parts.count) } }.card(padding: 0) }
+        default:
+            if !rec.marks.isEmpty { marks(rec).card() }
+            transcript(rec)
+        }
+    }
+    @ToolbarContentBuilder private func glassTools(_ rec: FullRecording) -> some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            if rec.hasLines || !(rec.summary_md ?? "").isEmpty { Button("Explain", systemImage: "lightbulb") { aside = .explain } }
+            if rec.hasLines { Button("Topics", systemImage: "tag") { aside = .topics } }
+            Menu {
+                if rec.hasLines { Button(fixing ? "Done Fixing Typos" : "Fix Typos", systemImage: "pencil") { part = "Transcript"; withAnimation(.snappy) { fixing.toggle() } } }
+                Button("Edit Details", systemImage: "square.and.pencil") { editing = true }
+                Button("Add Audio", systemImage: "waveform.badge.plus") { addingAudio = true }
+                Menu("Share", systemImage: "square.and.arrow.up") { shareMenu(rec) }
+                Divider()
+                Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+            } label: { Label("More", systemImage: "ellipsis") }
+        }
+    }
+
     // MARK: header
 
     private func header(_ rec: FullRecording, _ klass: ClassInfo?) -> some View {
         let color = klass.map { Color(hex: $0.color) } ?? Theme.accent
         let kind = FullRecording.kinds.first { $0.0 == rec.kind }?.1 ?? "Recording"
         return VStack(alignment: .leading, spacing: 0) {
-            Rectangle().fill(color).frame(height: 8)
+            Rectangle().fill(color).frame(height: PaletteStore.isGlass ? 0 : 8)
             VStack(alignment: .leading, spacing: Space.subtitle) {
                 VStack(alignment: .leading, spacing: Space.eyebrow) {
                     Eyebrow("\(klass?.name ?? "No class") · \(kind)", color: color)
@@ -231,8 +288,7 @@ struct RecordingPage: View {
                         Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(Theme.ink.opacity(0.75))
                             .frame(width: 44, height: 44)
-                            .background(Theme.surface, in: Circle())
-                            .overlay(Circle().strokeBorder(Theme.line))
+                            .controlShape(Circle())
                     }
                     .accessibilityLabel("More: add audio, share")
                     Button { deleting = true } label: {
@@ -490,16 +546,16 @@ struct RecordingPage: View {
         }
         let marks = rec.marks
         return VStack(alignment: .leading, spacing: 12) {
-            HStack {
+            if !PaletteStore.isGlass { HStack {
                 CardTitle(text: "Transcript")
                 Spacer()
-                if !lines.isEmpty {
+                if !lines.isEmpty, !PaletteStore.isGlass {
                     Button { withAnimation(.snappy) { fixing.toggle() } } label: {
                         if fixing { Text("Done") } else { Label("Fix typos", systemImage: "pencil") }
                     }
                     .buttonStyle(.ghost)
                 }
-            }
+            } }
             if lines.isEmpty {
                 transcriptPlaceholder(rec)
             } else {
@@ -719,7 +775,7 @@ struct RecordingStatusPill: View {
 }
 
 /// The player's position bar with part breaks, photo ticks and stars for marks.
-private struct Scrubber: View {
+struct Scrubber: View {
     var time: Double
     var total: Double
     var marks: [Double]

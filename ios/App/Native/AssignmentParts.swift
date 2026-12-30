@@ -593,8 +593,7 @@ struct MoveSheet: View {
                             }
                             .padding(.leading, 20).padding(.trailing, 8)
                             .frame(minHeight: 52)
-                            .background(Theme.surface, in: Capsule())
-                            .overlay(Capsule().strokeBorder(Theme.line))
+                            .controlShape(Capsule())
                         }
                         .padding(.top, 12)
                         .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }

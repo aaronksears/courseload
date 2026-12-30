@@ -138,8 +138,7 @@ struct DayScreen: View {
                             Button { addFree() } label: {
                                 Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(Theme.ink)
                                     .frame(width: 48, height: 48)
-                                    .background(Theme.surface, in: Circle())
-                                    .overlay(Circle().strokeBorder(Theme.line))
+                                    .controlShape(Circle())
                                     .shadow(color: Theme.shadow.opacity(0.08), radius: 6, y: 2)
                             }
                             .buttonStyle(PressableStyle(scale: 0.92))
@@ -706,8 +705,7 @@ struct BlockSheet: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink)
                 .frame(width: 48, height: 48)
-                .background(Theme.surface, in: Circle())
-                .overlay(Circle().strokeBorder(Theme.line))
+                .controlShape(Circle())
         }
         .buttonStyle(PressableStyle(scale: 0.9))
         .accessibilityLabel(label)

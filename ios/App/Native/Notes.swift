@@ -248,14 +248,14 @@ struct NotesPage: View {
         }
         .paperBackground()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .paperBar()
         .task { await notes.refresh() }
         .refreshable { await notes.refresh() }
     }
 
     private func section(_ name: String, _ color: Color?, _ list: [NoteItem], _ classId: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Rectangle().fill(color ?? Theme.ink.opacity(0.15)).frame(height: 6)
+            Rectangle().fill(color ?? Theme.ink.opacity(0.15)).frame(height: PaletteStore.isGlass ? 0 : 6)
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Button { if let classId { router.push(NativeRoute.klass(classId)) } } label: {
@@ -361,7 +361,7 @@ struct NotePage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .paperBackground()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .paperBar()
         .task {
             // Changes from Obsidian or another device show up while the note is open.
             while !Task.isCancelled {
@@ -427,7 +427,7 @@ struct NotePage: View {
                     VStack(alignment: .leading, spacing: Space.card) {
                         banners
                         VStack(alignment: .leading, spacing: 0) {
-                            Rectangle().fill(color).frame(height: 8)
+                            Rectangle().fill(color).frame(height: PaletteStore.isGlass ? 0 : 8)
                             head.padding(20)
                             Divider().overlay(Theme.line)
                             Group {

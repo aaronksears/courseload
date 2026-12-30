@@ -367,8 +367,7 @@ struct ClassTopicsSection: View {
                     TextField("Find a topic", text: $query).font(.subheadline).submitLabel(.search)
                 }
                 .padding(.horizontal, 12).frame(minHeight: 40)
-                .background(Theme.surface, in: Capsule())
-                .overlay(Capsule().strokeBorder(Theme.line))
+                .controlShape(Capsule())
                 Menu {
                     Picker("Sort", selection: $sort) {
                         Text("Most stressed").tag("emphasis")
@@ -379,8 +378,7 @@ struct ClassTopicsSection: View {
                     Label(sort == "az" ? "A to Z" : sort == "first" ? "Order taught" : "Most stressed", systemImage: "arrow.up.arrow.down")
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink.opacity(0.7))
                         .padding(.horizontal, 12).frame(minHeight: 40)
-                        .background(Theme.surface, in: Capsule())
-                        .overlay(Capsule().strokeBorder(Theme.line))
+                        .controlShape(Capsule())
                 }
                 .accessibilityLabel("Sort topics")
             }

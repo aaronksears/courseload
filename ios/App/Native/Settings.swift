@@ -134,7 +134,7 @@ struct SettingsPage<Content: View>: View {
         .paperBackground()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .paperBar()
         .scrollDismissesKeyboard(.interactively)
     }
 }

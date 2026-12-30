@@ -19,16 +19,20 @@ struct GlassShell: View {
             Tab("Week", systemImage: "calendar", value: Spot.week) { stack(.week) { GlassWeek() } }
             Tab("Add", systemImage: "plus.circle.fill", value: Spot.add) { Color.clear }
             Tab("Lectures", systemImage: "waveform", value: Spot.lectures) { stack(.lectures) { GlassLectures() } }
-            Tab("Notes", systemImage: "note.text", value: Spot.notes) { stack(.notes) { NotesPage().modifier(StillClassic()) } }
+            Tab("Notes", systemImage: "note.text", value: Spot.notes) { stack(.notes) { NotesPage().modifier(Dressed()).toolbar { GlassTop() } } }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .modifier(RecordStrip(open: { recording = true }))
         .overlay(alignment: .bottom) { GlassToast().padding(.bottom, 128) }
         .onChange(of: model.tab, initial: true) { _, t in follow(t) }
         .onChange(of: recorder.isActive) { _, on in if on { recording = true } }
+        // "Open it" after a recording goes to the lecture, behind this screen.
+        .onChange(of: router.paths) { recording = false }
         .onChange(of: router.sheet) { _, s in if s == .recordings { router.sheet = nil; model.tab = .lectures } }
-        .sheet(isPresented: $recording) {
-            NavigationStack { RecordView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "chevron.down") { recording = false } } } }.tint(Theme.accent)
+        .fullScreenCover(isPresented: Binding(get: { recording || (model.darkRoom && recorder.isActive) }, set: { if !$0 { recording = false; model.darkRoom = false } })) {
+            if model.darkRoom, recorder.isActive { DarkRoomView() } else if recorder.isActive { GlassRecording { recording = false } } else {
+                NavigationStack { RecordView().toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "chevron.down") { recording = false } } } }.tint(Theme.accent)
+            }
         }
         .sheet(isPresented: $looks) { GlassLooks() }
         .sheet(item: Binding(get: { router.sheet == .recordings ? nil : router.sheet }, set: { router.sheet = $0 })) { s in
@@ -43,6 +47,7 @@ struct GlassShell: View {
             }.tint(Theme.accent)
         }
         .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id).tint(Theme.accent) }
+        .onChange(of: Look.shared.palette) { Style.shared.paint() }
         .environment(\.openURL, OpenURLAction { InAppLinks.result($0) })
         .environment(\.openLooks, { looks = true }).environment(\.openRecorder, { recording = true })
         .environmentObject(router)
@@ -74,10 +79,10 @@ struct GlassShell: View {
         NavigationStack(path: router.path(tab)) {
             root()
                 .navigationDestination(for: GlassRoute.self) { switch $0 { case .all: GlassAll() } }
-                .navigationDestination(for: NativeRoute.self) { $0.destination.modifier(StillClassic()) }
-                .navigationDestination(for: LectureRoute.self) { RecordingPage(id: $0.id, at: $0.at).modifier(StillClassic()) }
-                .navigationDestination(for: StudyGuideRoute.self) { StudyGuidePage(examId: $0.examId).modifier(StillClassic()) }
-                .navigationDestination(for: MissedLectureRoute.self) { MissedLecturePage(route: $0).modifier(StillClassic()) }
+                .navigationDestination(for: NativeRoute.self) { $0.destination.modifier(Dressed()) }
+                .navigationDestination(for: LectureRoute.self) { RecordingPage(id: $0.id, at: $0.at).modifier(Dressed()) }
+                .navigationDestination(for: StudyGuideRoute.self) { StudyGuidePage(examId: $0.examId).modifier(Dressed()) }
+                .navigationDestination(for: MissedLectureRoute.self) { MissedLecturePage(route: $0).modifier(Dressed()) }
         }
     }
 }
@@ -88,13 +93,9 @@ extension EnvironmentValues {
     @Entry var openRecorder: () -> Void = {}
 }
 
-/// Marks a page that hasn't been redrawn yet.
-struct StillClassic: ViewModifier {
-    func body(content: Content) -> some View {
-        content.tint(Theme.accent).safeAreaInset(edge: .top, spacing: 0) {
-            Text("Still the Classic page for now").font(.caption.weight(.medium)).foregroundStyle(Theme.muted).frame(maxWidth: .infinity).padding(.vertical, 5).background(Theme.paper)
-        }
-    }
+/// A page Classic has too, drawn with this style's colors, buttons and cards. A new palette redraws it.
+struct Dressed: ViewModifier {
+    func body(content: Content) -> some View { content.id(Look.shared.palette.id) }
 }
 
 /// The strip over the tab bar: what's recording, or the class that's meeting now.
@@ -103,15 +104,19 @@ private struct RecordStrip: ViewModifier {
     var open: () -> Void
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var recorder: Recorder
+    @ObservedObject private var lecture = LecturePlaying.shared
     @State private var now = Date()
     func body(content: Content) -> some View {
         let klass = Schedule.classMeeting(at: now, in: model.activeClasses)
         Group {
-            if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: recorder.isActive || klass != nil) { strip(klass) } }
+            if #available(iOS 26.1, *) { content.tabViewBottomAccessory(isEnabled: recorder.isActive || klass != nil || lecture.player != nil) { over(klass) } }
             // The first iOS 26 can't hide the strip, so there it always offers to record.
-            else { content.tabViewBottomAccessory { strip(klass) } }
+            else { content.tabViewBottomAccessory { over(klass) } }
         }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { now = $0 }
+    }
+    @ViewBuilder private func over(_ k: ClassInfo?) -> some View {
+        if !recorder.isActive, let p = lecture.player { PlayerStrip(player: p, lecture: lecture) } else { strip(k) }
     }
     private func strip(_ k: ClassInfo?) -> some View {
         Button {

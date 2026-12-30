@@ -79,7 +79,7 @@ struct RootView: View {
                 SignInView()
             }
         }
-        .fullScreenCover(isPresented: Binding(get: { model.darkRoom && recorder.isActive }, set: { model.darkRoom = $0 })) {
+        .fullScreenCover(isPresented: Binding(get: { model.darkRoom && recorder.isActive && !style.glass }, set: { model.darkRoom = $0 })) {
             DarkRoomView()
         }
         .sheet(isPresented: $model.galleryOpen) {

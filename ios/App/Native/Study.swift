@@ -372,7 +372,7 @@ struct StudyGuidePage: View {
         }
         .paperBackground()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Theme.paper, for: .navigationBar)
+        .paperBar()
         .dockSpace()
         .task(id: examId) { await load() }
         .task(id: guide?.status == "queued") {
@@ -412,7 +412,7 @@ struct StudyGuidePage: View {
         let showBuilder = rewriting || (!hasGuide && g.status != "queued")
         return VStack(alignment: .leading, spacing: Space.card) {
             VStack(alignment: .leading, spacing: 0) {
-                Rectangle().fill(color).frame(height: 8)
+                Rectangle().fill(color).frame(height: PaletteStore.isGlass ? 0 : 8)
                 VStack(alignment: .leading, spacing: Space.subtitle) {
                     VStack(alignment: .leading, spacing: Space.eyebrow) {
                         Eyebrow(klass?.name ?? "Study guide", color: color)
@@ -449,8 +449,7 @@ struct StudyGuidePage: View {
                                 Image(systemName: "ellipsis").font(.system(size: 16, weight: .semibold))
                                     .foregroundStyle(Theme.ink.opacity(0.75))
                                     .frame(width: 44, height: 44)
-                                    .background(Theme.surface, in: Circle())
-                                    .overlay(Circle().strokeBorder(Theme.line))
+                                    .controlShape(Circle())
                             }
                             .accessibilityLabel("More")
                         }

@@ -50,6 +50,7 @@ final class AppModel: ObservableObject {
         // Earlier versions showed the website in a web view; drop its sign-in too.
         WKWebsiteDataStore.default().removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast) {}
         SharedStore.signOut()
+        FileCache.clear()
         signedIn = false
         classes = []
         recordings = []
