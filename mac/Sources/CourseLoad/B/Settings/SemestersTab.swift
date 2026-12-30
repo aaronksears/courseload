@@ -29,7 +29,7 @@ struct SemestersTab: View {
                         if (t.classes ?? 0) > 0 { if t.archived == true { Button("Bring Back Its Classes") { Task { await store.archiveSemester(t.name, archived: false); await store.reloadTerms() } } } else { Button("Archive Its Classes...") { archiving = t } } }
                     }
             }
-            HStack { Button("New Semester...") { editing = .init(name: nil) }; Spacer() }.padding(.top, 2)
+            HStack(spacing: 10) { Button("New Semester...") { editing = .init(name: nil) }; Spacer() }.padding(.top, 5)
         }
         .sheet(item: $editing) { TermEditor(original: $0.name) }
         .confirmationDialog("Archive \(archiving?.name ?? "")?", isPresented: Binding(get: { archiving != nil }, set: { if !$0 { archiving = nil } }), presenting: archiving) { t in
@@ -120,7 +120,7 @@ struct TermEditor: View {
             if let clash {
                 VStack(alignment: .leading, spacing: 10) {
                     Text("You already have \(clash). Put \(original ?? "this one") into it? Their classes come together, and dates you leave empty here stay as they are there.").foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true)
-                    HStack { Button("Merge Them") { save(merge: true) }; Button("Keep Both") { self.clash = nil } }
+                    HStack(spacing: 10) { Button("Merge Them") { save(merge: true) }; Button("Keep Both") { self.clash = nil } }
                 }.padding(13).background(Ink.row, in: .rect(cornerRadius: 14))
             }
             if let problem { Say(problem, bad: true) }

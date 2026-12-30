@@ -10,6 +10,7 @@ struct UploadSheet: View {
     var onto: FullRecording?
     @State private var file: URL?
     @State private var length = 0.0
+    @State private var over = false
     @State private var klass = ""
     @State private var kind = "lecture"
     @State private var date = Date()
@@ -26,18 +27,8 @@ struct UploadSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text(onto == nil ? "Upload audio" : "Add audio to \(onto!.title.isEmpty ? "this recording" : onto!.title)").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
-            Button(action: choose) {
-                HStack(spacing: 12) {
-                    Image(systemName: "waveform").font(.title2).foregroundStyle(Ink.accent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(file?.lastPathComponent ?? "Choose an audio or video file").fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(1).truncationMode(.middle)
-                        Text(file == nil ? "Voice Memos, mp3, wav, mov, mp4 and more. You can also drop one here." : length > 0 ? lectureLength(length) : "Ready to upload").font(.callout).foregroundStyle(Ink.quiet)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(14).background(Ink.ink.opacity(0.05), in: .rect(cornerRadius: 14)).contentShape(.rect)
-            }
-            .buttonStyle(.plain).modifier(Outline(radius: 14)).disabled(sent != nil || started != nil)
+            DropSlot(title: file?.lastPathComponent ?? "Choose an audio or video file", hint: file == nil ? "Voice Memos, mp3, wav, mov, mp4 and more. You can also drop one here." : length > 0 ? lectureLength(length) : "Ready to upload", symbol: "waveform", over: over, act: choose)
+                .disabled(sent != nil || started != nil)
             if file != nil, onto == nil {
                 VStack(spacing: 9) {
                     FormLine(name: "Class") { FormMenu(name: "Class", items: FormMenu.classes(store.visibleClasses, none: "No class"), choice: klass, wide: true) { klass = $0 } }
@@ -61,7 +52,7 @@ struct UploadSheet: View {
             .controlSize(.large)
         }
         .padding(24).frame(width: 440).interactiveDismissDisabled(sent != nil)
-        .dropDestination(for: URL.self) { u, _ in guard sent == nil, started == nil, let f = u.first else { return false }; Task { await take(f) }; return true }
+        .dropDestination(for: URL.self) { u, _ in guard sent == nil, started == nil, let f = u.first else { return false }; Task { await take(f) }; return true } isTargeted: { over = $0 }
         .task { if file == nil, let f = nav.uploadFile { await take(f) } }
         .task(id: "\(klass) \(Day.string(date)) \(file == nil)") {
             guard onto == nil, file != nil else { return }

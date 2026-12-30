@@ -39,7 +39,7 @@ struct TemplatesTab: View {
                 OpenRow(symbol: k.symbol, title: t.name, detail: Self.line(t), end: "", quiet: false) { editing = Draft(t) }
                     .contextMenu { Button("Edit...") { editing = Draft(t) } }
             }
-            HStack { Button("New Template...") { editing = Draft() }; Spacer() }.padding(.top, 2)
+            HStack(spacing: 10) { Button("New Template...") { editing = Draft() }; Spacer() }.padding(.top, 5)
         }
         .sheet(item: $editing) { TemplateEditor(start: $0) }
         if !ideas.isEmpty {

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 /// The parts of a class page.
 enum ClassPart: String, CaseIterable {
     case overview = "Overview", assignments = "Assignments", lectures = "Lectures", topics = "Topics", study = "Study"
+    var symbol: String { switch self { case .overview: "square.grid.2x2"; case .assignments: "checklist"; case .lectures: "waveform"; case .topics: "point.3.connected.trianglepath.dotted"; case .study: "graduationcap" } }
     /// The website's name for it, from links.
     init?(web: String) { if let p = ClassPart.allCases.first(where: { $0.rawValue.lowercased() == web }) { self = p } else { return nil } }
 }

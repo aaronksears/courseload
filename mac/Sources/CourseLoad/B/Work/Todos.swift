@@ -16,7 +16,7 @@ struct TodoLine: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Button { Task { await store.updateTodo(todo.id, ["status": todo.isDone ? "not_started" : "done"]) } } label: {
-                Image(systemName: todo.isDone ? "checkmark.square.fill" : "square").font(.system(size: 14)).foregroundStyle(todo.isDone ? Ink.accent : Ink.quiet).contentShape(.rect)
+                Image(systemName: todo.isDone ? "checkmark.square.fill" : "square").font(.system(size: 14)).foregroundStyle(todo.isDone ? Ink.accent : Ink.quiet).contentShape(Rectangle().inset(by: -6))
             }
             .buttonStyle(.plain).accessibilityLabel(todo.title).accessibilityValue(todo.isDone ? "Done" : "Not done")
             if editing {
@@ -28,9 +28,9 @@ struct TodoLine: View {
             }
             if showDay, !editing {
                 if let d = todo.date {
-                    Button { dating = true } label: { Text(Day.pretty(d)).font(.callout.monospacedDigit()).foregroundStyle(todo.isLate ? Ink.late : Ink.quiet).padding(.horizontal, 6).background(Ink.ink.opacity(hover ? 0.08 : 0), in: .capsule) }.buttonStyle(.plain).help("Change the day").padding(.trailing, -6)
+                    Button { dating = true } label: { Text(Day.pretty(d)).font(.callout.monospacedDigit()).foregroundStyle(todo.isLate ? Ink.late : Ink.quiet).padding(.horizontal, 6).background(Ink.ink.opacity(hover ? 0.08 : 0), in: .capsule).contentShape(.capsule) }.buttonStyle(.plain).help("Change the day").padding(.trailing, -6)
                 } else {
-                    Button { dating = true } label: { Image(systemName: "calendar").font(.system(size: 12)).foregroundStyle(Ink.quiet).padding(.horizontal, 6).padding(.vertical, 2).background(Ink.ink.opacity(0.08), in: .capsule) }.buttonStyle(.plain).help("Give it a day").padding(.trailing, -6).opacity(hover || dating ? 1 : 0).accessibilityLabel("Give it a day")
+                    Button { dating = true } label: { Image(systemName: "calendar").font(.system(size: 12)).foregroundStyle(Ink.quiet).padding(.horizontal, 6).padding(.vertical, 2).background(Ink.ink.opacity(0.08), in: .capsule).contentShape(.capsule) }.buttonStyle(.plain).help("Give it a day").padding(.trailing, -6).opacity(hover || dating ? 1 : 0).accessibilityLabel("Give it a day")
                 }
             }
         }

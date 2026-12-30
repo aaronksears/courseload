@@ -186,7 +186,7 @@ private struct TopicCard: View {
             HStack(alignment: .top) {
                 Text(topic.name).font(.system(size: 19, weight: .bold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 6)
-                Button("Close", systemImage: "xmark") { nav.topic = nil }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Close (Escape)")
+                Button("Close", systemImage: "xmark") { nav.topic = nil }.buttonStyle(QuietRound()).help("Close (Escape)")
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 13) {

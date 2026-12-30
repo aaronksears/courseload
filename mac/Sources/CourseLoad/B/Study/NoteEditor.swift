@@ -391,11 +391,11 @@ struct FormatBar: View {
             tool(.heading, "textformat.size", "Heading (Option-Command-1)")
             tool(.bold, "bold", "Bold (Command-B)", tools.bold)
             tool(.italic, "italic", "Italic (Command-I)", tools.italic)
-            Button("Highlight", systemImage: "highlighter") { colors = true }.modifier(ToolLook(tight: tight, on: tools.highlight != nil)).help("Highlight")
+            Button("Highlight", systemImage: "highlighter") { colors = true }.buttonStyle(ToolLook(tight: tight, on: tools.highlight != nil)).help("Highlight")
                 .popover(isPresented: $colors, arrowEdge: .top) {
                     HStack(spacing: 10) {
                         ForEach(NoteText.Highlight.allCases, id: \.self) { h in
-                            Button { colors = false; tools.apply(.highlight(h)) } label: { Circle().fill(Color(nsColor: h.fill.withAlphaComponent(1))).overlay { Circle().strokeBorder(Ink.ink.opacity(tools.highlight == h ? 0.9 : 0.2), lineWidth: tools.highlight == h ? 2 : 1) }.frame(width: 24, height: 24) }
+                            Button { colors = false; tools.apply(.highlight(h)) } label: { Circle().fill(Color(nsColor: h.fill.withAlphaComponent(1))).overlay { Circle().strokeBorder(Ink.ink.opacity(tools.highlight == h ? 0.9 : 0.2), lineWidth: tools.highlight == h ? 2 : 1) }.frame(width: 24, height: 24).contentShape(.circle) }
                                 .buttonStyle(.plain).accessibilityLabel(h.rawValue.capitalized).help(h.rawValue.capitalized)
                         }
                     }.padding(14)
@@ -403,20 +403,20 @@ struct FormatBar: View {
             tool(.bullet, "list.bullet", "Bulleted list (Shift-Command-8)")
             tool(.number, "list.number", "Numbered list (Shift-Command-7)")
             tool(.task, "checklist", "Checklist (Shift-Command-L)")
-            Button("Code", systemImage: "chevron.left.forwardslash.chevron.right") { tools.mark(.code) }.modifier(ToolLook(tight: tight, on: tools.code)).help("Code (Command-E)")
-            Button("Formula", systemImage: "function") { tools.mark(.math) }.modifier(ToolLook(tight: tight, on: tools.math)).help("Formula (Shift-Command-E)")
+            Button("Code", systemImage: "chevron.left.forwardslash.chevron.right") { tools.mark(.code) }.buttonStyle(ToolLook(tight: tight, on: tools.code)).help("Code (Command-E)")
+            Button("Formula", systemImage: "function") { tools.mark(.math) }.buttonStyle(ToolLook(tight: tight, on: tools.math)).help("Formula (Shift-Command-E)")
         }
         .padding(.horizontal, tight ? 6 : 10).frame(height: 46).glassEffect(.regular, in: .capsule)
     }
     private func tool(_ t: NoteMarkdown.Tool, _ symbol: String, _ help: String, _ on: Bool = false) -> some View {
-        Button(help.components(separatedBy: " (")[0], systemImage: symbol) { tools.apply(t) }.modifier(ToolLook(tight: tight, on: on)).help(help)
+        Button(help.components(separatedBy: " (")[0], systemImage: symbol) { tools.apply(t) }.buttonStyle(ToolLook(tight: tight, on: on)).help(help)
     }
-    private struct ToolLook: ViewModifier {
+    private struct ToolLook: ButtonStyle {
         var tight: Bool, on: Bool
         @State private var hover = false
-        func body(content: Content) -> some View {
-            content.labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 15, weight: .medium)).foregroundStyle(on ? Ink.accent : Ink.ink)
-                .frame(width: tight ? 29 : 36, height: 34).background(on ? Ink.accent.opacity(hover ? 0.26 : 0.16) : Ink.ink.opacity(hover ? 0.12 : 0), in: .capsule).contentShape(.capsule).pointerStyle(.default)
+        func makeBody(configuration c: Configuration) -> some View {
+            c.label.labelStyle(.iconOnly).font(.system(size: 15, weight: .medium)).foregroundStyle(on ? Ink.accent : Ink.ink)
+                .frame(width: tight ? 29 : 36, height: 34).background(on ? Ink.accent.opacity(hover ? 0.26 : 0.16) : Ink.ink.opacity(c.isPressed ? 0.2 : hover ? 0.12 : 0), in: .capsule).contentShape(.capsule).pointerStyle(.default)
                 .pointer { let on = $0 != nil; if hover != on { hover = on } }
         }
     }

@@ -13,12 +13,11 @@ struct LectureFilesButton: View {
             }
             .accessibilityValue(files.isEmpty ? "None" : "\(files.count)")
             .popover(isPresented: $open, arrowEdge: .bottom) {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("Files for this lecture").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Files for this lecture").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink).padding(.bottom, 4)
                     if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
                     FileList(classId: classId, files: files)
-                    if files.isEmpty, problem == nil { Text("Slides and handouts added here also show up under Study in this class, and study guides can use them. You can drop files anywhere on this page.").foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
-                    HStack { Spacer(); Button("Add Files…") { Materials.choose(classId, date: date) }.controlSize(.large) }
+                    DropSlot(hint: "Or drop them anywhere on the page. Study guides can use them too.") { Materials.choose(classId, date: date) }
                 }
                 .buttonStyle(ClearGlass()).padding(22).frame(width: 380).background { Color(0xFFFFFF, 0x1F2130).opacity(0.55).padding(-40) }
             }
@@ -39,7 +38,76 @@ struct TakesFiles: ViewModifier {
                 guard let classId else { Store.shared.say("Give this recording a class first, in Edit Details.", error: true); return false }
                 Task { await Materials.add(classId, files, date: date) }; return true
             } isTargeted: { over = $0 }
-            .overlay { if over { RoundedRectangle(cornerRadius: 20).strokeBorder(Ink.accent, style: StrokeStyle(lineWidth: 2.5, dash: [8, 6])).padding(10).allowsHitTesting(false) } }
+            .modifier(DropGlow(on: over, words: "Add to this lecture"))
+    }
+}
+
+/// The place to add a file, wherever files can be added: a row like the ones it adds to. Click it, or drop on it.
+struct DropSlot: View {
+    var title = "Add files"
+    var hint = "Click to choose, or drop them here"
+    var symbol = "plus"
+    var over = false
+    var act: () -> Void
+    @State private var hover = false
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 11)
+        Button(action: act) {
+            HStack(spacing: 12) {
+                FileTile(symbol: over ? "arrow.down" : symbol, strong: hover || over)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(over ? "Let go to add" : title).font(.body.weight(.semibold)).foregroundStyle(Ink.ink).lineLimit(1).truncationMode(.middle)
+                    Text(hint).font(.callout).foregroundStyle(Ink.quiet).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 11).padding(.vertical, 9).background(over ? Ink.accent.opacity(0.16) : Ink.ink.opacity(hover ? 0.09 : 0.05), in: shape).overlay { if over { shape.strokeBorder(Ink.accent, lineWidth: 2) } }.contentShape(.rect)
+        }
+        .buttonStyle(.plain).onHover { hover = $0 }.animation(.easeOut(duration: 0.12), value: hover).animation(.easeOut(duration: 0.15), value: over)
+    }
+}
+/// A file's kind, as a small square.
+struct FileTile: View {
+    var symbol: String, strong = false
+    var body: some View { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(strong ? Ink.onAccent : Ink.accent).frame(width: 34, height: 34).background(Ink.accent.opacity(strong ? 1 : 0.13), in: .rect(cornerRadius: 9)) }
+}
+/// One file: click to open it, or use its menu.
+struct FileRow<M: View>: View {
+    var symbol: String, title: String, detail: String, open: () -> Void
+    @ViewBuilder var menu: M
+    var body: some View {
+        HStack(spacing: 6) {
+            Button(action: open) {
+                HStack(spacing: 12) {
+                    FileTile(symbol: symbol)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).font(.body.weight(.semibold)).foregroundStyle(Ink.ink).lineLimit(1).truncationMode(.middle)
+                        if !detail.isEmpty { Text(detail).font(.callout).foregroundStyle(Ink.quiet).lineLimit(1) }
+                    }
+                    Spacer(minLength: 0)
+                }.contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityHint("Opens it")
+            Menu { menu } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(QuietRound()).menuIndicator(.hidden).accessibilityLabel("Options for \(title)")
+        }
+        .padding(.horizontal, 11).padding(.vertical, 9).background(Ink.row, in: .rect(cornerRadius: 11)).modifier(Outline()).contextMenu { menu }
+    }
+    static func symbol(_ filename: String) -> String {
+        switch (filename as NSString).pathExtension.lowercased() {
+        case "pdf": "doc.richtext"; case "png", "jpg", "jpeg", "heic", "gif", "webp": "photo"; case "ppt", "pptx", "key": "rectangle.on.rectangle"; case "xls", "xlsx", "csv", "numbers": "tablecells"
+        case "mp3", "m4a", "wav": "waveform"; case "mp4", "mov": "film"; case "zip": "doc.zipper"; default: "doc.text" }
+    }
+}
+/// Says a drop will land, over the whole page that takes it.
+struct DropGlow: ViewModifier {
+    var on: Bool, words: String
+    func body(content: Content) -> some View {
+        content.overlay {
+            if on {
+                RoundedRectangle(cornerRadius: 22).fill(Ink.accent.opacity(0.08)).strokeBorder(Ink.accent, lineWidth: 2.5).padding(10)
+                    .overlay { Label(words, systemImage: "arrow.down.doc").font(.system(size: 15, weight: .semibold)).foregroundStyle(Ink.ink).padding(.horizontal, 22).frame(height: 46).background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule) }
+                    .allowsHitTesting(false).transition(.opacity)
+            }
+        }.animation(.easeOut(duration: 0.15), value: on)
     }
 }
 
@@ -53,9 +121,7 @@ struct FileList: View {
     var body: some View {
         ForEach(files) { m in
             let detail = m.usable ? [m.kind_label, "\(m.words.formatted()) words"] : [m.kind_label, m.note.isEmpty ? "Guides can't read it" : m.note]
-            OpenRow(symbol: Materials.symbol(m.kind), title: m.title, detail: ((m.lecture_date.flatMap { lecture?($0) }.map { [$0] } ?? []) + detail).joined(separator: ", ")) { Materials.open(m) }
-                .help(m.usable ? "Open \(m.title)" : m.note)
-                .contextMenu {
+            FileRow(symbol: Materials.symbol(m.kind), title: m.title, detail: ((m.lecture_date.flatMap { lecture?($0) }.map { [$0] } ?? []) + detail).joined(separator: ", ")) { Materials.open(m) } menu: {
                     Button("Open") { Materials.open(m) }
                     Button("Rename…") { name = m.title; renaming = m }
                     Menu("Kind") { ForEach(Materials.kinds, id: \.0) { k, t in Toggle(t, isOn: Binding(get: { m.kind == k }, set: { _ in Materials.change(classId, m, ["kind": k]) })) } }
@@ -63,6 +129,7 @@ struct FileList: View {
                     Divider()
                     Button("Delete…", role: .destructive) { removing = m }
                 }
+                .help(m.usable ? "Open \(m.title)" : m.note)
         }
         .alert("Rename file", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming) { m in
             TextField("Name", text: $name)

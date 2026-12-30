@@ -37,13 +37,8 @@ struct StudyPart: View {
                 let files = data.study?.materials ?? [], numbers = names
                 Text("Study guides can use these. Files added to a lecture are here too.").font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true).padding(.leading, 4)
                 FileList(classId: klass.id, files: files) { numbers[$0] ?? Day.format($0, "MMMd") }
-                Button { Materials.choose(klass.id) } label: {
-                    VStack(spacing: 5) { Image(systemName: "arrow.down.doc").font(.title2).foregroundStyle(Ink.accent); Text("Drop files here").foregroundStyle(Ink.quiet) }.frame(maxWidth: .infinity).padding(.vertical, 24).overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(Ink.ink.opacity(0.2), style: .init(lineWidth: 1.5, dash: [6, 5])) }.contentShape(.rect)
-                }.buttonStyle(.plain).accessibilityLabel("Choose files")
-            }
-            .overlay(alignment: .topTrailing) {
-                Menu("Add…") { Button("Files…") { Materials.choose(klass.id) }; Button("Pasted Text…") { pasting = true } }.menuStyle(.button).menuIndicator(.hidden).fixedSize().padding(.top, 9).padding(.trailing, 12)
-                    .popover(isPresented: $pasting, arrowEdge: .bottom) { PasteText(classId: klass.id) { pasting = false } }
+                DropSlot(hint: "Or drop them anywhere on this page") { Materials.choose(klass.id) }
+                HStack { Spacer(); Button("Paste Text…", systemImage: "doc.on.clipboard") { pasting = true }.popover(isPresented: $pasting, arrowEdge: .bottom) { PasteText(classId: klass.id) { pasting = false } } }.padding(.top, 5)
             }
             .frame(width: narrow ? nil : 370)
         }
@@ -68,7 +63,7 @@ private struct TestRow: View {
                     }.padding(.top, 4)
                     if StudyPlan.needsRespread(a, s) { Respread(a: a, sessions: s) }
                 }
-                HStack { GuideButton(a: a, status: exam?.guide?.status); PlanButton(a: a) }.padding(.top, 6)
+                HStack(spacing: 10) { GuideButton(a: a, status: exam?.guide?.status); PlanButton(a: a) }.padding(.top, 10)
             }
             Spacer(minLength: 0)
         }

@@ -82,7 +82,7 @@ struct FeedsPanel: View {
         Panel(title: "Canvas and Learning Suite") {
             Say("New and changed assignments come in on their own every few hours. Your progress and planned days are never overwritten.")
             if let sources { ForEach(sources) { row($0) } } else { ProgressView().controlSize(.small) }
-            HStack { Button("Connect a Feed...") { adding = true }; Spacer() }.padding(.top, 2)
+            HStack(spacing: 10) { Button("Connect a Feed...") { adding = true }; Spacer() }.padding(.top, 5)
             if let note { Say(note.text, bad: !note.ok) }
         }
         .task { await load() }

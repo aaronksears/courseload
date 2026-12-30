@@ -13,8 +13,9 @@ final class LookStore: ObservableObject {
     private init() {
         mine = (d.data(forKey: "b.palettes")).flatMap { try? JSONDecoder().decode([GlassPalette].self, from: $0) } ?? []
         mode = Mode(rawValue: d.string(forKey: "b.mode") ?? "") ?? .auto
-        Look.shared.use(chosen)
+        Look.shared.use(chosen); Look.shared.backdrop = Backdrop(rawValue: d.string(forKey: "b.backdrop") ?? "") ?? .ink
     }
+    func pick(_ b: Backdrop) { d.set(b.rawValue, forKey: "b.backdrop"); Look.shared.backdrop = b }
     var all: [GlassPalette] { GlassPalette.builtIn + mine }
     private var chosen: GlassPalette { let id = d.string(forKey: "b.palette"); return all.first { $0.id == id } ?? .ink }
 

@@ -108,7 +108,7 @@ Click the circle to mark it in progress, then done. Click the title to change or
 In the week, drag one to another day (on a phone or tablet, hold it first). Unfinished ones with
 no day, or from another week, wait under **Bring in from other weeks**.
 
-In the Mac app's design B, click a to-do's words to rename it, click its day to pick another, and drag
+In the Mac app's Liquid Glass style, click a to-do's words to rename it, click its day to pick another, and drag
 it to change the order (dropping it on a to-do with a different day moves it to that day). Finished ones
 are folded at the bottom of the list on Today, and deleting one offers Undo. The order is the same on
 every device.
@@ -279,13 +279,16 @@ Speaker labels use pyannote's model, so you need a free
 [community-1 model page](https://huggingface.co/pyannote/speaker-diarization-community-1),
 make a read token, and paste it into the app. Setup downloads about 3 GB once.
 
-### Try design B on the Mac
+### Try Liquid Glass on the Mac
 
-**View > Design** switches the Mac app between the website's design (A) and a native Liquid
-Glass one (B). Your work, sign-in and recordings are the same in both, and switching never
-stops a recording. Design B needs macOS 26 or later.
+**View > Style** switches the Mac app between **Classic**, which looks like the website, and
+**Liquid Glass**, which is native. Your work, sign-in and recordings are the same in both, and
+switching never stops a recording. Liquid Glass needs macOS 26 or later.
 
-Design B does everything the website's design does on the Mac, including settings, imports and
+**CourseLoad > Settings > Appearance** has its colors and six backgrounds. In the sidebar, the arrow beside a
+class shows its parts.
+
+Liquid Glass does everything Classic does, including settings, imports and
 semester setup. [design-b.md](design-b.md) lists it all. Palettes you make need a server updated on or after December 29, 2026.
 
 | To | Do this |
@@ -401,7 +404,7 @@ semester's General. A class's own notes are under **Other notes**, below its lec
   type. Select words first, or put the cursor in a word. Press the button again to take it off.
   With a keyboard: Cmd/Ctrl+B, I, and Shift+H for yellow. It saves as you type. With no signal
   it's kept on that device and sent later.
-- **Code and formulas (Mac, design B):** select words and press Command-E for code, or
+- **Code and formulas (Mac, Liquid Glass):** select words and press Command-E for code, or
   Shift-Command-E for a formula. Formulas use the same writing as Obsidian (`$x^2$`,
   `$\frac{1}{2}$`) and are drawn once the cursor leaves them. Other apps show what you typed.
   For a block of code, type ``` and press Return, then type the code. Ending it with ``` or

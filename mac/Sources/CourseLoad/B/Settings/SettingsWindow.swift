@@ -74,7 +74,7 @@ struct SettingsView: View {
         } detail: {
             ZStack {
                 TimelineView(.everyMinute) { t in
-                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), palette: Look.shared.palette))
+                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), palette: Look.shared.palette), scene: Look.shared.backdrop)
                 }.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {

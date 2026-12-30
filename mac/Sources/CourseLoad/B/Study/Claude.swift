@@ -269,8 +269,7 @@ struct ExplainsSelection: ViewModifier {
             .overlay(alignment: .topLeading) {
                 GeometryReader { g in
                     if let p = picked, asking == nil {
-                        Button("Explain", systemImage: "lightbulb") { asking = p }.buttonStyle(.plain).font(.callout.weight(.semibold)).foregroundStyle(Ink.ink)
-                            .padding(.horizontal, 14).frame(height: 32).modifier(Lift(.capsule, under: true))
+                        Button("Explain", systemImage: "lightbulb") { asking = p }.buttonStyle(ClearGlass(height: 32, weight: .semibold, under: true))
                             .position(x: min(max(p.rect.midX, 60), g.size.width - 60), y: p.rect.maxY + 26 > g.size.height ? max(20, p.rect.minY - 24) : p.rect.maxY + 24)
                             .help("Have Claude explain these words. You see the price first.")
                     }
@@ -297,7 +296,7 @@ struct ExplanationsSide: View {
                             HStack(alignment: .top) {
                                 Text("“\(e.passage)”").italic().foregroundStyle(Ink.quiet).lineLimit(3).textSelection(.enabled)
                                 Spacer(minLength: 12)
-                                Button("Delete", systemImage: "trash") { removing = e }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.quiet).help("Delete this explanation")
+                                Button("Delete", systemImage: "trash") { removing = e }.buttonStyle(QuietRound()).help("Delete this explanation")
                             }
                             ReadText(text: e.answer_md, seek: seek)
                             Text([ExplainStyle(rawValue: e.style)?.label ?? e.style, e.source == "transcript" ? "from the transcript" : "from the summary"].joined(separator: ", ")).font(.callout).foregroundStyle(Ink.quiet)

@@ -59,7 +59,7 @@ struct TranscriptSide: View {
             .padding(.leading, 18).padding(.trailing, 12).padding(.vertical, 10).background(Ink.under, in: .rect(cornerRadius: 18)).glassEffect(.regular, in: .rect(cornerRadius: 18)).padding(12).transition(.move(edge: .bottom).combined(with: .opacity))
         } else if player.playing, !follow, !fixing {
             Button("Follow Along", systemImage: "arrow.down.to.line") { follow = true; if let now { hands.show?(now) } }
-                .buttonStyle(.plain).foregroundStyle(Ink.ink).padding(.horizontal, 15).padding(.vertical, 8).modifier(Lift(.capsule)).padding(.bottom, 12)
+                .buttonStyle(ClearGlass(height: 32)).padding(.bottom, 12)
         }
     }
 

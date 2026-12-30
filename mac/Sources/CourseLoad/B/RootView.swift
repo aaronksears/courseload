@@ -19,19 +19,24 @@ struct RootView: View {
 
     private var split: some View {
         NavigationSplitView(columnVisibility: Binding(get: { nav.sidebar }, set: { nav.sidebar = $0 })) {
-            List(selection: Binding(get: { nav.page }, set: { if let p = $0 { nav.go(p) } })) {
+            List(selection: Binding(get: { chosen }, set: { if let i = $0 { choose(i) } })) {
                 ForEach(Page.main, id: \.self) { p in
-                    SidebarRow(page: p, title: p.title) { Image(systemName: p.symbol).foregroundStyle(nav.page == p ? Ink.onAccent : Ink.accent) }
+                    SidebarRow(page: p, title: p.title) { Image(systemName: p.symbol).foregroundStyle(nav.page == p ? Ink.onAccent : Ink.accent) }.tag(SideItem.page(p))
                 }
                 if !store.visibleClasses.isEmpty {
                     Section {
                         ForEach(store.visibleClasses) { c in
-                            SidebarRow(page: .klass(c.id), title: c.name) { Circle().fill(Ink.tint(c.color)).stroke(nav.page == .klass(c.id) ? Ink.onAccent : .clear, lineWidth: 1.5).frame(width: 11, height: 11) }
-                                .tag(Page.klass(c.id)) // on the row itself: inside SidebarRow the list doesn't see it, and clicks do nothing
+                            let open = isOpen(c.id)
+                            // The tag goes on the row itself: inside it the list doesn't see it, and clicks do nothing.
+                            ClassRow(klass: c, on: nav.page == .klass(c.id), open: open) { folds.toggle(Self.key(c.id)) }.tag(SideItem.page(.klass(c.id)))
+                            if open {
+                                ForEach(ClassPart.allCases, id: \.self) { p in PartRow(part: p, klass: c, on: chosen == .part(c.id, p), left: p == .assignments ? left[c.id] ?? 0 : 0).tag(SideItem.part(c.id, p)) }
+                            }
                         }
-                    } header: { Text("Classes").foregroundStyle(Ink.quiet).contextMenu { Button("New Class…") { nav.classForm = "" } } }
+                    } header: { Text("Classes").foregroundStyle(Ink.quiet).contextMenu { Button("New Class…") { nav.classForm = "" }; Divider(); Button("Expand All") { folds.set(store.visibleClasses.map { Self.key($0.id) }, shut: true) }; Button("Collapse All") { folds.set(store.visibleClasses.map { Self.key($0.id) }, shut: false) } } }
                 }
             }
+            .onKeyPress(.rightArrow) { fold(true) }.onKeyPress(.leftArrow) { fold(false) }
             .background(PlainSelection())
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 8) } // clear of the lowered buttons
             .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 300)
@@ -56,11 +61,29 @@ struct RootView: View {
         .frame(minWidth: 900, minHeight: 560)
     }
 
+    // Folds keeps the ones you've changed. A class starts closed, so here being in the list means it's open.
+    @ObservedObject private var folds = Folds.shared
+    private static func key(_ id: String) -> String { "side:" + id }
+    private func isOpen(_ id: String) -> Bool { folds.shut.contains(Self.key(id)) }
+    private var chosen: SideItem { if case .klass(let id) = nav.page, isOpen(id) { .part(id, nav.parts[id] ?? .overview) } else { .page(nav.page) } }
+    private var left: [String: Int] { Dictionary(grouping: store.assignments.filter { !$0.isDone }, by: \.class_id).mapValues(\.count) }
+    private func choose(_ i: SideItem) {
+        switch i {
+        case .part(let id, let p): nav.go(class: id, p)
+        case .page(.klass(let id)) where nav.page == .klass(id): nav.parts[id] = .overview
+        case .page(let p): nav.go(p)
+        }
+    }
+    private func fold(_ open: Bool) -> KeyPress.Result {
+        guard case .klass(let id) = nav.page, isOpen(id) != open else { return .ignored }
+        folds.toggle(Self.key(id)); return .handled
+    }
+
     private var detail: some View {
             ZStack {
                 // Once a minute is often enough to notice that evening has come.
                 TimelineView(.everyMinute) { t in
-                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor, palette: Look.shared.palette))
+                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor, palette: Look.shared.palette), scene: Look.shared.backdrop)
                 }
                 .ignoresSafeArea()
                 if session.signedIn {
@@ -102,8 +125,7 @@ struct RootView: View {
                     }
                     .labelStyle(.iconOnly).buttonStyle(InPill()).padding(.horizontal, 4).glassEffect(.regular, in: .capsule)
                     if away {
-                        Button(week ? "Back to This Week" : "Back to Today") { now(week) }.buttonStyle(.plain).fontWeight(.medium).foregroundStyle(Ink.ink).fixedSize()
-                            .padding(.horizontal, 15).frame(height: 36).modifier(Lift(.capsule)).transition(.opacity)
+                        Button(week ? "Back to This Week" : "Back to Today") { now(week) }.buttonStyle(ClearGlass(height: 36)).fixedSize().transition(.opacity)
                     }
                 }
                 .padding(.leading, 10).animation(.easeOut(duration: 0.18), value: week ? nav.week : nav.day)
@@ -138,6 +160,69 @@ private struct SidebarRow<Icon: View>: View {
         Label { Text(title).foregroundStyle(on ? Ink.onAccent : Ink.ink).fontWeight(on ? .semibold : .regular) } icon: { icon }
             .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(on ? Ink.accent : .clear).padding(.horizontal, 10))
             .contextMenu { Button("Open in New Tab") { DesignSwitch.newWindow(page, tab: true) }; Button("Open in New Window") { DesignSwitch.newWindow(page) } }
+    }
+}
+
+/// A line of the sidebar: a page, or one part of a class.
+enum SideItem: Hashable { case page(Page), part(String, ClassPart) }
+
+/// A class in the sidebar: a square of its color, its code, its name, and an arrow that shows its parts.
+private struct ClassRow: View {
+    @Environment(Navigator.self) private var nav
+    var klass: ClassInfo, on: Bool, open: Bool, toggle: () -> Void
+    @State private var hover = false
+    var body: some View {
+        let lit = on && !open, code = (klass.class_number ?? "").trimmingCharacters(in: .whitespaces)
+        HStack(spacing: 10) {
+            ClassTile(klass: klass).overlay { if lit { RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.onAccent.opacity(0.7)) } }
+            VStack(alignment: .leading, spacing: 1) {
+                Text(code.isEmpty ? klass.name : code).font(.system(size: 13, weight: .semibold)).foregroundStyle(lit ? Ink.onAccent : Ink.ink)
+                if !code.isEmpty { Text(klass.name).font(.system(size: 11)).foregroundStyle(lit ? Ink.onAccent.opacity(0.92) : Ink.quiet) }
+            }.lineLimit(1)
+            Spacer(minLength: 0)
+            Button(open ? "Collapse \(klass.name)" : "Expand \(klass.name)", systemImage: "chevron.right", action: toggle).labelStyle(.iconOnly).buttonStyle(FoldArrow(open: open, color: lit ? Ink.onAccent : Ink.quiet)).focusable(false)
+        }
+        .padding(.vertical, 4).contentShape(.rect)
+        .listRowBackground(RoundedRectangle(cornerRadius: 11).fill(lit ? Ink.accent : hover ? Ink.ink.opacity(0.05) : .clear).padding(.horizontal, 10)).onHover { hover = $0 }
+        .contextMenu {
+            Button(open ? "Collapse" : "Expand", action: toggle)
+            Button("Edit Class…") { nav.classForm = klass.id }
+            Divider()
+            Button("Open in New Tab") { DesignSwitch.newWindow(.klass(klass.id), tab: true) }; Button("Open in New Window") { DesignSwitch.newWindow(.klass(klass.id)) }
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel(code.isEmpty ? klass.name : "\(code), \(klass.name)")
+    }
+}
+private struct FoldArrow: ButtonStyle {
+    var open: Bool, color: Color
+    @State private var hover = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.font(.system(size: 10, weight: .bold)).foregroundStyle(color).rotationEffect(.degrees(open ? 90 : 0)).frame(width: 24, height: 24).background(color.opacity(hover ? 0.16 : 0), in: .circle).contentShape(.circle).onHover { hover = $0 }
+    }
+}
+/// A square of the class's color with two letters from its code, a bit like an element in the periodic table.
+struct ClassTile: View {
+    var klass: ClassInfo, size: CGFloat = 28
+    var body: some View {
+        let from = (klass.class_number ?? "").contains(where: \.isLetter) ? klass.class_number! : klass.name, l = from.filter(\.isLetter).prefix(2), hex = Shade.number(klass.color ?? "#7A7F9A")
+        // The tile is the same in light and dark, so its letters only depend on the color.
+        Text(l.prefix(1).uppercased() + l.dropFirst().lowercased()).font(.system(size: size * 0.43, weight: .bold)).foregroundStyle(Color(nsColor: NSColor(hex: Shade.ratio(0xFFFFFF, hex) >= 3.6 ? 0xFFFFFF : 0x20233A)))
+            .frame(width: size, height: size).background(Color(hex: klass.color).gradient, in: .rect(cornerRadius: size * 0.29)).accessibilityHidden(true)
+    }
+}
+private struct PartRow: View {
+    var part: ClassPart, klass: ClassInfo, on: Bool, left: Int
+    @State private var hover = false
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: part.symbol).font(.system(size: 12, weight: .medium)).foregroundStyle(on ? Ink.onAccent : Ink.accent).frame(width: 18)
+            Text(part.rawValue).font(.system(size: 13, weight: on ? .semibold : .regular)).foregroundStyle(on ? Ink.onAccent : Ink.ink)
+            Spacer(minLength: 0)
+            if left > 0 { Text("\(left)").font(.system(size: 11, weight: .medium).monospacedDigit()).foregroundStyle(on ? Ink.onAccent : Ink.quiet).padding(.trailing, 7).accessibilityLabel("\(left) left") }
+        }
+        .padding(.leading, 36).contentShape(.rect)
+        .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(on ? Ink.accent : hover ? Ink.ink.opacity(0.05) : .clear).padding(.leading, 44).padding(.trailing, 10)).onHover { hover = $0 }
+        .accessibilityLabel("\(part.rawValue), \(klass.name)")
     }
 }
 

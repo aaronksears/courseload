@@ -11,7 +11,7 @@ struct SetRow<C: View>: View {
                 Text(title).fontWeight(.semibold).foregroundStyle(Ink.ink)
                 if !hint.isEmpty { Text(hint).font(.callout).foregroundStyle(Ink.quiet) }
             }.fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 8)
+            Spacer(minLength: 16)
             control
         }
         .padding(.horizontal, 13).padding(.vertical, 9).frame(minHeight: 46).background(Ink.row, in: .rect(cornerRadius: 11))

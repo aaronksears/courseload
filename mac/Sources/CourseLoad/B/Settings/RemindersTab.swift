@@ -27,7 +27,7 @@ struct RemindersTab: View {
                         VStack(alignment: .leading, spacing: 4) { Text(t.title).fontWeight(.semibold).foregroundStyle(Ink.ink); Text(t.body).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true) }
                             .padding(13).frame(maxWidth: .infinity, alignment: .leading).background(Ink.row, in: .rect(cornerRadius: 11)).accessibilityLabel("The next one: \(t.title). \(t.body)")
                     }
-                    HStack { Button("Send a Test") { test() }; Spacer() }.padding(.top, 2)
+                    HStack(spacing: 10) { Button("Send a Test") { test() }; Spacer() }.padding(.top, 5)
                 }
             } else { ProgressView().controlSize(.small) }
         }

@@ -105,6 +105,7 @@ enum Shade {
 final class Look: @unchecked Sendable {
     static let shared = Look()
     private(set) var palette = GlassPalette.ink
+    var backdrop = Backdrop.ink
     private(set) var accent = Color(0x4353C4, 0x9FACFF)
     private(set) var pill = Color(nsColor: NSColor(hex: Shade.pill(0x9FACFF)))
 

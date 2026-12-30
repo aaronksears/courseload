@@ -183,9 +183,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 { let m = item("Formula", #selector(AppDelegate.format(_:)), "e", [.command, .shift]); m.tag = tools.count + 1; return m }(),
             ])
         }
-        let design = NSMenuItem(title: "Design", action: nil, keyEquivalent: "")
-        design.submenu = NSMenu(title: "Design")
-        for (title, d) in [("A: the website's design", DesignSwitch.Design.a), ("B: Liquid Glass", .b)] {
+        let design = NSMenuItem(title: "Style", action: nil, keyEquivalent: "")
+        design.submenu = NSMenu(title: "Style")
+        for (title, d) in [("Classic", DesignSwitch.Design.a), ("Liquid Glass", .b)] {
             let i = item(title, #selector(AppDelegate.useDesign(_:)), "")
             i.representedObject = d.rawValue
             i.state = DesignSwitch.current == d ? .on : .off

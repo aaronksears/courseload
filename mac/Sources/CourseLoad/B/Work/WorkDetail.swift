@@ -20,6 +20,7 @@ struct WorkDetail: View {
     @State private var matching = false
     @State private var guide: String?
     @State private var files: [AssignmentFile] = []
+    @State private var dropping = false
 
     var body: some View {
         if let a = store.assignment(id) {
@@ -50,12 +51,12 @@ struct WorkDetail: View {
             }
             buttons(a)
         }
-        .dropDestination(for: URL.self) { urls, _ in attach(urls); return true }
+        .dropDestination(for: URL.self) { urls, _ in attach(urls); return true } isTargeted: { dropping = $0 }
     }
 
     private func parts(_ a: Assignment) -> some View {
         let klass = store.klass(a.class_id)
-        return VStack(alignment: .leading, spacing: 18) {
+        return VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 7) {
                     Circle().fill(Ink.tint(klass?.color)).frame(width: 10, height: 10)
@@ -63,10 +64,10 @@ struct WorkDetail: View {
                     Spacer()
                     if place == .popup {
                         Button("Open beside the page", systemImage: "arrow.up.left.and.arrow.down.right") { nav.beside(a.id) }
-                            .labelStyle(.iconOnly).buttonStyle(.borderless).help("Open beside the page")
+                            .buttonStyle(QuietRound()).help("Open beside the page")
                     } else if place == .side {
-                        Button("Open in its own window", systemImage: "macwindow") { nav.side = nil; DesignSwitch.newWindow(.work(a.id)) }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Open in its own window")
-                        Button("Close", systemImage: "xmark") { nav.side = nil }.labelStyle(.iconOnly).buttonStyle(.borderless).help("Close (Escape)").padding(.leading, 6)
+                        Button("Open in its own window", systemImage: "macwindow") { nav.side = nil; DesignSwitch.newWindow(.work(a.id)) }.buttonStyle(QuietRound()).help("Open in its own window")
+                        Button("Close", systemImage: "xmark") { nav.side = nil }.buttonStyle(QuietRound()).help("Close (Escape)")
                     }
                 }
                 Text(a.title).font(.system(size: full ? 32 : place == .side ? 24 : 21, weight: .bold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
@@ -75,7 +76,7 @@ struct WorkDetail: View {
                 if a.plannedDate != a.due_date { Text("Planned for " + Day.inline(a.plannedDate)).foregroundStyle(Ink.quiet) }
             }
             ProgressPart(a: a)
-            VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 10) {
                 head("Checklist")
                 ForEach(a.subtasks ?? []) { s in
                     Toggle(s.title, isOn: Binding(get: { s.done }, set: { on in Task { await store.updateSubtask(a.id, s.id, ["done": on]) } })).toggleStyle(.checkbox).foregroundStyle(Ink.ink)
@@ -85,7 +86,7 @@ struct WorkDetail: View {
                     .onSubmit { let t = step.trimmingCharacters(in: .whitespaces); step = ""; if !t.isEmpty { Task { await store.addSubtask(a.id, title: t) } } }
             }
             if let d = a.description, !d.isEmpty {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .leading, spacing: 10) {
                     head("Description")
                     Text(d).foregroundStyle(Ink.ink).lineSpacing(3).textSelection(.enabled).lineLimit(place == .popup ? 6 : nil).fixedSize(horizontal: false, vertical: true)
                 }
@@ -93,29 +94,30 @@ struct WorkDetail: View {
             if a.kind == .exam || a.kind == .quiz { studying(a) }
             let moments = (links?.topics ?? []).flatMap(\.lectures).reduce(into: [LectureLinksData.Lecture]()) { l, x in if !l.contains(where: { $0.id == x.id }) { l.append(x) } }
             if !moments.isEmpty || !(links?.all_topics ?? []).isEmpty {
-                VStack(alignment: .leading, spacing: 7) {
+                VStack(alignment: .leading, spacing: 10) {
                     head("From your lectures")
                     ForEach(moments.prefix(place == .popup ? 3 : 12)) { l in
                         Button((l.title ?? "Lecture") + ", " + Day.inline(l.date), systemImage: "waveform") { nav.open = nil; nav.seek = l.moments.first?.t; nav.go(.lecture(l.recording_id)) }.buttonStyle(.link).lineLimit(1)
                     }
                     if moments.isEmpty { Text("Nothing from your lectures matches this yet.").font(.callout).foregroundStyle(Ink.quiet) }
-                    if let links { LectureMatch(id: id, links: links, open: $matching) { self.links = $0 } }
+                    if let links { LectureMatch(id: id, links: links, open: $matching) { self.links = $0 }.padding(.top, 2) }
                 }
             }
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 10) {
                     head("Files")
                     ForEach(files) { f in
-                        Button(f.filename, systemImage: "doc") { Task { if let u = await store.download(f) { NSWorkspace.shared.open(u) } } }.buttonStyle(.link).lineLimit(1)
-                            .contextMenu { Button("Remove", role: .destructive) { Task { if await store.deleteFile(f) { files.removeAll { $0.id == f.id } } } } }
+                        FileRow(symbol: FileRow<EmptyView>.symbol(f.filename), title: f.filename, detail: f.size > 0 ? Settle.size(Int64(f.size)) : "") { Task { if let u = await store.download(f) { NSWorkspace.shared.open(u) } } } menu: {
+                            Button("Remove", role: .destructive) { Task { if await store.deleteFile(f) { files.removeAll { $0.id == f.id } } } }
+                        }
                     }
-                    Button("Add Files…") { choose() }.help("Or drop files anywhere on this assignment")
+                    DropSlot(hint: "Click, or drop them here", over: dropping) { choose() }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func buttons(_ a: Assignment) -> some View {
-            HStack {
+            HStack(spacing: 10) {
                 Button("Edit") { editing = true }.controlSize(.large)
                 if let s = a.external_url, let u = URL(string: s), ["http", "https"].contains(u.scheme) { Button("Course Site") { openURL(u) }.controlSize(.large) }
                 Spacer()

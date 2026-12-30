@@ -9,6 +9,8 @@ struct ClassPage: View {
     @StateObject private var data: ClassData
     @State private var deleting = false
     @State private var importing = false
+    @State private var dropping = false
+    @State private var facts = false
     @State private var narrow = false
     @FocusState private var focused: Bool
     var id: String
@@ -38,7 +40,8 @@ struct ClassPage: View {
             .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
             .task { async let n: Void = NoteStore.shared.refresh(); async let d: Void = data.load(); async let c: Void = ClaudeDesk.shared.load(); _ = await (n, d, c) }
             .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == id { Task { await data.loadStudy() } } }
-            .dropDestination(for: URL.self) { urls, _ in let f = urls.filter(\.isFileURL); guard !f.isEmpty else { return false }; Task { await Materials.add(id, f) }; return true }
+            .dropDestination(for: URL.self) { urls, _ in let f = urls.filter(\.isFileURL); guard !f.isEmpty else { return false }; Task { await Materials.add(id, f) }; return true } isTargeted: { dropping = $0 }
+            .modifier(DropGlow(on: dropping, words: "Add to \(k.name)"))
             .confirmationDialog("Delete \(k.name)?", isPresented: $deleting) {
                 Button("Delete Class", role: .destructive) { Task { if await store.deleteClass(id) { store.say("Deleted \(k.name)."); nav.go(.today) } } }
             } message: { Text("Its \(store.assignments.filter { $0.class_id == id }.count) assignments are deleted too. This can't be undone. To keep it but hide it, archive it instead.") }
@@ -50,10 +53,12 @@ struct ClassPage: View {
     private struct Pad: ViewModifier { func body(content: Content) -> some View { content.padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24) } }
 
     private func top(_ k: ClassInfo, _ part: ClassPart) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top, spacing: 10) {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .title, spacing: 10) {
                 ClassHead(klass: k)
                 Spacer()
+                RoundButton("Class Details", "info", help: "Professor, section, notes and the rest") { facts = true }
+                    .popover(isPresented: $facts, arrowEdge: .bottom) { ClassFacts(klass: k) { facts = false; nav.classForm = id } }
                 if let u = ClassPage.site(k) { RoundButton("Course Site", "globe", help: "Open the course site") { openURL(u) } }
                 RoundMenu(name: "Class options") {
                     Button("Edit Class…") { nav.classForm = id }
@@ -74,19 +79,12 @@ struct ClassPage: View {
         }
     }
 
-    /// "Dr. Alvarez, Mon, Wed and Fri, 9:00 AM to 9:50 AM, Science 120"
-    static func line(_ k: ClassInfo) -> String {
-        let names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], days = Lectures.weekdays(k.meeting_days).map { names[$0] }
-        let when = days.isEmpty ? "" : (days.count == 1 ? days[0] : days.dropLast().joined(separator: ", ") + " and " + days.last!) + (Day.time(k.start_time).map { a in Day.time(k.end_time).map { ", \(a) to \($0)" } ?? " at \(a)" } ?? "")
-        let place = [k.location, k.room].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ")
-        let s = [k.professor ?? "", when, place].filter { !$0.isEmpty }.joined(separator: ", ")
-        return (k.archived == true ? "Archived. " : "") + s
+    /// "Mon, Wed and Fri", and "9:00 AM to 9:50 AM".
+    static func days(_ k: ClassInfo) -> String {
+        let names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], d = Lectures.weekdays(k.meeting_days).map { names[$0] }
+        return d.count < 2 ? d.first ?? "" : d.dropLast().joined(separator: ", ") + " and " + d.last!
     }
-    /// "ORGO 201, section 2, Fall 2026, 4 credits"
-    static func facts(_ k: ClassInfo) -> String {
-        func some(_ s: String?, _ f: (String) -> String = { $0 }) -> String? { s.flatMap { $0.trimmingCharacters(in: .whitespaces).isEmpty ? nil : f($0) } }
-        return [some(k.class_number), some(k.section) { "section " + $0 }, some(k.term), some(k.credits) { $0 + ($0 == "1" ? " credit" : " credits") }].compactMap { $0 }.joined(separator: ", ")
-    }
+    static func place(_ k: ClassInfo) -> String { [k.location, k.room].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " ") }
     static func site(_ k: ClassInfo) -> URL? { k.site_url.flatMap(URL.init(string:)).flatMap { ["http", "https"].contains($0.scheme ?? "") ? $0 : nil } }
 
     private func archive(_ k: ClassInfo) {
@@ -114,29 +112,61 @@ struct ClassPage: View {
     }
 }
 
-/// Everything about a class in one place: who, when and where, then its numbers and your own notes on it.
+/// A class's code, like "CHEM 231", on a little of its color.
+struct ClassCode: View {
+    var klass: ClassInfo
+    var body: some View {
+        if let c = klass.class_number?.trimmingCharacters(in: .whitespaces), !c.isEmpty {
+            Text(c).font(.system(size: 13, weight: .semibold)).foregroundStyle(Ink.ink).lineLimit(1).padding(.horizontal, 10).frame(height: 24).background(Ink.under, in: .capsule).background(Ink.tint(klass.color).opacity(0.55), in: .capsule)
+        }
+    }
+}
+/// What you need at a glance: the name, the code, and when and where it meets. The rest is in its details.
 private struct ClassHead: View {
     var klass: ClassInfo
-    @State private var all = false
-    @State private var full: CGFloat = 0
-    @State private var short: CGFloat = 0
     var body: some View {
-        let facts = ClassPage.facts(klass), line = ClassPage.line(klass), notes = (klass.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        VStack(alignment: .leading, spacing: 7) {
-            PageHead(title: klass.name, line: line.isEmpty ? facts : line)
-            if !line.isEmpty, !facts.isEmpty { Text(facts).foregroundStyle(Ink.quiet).textSelection(.enabled) }
-            if !notes.isEmpty {
-                let text = Text((try? AttributedString(markdown: notes, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(notes))
-                VStack(alignment: .leading, spacing: 4) {
-                    text.lineLimit(all ? nil : 2).foregroundStyle(Ink.ink).tint(Ink.accent).lineSpacing(2).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { short = $0 }
-                        // The same words with no limit, unseen, to know whether any are cut off.
-                        .background(alignment: .top) { text.lineSpacing(2).fixedSize(horizontal: false, vertical: true).hidden().onGeometryChange(for: CGFloat.self) { $0.size.height } action: { full = $0 } }
-                    if all || full > short + 2 { Button(all ? "Show Less" : "Show More") { withAnimation(.snappy(duration: 0.2)) { all.toggle() } }.buttonStyle(.plain).font(.callout.weight(.medium)).foregroundStyle(Ink.accent).pointerStyle(.link) }
-                }
-                .frame(maxWidth: 640, alignment: .leading)
+        let days = ClassPage.days(klass), place = ClassPage.place(klass)
+        let when = days + (Day.time(klass.start_time).map { days.isEmpty ? $0 : " at \($0)" } ?? "")
+        VStack(alignment: .leading, spacing: 10) {
+            Text(klass.name).font(.system(size: 40, weight: .bold)).tracking(-0.6).foregroundStyle(Ink.ink).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader).alignmentGuide(.title) { $0[VerticalAlignment.center] }
+            HStack(spacing: 10) {
+                ClassCode(klass: klass)
+                Text([klass.archived == true ? "Archived" : "", when, place].filter { !$0.isEmpty }.joined(separator: ", ")).font(.title3).foregroundStyle(Ink.quiet).lineLimit(1)
             }
+            .frame(minHeight: 24)
         }
+    }
+}
+/// Everything else about a class, a line each.
+private struct ClassFacts: View {
+    @Environment(\.openURL) private var openURL
+    var klass: ClassInfo, edit: () -> Void
+    @State private var tall: CGFloat = 100
+    var body: some View {
+        let k = klass, times = [Day.time(k.start_time), Day.time(k.end_time)].compactMap { $0 }.joined(separator: " to "), notes = (k.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let rows = [("Code", k.class_number), ("Section", k.section), ("Professor", k.professor), ("Days", ClassPage.days(k)), ("Time", times), ("Place", ClassPage.place(k)), ("Semester", k.term), ("Credits", k.credits)].filter { !($0.1 ?? "").trimmingCharacters(in: .whitespaces).isEmpty }
+        VStack(alignment: .leading, spacing: 16) {
+            Text("Class details").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink)
+            if rows.isEmpty, notes.isEmpty { Text("Nothing here yet. Add its code, professor, times and place.").foregroundStyle(Ink.quiet) }
+            Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 16, verticalSpacing: 9) {
+                ForEach(rows, id: \.0) { n, v in GridRow { Text(n).foregroundStyle(Ink.quiet); Text(v ?? "").fontWeight(.medium).foregroundStyle(Ink.ink).textSelection(.enabled).fixedSize(horizontal: false, vertical: true) } }
+            }
+            if !notes.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Notes").foregroundStyle(Ink.quiet)
+                    ScrollView {
+                        Text((try? AttributedString(markdown: notes, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(notes))
+                            .foregroundStyle(Ink.ink).tint(Ink.accent).lineSpacing(3).textSelection(.enabled).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 }
+                    }.scrollIndicators(.never).modifier(EdgeFade(depth: 20)).frame(height: min(tall, 220))
+                }
+            }
+            HStack {
+                if let u = ClassPage.site(k) { Button("Course Site", systemImage: "globe") { openURL(u) } }
+                Spacer()
+                Button("Edit…", action: edit)
+            }.controlSize(.large).padding(.top, 2)
+        }
+        .modifier(PopUp(width: 370))
     }
 }
 
@@ -160,13 +190,13 @@ private struct Overview: View {
                 box("Due next", all.isEmpty ? "" : "\(all.count - left.count) of \(all.count) done") {
                     if next.isEmpty { Text(all.isEmpty ? "No assignments yet." : "Nothing left to turn in.").foregroundStyle(Ink.quiet).padding(.horizontal, 4).padding(.vertical, 6) }
                     ForEach(next.prefix(3)) { WideRow(a: $0, inClass: true, dated: true) }
-                    if next.count > 3 { Button("All Assignments") { nav.parts[klass.id] = .assignments }.padding(.leading, 4) }
+                    if next.count > 3 { Button("All Assignments") { nav.parts[klass.id] = .assignments }.padding(.top, 5) }
                 }
                 box("Lectures", gone.isEmpty ? "" : "\(recorded) of \(gone.count) recorded") {
                     let ahead = rows.first { $0.state == .today || $0.state == .upcoming }
                     if rows.isEmpty { Text(data.recs == nil ? "Loading." : "Add meeting days to this class, and dates to its semester, to see its lectures here.").foregroundStyle(Ink.quiet).padding(.horizontal, 4).padding(.vertical, 6) }
                     ForEach((ahead.map { [$0] } ?? []) + gone.reversed().filter { $0.date != ahead?.date }.prefix(3)) { LectureRow(row: $0, klass: klass) }
-                    if rows.count > 4 { Button("All Lectures") { nav.parts[klass.id] = .lectures }.padding(.leading, 4) }
+                    if rows.count > 4 { Button("All Lectures") { nav.parts[klass.id] = .lectures }.padding(.top, 5) }
                 }
             }
             VStack(spacing: 14) {
@@ -212,7 +242,7 @@ private struct NextTest: View {
                 Spacer(minLength: 0)
             }
             .padding(4).modifier(OpensWork(a: a, edge: .leading, key: "test:" + a.id))
-            HStack { GuideButton(a: a, status: data.study?.exams.first { $0.id == a.id }?.guide?.status); PlanButton(a: a) }.padding(.leading, 4)
+            HStack(spacing: 10) { GuideButton(a: a, status: data.study?.exams.first { $0.id == a.id }?.guide?.status); PlanButton(a: a) }.padding(.top, 5)
         }
     }
 }
@@ -276,13 +306,15 @@ private struct LecturesPart: View {
                 let key = "class:ahead", shut = !folds.shut.contains(key) // folded until you open it
                 group { FoldHead(key: key, all: [key], count: ahead.count, shut: shut) { Text("Still to come").font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink) }; if !shut { ForEach(ahead) { LectureRow(row: $0, klass: klass) } } }
             }
-            ForEach(Dictionary(grouping: gone) { Day.weekStart($0.date) }.sorted { $0.key > $1.key }, id: \.key) { w, list in
+            let weeks = Dictionary(grouping: gone) { Day.weekStart($0.date) }.sorted { $0.key > $1.key }, keys = weeks.map { "class:\(klass.id):\($0.key)" }
+            // Only the weeks in view are built.
+            LazyVStack(alignment: .leading, spacing: 14) { ForEach(weeks, id: \.key) { w, list in
                 let key = "class:\(klass.id):\(w)", shut = folds.shut.contains(key), n = Day.between(w, Day.weekStart(today)) / 7
                 group {
-                    FoldHead(key: key, all: Set(gone.map { "class:\(klass.id):\(Day.weekStart($0.date))" }).sorted(), count: list.count, shut: shut) { Text(n == 0 ? "This week" : n == 1 ? "Last week" : WeekPage.span(w)).font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink) }
+                    FoldHead(key: key, all: keys, count: list.count, shut: shut) { Text(n == 0 ? "This week" : n == 1 ? "Last week" : WeekPage.span(w)).font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink) }
                     if !shut { ForEach(list) { LectureRow(row: $0, klass: klass) } }
                 }
-            }
+            } }
         }
     }
     private func group<C: View>(@ViewBuilder _ c: () -> C) -> some View {

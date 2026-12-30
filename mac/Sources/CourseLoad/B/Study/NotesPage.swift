@@ -52,8 +52,8 @@ struct NotesPage: View {
                     Button("General") { add(nil) }
                     Divider()
                     Button("Recently Deleted…") { Task { do { deleted = try await notes.recentlyDeleted() } catch { store.say(error.localizedDescription, error: true) } } }
-                } label: { Image(systemName: "square.and.pencil").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
-                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).help("New note").accessibilityLabel("New note")
+                } label: { Image(systemName: "square.and.pencil") }
+                    .menuStyle(.button).buttonStyle(RoundGlass()).menuIndicator(.hidden).help("New note").accessibilityLabel("New note")
             }
             .padding(.leading, 12)
             HStack(spacing: 7) { Image(systemName: "magnifyingglass").foregroundStyle(Ink.quiet); TextField("Find in notes", text: $find, prompt: Text("")).textFieldStyle(.plain).foregroundStyle(Ink.ink).modifier(Hint(text: "Find in notes", empty: find.isEmpty)) }
@@ -161,14 +161,14 @@ struct NotePane: View {
                         .onSubmit { rename(n); tools.focus() }.onChange(of: naming) { if !$1 { rename(n) } }
                 }
                 if lecture, n.date <= Day.today { ViewThatFits(in: .horizontal) {
-                        Button("Open Lecture Beside It", systemImage: "waveform") { beside(n) }.buttonStyle(.plain).foregroundStyle(Ink.ink).fixedSize().padding(.horizontal, 15).padding(.vertical, 9).modifier(Lift(.capsule))
-                        Button("Open Lecture Beside It", systemImage: "waveform") { beside(n) }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 34, height: 34).modifier(Lift(.circle)).help("Open lecture beside it")
+                        Button("Open Lecture Beside It", systemImage: "waveform") { beside(n) }.buttonStyle(ClearGlass(height: 36)).fixedSize()
+                        Button("Open Lecture Beside It", systemImage: "waveform") { beside(n) }.buttonStyle(RoundGlass()).help("Open lecture beside it")
                     } }
                 Menu {
                     Button("Open in New Window") { DesignSwitch.newWindow(.note(id)) }
                     if !lecture { Picker("Kept In", selection: Binding(get: { n.class_id ?? "" }, set: { c in attempt { try await notes.move(id, classId: c.isEmpty ? nil : c, term: store.klass(c)?.term ?? n.term) } })) { Text("General").tag(""); ForEach(store.visibleClasses) { Text($0.name).tag($0.id) } } }
                     Divider(); Button("Delete…", role: .destructive) { deleting = true }
-                } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 34, height: 34) }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Note options")
+                } label: { Image(systemName: "ellipsis") }.menuStyle(.button).buttonStyle(RoundGlass()).menuIndicator(.hidden).accessibilityLabel("Note options")
             }
             HStack(alignment: .firstTextBaseline, spacing: 4) { Text([k?.name ?? "General", Day.format(n.date, "EEEEMMMMd")].joined(separator: ", ") + ".").foregroundStyle(Ink.quiet).lineLimit(1); SavingText(id: id).fixedSize(horizontal: notes.state(id) == .saved, vertical: false) }
         }

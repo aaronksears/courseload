@@ -288,7 +288,7 @@ Depth comes from material, not shadow. From back to front: paper, drifting shape
 
 ### The moving background
 
-Five shapes, each blurred once, drift over a minute or more. They lean toward the pointer, a click pushes them outward, and scrolling carries them a little. Finishing an assignment lets a drop of its class's ink spread and fade. A faint grain (2.2%) hides steps in dark gradients.
+There are six to choose from in Settings: Soft Shapes (the usual one), Waves, Bubbles, Aurora, Ribbons and Still. They all use the palette's five background colors, so any of them goes with any palette (`Backdrop.swift`). Each shape is blurred once and wanders on its own path over a minute or so, never in step with the others. The pointer only nudges shapes near it, slowly and each off to its own side. A click eases them outward a little. The field never moves as one. Finishing an assignment lets a drop of its class's ink spread and fade. A faint grain (2.2%) hides steps in dark gradients.
 
 ### Named Rules
 
@@ -321,14 +321,26 @@ Icons are SF Symbols.
 
 ## Components
 
+### Page headers
+
+The title, one line under it, and buttons on the right, lined up with the middle of the title (`VerticalAlignment.title`). 24pt to what's below. A class shows only its code, when and where it meets. The rest is behind the round info button.
+
+### Files
+
+A file is a row: a small square with its kind, its name, and a three-dot menu (`FileRow`). The way to add one is a quieter row of the same shape with a plus (`DropSlot`). Dropping works anywhere on the page, which outlines itself and says where the file will go. No dashed boxes.
+
 ### Buttons
+
+A button under text or rows gets 14 to 16pt of space above it, and 10pt from the button beside it.
+
 
 Real glass that answers you: it brightens under the pointer and gives a little when pressed.
 
 - **Main button:** Apple's prominent glass in the accent, large capsule, with `on-accent` words. Use one per dialog or pop-up. When it's disabled or its window is behind another, the Mac grays it, so its words change to Quiet Ink (`MainLabel`).
 - **Clear glass button:** every other button (`ClearGlass`). Ink words, no accent, at least 30pt tall. Hover adds 12% Ink.
 - **Delete:** a clear glass button with Late Red words.
-- **Round button:** one icon in a 36pt glass circle, with a tooltip and a spoken name. The three-dot menu is the same shape.
+- **Round button:** one icon in a 36pt glass circle (`RoundGlass`), with a tooltip and a spoken name. The three-dot menu is the same shape. On a sheet it's a quiet 28pt circle (`QuietRound`).
+- **All of a button works.** The circle or pill belongs inside the button's style. Drawn around the button, it looks right but only the icon takes clicks.
 - **Disabled:** Quiet Ink words and no hover.
 
 ### Dropdowns, dates and times
@@ -368,7 +380,7 @@ One dot per assignment, overlapping, in class colors, under each day of the week
 
 ### Navigation
 
-- **Sidebar (Mac):** icons in the accent, classes as dots of their ink. The selected row is filled with the accent.
+- **Sidebar (Mac):** icons in the accent, and each class as a square of its ink with two letters, its code in bold and its name under it. An arrow opens a class into its parts. The selected row is filled with the accent.
 - **Toolbar (Mac):** back and forward, the week or day with arrows in one piece of glass, then search, record and a main button to add an assignment. The week's name has a fixed width so the arrows stay put.
 - **Search:** Command-K opens a glass panel that finds pages, classes, topics, lectures and notes.
 

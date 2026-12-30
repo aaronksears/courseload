@@ -1,13 +1,20 @@
 import SwiftUI
 
+/// Lines a page's buttons up with the middle of its big title, whatever is under the title.
+extension VerticalAlignment {
+    private enum Title: AlignmentID { static func defaultValue(in d: ViewDimensions) -> CGFloat { d[VerticalAlignment.center] } }
+    static let title = VerticalAlignment(Title.self)
+}
+
 /// A page's big title and the line under it.
 struct PageHead: View {
     var title: String, line: String
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 40, weight: .bold)).tracking(-0.6).foregroundStyle(Ink.ink).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+            Text(title).font(.system(size: 40, weight: .bold)).tracking(-0.6).foregroundStyle(Ink.ink).lineLimit(1).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader).alignmentGuide(.title) { $0[VerticalAlignment.center] }
             Text(line).font(.title3).foregroundStyle(Ink.quiet).contentTransition(.numericText())
         }
+        .padding(.bottom, 6)
     }
 }
 
@@ -16,7 +23,7 @@ struct Panel<C: View>: View {
     @ViewBuilder var content: C
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink).padding(.leading, 4).accessibilityAddTraits(.isHeader)
+            Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink).padding(.leading, 4).padding(.bottom, 3).accessibilityAddTraits(.isHeader)
             content
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .topLeading).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
@@ -86,7 +93,7 @@ struct RoundButton: View {
     var name: String, symbol: String, help: String?, act: () -> Void
     init(_ name: String, _ symbol: String, help: String? = nil, act: @escaping () -> Void) { self.name = name; self.symbol = symbol; self.help = help; self.act = act }
     var body: some View {
-        Button(name, systemImage: symbol, action: act).labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 36, height: 36).contentShape(.circle).modifier(Lift(.circle)).help(help ?? name)
+        Button(name, systemImage: symbol, action: act).buttonStyle(RoundGlass()).help(help ?? name)
     }
 }
 /// The three-dot button and its menu.
@@ -94,8 +101,8 @@ struct RoundMenu<C: View>: View {
     var name: String
     @ViewBuilder var items: C
     var body: some View {
-        Menu { items } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
-            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel(name).help(name)
+        Menu { items } label: { Image(systemName: "ellipsis") }
+            .menuStyle(.button).buttonStyle(RoundGlass()).menuIndicator(.hidden).accessibilityLabel(name).help(name)
     }
 }
 /// A line in a panel that opens something: an icon, a name, a detail, and something at the end.

@@ -1,5 +1,7 @@
 # Design B: what's native, and what's left
 
+In the app, design A is called **Classic** and design B is called **Liquid Glass**.
+
 Every feature the Mac app has in design A, and where it is in design B. Since stage 5 the Mac's
 design B does all of it without opening design A. iPhone and iPad are stage 6. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
 
@@ -29,7 +31,7 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 | Lecture | Files: add, drop on the page, open, rename, take off, delete. They're the class's files too | Done. Only on the Mac so far; iPhone and iPad in stage 6 |
 | Notes | Write, format, highlight, code and code blocks, formulas (drawn, with a preview while typing), find, collapse, delete and restore, clashes, Obsidian changes | Done |
 | Class pages | Overview, assignments, lectures, topics, concept map, study tab, add or edit a class | Done |
-| Class pages | Concept map: drag topics (the rest follow), throw or drag the map, two fingers to move, pinch or mouse wheel to zoom, double-click to fit | Done |
+| Class pages | Concept map ([force-graph](https://github.com/vasturiano/force-graph), in a web view of its own so it can't hold up the app): drag topics (the rest follow), drag the map or use two fingers to move, pinch or mouse wheel to zoom, double-click to fit | Done |
 | To-dos | Add with a day, rename, reorder, move to another day, finished ones, undo a delete; today's in the menu bar panel | Done |
 | Class pages | Rename and merge topics, find topics for a whole class, Obsidian zip | Done |
 | Study | Study guides: pick what goes in, model and price, read, edit, share, print, save | Done |
@@ -39,7 +41,7 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 | Settings | Calendars, digest, templates, shortcuts, sharing and family, password | Done |
 | Settings | Claude: key, usual model and speed, usual and per-class instructions, usage, credit | Done |
 | Settings | Obsidian, recording storage, server health, updates | Done |
-| Settings | B's palettes, custom colors, softer color picker, light or dark | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
+| Settings | B's palettes, custom colors, softer color picker, light or dark, six backgrounds | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
 | Account | Sign in, ask for an account, change server | Done |
 
 ## Rules

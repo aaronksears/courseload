@@ -38,11 +38,11 @@ private struct CalendarsPanel: View {
         Panel(title: "Google calendars") {
             Say("Events show in Today, Week and Day, apart from homework. CourseLoad checks every 30 minutes, but Google can take a few hours to pass changes on. Nothing here changes your Google Calendar.")
             if let list { ForEach(list) { row($0) } } else { ProgressView().controlSize(.small) }
-            HStack {
+            HStack(spacing: 10) {
                 Button("Add a Calendar...") { adding = true }
                 if list?.isEmpty == false { Button(busy ? "Checking..." : "Check Now") { Task { busy = true; await act("POST", "/calendars/refresh"); busy = false } }.disabled(busy) }
                 Spacer()
-            }.padding(.top, 2)
+            }.padding(.top, 5)
         }
         .task { await act("GET", "/calendars", changed: false); await schedules.loadPeople() }
         .sheet(isPresented: $adding) { AddCalendar(count: list?.count ?? 0, family: family) { list = $0; Task { await schedules.calendarsChanged() } } }
@@ -173,13 +173,10 @@ private struct ImportPanel: View {
     var body: some View {
         Panel(title: "Import a spreadsheet") {
             Say("Add many assignments at once from a CSV file saved by Excel, Google Sheets or Numbers. Importing the same file again only adds the new rows.")
-            SetRow(title: busy ? "Importing..." : "Drop a CSV file here", hint: "Each row needs at least a class, a title and a due date.") {
-                Button("Get the Template...") { Task { await Settle.save("/import/csv-template", name: "CourseLoad import template.csv") } }
-                Button("Choose a File...") { choosing = true }.disabled(busy)
-            }
-            .overlay { if over { RoundedRectangle(cornerRadius: 11).strokeBorder(Ink.accent, lineWidth: 2) } }
+            DropSlot(title: busy ? "Importing..." : "Choose a CSV file", hint: "Or drop one here. Each row needs at least a class, a title and a due date.", symbol: "tablecells", over: over) { choosing = true }.disabled(busy)
             .dropDestination(for: URL.self) { u, _ in guard !busy, let f = u.first, f.isFileURL else { return false }; read(f); return true } isTargeted: { over = $0 }
             if let note { Say(note.text, bad: !note.ok) }
+            Button("Get the Template...") { Task { await Settle.save("/import/csv-template", name: "CourseLoad import template.csv") } }.padding(.top, 5)
         }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.commaSeparatedText, .tabSeparatedText, .plainText]) { if case .success(let u) = $0 { read(u) } }
     }

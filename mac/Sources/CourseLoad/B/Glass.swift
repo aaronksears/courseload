@@ -239,19 +239,45 @@ struct Lift<S: Shape>: ViewModifier {
 
 /// Clear glass, for every button that isn't the main one. Apple's own takes on the accent color and looks just as important.
 struct ClearGlass: ButtonStyle {
+    var height: CGFloat = 30, weight = Font.Weight.medium, under = false
     @Environment(\.isEnabled) private var enabled
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(.system(size: 13, weight: .medium)).lineLimit(1).foregroundStyle(!enabled ? Ink.quiet : c.role == .destructive ? Ink.late : Ink.ink)
-            .padding(.horizontal, 14).frame(minHeight: 30).modifier(Lift(.capsule))
+        c.label.font(.system(size: 13, weight: weight)).lineLimit(1).foregroundStyle(!enabled ? Ink.quiet : c.role == .destructive ? Ink.late : Ink.ink)
+            .padding(.horizontal, height > 32 ? 16 : 14).frame(minHeight: height).modifier(Lift(.capsule, under: under))
+    }
+}
+
+// A button takes clicks only where its label is. So the circle or pill belongs in the style, never in a frame
+// around the button: there it looks right, but only the icon in the middle works.
+
+/// A round glass button with an icon. All of the circle works.
+struct RoundGlass: ButtonStyle {
+    var size: CGFloat = 36
+    @Environment(\.isEnabled) private var enabled
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.labelStyle(.iconOnly).font(.system(size: 13, weight: .medium)).foregroundStyle(enabled ? Ink.ink : Ink.quiet).frame(width: size, height: size).modifier(Lift(.circle))
+    }
+}
+/// A small icon button on a sheet or a piece of glass, where more glass wouldn't show: a circle that fills in under the pointer.
+struct QuietRound: ButtonStyle {
+    var size: CGFloat = 28, color = Ink.quiet
+    @Environment(\.isEnabled) private var enabled
+    @State private var hover = false
+    func makeBody(configuration c: Configuration) -> some View {
+        c.label.labelStyle(.iconOnly).font(.system(size: 12, weight: .semibold)).foregroundStyle(hover ? Ink.ink : color).opacity(enabled ? 1 : 0.4).frame(width: size, height: size)
+            .background(Ink.ink.opacity(!enabled ? 0 : c.isPressed ? 0.2 : hover ? 0.13 : 0.06), in: .circle).contentShape(.circle).pointerStyle(.default)
+            .pointer { let on = $0 != nil; if hover != on { hover = on } }
     }
 }
 
 /// An icon button inside a larger piece of glass: only the icon's own circle lights up.
 struct InPill: ButtonStyle {
+    /// Wider for a word instead of an icon.
+    var width: CGFloat = 30
     @Environment(\.isEnabled) private var enabled
     @State private var hover = false
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.foregroundStyle(Ink.ink.opacity(enabled ? 1 : 0.3)).frame(width: 30, height: 30).background(Ink.ink.opacity(!enabled ? 0 : c.isPressed ? 0.2 : hover ? 0.12 : 0), in: .circle)
+        c.label.foregroundStyle(Ink.ink.opacity(enabled ? 1 : 0.3)).frame(width: width, height: 30).background(Ink.ink.opacity(!enabled ? 0 : c.isPressed ? 0.2 : hover ? 0.12 : 0), in: .capsule)
             .frame(height: 36).contentShape(.rect).pointer { let on = $0 != nil; if hover != on { hover = on } }
     }
 }

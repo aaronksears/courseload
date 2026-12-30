@@ -8,9 +8,9 @@ struct LookTab: View {
     @State private var deleting: GlassPalette?
 
     var body: some View {
-        Panel(title: "Design") {
-            SetRow(title: "Look", hint: "Switch any time. A recording keeps going.") {
-                Segments(items: [("a", "Website's"), ("b", "Liquid Glass")], choice: "b", name: "Look") { if $0 == "a" { SettingsWindow.shared.close(); DesignSwitch.use(.a); NSApp.mainMenu = AppDelegate.buildMenu() } }.frame(width: 250)
+        Panel(title: "Look") {
+            SetRow(title: "Style", hint: "Switch any time. A recording keeps going.") {
+                Segments(items: [("a", "Classic"), ("b", "Liquid Glass")], choice: "b", name: "Style") { if $0 == "a" { SettingsWindow.shared.close(); DesignSwitch.use(.a); NSApp.mainMenu = AppDelegate.buildMenu() } }.frame(width: 250)
             }
             SetRow(title: "Light or dark") {
                 Segments(items: LookStore.Mode.allCases.map { ($0.rawValue, $0.name) }, choice: looks.mode.rawValue, name: "Light or dark") { looks.set(.init(rawValue: $0) ?? .auto) }.frame(width: 250)
@@ -33,7 +33,13 @@ struct LookTab: View {
                 }.buttonStyle(.plain).modifier(Outline(radius: 14))
             }
             if let p = looks.mine.first(where: { $0.id == Look.shared.palette.id }) {
-                HStack { Button("Edit \(p.name)...") { editing = p }; Button("Delete", role: .destructive) { deleting = p }; Spacer() }.padding(.top, 2)
+                HStack(spacing: 10) { Button("Edit \(p.name)...") { editing = p }; Button("Delete", role: .destructive) { deleting = p }; Spacer() }.padding(.top, 5)
+            }
+        }
+        Panel(title: "Background") {
+            Say("What moves behind the glass, in the colors above.")
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
+                ForEach(Backdrop.allCases) { b in BackdropCard(scene: b, on: Look.shared.backdrop == b) { looks.pick(b) } }
             }
         }
         .task { await looks.load() }
@@ -50,6 +56,35 @@ struct LookTab: View {
 }
 
 /// A small picture of a palette: its shapes behind a bit of glass.
+private struct BackdropCard: View {
+    @Environment(\.colorScheme) private var scheme
+    var scene: Backdrop, on: Bool, pick: () -> Void
+    var body: some View {
+        let inks = Inks.make(dark: scheme == .dark, time: .afternoon, palette: Look.shared.palette)
+        Button(action: pick) {
+            VStack(alignment: .leading, spacing: 0) {
+                Canvas { c, size in
+                    c.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(nsColor: NSColor(hex: inks.paper))))
+                    let k = max(size.width / Backdrop.base.width, size.height / Backdrop.base.height), t = CGAffineTransform(translationX: size.width / 2, y: size.height / 2).scaledBy(x: k, y: k).translatedBy(x: -Backdrop.base.width / 2, y: -Backdrop.base.height / 2)
+                    for p in scene.pieces {
+                        var d = c; d.addFilter(.blur(radius: p.blur * k))
+                        let color = Color(nsColor: NSColor(hex: inks.shapes[p.color])), shape = Path(p.path).applying(t), box = shape.boundingRect
+                        d.fill(shape, with: p.hollow ? .radialGradient(Gradient(colors: [color.opacity(0.4), color.opacity(0.85)]), center: CGPoint(x: box.midX, y: box.midY), startRadius: 0, endRadius: box.width / 2) : .color(color.opacity(p.alpha)))
+                    }
+                }
+                .frame(height: 96).clipped()
+                HStack(spacing: 6) {
+                    Text(scene.name).fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.accent) }
+                }.padding(.horizontal, 12).frame(height: 40)
+            }
+            .background(Ink.row).clipShape(.rect(cornerRadius: 14)).contentShape(.rect)
+        }
+        .buttonStyle(.plain).modifier(Outline(on: on, radius: 14)).accessibilityLabel(scene.name).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
 struct PaletteCard: View {
     static let height: CGFloat = 122
     @Environment(\.colorScheme) private var scheme

@@ -11,7 +11,7 @@ struct AssignmentsPage: View {
         let klass = store.visibleClasses.contains { $0.id == only } ? only : "", work = store.visibleAssignments.filter { klass.isEmpty || $0.class_id == klass }
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .bottom, spacing: 10) {
+                HStack(alignment: .title, spacing: 10) {
                     PageHead(title: "Assignments", line: Workload.line(work, today: Day.today))
                     Spacer()
                     AssignmentTools()

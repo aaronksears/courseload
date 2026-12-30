@@ -47,9 +47,9 @@ private struct PillButton: View {
                 Spacer(minLength: 0)
                 Image(systemName: symbol).font(.system(size: 11, weight: .semibold)).foregroundStyle(Ink.quiet)
             }
-            .padding(.horizontal, 14).frame(height: 32).contentShape(.capsule)
+            .padding(.horizontal, 14).frame(height: 32).modifier(Lift(.capsule))
         }
-        .buttonStyle(.plain).modifier(Lift(.capsule))
+        .buttonStyle(.plain)
     }
 }
 

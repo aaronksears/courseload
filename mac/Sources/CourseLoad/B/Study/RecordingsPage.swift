@@ -45,20 +45,20 @@ struct RecordingsPage: View {
         ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .bottom, spacing: 10) {
+                HStack(alignment: .title, spacing: 10) {
                     PageHead(title: "Recordings", line: line)
                     Spacer()
                     HStack(spacing: 7) { Image(systemName: "magnifyingglass").foregroundStyle(Ink.quiet); TextField("Find a lecture or topic", text: $find, prompt: Text("")).textFieldStyle(.plain).foregroundStyle(Ink.ink).modifier(Hint(text: "Find a lecture or topic", empty: find.isEmpty)) }
                         .padding(.horizontal, 13).frame(width: 210, height: 36).background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule)
                     GlassMenu(label: store.klass(only)?.name ?? "All classes", size: 13, weight: .medium, items: [.init(id: "", title: "All classes", symbol: "square.stack", on: only.isEmpty)] + store.visibleClasses.map { .init(id: $0.id, title: $0.name, symbol: "book.closed", on: only == $0.id) }, height: 36) { only = $0 }
-                    Button("Upload Audio", systemImage: "square.and.arrow.up") { nav.uploading = true }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 36, height: 36).contentShape(.circle).modifier(Lift(.circle)).help("Upload a Voice Memo or another audio or video file")
+                    Button("Upload Audio", systemImage: "square.and.arrow.up") { nav.uploading = true }.buttonStyle(RoundGlass()).help("Upload a Voice Memo or another audio or video file")
                     Menu {
                         Picker("Group", selection: $by) { Text("Group by Week").tag("week"); Text("Group by Class").tag("class") }.pickerStyle(.inline).labelsHidden()
                         Divider()
                         Button("Collapse All") { folds.set(groups.map(\.id), shut: true) }
                         Button("Expand All") { folds.set(groups.map(\.id), shut: false) }
-                    } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
-                        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Grouping").help("Group by week or class, and collapse")
+                    } label: { Image(systemName: "ellipsis") }
+                        .menuStyle(.button).buttonStyle(RoundGlass()).menuIndicator(.hidden).accessibilityLabel("Grouping").help("Group by week or class, and collapse")
                 }
                 if rows == nil {
                     if failed { Panel(title: "Couldn't load your recordings") { Button("Try Again") { Task { await load() } } } } else { ProgressView().frame(maxWidth: .infinity).padding(60) }

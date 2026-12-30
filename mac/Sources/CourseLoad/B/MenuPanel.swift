@@ -64,7 +64,7 @@ struct MenuPanelView: View {
         return VStack(alignment: .leading, spacing: 7) {
             HStack(spacing: 8) {
                 TextField("Add an assignment", text: $text, prompt: Text("")).textFieldStyle(.plain).foregroundStyle(Ink.ink).focused($typing).modifier(Hint(text: "like Bio lab report Thu 11:59", empty: text.isEmpty)).onSubmit { save(p, k) }
-                Button("Add", systemImage: "plus") { save(p, k) }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.quiet).disabled(busy)
+                Button("Add", systemImage: "plus") { save(p, k) }.buttonStyle(QuietRound(size: 26)).disabled(busy).padding(.trailing, -9)
             }
             .padding(.horizontal, 14).frame(height: 36).background(Color(0xFFFFFF, 0x0F111B).opacity(0.55), in: .capsule).overlay { Capsule().strokeBorder(typing ? Ink.accent : Ink.ink.opacity(0.18), lineWidth: typing ? 2 : 1) }
             // What it understood, before you press Return.

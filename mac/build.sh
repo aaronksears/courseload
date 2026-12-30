@@ -38,6 +38,7 @@ mkdir -p "$OUT/Contents/MacOS" "$OUT/Contents/Resources"
 cp "$BIN" "$OUT/Contents/MacOS/CourseLoad"
 sed -e "s|__VERSION__|$VERSION|g" -e "s|__REPO__|$REPO|g" "$MAC_DIR/Resources/Info.plist" > "$OUT/Contents/Info.plist"
 cp "$MAC_DIR/Resources/lens.metallib" "$OUT/Contents/Resources/"
+cp -R "$MAC_DIR/Resources/map" "$OUT/Contents/Resources/map"
 cp -R "$MAC_DIR/engine" "$OUT/Contents/Resources/engine"
 rm -rf "$OUT/Contents/Resources/engine/tests" "$OUT/Contents/Resources/engine/__pycache__"
 # App icon: made from Resources/AppIcon.png (1024x1024) with Apple's own tools.

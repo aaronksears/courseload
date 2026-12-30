@@ -42,7 +42,7 @@ def busy(family, new_class):
     alice, bob = family
     k = new_class(bob, meeting_days="M,W,F", room="140", location="MSB", notes="SECRETNOTE", professor="Dr. Hidden")
     a = bob.post(f"/api/assignments/class/{k['id']}", json={"title": "Lab report", "type": "homework", "due_date": TUE,
-                                           "due_time": "23:59", "scheduled_date": MON, "description": "SECRETDESC", "points": "77"}).json()
+                                           "due_time": "23:59", "scheduled_date": MON, "description": "SECRETDESC", "points": "SECRET77"}).json()
     done = bob.post(f"/api/assignments/class/{k['id']}", json={"title": "Old quiz", "type": "quiz", "due_date": MON, "due_time": "08:00"}).json()
     bob.put(f"/api/assignments/{done['id']}", json={"status": "done"})
     bob.post("/api/blocks", json={"date": MON, "assignment_id": a["id"], "start": "14:00", "minutes": 60})
@@ -96,7 +96,7 @@ def test_private_details_never_leave(busy):
     alice, bob, a = busy
     bob.put("/api/schedule/sharing", json={"classes": True, "week": True, "day": True})
     text = json.dumps([see(alice, bob), see(alice, bob, "week", MON, TUE)])
-    for secret in ("SECRETNOTE", "SECRETDESC", "Dr. Hidden", "77", "Old quiz", "progress", "status", a["id"], a["class_id"]):
+    for secret in ("SECRETNOTE", "SECRETDESC", "Dr. Hidden", "SECRET77", "Old quiz", "progress", "status", a["id"], a["class_id"]):
         assert secret not in text, secret
 
 

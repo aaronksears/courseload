@@ -62,7 +62,7 @@ enum Lectures {
         var guardCount = 0
         while d <= end && guardCount < 800 {
             guardCount += 1
-            if let date = Day.date(d), days.contains(Day.calendar.component(.weekday, from: date) - 1), term.dayOff(on: d) == nil {
+            if let weekday = Day.weekday(d), days.contains(weekday), term.dayOff(on: d) == nil {
                 out.append((d, out.count + 1))
             }
             d = Day.add(1, to: d)

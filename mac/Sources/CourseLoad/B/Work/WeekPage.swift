@@ -31,18 +31,18 @@ struct WeekPage: View {
         let today = Day.today, shared = calendars.who != "me"
         let plan = WeekPlan(store.visibleAssignments, start: nav.week, today: today, held: board.held.map { ($0, board.over) }, sunday: sunday)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .title, spacing: 10) {
                 PageHead(title: WeekPage.span(nav.week, sunday: sunday), line: shared ? ScheduleMath.whose(calendars, "week") : line(plan))
                 Spacer()
                 WhoPicker()
                 let hidden = sunday || shared ? 0 : onSunday(plan)
                 if hidden > 0 {
-                    Button("\(hidden) on Sunday") { withAnimation(.smooth(duration: 0.3)) { sunday = true } }.buttonStyle(.plain).font(.system(size: 13, weight: .medium)).foregroundStyle(Ink.ink).padding(.horizontal, 14).frame(height: 36).contentShape(.capsule).modifier(Lift(.capsule)).help("Sunday is hidden. Click to show it.")
+                    Button("\(hidden) on Sunday") { withAnimation(.smooth(duration: 0.3)) { sunday = true } }.buttonStyle(ClearGlass(height: 36)).help("Sunday is hidden. Click to show it.")
                 }
-                Menu { Toggle("Show Sunday", isOn: $sunday.animation(.smooth(duration: 0.3))) } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
-                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Week options").help("Week options")
+                Menu { Toggle("Show Sunday", isOn: $sunday.animation(.smooth(duration: 0.3))) } label: { Image(systemName: "ellipsis") }
+                    .menuStyle(.button).buttonStyle(RoundGlass()).menuIndicator(.hidden).accessibilityLabel("Week options").help("Week options")
             }
-            if shared { SharedWeek(days: plan.days).padding(.top, 18) } else { GeometryReader { g in
+            if shared { SharedWeek(days: plan.days).padding(.top, 12) } else { GeometryReader { g in
                 VStack(spacing: 8) {
                     HStack(alignment: .top, spacing: tight ? 6 : 8) {
                         ForEach(plan.days, id: \.self) { d in
@@ -54,7 +54,7 @@ struct WeekPage: View {
                 }
                 .onChange(of: g.size.width < 1080, initial: true) { tight = $1 }
             }
-            .padding(.top, 18) }
+            .padding(.top, 12) }
         }
         .padding(.horizontal, 26).padding(.bottom, 22).padding(.top, 24)
         .overlay(alignment: .topLeading) { LiftedCard() }

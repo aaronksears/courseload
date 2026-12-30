@@ -20,7 +20,7 @@ struct ObsidianTab: View {
                     if on { Button("Sync Now") { Task { await VaultSync.shared.sync(asked: true) } }.disabled(v["running"] as? Bool ?? false) }
                     Spacer()
                 }.padding(.top, 2)
-            } else { HStack { Button { run { try await VaultSync.shared.choose() } } label: { MainLabel("Choose Your Vault...") }.modifier(MainButton()); Spacer() } }
+            } else { HStack(spacing: 10) { Button { run { try await VaultSync.shared.choose() } } label: { MainLabel("Choose Your Vault...") }.modifier(MainButton()); Spacer() } }
             if on, let p = v["paused"] as? [String: Any] { paused(p) }
             if on, let s = v["skipped"] as? [[String: Any]], !s.isEmpty {
                 Text("\(Settle.many(s.count, "file")) not synced").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.leading, 4)
@@ -45,7 +45,7 @@ struct ObsidianTab: View {
             Say("One note for each lecture, topic and class, linked together, ready to unzip into a vault. Downloading again later replaces the same notes.")
             SetRow(title: "Which classes") { FormMenu(name: "Which classes", items: [("", "Every class", "square.stack")] + store.termNames.map { ($0, $0, "calendar") }, choice: term, wide: true) { term = $0 }.frame(width: 190) }
             SetSwitch("Include full transcripts", on: $transcripts)
-            HStack { Button("Download...") { var q: [String: String] = [:]; if !term.isEmpty { q["term"] = term }; if transcripts { q["transcripts"] = "true" }; Task { await Settle.save("/obsidian.zip", q, name: term.isEmpty ? "CourseLoad vault.zip" : "CourseLoad \(term).zip") } }; Spacer() }.padding(.top, 2)
+            HStack(spacing: 10) { Button("Download...") { var q: [String: String] = [:]; if !term.isEmpty { q["term"] = term }; if transcripts { q["transcripts"] = "true" }; Task { await Settle.save("/obsidian.zip", q, name: term.isEmpty ? "CourseLoad vault.zip" : "CourseLoad \(term).zip") } }; Spacer() }.padding(.top, 5)
         }
     }
 
@@ -55,11 +55,11 @@ struct ObsidianTab: View {
             case "vanished":
                 let n = p["count"] as? Int ?? 0
                 Text("Paused: \(Settle.many(n, "note")) disappeared from the vault at once. Did you mean to delete \(n == 1 ? "it" : "them")?").foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true)
-                HStack { Button("Put Them Back") { resume("restore") }; Button("Delete Them", role: .destructive) { resume("delete") } }
+                HStack(spacing: 10) { Button("Put Them Back") { resume("restore") }; Button("Delete Them", role: .destructive) { resume("delete") } }
             case "existing":
                 let n = p["names"] as? [String] ?? []
                 Text("Paused: your vault already has \(n.joined(separator: ", ")). Use \(n.count == 1 ? "that folder" : "those folders")? Notes already inside are read and synced too.").foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true)
-                HStack { Button(n.count == 1 ? "Use It" : "Use Them") { resume("use") }; Button("Pick Another Vault...") { run { try await VaultSync.shared.choose() } } }
+                HStack(spacing: 10) { Button(n.count == 1 ? "Use It" : "Use Them") { resume("use") }; Button("Pick Another Vault...") { run { try await VaultSync.shared.choose() } } }
             default: Text(p["text"] as? String ?? "Syncing is paused.").foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true)
             }
         }.padding(13).frame(maxWidth: .infinity, alignment: .leading).background(Ink.row, in: .rect(cornerRadius: 11))

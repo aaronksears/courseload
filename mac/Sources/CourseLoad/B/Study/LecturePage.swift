@@ -28,7 +28,7 @@ struct LecturePage: View {
     var body: some View {
         Group {
             if let rec { page(rec) } else if let problem {
-                ContentUnavailableView { Label(problem, systemImage: "waveform").foregroundStyle(Ink.ink) } actions: { Button("Try Again") { Task { await load() } } }
+                ContentUnavailableView { Label(problem, systemImage: "waveform").foregroundStyle(Ink.ink) } actions: { Button("Try Again") { Task { await load() } }.controlSize(.large).padding(.top, 8) }
             } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .task(id: id) {
@@ -59,13 +59,13 @@ struct LecturePage: View {
 
     private func page(_ rec: FullRecording) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .top) {
+            HStack(alignment: .title, spacing: 10) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(rec.title.isEmpty ? "Untitled recording" : rec.title).font(.system(size: 34, weight: .bold)).tracking(-0.5).foregroundStyle(Ink.ink).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
+                    Text(rec.title.isEmpty ? "Untitled recording" : rec.title).font(.system(size: 34, weight: .bold)).tracking(-0.5).foregroundStyle(Ink.ink).lineLimit(1).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader).alignmentGuide(.title) { $0[VerticalAlignment.center] }
                     Text([store.klass(rec.class_id)?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd")].joined(separator: ", ") + "." + (rec.duration_sec > 0 ? " \(lectureLength(rec.duration_sec))." : "")).font(.title3).foregroundStyle(Ink.quiet)
                 }
                 Spacer()
-                Button("Swap Sides", systemImage: "arrow.left.arrow.right") { withAnimation(.snappy) { (left, right) = (right, left) } }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).frame(width: 36, height: 36).modifier(Lift(.circle)).help("Swap sides")
+                Button("Swap Sides", systemImage: "arrow.left.arrow.right") { withAnimation(.snappy) { (left, right) = (right, left) } }.buttonStyle(RoundGlass()).help("Swap sides")
                 if let c = rec.class_id { LectureFilesButton(classId: c, date: rec.date) }
                 more(rec)
             }
@@ -115,8 +115,8 @@ struct LecturePage: View {
             if rec.parts.count > 1 { Menu("Delete a Part") { ForEach(Array(rec.parts.enumerated()), id: \.element.id) { i, p in Button("Part \(i + 1), \(lectureLength(p.duration_sec))…", role: .destructive) { dropping = p } } } }
             Divider()
             Button("Delete…", role: .destructive) { deleting = true }
-        } label: { Image(systemName: "ellipsis").foregroundStyle(Ink.ink).frame(width: 36, height: 36) }
-            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).modifier(Lift(.circle)).accessibilityLabel("Lecture options")
+        } label: { Image(systemName: "ellipsis") }
+            .menuStyle(.button).buttonStyle(RoundGlass()).menuIndicator(.hidden).accessibilityLabel("Lecture options")
     }
     private func retry(_ p: FullRecording.Part) { Task { do { try await APIClient.shared?.ok("POST", "/parts/\(p.id)/retry"); await load() } catch { store.say(error.localizedDescription, error: true) } } }
     private func export(_ path: String, _ name: String) {
@@ -135,10 +135,9 @@ struct LecturePage: View {
             GlassMenu(label: s.rawValue, size: 16, weight: .bold, items: Side.allCases.map { .init(id: $0.rawValue, title: $0.rawValue, symbol: $0.symbol, on: $0 == s) }) { t in if let o = Side(rawValue: t) { pick(o, onLeft) } }
                 .help("Choose what's on this side").frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .trailing) { if s == .notes, let c = rec.class_id, let n = notes.lecture(c, rec.date) { SavingText(id: n.id).font(.callout).padding(.leading, 170) } else if s == .transcript, rec.hasLines {
-                    Button(fixing ? "Done" : "Fix Typos", systemImage: fixing ? "checkmark" : "pencil") { fixing.toggle() }.buttonStyle(.plain).font(.callout.weight(.medium)).foregroundStyle(Ink.ink)
-                        .padding(.horizontal, 14).frame(height: 32).background(fixing ? Ink.accent.opacity(0.3) : .clear, in: .capsule).modifier(Lift(.capsule)).help(fixing ? "Stop fixing" : "Correct the transcript by typing in it")
+                    Button(fixing ? "Done" : "Fix Typos", systemImage: fixing ? "checkmark" : "pencil") { fixing.toggle() }.buttonStyle(ClearGlass(height: 32)).background(fixing ? Ink.accent.opacity(0.3) : .clear, in: .capsule).help(fixing ? "Stop fixing" : "Correct the transcript by typing in it")
                 } }
-                .padding(.leading, 14).padding(.trailing, 20).padding(.top, 14).padding(.bottom, 10)
+                .padding(.leading, 14).padding(.trailing, 20).padding(.top, 14).padding(.bottom, 14)
             Group {
                 switch s {
                 case .transcript: TranscriptSide(rec: rec, player: player, fixing: $fixing, set: set, patch: patch)
@@ -181,19 +180,19 @@ private struct PlayerBar: View {
 
     var body: some View {
         if player.anyPlayable {
-            HStack(spacing: 14) {
+            HStack(spacing: 8) {
                 Button("Back 15 Seconds", systemImage: "gobackward.15") { player.skip(-15) }.help("Back 15 seconds (Left Arrow)")
                 Button(player.playing ? "Pause" : "Play", systemImage: player.playing ? "pause.fill" : "play.fill") {
                     if AppModel.shared.recorder.state != .idle { Store.shared.say("Stop recording before playing a lecture back.") } else { player.toggle() }
-                }.font(.title2).frame(width: 24).help("Play or pause (Space)")
+                }.font(.title2).help("Play or pause (Space)")
                 Button("Forward 15 Seconds", systemImage: "goforward.15") { player.skip(15) }.help("Forward 15 seconds (Right Arrow)")
                 Text(timestamp(held ?? player.time)).font(.callout.monospacedDigit()).frame(minWidth: 44, alignment: .trailing)
-                bar
+                bar.padding(.horizontal, 6)
                 Text(timestamp(player.total)).font(.callout.monospacedDigit())
-                Button { player.cycleRate() } label: { Text("\(player.rate.formatted())x").font(.callout.weight(.semibold)).frame(width: 44) }.help("Speed").accessibilityLabel("Speed, \(player.rate.formatted()) times")
+                Button { player.cycleRate() } label: { Text("\(player.rate.formatted())x").font(.callout.weight(.semibold)).frame(width: 44) }.buttonStyle(InPill(width: 48)).help("Speed").accessibilityLabel("Speed, \(player.rate.formatted()) times")
                 Button("Mark This Moment", systemImage: "star") { mark(player.time.rounded()) }.help("Mark this moment")
             }
-            .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Ink.ink).padding(.horizontal, 24).frame(height: 50).glassEffect(.regular, in: .capsule)
+            .labelStyle(.iconOnly).buttonStyle(InPill()).foregroundStyle(Ink.ink).padding(.horizontal, 14).frame(height: 50).glassEffect(.regular, in: .capsule)
         } else {
             Text(rec.parts.isEmpty ? "No audio yet." : rec.parts.contains { $0.status == "recording" } ? "The audio is still uploading." : "This recording's audio was deleted. The transcript is kept.").foregroundStyle(Ink.quiet).padding(.horizontal, 24).frame(height: 50).background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule)
         }

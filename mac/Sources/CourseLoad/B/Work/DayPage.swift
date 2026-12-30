@@ -69,7 +69,7 @@ struct DayPage: View {
             let now = day == today ? (c.hour ?? 0) * 60 + (c.minute ?? 0) : nil
             let plan = DayPlan(day, today: today, classes: store.visibleClasses, terms: store.terms, events: calendars.events[day] ?? [], blocks: store.blocks(on: day), work: store.visibleAssignments)
             VStack(alignment: .leading, spacing: 18) {
-                HStack(alignment: .top) { PageHead(title: Day.format(day, "EEEEMMMMd"), line: shared ? ScheduleMath.whose(calendars, "day") : line(plan, now)); Spacer(); WhoPicker().padding(.top, 6) }
+                HStack(alignment: .title) { PageHead(title: Day.format(day, "EEEEMMMMd"), line: shared ? ScheduleMath.whose(calendars, "day") : line(plan, now)); Spacer(); WhoPicker() }
                 if shared { SharedDay(day: day, now: now) } else {
                     HStack(alignment: .top, spacing: 14) {
                         timeline(plan, now)

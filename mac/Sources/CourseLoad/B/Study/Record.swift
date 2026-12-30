@@ -100,9 +100,9 @@ struct RecordingBar: View {
                 Text(recorder.state == .paused ? "Paused" : recorder.deviceName).font(.callout).foregroundStyle(Ink.quiet).lineLimit(1).frame(maxWidth: 180)
                 Button(recorder.state == .paused ? "Resume" : "Pause", systemImage: recorder.state == .paused ? "play.fill" : "pause.fill") { if recorder.state == .paused { recorder.resume() } else { recorder.pause() } }.labelStyle(.iconOnly).help(recorder.state == .paused ? "Resume" : "Pause")
                 Button("Mark This Moment", systemImage: "star") { Task { if await recorder.mark() != nil { marked += 1 } } }.labelStyle(.iconOnly).symbolEffect(.bounce, value: marked).help("Mark this moment")
-                Button("Stop") { let id = recorder.recordingId; recorder.stop(); if let id { Store.shared.say("Saved. The transcript comes next.", action: "Open") { nav.go(.lecture(id)) } } }.fontWeight(.semibold)
+                Button("Stop") { let id = recorder.recordingId; recorder.stop(); if let id { Store.shared.say("Saved. The transcript comes next.", action: "Open") { nav.go(.lecture(id)) } } }.fontWeight(.semibold).buttonStyle(InPill(width: 58))
             }
-            .buttonStyle(.plain).foregroundStyle(Ink.ink).padding(.horizontal, 22).frame(height: 46)
+            .buttonStyle(InPill()).foregroundStyle(Ink.ink).padding(.leading, 22).padding(.trailing, 8).frame(height: 46)
             .background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule)
             .padding(.bottom, 22).transition(.move(edge: .bottom).combined(with: .opacity)).accessibilityElement(children: .contain).accessibilityLabel("Recording")
         }

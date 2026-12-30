@@ -38,7 +38,7 @@ struct GuidePage: View {
     private func page(_ g: StudyGuide) -> some View {
         let has = !g.content_md.isEmpty, queued = g.status == "queued", parts = GuideText.parts(g.content_md)
         return VStack(alignment: .leading, spacing: 18) {
-            HStack(alignment: .bottom, spacing: 10) {
+            HStack(alignment: .title, spacing: 10) {
                 PageHead(title: "\(g.exam?.title ?? g.title) guide", line: line(g))
                 Spacer()
                 if editing {
