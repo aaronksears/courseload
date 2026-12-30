@@ -11,7 +11,7 @@ final class InkLayer: CALayer {
     private struct Blob {
         var layer = CALayer(), piece: Backdrop.Piece, home = CGPoint.zero
         /// Where in its drift it starts, and how it takes a nudge: how much of it, and turned which way.
-        var start = (0..<5).map { _ in Double.random(in: 0..<(2 * .pi)) }, ease = CGFloat.random(in: 0.35...1), turn = CGFloat.random(in: -1.3...1.3), scroll = CGFloat.random(in: -1...1)
+        var start = (0..<4).map { _ in Double.random(in: 0..<(2 * .pi)) }, ease = CGFloat.random(in: 0.35...1), turn = CGFloat.random(in: -1.3...1.3), scroll = CGFloat.random(in: -1...1)
         var push = CGPoint.zero, pace = CGVector.zero
     }
     private var blobs: [Blob] = []
@@ -70,12 +70,12 @@ final class InkLayer: CALayer {
         let (drop, frame) = Self.render(.init(path: CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 330, height: 330), transform: nil), color: 1, blur: 60, sway: .zero, period: 1), NSColor(hex: new.shapes[1]).cgColor)
         trail.contents = drop; if first { trail.bounds.size = frame.size }
         CATransaction.commit()
-        if changed { place(); if !resting, scene.moves { start() } else { clock?.invalidate(); clock = nil } }
+        if changed { place(); if !resting, scene.moves { start() } else { clock?.invalidate(); clock = nil; stirred = false; hand = nil } }
     }
 
     private static func render(_ p: Backdrop.Piece, _ color: CGColor) -> (CGImage?, CGRect) {
-        // Soft shapes need little detail but smooth steps of color. Sharper ones are the other way around.
-        let soft = p.blur > 20, s: CGFloat = soft ? 0.3 : 0.8, space = CGColorSpace(name: CGColorSpace.sRGB)!
+        // Shapes this soft need little detail, but smooth steps of color.
+        let s: CGFloat = 0.3, space = CGColorSpace(name: CGColorSpace.sRGB)!
         let frame = p.path.boundingBoxOfPath.insetBy(dx: -p.blur * 3, dy: -p.blur * 3)
         let w = Int(frame.width * s), h = Int(frame.height * s)
         let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -83,14 +83,9 @@ final class InkLayer: CALayer {
         ctx.translateBy(x: -frame.minX, y: -frame.minY)
         // The layer is flipped to match the paths, so draw the picture upside down.
         ctx.translateBy(x: 0, y: frame.minY + frame.maxY); ctx.scaleBy(x: 1, y: -1)
-        if p.hollow {
-            let box = p.path.boundingBoxOfPath, r = box.width / 2, mid = CGPoint(x: box.midX, y: box.midY)
-            ctx.addPath(p.path); ctx.clip()
-            let g = CGGradient(colorsSpace: space, colors: [color.copy(alpha: p.alpha * 0.45)!, color.copy(alpha: p.alpha * 0.6)!, color.copy(alpha: p.alpha)!] as CFArray, locations: [0, 0.6, 1])!
-            ctx.drawRadialGradient(g, startCenter: CGPoint(x: mid.x - r * 0.25, y: mid.y - r * 0.3), startRadius: 0, endCenter: mid, endRadius: r, options: .drawsAfterEndLocation)
-        } else { ctx.setFillColor(color.copy(alpha: p.alpha)!); ctx.addPath(p.path); ctx.fillPath() }
+        ctx.setFillColor(color.copy(alpha: p.alpha)!); ctx.addPath(p.path); ctx.fillPath()
         let out = CIImage(cgImage: ctx.makeImage()!).applyingGaussianBlur(sigma: p.blur * s)
-        return (ci.createCGImage(out, from: CGRect(x: 0, y: 0, width: w, height: h), format: soft ? .RGBA16 : .RGBA8, colorSpace: space), frame)
+        return (ci.createCGImage(out, from: CGRect(x: 0, y: 0, width: w, height: h), format: .RGBA16, colorSpace: space), frame)
     }
 
     /// Ten small steps a second while nothing is stirred. The drift is so slow and soft that it looks
@@ -109,7 +104,6 @@ final class InkLayer: CALayer {
             let t = elapsed * 2 * .pi / b.piece.period, s = b.start
             let x = sin(t + s[0]) * 0.65 + sin(t * 0.618 + s[1]) * 0.35, y = sin(t * 0.83 + s[2]) * 0.65 + sin(t * 0.531 + s[3]) * 0.35
             b.layer.position = CGPoint(x: b.home.x + b.piece.sway.width * x + b.push.x, y: b.home.y + b.piece.sway.height * y + b.push.y)
-            if b.piece.tilt > 0 { b.layer.setAffineTransform(CGAffineTransform(rotationAngle: b.piece.tilt * sin(t * 0.7 + s[4]))) }
         }
         trail.position = drop; trail.opacity = Float(shine)
         CATransaction.commit()

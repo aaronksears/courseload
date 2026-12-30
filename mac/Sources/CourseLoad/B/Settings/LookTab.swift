@@ -68,8 +68,8 @@ private struct BackdropCard: View {
                     let k = max(size.width / Backdrop.base.width, size.height / Backdrop.base.height), t = CGAffineTransform(translationX: size.width / 2, y: size.height / 2).scaledBy(x: k, y: k).translatedBy(x: -Backdrop.base.width / 2, y: -Backdrop.base.height / 2)
                     for p in scene.pieces {
                         var d = c; d.addFilter(.blur(radius: p.blur * k))
-                        let color = Color(nsColor: NSColor(hex: inks.shapes[p.color])), shape = Path(p.path).applying(t), box = shape.boundingRect
-                        d.fill(shape, with: p.hollow ? .radialGradient(Gradient(colors: [color.opacity(0.4), color.opacity(0.85)]), center: CGPoint(x: box.midX, y: box.midY), startRadius: 0, endRadius: box.width / 2) : .color(color.opacity(p.alpha)))
+                        let color = Color(nsColor: NSColor(hex: inks.shapes[p.color])), shape = Path(p.path).applying(t)
+                        d.fill(shape, with: .color(color.opacity(p.alpha)))
                     }
                 }
                 .frame(height: 96).clipped()

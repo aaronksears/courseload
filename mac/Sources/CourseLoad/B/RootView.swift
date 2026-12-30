@@ -174,7 +174,7 @@ private struct ClassRow: View {
     var body: some View {
         let lit = on && !open, code = (klass.class_number ?? "").trimmingCharacters(in: .whitespaces)
         HStack(spacing: 10) {
-            ClassTile(klass: klass).overlay { if lit { RoundedRectangle(cornerRadius: 8).strokeBorder(Ink.onAccent.opacity(0.7)) } }
+            ClassTile(klass: klass)
             VStack(alignment: .leading, spacing: 1) {
                 Text(code.isEmpty ? klass.name : code).font(.system(size: 13, weight: .semibold)).foregroundStyle(lit ? Ink.onAccent : Ink.ink)
                 if !code.isEmpty { Text(klass.name).font(.system(size: 11)).foregroundStyle(lit ? Ink.onAccent.opacity(0.92) : Ink.quiet) }
@@ -205,7 +205,7 @@ struct ClassTile: View {
     var klass: ClassInfo, size: CGFloat = 28
     var body: some View {
         Image(systemName: ClassIcon.of(klass).symbol).resizable().scaledToFit().fontWeight(.semibold).foregroundStyle(Self.over(klass.color)).frame(width: size * 0.6, height: size * 0.54)
-            .frame(width: size, height: size).background(Color(hex: klass.color).gradient, in: .rect(cornerRadius: size * 0.29)).accessibilityHidden(true)
+            .frame(width: size, height: size).background(Color(hex: klass.color), in: .rect(cornerRadius: size * 0.29)).accessibilityHidden(true)
     }
     /// What reads on a class's color. The tile is the same in light and dark, so this only depends on the color.
     static func over(_ color: String?) -> Color { Color(nsColor: NSColor(hex: Shade.ratio(0xFFFFFF, Shade.number(color ?? "#7A7F9A")) >= 3.6 ? 0xFFFFFF : 0x20233A)) }

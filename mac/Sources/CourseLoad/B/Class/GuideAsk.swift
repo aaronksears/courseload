@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What goes into a study guide, which model writes it, and the price, before anything is sent.
+/// Getting a study guide ready, across the whole page: what goes into it, then who writes it and what that costs.
 struct GuideAsk: View {
     @ObservedObject private var desk = ClaudeDesk.shared
     var examId: String, cancel: (() -> Void)?, sent: (StudyGuide) -> Void
@@ -12,86 +12,88 @@ struct GuideAsk: View {
     @State private var notesPicked = false
     @State private var source = "summaries"
     @State private var words = ""
-    @State private var showWords = false
-    @State private var others = false
+    @State private var earlier = false
+    @State private var olderNotes = false
     @State private var choice: ClaudeChoice?
     @State private var problem: String?
     @State private var busy = false
-    @State private var tall: CGFloat = 200
     @State private var saving: Task<Void, Never>?
 
     var body: some View {
-        let again = !(guide?.content_md ?? "").isEmpty
-        VStack(alignment: .leading, spacing: 14) {
-            Text(guide.map { "\(again ? "Write it again" : "Guide") for \($0.exam?.title ?? $0.title)" } ?? "Study guide").font(.system(size: 21, weight: .bold)).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true)
-            if again { Text(guide?.edited == true ? "This replaces the guide you have, including your own edits." : "This replaces the guide you have.").foregroundStyle(guide?.edited == true ? Ink.late : Ink.quiet) }
-            ClaudeNotice()
+        Group {
             if let guide, let study {
-                ScrollView { sources(guide, study).padding(.horizontal, 2).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 } }
-                    .scrollIndicators(.never).modifier(EdgeFade(depth: 22)).frame(height: min(tall, 300)).padding(.horizontal, -2)
-                form
-                VStack(alignment: .leading, spacing: 8) {
-                    Button { withAnimation(.snappy(duration: 0.2)) { showWords.toggle() } } label: { HStack(spacing: 6) { Image(systemName: "chevron.right").font(.system(size: 10, weight: .bold)).rotationEffect(.degrees(showWords ? 90 : 0)); Text("Change the instructions") }.foregroundStyle(Ink.accent).contentShape(.rect) }.buttonStyle(.plain)
-                    if showWords {
-                        TextEditor(text: $words).font(.system(size: 13)).scrollContentBackground(.hidden).foregroundStyle(Ink.ink).frame(height: 120).padding(8).background(Ink.ink.opacity(0.05), in: .rect(cornerRadius: 10)).accessibilityLabel("Instructions")
-                        if words != guide.default_instructions { Button("Use the Usual Instructions") { words = guide.default_instructions } }
+                GeometryReader { g in
+                    if g.size.width > 760 {
+                        HStack(alignment: .top, spacing: 14) {
+                            ScrollView { sources(guide, study, across: g.size.width > 1010) }.scrollIndicators(.never).modifier(EdgeFade())
+                            writing(guide, fills: true).frame(width: 350)
+                        }
+                    } else {
+                        ScrollView { VStack(spacing: 14) { sources(guide, study, across: false); writing(guide, fills: false) } }.scrollIndicators(.never).modifier(EdgeFade())
                     }
                 }
-                Text("Nothing is sent until you press Write.").font(.callout).foregroundStyle(Ink.quiet)
-            } else if problem == nil { ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(30) }
-            if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
-            HStack {
-                Spacer()
-                if let cancel { Button("Cancel", action: cancel).keyboardShortcut(.cancelAction) }
-                Button { write() } label: { MainLabel(busy ? "Sending" : "Write\(price(choice).map { ", about \($0)" } ?? "")") }.buttonStyle(.glassProminent).disabled(busy || choice == nil || desk.settings?.has_key != true || (lectures.isEmpty && notes.isEmpty) || study == nil)
-            }.controlSize(.large)
+            } else if let problem {
+                VStack(spacing: 14) { Text(problem).foregroundStyle(Ink.late); Button("Try Again") { Task { await load() } } }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .task { await load() }
         .onChange(of: desk.usual, initial: true) { if choice == nil { choice = $1 } }
         .onChange(of: [lectures, files, notes, [source, words]]) { was, _ in if !was[3][1].isEmpty { keep() } }
     }
 
-    @ViewBuilder private func sources(_ g: StudyGuide, _ s: ClassStudyData) -> some View {
+    // MARK: what goes in
+
+    private func sources(_ g: StudyGuide, _ s: ClassStudyData, across: Bool) -> some View {
         // Ones already in the guide always show, wherever they're from.
         let near = { (l: ClassStudyData.Lecture) in g.recording_ids.contains(l.id) || GuideText.covers(l.date, g.default_start, g.default_end) }, inside = s.lectures.filter(near), outside = s.lectures.filter { !near($0) }
         let mine = (s.notes ?? []).filter { (g.note_ids ?? []).contains($0.id) || GuideText.covers($0.date, g.default_start, g.default_end) }, older = (s.notes ?? []).filter { n in !mine.contains { $0.id == n.id } }
         let days = Set(s.lectures.map(\.date)), loose = s.materials.filter { m in m.lecture_date == nil || !days.contains(m.lecture_date!) }
-        VStack(alignment: .leading, spacing: 9) {
-            head("Use these", s.lectures.filter { GuideText.covers($0.date, g.default_start, g.default_end) }.map(\.id), s.lectures.map(\.id)) { ids in
+        let sides = across ? AnyLayout(HStackLayout(alignment: .top, spacing: 14)) : AnyLayout(VStackLayout(spacing: 14))
+        return sides {
+            part("Lectures", s.lectures.filter { GuideText.covers($0.date, g.default_start, g.default_end) }.map(\.id), s.lectures.map(\.id)) { ids in
                 for l in s.lectures where lectures.contains(l.id) != ids.contains(l.id) { files = GuideText.files(files, lecture: l.date, on: ids.contains(l.id), all: kept(s)) }
                 lectures = ids
+            } rows: {
+                if inside.isEmpty { none(s.lectures.isEmpty ? "No lectures with a transcript or summary yet." : "No lectures since the last test.") }
+                ForEach(inside) { lecture($0, s) }
+                if !outside.isEmpty { more("lecture", outside.count, $earlier); if earlier { ForEach(outside) { lecture($0, s) } } }
             }
-            if inside.isEmpty { Text(s.lectures.isEmpty ? "No lectures with a transcript or summary yet." : "No lectures since the last test.").foregroundStyle(Ink.quiet) }
-            ForEach(inside) { lecture($0, s) }
-            if !mine.isEmpty || !older.isEmpty { head("Your notes", mine.map(\.id), (s.notes ?? []).map(\.id)) { notes = $0; notesPicked = true }.padding(.top, 4) }
-            ForEach(mine) { note($0) }
-            if !loose.isEmpty { Text("Class files").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).padding(.top, 4) }
-            ForEach(loose) { file($0) }
-            if !outside.isEmpty || !older.isEmpty {
-                Button { withAnimation(.snappy(duration: 0.2)) { others.toggle() } } label: { Text(others ? "Hide the ones from other times" : "Show \(outside.count + older.count) from other times").foregroundStyle(Ink.accent) }.buttonStyle(.plain).pointerStyle(.link).padding(.top, 2)
-                if others { ForEach(outside) { lecture($0, s) }; ForEach(older) { note($0) } }
+            if !mine.isEmpty || !older.isEmpty || !loose.isEmpty {
+                VStack(spacing: 14) {
+                    if !mine.isEmpty || !older.isEmpty {
+                        part("Your notes", mine.map(\.id), (s.notes ?? []).map(\.id)) { notes = $0; notesPicked = true } rows: {
+                            if mine.isEmpty { none("No notes since the last test.") }
+                            ForEach(mine) { note($0) }
+                            if !older.isEmpty { more("note", older.count, $olderNotes); if olderNotes { ForEach(older) { note($0) } } }
+                        }
+                    }
+                    if !loose.isEmpty { Panel(title: "Class files") { VStack(spacing: 6) { ForEach(loose) { file($0) } } } }
+                }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    private func part<R: View>(_ t: String, _ since: [String], _ all: [String], _ set: @escaping ([String]) -> Void, @ViewBuilder rows: @escaping () -> R) -> some View {
+        Panel(title: t) { VStack(alignment: .leading, spacing: 6) { rows() } }
+            .overlay(alignment: .topTrailing) {
+                Menu("Choose") { Button("Since the Last Test") { set(since) }; Button("All") { set(all) }; Button("None") { set([]) } }
+                    .menuStyle(.button).buttonStyle(ClearGlass(height: 28)).menuIndicator(.hidden).fixedSize().padding(.top, 10).padding(.trailing, 14).accessibilityLabel("Choose \(t.lowercased())")
+            }
+    }
+    private func none(_ t: String) -> some View { Text(t).foregroundStyle(Ink.quiet).padding(.horizontal, 4).padding(.vertical, 6) }
+    private func more(_ what: String, _ n: Int, _ open: Binding<Bool>) -> some View {
+        Button(open.wrappedValue ? "Hide Earlier Ones" : "Show \(TopicWords.plural(n, "Earlier " + what.capitalized))") { withAnimation(.snappy(duration: 0.25)) { open.wrappedValue.toggle() } }.padding(.vertical, 6)
     }
     private func kept(_ s: ClassStudyData) -> [(id: String, date: String?, usable: Bool)] { s.materials.map { ($0.id, $0.lecture_date, $0.usable) } }
 
-    private func head(_ t: String, _ since: [String], _ all: [String], _ set: @escaping ([String]) -> Void) -> some View {
-        HStack {
-            Text(t).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet)
-            Spacer()
-            Menu("Choose") { Button("Since the Last Test") { set(since) }; Button("All") { set(all) }; Button("None") { set([]) } }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).font(.callout).foregroundStyle(Ink.accent).fixedSize()
-        }
-    }
     private func lecture(_ l: ClassStudyData.Lecture, _ s: ClassStudyData) -> some View {
         let on = lectures.contains(l.id), (n, summary) = l.words(source)
-        return VStack(alignment: .leading, spacing: 9) {
+        return VStack(alignment: .leading, spacing: 6) {
             check(l.title, Day.format(l.date, "MMMd"), "\(summary ? "Summary" : "Transcript"), \(n.formatted()) words", on) {
                 lectures = on ? lectures.filter { $0 != l.id } : lectures + [l.id]
                 files = GuideText.files(files, lecture: l.date, on: !on, all: kept(s))
             }
             // Its own files, once it's picked.
-            if on { ForEach(s.materials.filter { $0.lecture_date == l.date }) { file($0).padding(.leading, 25) } }
+            if on { ForEach(s.materials.filter { $0.lecture_date == l.date }) { file($0).padding(.leading, 28) } }
         }
     }
     private func note(_ n: ClassStudyData.Note) -> some View {
@@ -102,24 +104,51 @@ struct GuideAsk: View {
         let on = files.contains(m.id)
         return check(m.title, "", m.usable ? "\(m.kind_label), \(m.words.formatted()) words" : m.note.isEmpty ? "Can't be read" : m.note, on && m.usable) { files = on ? files.filter { $0 != m.id } : files + [m.id] }.disabled(!m.usable)
     }
-    private func check(_ title: String, _ day: String, _ detail: String, _ on: Bool, _ act: @escaping () -> Void) -> some View {
-        Button(action: act) {
-            HStack(alignment: .firstTextBaseline, spacing: 9) {
-                Image(systemName: on ? "checkmark.square.fill" : "square").foregroundStyle(on ? Ink.accent : Ink.quiet).frame(width: 16)
-                Text(day.isEmpty ? title : "\(title), \(day)").foregroundStyle(Ink.ink).lineLimit(1)
-                Spacer(minLength: 6)
-                Text(detail).font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet).lineLimit(1).fixedSize()
-            }.contentShape(.rect)
-        }
-        .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : []).accessibilityLabel(title).accessibilityValue(detail)
-    }
+    private func check(_ title: String, _ day: String, _ detail: String, _ on: Bool, _ act: @escaping () -> Void) -> some View { PickRow(title: title, detail: [day, detail].filter { !$0.isEmpty }.joined(separator: ", "), on: on, act: act) }
 
+    // MARK: how it's written
+
+    private func writing(_ g: StudyGuide, fills: Bool) -> some View {
+        let again = !g.content_md.isEmpty, empty = lectures.isEmpty && notes.isEmpty, cost = empty ? nil : price(choice)
+        return Panel(title: again ? "Write it again" : "Write it") {
+            VStack(alignment: .leading, spacing: 14) {
+                if again { Text(g.edited ? "This replaces the guide you have, including your own edits." : "This replaces the guide you have.").foregroundStyle(g.edited ? Ink.late : Ink.quiet).fixedSize(horizontal: false, vertical: true) }
+                ClaudeNotice()
+                form
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text("Instructions").foregroundStyle(Ink.quiet); Spacer()
+                        if words != g.default_instructions { Button("Use the Usual Ones") { words = g.default_instructions } }
+                    }.frame(minHeight: 30)
+                    TextEditor(text: $words).font(.system(size: 13)).lineSpacing(3).scrollContentBackground(.hidden).foregroundStyle(Ink.ink).modifier(EdgeFade(depth: 20)).padding(.horizontal, 8).padding(.vertical, 10)
+                        .frame(minHeight: 90, maxHeight: fills ? .infinity : 200).background(Ink.row, in: .rect(cornerRadius: 12)).accessibilityLabel("Instructions")
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    if let cost { Text("About \(cost)").font(.system(size: 24, weight: .bold)).foregroundStyle(Ink.ink).contentTransition(.numericText()) }
+                    Text(empty ? "Pick a lecture or a note to write from." : going).font(.callout).foregroundStyle(Ink.quiet).fixedSize(horizontal: false, vertical: true)
+                }
+                if let problem { Text(problem).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
+                HStack(spacing: 10) {
+                    if let cancel { Button("Cancel", action: cancel).keyboardShortcut(.cancelAction) }
+                    Button { write() } label: { MainLabel(busy ? "Sending" : "Write the Guide").frame(maxWidth: .infinity) }.buttonStyle(.glassProminent).disabled(busy || choice == nil || desk.settings?.has_key != true || empty)
+                }.controlSize(.large)
+                Text("Nothing is sent to Claude until you press Write.").font(.callout).foregroundStyle(Ink.quiet)
+            }.padding(.horizontal, 4).padding(.bottom, 4)
+        }
+        .animation(.snappy(duration: 0.2), value: cost)
+    }
+    /// "Uses 6 lectures, 4 notes and 2 files."
+    private var going: String {
+        let f = (study?.materials ?? []).filter { $0.usable && files.contains($0.id) }.count
+        let l = [(lectures.count, "lecture"), (notes.count, "note"), (f, "file")].filter { $0.0 > 0 }.map { TopicWords.plural($0.0, $0.1) }
+        return "Uses " + (l.count < 2 ? l.first ?? "" : l.dropLast().joined(separator: ", ") + " and " + l.last!) + "."
+    }
     private var form: some View {
         let s = desk.settings, model = s?.models.first { $0.id == choice?.model }
         return VStack(spacing: 9) {
             FormLine(name: "Lectures") { Segments(items: [("summaries", "Summaries"), ("transcripts", "Transcripts")], choice: source, name: "Use") { source = $0 } }
             FormLine(name: "Model") {
-                GlassMenu(label: model.map { m in m.name + (price(choice).map { ", about \($0)" } ?? "") } ?? "Choose", size: 13, weight: .medium,
+                GlassMenu(label: model?.name ?? "Choose", size: 13, weight: .medium,
                           items: (s?.models ?? []).map { m in .init(id: m.id, title: m.name + (price(.init(model: m.id, mode: choice?.mode ?? "standard")).map { ", about \($0)" } ?? ""), symbol: "sparkle", on: m.id == choice?.model) }, wide: true) { choice?.model = $0 }
             }
             FormLine(name: "Speed") {
@@ -149,6 +178,8 @@ struct GuideAsk: View {
             // A guide nobody has touched yet starts with its lectures' files too.
             if g.status == "none", g.material_ids.isEmpty { for l in s.lectures where lectures.contains(l.id) { files = GuideText.files(files, lecture: l.date, on: true, all: kept(s)) } }
             words = g.instructions.isEmpty ? g.default_instructions : g.instructions
+            // With nothing since the last test, the earlier ones are what you'd pick from.
+            if guide == nil { earlier = !s.lectures.contains { g.recording_ids.contains($0.id) || GuideText.covers($0.date, g.default_start, g.default_end) } }
             study = s; guide = g; problem = nil
         } catch { problem = error.localizedDescription }
     }
@@ -176,5 +207,25 @@ struct GuideAsk: View {
                 sent(try await api.ok("POST", "/study-guides/\(g.id)/build", json: ["model": c.model, "mode": c.mode]).decode(StudyGuide.self))
             } catch { problem = error.localizedDescription }
         }
+    }
+}
+
+/// Something that can go in the guide. The whole row turns it on and off.
+private struct PickRow: View {
+    @Environment(\.isEnabled) private var enabled
+    var title: String, detail: String, on: Bool, act: () -> Void
+    var body: some View {
+        Button(action: act) {
+            HStack(spacing: 12) {
+                Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 16)).foregroundStyle(on ? Ink.accent : Ink.quiet).frame(width: 18)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.body.weight(.semibold)).foregroundStyle(enabled ? Ink.ink : Ink.quiet).lineLimit(1).truncationMode(.middle)
+                    Text(detail).font(.callout.monospacedDigit()).foregroundStyle(Ink.quiet).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 8).background(Ink.row.opacity(on ? 1 : 0.5), in: .rect(cornerRadius: 11)).contentShape(.rect)
+        }
+        .buttonStyle(.plain).modifier(Outline()).accessibilityAddTraits(on ? .isSelected : []).accessibilityLabel(title).accessibilityValue(detail)
     }
 }

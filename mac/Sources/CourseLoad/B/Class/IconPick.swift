@@ -33,7 +33,7 @@ struct IconPick: View {
             let shape = RoundedRectangle(cornerRadius: 10)
             Button(action: pick) {
                 Image(systemName: icon.symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(on ? ClassTile.over(color) : Ink.ink).frame(width: 36, height: 36)
-                    .background(on ? AnyShapeStyle(Color(hex: color).gradient) : AnyShapeStyle(Ink.ink.opacity(hover ? 0.12 : 0.05)), in: shape).overlay { if hover { shape.strokeBorder(Ink.accent, lineWidth: 1.5) } }.contentShape(.rect)
+                    .background(on ? Color(hex: color) : Ink.ink.opacity(hover ? 0.14 : 0.05), in: shape).contentShape(.rect)
             }
             .buttonStyle(.plain).onHover { hover = $0 }.help(icon.name).accessibilityLabel(icon.name).accessibilityAddTraits(on ? .isSelected : [])
         }

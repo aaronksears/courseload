@@ -288,7 +288,7 @@ Depth comes from material, not shadow. From back to front: paper, drifting shape
 
 ### The moving background
 
-There are six to choose from in Settings: Soft Shapes (the usual one), Waves, Bubbles, Aurora, Ribbons and Still. They all use the palette's five background colors, so any of them goes with any palette (`Backdrop.swift`). Each shape is blurred once and wanders on its own path over a minute or so, never in step with the others. The pointer only nudges shapes near it, slowly and each off to its own side. A click eases them outward a little. The field never moves as one. Finishing an assignment lets a drop of its class's ink spread and fade. A faint grain (2.2%) hides steps in dark gradients.
+There are two to choose from in Settings: Soft Shapes (the usual one) and Still. Both use the palette's five background colors, so either goes with any palette (`Backdrop.swift`). Each shape is blurred once and wanders on its own path over a minute or so, never in step with the others. The pointer only nudges shapes near it, slowly and each off to its own side. A click eases them outward a little. The field never moves as one. Finishing an assignment lets a drop of its class's ink spread and fade. A faint grain (2.2%) hides steps in dark gradients.
 
 ### Named Rules
 

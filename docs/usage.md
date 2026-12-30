@@ -285,7 +285,7 @@ make a read token, and paste it into the app. Setup downloads about 3 GB once.
 **Liquid Glass**, which is native. Your work, sign-in and recordings are the same in both, and
 switching never stops a recording. Liquid Glass needs macOS 26 or later.
 
-**CourseLoad > Settings > Appearance** has its colors and six backgrounds. In the sidebar, the arrow beside a
+**CourseLoad > Settings > Appearance** has its colors and background: Soft Shapes, or Still if you'd rather nothing moved. In the sidebar, the arrow beside a
 class shows its parts.
 
 Liquid Glass does everything Classic does, including settings, imports and
@@ -296,7 +296,7 @@ semester setup. [design-b.md](design-b.md) lists it all. Palettes you make need 
 | Go to anything, or search topics, transcripts and notes | Command-K, then type |
 | Go to a page | Command-1 to Command-6, in the sidebar's order |
 | Add files to a lecture | Click the paperclip on its page, or drop files anywhere on it. They're also under the class's **Study** tab, and study guides can use them |
-| Make a study guide or plan | Open the class, then **Study**. A guide shows its model and price before anything is sent |
+| Make a study guide or plan | Open the class, then **Study**. **Make a Guide** opens a page where you pick the lectures, notes and files, the model and the instructions. The price is there before anything is sent |
 | See today without opening the window | Click CourseLoad in the menu bar. Right-click for the plain menu |
 | Find a class, assignment or lecture from anywhere | Search for its name in Spotlight |
 | Add an assignment | Shift-Command-A |

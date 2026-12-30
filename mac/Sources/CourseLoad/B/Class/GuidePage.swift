@@ -44,7 +44,7 @@ struct GuidePage: View {
                 if editing {
                     Button("Cancel") { if draft == g.content_md { editing = false } else { leaving = true } }.controlSize(.large)
                     Button { save(g) } label: { MainLabel("Save") }.buttonStyle(.glassProminent).controlSize(.large).keyboardShortcut("s")
-                } else if has {
+                } else if has, !asking {
                     RoundButton("Share", "square.and.arrow.up", help: g.share_count > 0 ? "Shared with \(TopicWords.plural(g.share_count, "link"))" : "Share with a link") { sharing = true }
                         .popover(isPresented: $sharing, arrowEdge: .bottom) { ShareLinks(guideId: g.id) { guide?.share_count = $0 }.modifier(PopUp(width: 400)) }
                     RoundButton("Edit", "pencil", help: "Edit this guide") { draft = g.content_md; editing = true }.disabled(queued)
@@ -62,6 +62,8 @@ struct GuidePage: View {
             if g.status == "failed", let e = job?.error, !e.isEmpty { Text("The last try didn't work: \(e)").foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true).padding(.leading, 4) }
             if editing {
                 TextEditor(text: $draft).font(.system(size: 14, design: .monospaced)).lineSpacing(3).scrollContentBackground(.hidden).foregroundStyle(Ink.ink).padding(24).frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.page, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }.accessibilityLabel("Study guide")
+            } else if asking {
+                GuideAsk(examId: examId, cancel: { asking = false }) { g in asking = false; guide = g; Task { await loadJob(g.id) } }
             } else if has {
                 ScrollViewReader { proxy in
                     HStack(alignment: .top, spacing: 14) {
@@ -70,7 +72,7 @@ struct GuidePage: View {
                     }
                 }
             } else if !queued {
-                ScrollView { GuideAsk(examId: examId, cancel: nil) { g in guide = g; Task { await loadJob(g.id) } }.padding(26).frame(maxWidth: 560).background(Ink.page, in: .rect(cornerRadius: 22)).overlay { RoundedRectangle(cornerRadius: 22).strokeBorder(Ink.line) }.frame(maxWidth: .infinity) }.scrollIndicators(.never).modifier(EdgeFade())
+                GuideAsk(examId: examId, cancel: nil) { g in guide = g; Task { await loadJob(g.id) } }
             } else { Spacer() }
         }
         .padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24)
@@ -97,7 +99,6 @@ struct GuidePage: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.scrollIndicators(.never).modifier(EdgeFade())
             Button("Write Again…") { asking = true }.disabled(g.status == "queued").padding(6)
-                .popover(isPresented: $asking, arrowEdge: .trailing) { GuideAsk(examId: examId, cancel: { asking = false }) { g in asking = false; guide = g; Task { await loadJob(g.id) } }.modifier(PopUp(width: 450)) }
         }
         .padding(10).frame(maxHeight: .infinity, alignment: .top).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
     }

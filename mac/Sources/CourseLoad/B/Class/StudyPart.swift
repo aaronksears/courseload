@@ -96,14 +96,12 @@ struct Respread: View {
     }
 }
 
-/// Opens a test's guide, or asks what to put in a new one.
+/// Opens a test's guide. For one that isn't written yet, that page asks what to put in it.
 struct GuideButton: View {
     @Environment(Navigator.self) private var nav
     var a: Assignment, status: String?
-    @State private var asking = false
     var body: some View {
-        Button(status == "done" ? "Open Guide" : status == "queued" ? "Guide Being Written" : "Make a Guide…") { if status == "done" || status == "queued" { nav.open = nil; nav.go(.guide(a.id)) } else { asking = true } }
-            .popover(isPresented: $asking, arrowEdge: .bottom) { GuideAsk(examId: a.id, cancel: { asking = false }) { _ in asking = false; nav.go(.guide(a.id)) }.environment(nav).modifier(PopUp(width: 450)) }
+        Button(status == "done" ? "Open Guide" : status == "queued" ? "Guide Being Written" : "Make a Guide…") { nav.open = nil; nav.go(.guide(a.id)) }
     }
 }
 struct PlanButton: View {
