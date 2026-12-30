@@ -66,6 +66,19 @@ enum Shade {
         return (0.2104542553 * x + 0.7936177850 * y - 0.0040720468 * z, hypot(a, k), h < 0 ? h + 1 : h)
     }
 
+    /// A class's icon: a pale tile with its icon in a deep shade of the same color, or the other way around in the dark.
+    /// Lighter and darker colors stay a little apart, so two greens can still be told from each other.
+    static func tile(_ hex: String?, dark: Bool) -> (back: UInt32, mark: UInt32) {
+        let c = evenly(number(hex ?? "#7A7F9A")), apart = min(0.03, max(-0.03, (c.l - 0.58) * 0.3))
+        return dark ? (even(0.40 + apart, min(0.05, c.c * 0.5), c.h), even(0.88, min(0.055, c.c * 0.55), c.h))
+                    : (even(0.845 + apart, min(0.055, c.c * 0.55), c.h), even(0.40, min(0.075, c.c * 0.75), c.h))
+    }
+
+    /// A color picked for the icon alone is shown just as it was picked, with the icon in whatever shade of it reads.
+    static func tile(own hex: String) -> (back: UInt32, mark: UInt32) {
+        let c = number(hex); return (c, until(c, toward: light(c) > 0.18 ? 0x000000 : 0xFFFFFF, on: [c], 4.6))
+    }
+
     /// Buttons and links: dark enough on white, light enough on the dark sheets, whatever was picked.
     static func accent(_ hex: String) -> (light: UInt32, dark: UInt32) {
         let c = number(hex)

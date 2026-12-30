@@ -30,8 +30,8 @@ def create_class(
     current_user: models.User = Depends(auth.get_current_user),
     db: Session = Depends(get_db),
 ):
-    klass = models.ClassModel(owner_id=current_user.id, **payload.model_dump(exclude={"archived", "summary_instructions", "icon"}),
-                              archived=bool(payload.archived), summary_instructions=payload.summary_instructions or "", icon=payload.icon or "")
+    klass = models.ClassModel(owner_id=current_user.id, **payload.model_dump(exclude={"archived", "summary_instructions", "icon", "icon_color"}),
+                              archived=bool(payload.archived), summary_instructions=payload.summary_instructions or "", icon=payload.icon or "", icon_color=payload.icon_color or "")
     db.add(klass)
     db.commit()
     notes.reconcile(db, current_user.id)  # a note for each lecture
@@ -75,7 +75,7 @@ def update_class(
 ):
     klass = get_owned_class(class_id, db, current_user)
     for key, value in payload.model_dump().items():
-        if key in ("archived", "summary_instructions", "icon") and value is None:
+        if key in ("archived", "summary_instructions", "icon", "icon_color") and value is None:
             continue
         setattr(klass, key, value)
     db.commit()

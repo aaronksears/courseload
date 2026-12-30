@@ -33,6 +33,13 @@ for p in GlassPalette.builtIn + odd {
     for (x, y) in [(UInt32(0x20233A), l), (0xECEDF6, d)] { n += 1; if ratio(x, y) < 4.5 { weak += 1; print("pill of", p.name, ratio(x, y)) } }
 }
 for d in [false, true] { print(d ? "dark" : "light", "worst:", String(format: "%.2f", worst[d]!), "to 1, with", at[d]!) }
+// A class's icon reads on its tile, whatever color the class is.
+for i in stride(from: UInt32(0), through: 0xFFFFFF, by: 65_537 / 3) { for d in [false, true] {
+    let t = Shade.tile(Shade.hex(i), dark: d); n += 1
+    if ratio(t.back, t.mark) < 4.5 { weak += 1; print("class icon", Shade.hex(i), d ? "dark" : "light", ratio(t.back, t.mark)) }
+} 
+    let o = Shade.tile(own: Shade.hex(i)); n += 1; if o.back != i || ratio(o.back, o.mark) < 4.5 { weak += 1; print("icon color", Shade.hex(i), ratio(o.back, o.mark)) }
+}
 // The color picker reads any color back as itself.
 for i in stride(from: UInt32(0), through: 0xFFFFFF, by: 65_537 / 3) {
     let c = Shade.evenly(i), b = Shade.even(c.l, c.c, c.h); n += 1

@@ -57,6 +57,7 @@ class ClassIn(BaseModel):
     summary_instructions: Optional[str] = None  # lecture summary instructions for this class; left out = unchanged
     # Left out = unchanged, so the website and older apps, which don't know about icons, can't clear one.
     icon: Optional[str] = Field(default=None, max_length=40, pattern=r"^[a-z0-9-]*$")
+    icon_color: Optional[str] = Field(default=None, max_length=7, pattern=r"^(#[0-9A-Fa-f]{6})?$")
 
 
 class ClassOut(ClassIn):

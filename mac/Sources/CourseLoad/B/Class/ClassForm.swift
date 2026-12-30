@@ -89,7 +89,10 @@ struct ClassForm: View {
             if let made = await store.createClass(body) { kept(made); dismiss(); nav.go(.klass(made.id)) } else { fail() }
         }
     }
-    private func kept(_ saved: ClassInfo?) { if let i = c.icon, !i.isEmpty, saved?.icon != i { store.say("The class is saved, but choosing an icon needs the newest server. Open Settings, then Server, and press Update now.", error: true) } }
+    private func kept(_ saved: ClassInfo?) {
+        func lost(_ k: KeyPath<ClassInfo, String?>) -> Bool { let v = c[keyPath: k] ?? ""; return !v.isEmpty && saved?[keyPath: k] != v }
+        if lost(\.icon) || lost(\.icon_color) { store.say("The class is saved, but choosing its icon or icon color needs the newest server. Open Settings, then Server, and press Update now.", error: true) }
+    }
     /// The message belongs in the form, not behind it.
     private func fail() { problem = store.notice?.text ?? "Couldn't save the class."; store.notice = nil }
 }

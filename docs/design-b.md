@@ -31,7 +31,7 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 | Lecture | Files: add, drop on the page, open, rename, take off, delete. They're the class's files too | Done. Only on the Mac so far; iPhone and iPad in stage 6 |
 | Lecture | A file on either side of the page: this lecture's by default, or any from the class and its assignments | Done, Mac only so far |
 | Files | Open inside the app: PDFs with pages, zoom and find, text, and the rest through Quick Look. Another app or a saved copy from the same page | Done, Mac only so far |
-| Class | Syllabus with its own button; an icon for each class | Done, Mac only so far. The website can also mark a file as the syllabus |
+| Class | Syllabus with its own button; an icon and icon color for each class | Done, Mac only so far. The website can also mark a file as the syllabus |
 | Notes | Write, format, highlight, code and code blocks, formulas (drawn, with a preview while typing), find, collapse, delete and restore, clashes, Obsidian changes | Done |
 | Class pages | Overview, assignments, lectures, topics, concept map, study tab, add or edit a class | Done |
 | Class pages | Concept map ([force-graph](https://github.com/vasturiano/force-graph), in a web view of its own so it can't hold up the app): drag topics (the rest follow), drag the map or use two fingers to move, pinch or mouse wheel to zoom, double-click to fit | Done |

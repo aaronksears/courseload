@@ -380,7 +380,7 @@ One dot per assignment, overlapping, in class colors, under each day of the week
 
 ### Navigation
 
-- **Sidebar (Mac):** icons in the accent, and each class as a square of its ink with its icon (chosen in the class form, or guessed from its name), its code in bold and its name under it. An arrow opens a class into its parts. The selected row is filled with the accent.
+- **Sidebar (Mac):** icons in the accent, and each class as a flat, pale square of its ink with a deep icon, reversed in the dark (`Shade.tile`; the icon is chosen in the class form or guessed from the name, and can have a color of its own, shown as picked), its code in bold and its name under it. An arrow opens a class into its parts. The selected row is filled with the accent.
 - **Toolbar (Mac):** back and forward, the week or day with arrows in one piece of glass, then search, record and a main button to add an assignment. The week's name has a fixed width so the arrows stay put.
 - **Search:** Command-K opens a glass panel that finds pages, classes, topics, lectures and notes.
 

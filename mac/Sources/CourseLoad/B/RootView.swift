@@ -200,15 +200,16 @@ private struct FoldArrow: ButtonStyle {
         c.label.font(.system(size: 10, weight: .bold)).foregroundStyle(color).rotationEffect(.degrees(open ? 90 : 0)).frame(width: 24, height: 24).background(color.opacity(hover ? 0.16 : 0), in: .circle).contentShape(.circle).onHover { hover = $0 }
     }
 }
-/// A square of the class's color with its icon.
+/// A class's icon, on a soft shade of the class's color or on a color of its own.
 struct ClassTile: View {
     var klass: ClassInfo, size: CGFloat = 28
     var body: some View {
-        Image(systemName: ClassIcon.of(klass).symbol).resizable().scaledToFit().fontWeight(.semibold).foregroundStyle(Self.over(klass.color)).frame(width: size * 0.6, height: size * 0.54)
-            .frame(width: size, height: size).background(Color(hex: klass.color), in: .rect(cornerRadius: size * 0.29)).accessibilityHidden(true)
+        Image(systemName: ClassIcon.of(klass).symbol).resizable().scaledToFit().fontWeight(.semibold).foregroundStyle(Self.mark(klass)).frame(width: size * 0.6, height: size * 0.54)
+            .frame(width: size, height: size).background(Self.back(klass), in: .rect(cornerRadius: size * 0.29)).accessibilityHidden(true)
     }
-    /// What reads on a class's color. The tile is the same in light and dark, so this only depends on the color.
-    static func over(_ color: String?) -> Color { Color(nsColor: NSColor(hex: Shade.ratio(0xFFFFFF, Shade.number(color ?? "#7A7F9A")) >= 3.6 ? 0xFFFFFF : 0x20233A)) }
+    private static func shades(_ k: ClassInfo, dark: Bool) -> (back: UInt32, mark: UInt32) { if let own = k.icon_color, !own.isEmpty { Shade.tile(own: own) } else { Shade.tile(k.color, dark: dark) } }
+    static func back(_ k: ClassInfo) -> Color { Color(shades(k, dark: false).back, shades(k, dark: true).back) }
+    static func mark(_ k: ClassInfo) -> Color { Color(shades(k, dark: false).mark, shades(k, dark: true).mark) }
 }
 private struct PartRow: View {
     var part: ClassPart, klass: ClassInfo, on: Bool, left: Int

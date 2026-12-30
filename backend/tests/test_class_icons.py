@@ -26,6 +26,18 @@ def test_icon_must_be_a_plain_short_name(client):
         assert client.put(f"/api/classes/{k['id']}", json=_body(k, icon=bad)).status_code == 422
 
 
+def test_icon_color_is_separate_from_the_class_color(client):
+    k = make_class(client, color="#4F7088", icon_color="#C98E82")
+    assert (k["color"], k["icon_color"]) == ("#4F7088", "#C98E82")
+    old = _body(k, color="#6B7F3A")
+    old.pop("icon_color")
+    r = client.put(f"/api/classes/{k['id']}", json=old).json()
+    assert (r["color"], r["icon_color"]) == ("#6B7F3A", "#C98E82")
+    assert client.put(f"/api/classes/{k['id']}", json=_body(r, icon_color="")).json()["icon_color"] == ""
+    for bad in ("red", "#12345", "#12345G", "#1234567"):
+        assert client.put(f"/api/classes/{k['id']}", json=_body(k, icon_color=bad)).status_code == 422
+
+
 def test_syllabus_is_a_kind_of_file(client):
     k = make_class(client)
     up = client.post(f"/api/classes/{k['id']}/materials", data={"kind": "syllabus"},

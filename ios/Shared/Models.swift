@@ -21,6 +21,8 @@ struct ClassInfo: Codable, Identifiable, Hashable {
     var nicknames: String?
     /// A name from ClassIcon's list. Empty picks one from the class's name.
     var icon: String?
+    /// A color for the icon alone. Empty uses the class's color.
+    var icon_color: String?
     var summary_instructions: String?
 }
 
