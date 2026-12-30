@@ -168,7 +168,7 @@ struct TodoCard: View {
     }
 }
 
-private struct TodoSheet: View {
+struct TodoSheet: View {
     @State var todo: Todo
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss

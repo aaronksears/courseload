@@ -22,7 +22,7 @@ final class AppModel: ObservableObject {
     /// The design-system gallery (courseload://gallery), for checking the look.
     @Published var galleryOpen = false
 
-    enum Tab: Hashable, CaseIterable { case home, week, day, record }
+    enum Tab: Hashable { case home, week, day, record, lectures, notes }
 
     static var startInDarkRoom: Bool {
         get { AppGroup.defaults.bool(forKey: "startInDarkRoom") }

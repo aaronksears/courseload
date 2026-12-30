@@ -9,6 +9,8 @@ struct CourseLoadApp: App {
     @StateObject private var photos = PhotoUploader.shared
     @StateObject private var appearance = Appearance.shared
     @StateObject private var store = Store.shared
+    @StateObject private var style = Style.shared
+    @StateObject private var looks = LookStore.shared
     @Environment(\.scenePhase) private var phase
 
     init() {
@@ -31,10 +33,10 @@ struct CourseLoadApp: App {
                 .environmentObject(photos)
                 .environmentObject(appearance)
                 .environmentObject(store)
-                .tint(Theme.accent)
+                .tint(style.glass ? Ink.accent : Theme.accent)
                 // A new palette or font redraws every screen with it.
                 .id(appearance.version)
-                .preferredColorScheme(appearance.colorScheme)
+                .preferredColorScheme(style.glass ? looks.scheme : appearance.colorScheme)
                 .onOpenURL { url in
                     switch url.host {
                     case "gallery": model.galleryOpen = true
@@ -67,11 +69,12 @@ struct CourseLoadApp: App {
 struct RootView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var recorder: Recorder
+    @ObservedObject private var style = Style.shared
 
     var body: some View {
         Group {
             if model.signedIn {
-                NativeShell()
+                if #available(iOS 26.0, *), style.glass { GlassShell() } else { NativeShell() }
             } else {
                 SignInView()
             }

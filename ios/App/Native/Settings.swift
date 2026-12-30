@@ -478,6 +478,7 @@ private struct AppearanceSettingsPage: View {
 
     var body: some View {
         SettingsPage(title: "Appearance") {
+            StyleCard()
             VStack(alignment: .leading, spacing: 14) {
                 CardTitle(text: "Colors", symbol: "paintpalette")
                 PillSegmented(selection: $appearance.mode, options: PaletteStore.Mode.allCases.map { ($0, $0.label) })

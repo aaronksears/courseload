@@ -517,21 +517,21 @@ struct ProgressBar: View {
     }
 }
 
-@MainActor @Observable private final class StripPull {
+@MainActor @Observable final class StripPull {
     var shift: CGFloat = 0
     /// The week it's sliding to: 1 next, -1 previous, 0 none.
     @ObservationIgnored var turning = 0
     @ObservationIgnored var count = 0
 }
 
-private struct StripOffset: ViewModifier {
+struct StripOffset: ViewModifier {
     let pull: StripPull
     func body(content: Content) -> some View { content.offset(x: pull.shift) }
 }
 
 /// A pan that only starts sideways, so dragging up or down from the same place still scrolls the page,
 /// and one that has started doesn't also press the button under the finger.
-private struct SidewaysPan: UIGestureRecognizerRepresentable {
+struct SidewaysPan: UIGestureRecognizerRepresentable {
     var began: () -> Void
     var changed: (CGFloat) -> Void
     /// The sideways speed at the end, or nil if it was cancelled.

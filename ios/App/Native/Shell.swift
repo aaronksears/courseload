@@ -56,7 +56,7 @@ struct NativeShell: View {
     var body: some View {
         ZStack {
             // Every tab stays alive, so switching back keeps your place and scroll.
-            ForEach(AppModel.Tab.allCases, id: \.self) { tab in
+            ForEach([AppModel.Tab.home, .week, .day, .record], id: \.self) { tab in
                 let on = model.tab == tab
                 tabContent(tab)
                     .opacity(on ? 1 : 0)
@@ -102,6 +102,8 @@ struct NativeShell: View {
                     case .week: WeekScreen()
                     case .day: DayScreen()
                     case .record: RecordView()
+                    // Tabs of their own only in the Liquid Glass style (App/B).
+                    case .lectures, .notes: EmptyView()
                     }
                 }
                 .toolbar(.hidden, for: .navigationBar)
@@ -372,6 +374,8 @@ extension AppModel.Tab {
         case .week: return "Week"
         case .day: return "Day"
         case .record: return "Record"
+        case .lectures: return "Lectures"
+        case .notes: return "Notes"
         }
     }
 
@@ -381,6 +385,8 @@ extension AppModel.Tab {
         case .week: return "calendar"
         case .day: return "calendar.badge.clock"
         case .record: return "mic"
+        case .lectures: return "waveform"
+        case .notes: return "note.text"
         }
     }
 }

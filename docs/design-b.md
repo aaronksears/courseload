@@ -53,3 +53,18 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 - Spotlight gets titles, class names and dates only. It's emptied on sign-out and when you switch to design A.
 - A palette's colors are nudged where they'd make words hard to read: 4.5 to 1 or better, light and dark (`mac/tools/ink-tests`).
 - Something hidden still counts: a hidden Sunday says how much is on it.
+
+## iPhone
+
+Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stays the default. Screens are in `ios/App/B`; pages not redrawn yet open in Classic with a line at the top saying so.
+
+| Page | State |
+|---|---|
+| Tab bar (Today, Week, Add, Lectures, Notes), record strip, semester menu, messages | Done |
+| Today, with classes, schedule, tests and to-dos | Done |
+| Week: one day at a time as a list or a timeline, drag to a day, "From other weeks" (folds away) | Done. A family member's schedule still uses Classic's cards |
+| All assignments: to do, done, month | Done. The workload chart and month still use Classic's cards |
+| Lectures list, colors and background | Done. Making a palette is only on the Mac so far |
+| Recording, one lecture, notes, quick add, assignment, search | Classic for now |
+| Class pages, topics, guides, files, settings, widgets | Classic for now |
+| iPad | Later; it doesn't offer the style yet |
