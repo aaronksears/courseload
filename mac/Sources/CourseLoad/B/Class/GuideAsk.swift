@@ -120,8 +120,8 @@ struct GuideAsk: View {
                         Text("Instructions").foregroundStyle(Ink.quiet); Spacer()
                         if words != g.default_instructions { Button("Use the Usual Ones") { words = g.default_instructions } }
                     }.frame(minHeight: 30)
-                    TextEditor(text: $words).font(.system(size: 13)).lineSpacing(3).scrollContentBackground(.hidden).foregroundStyle(Ink.ink).modifier(EdgeFade(depth: 20)).padding(.horizontal, 8).padding(.vertical, 10)
-                        .frame(minHeight: 90, maxHeight: fills ? .infinity : 200).background(Ink.row, in: .rect(cornerRadius: 12)).accessibilityLabel("Instructions")
+                    WordsBox(text: $words, name: "Instructions")
+                    .frame(minHeight: 90, maxHeight: fills ? .infinity : 200).background(Ink.row, in: .rect(cornerRadius: 12))
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     if let cost { Text("About \(cost)").font(.system(size: 24, weight: .bold)).foregroundStyle(Ink.ink).contentTransition(.numericText()) }
@@ -227,5 +227,52 @@ private struct PickRow: View {
             .padding(.horizontal, 12).padding(.vertical, 8).background(Ink.row.opacity(on ? 1 : 0.5), in: .rect(cornerRadius: 11)).contentShape(.rect)
         }
         .buttonStyle(.plain).modifier(Outline()).accessibilityAddTraits(on ? .isSelected : []).accessibilityLabel(title).accessibilityValue(detail)
+    }
+}
+
+/// Plain text to edit, that scrolls after the cursor and fades where there's more.
+private struct WordsBox: View {
+    @Binding var text: String
+    var name: String
+    @State private var ends = CGSize.zero
+    var body: some View { Editor(text: $text, ends: $ends, name: name).mask { FadeMask(ends: ends) } }
+
+    private struct Editor: NSViewRepresentable {
+        @Binding var text: String
+        @Binding var ends: CGSize
+        var name: String
+        func makeCoordinator() -> Keeper { Keeper(self) }
+        func makeNSView(context: Context) -> NSScrollView {
+            let s = NSTextView.scrollableTextView(), t = s.documentView as! NSTextView, look = NSMutableParagraphStyle()
+            look.lineSpacing = 3
+            s.drawsBackground = false; s.hasVerticalScroller = false; t.drawsBackground = false
+            t.isRichText = false; t.allowsUndo = true; t.isAutomaticQuoteSubstitutionEnabled = false; t.isAutomaticDashSubstitutionEnabled = false
+            t.font = .systemFont(ofSize: 13); t.textColor = NSColor(Ink.ink); t.insertionPointColor = NSColor(Ink.accent)
+            t.defaultParagraphStyle = look; t.typingAttributes = [.font: NSFont.systemFont(ofSize: 13), .foregroundColor: NSColor(Ink.ink), .paragraphStyle: look]
+            t.textContainerInset = NSSize(width: 8, height: 12); t.setAccessibilityLabel(name); t.delegate = context.coordinator
+            s.contentView.postsBoundsChangedNotifications = true; t.postsFrameChangedNotifications = true
+            for (n, o) in [(NSView.boundsDidChangeNotification, s.contentView as NSView), (NSView.frameDidChangeNotification, t)] { NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Keeper.moved), name: n, object: o) }
+            context.coordinator.scroll = s
+            return s
+        }
+        func updateNSView(_ s: NSScrollView, context: Context) {
+            context.coordinator.mine = self
+            guard let t = s.documentView as? NSTextView, t.string != text else { return }
+            t.textStorage?.setAttributedString(NSAttributedString(string: text, attributes: t.typingAttributes))
+        }
+        @MainActor final class Keeper: NSObject, NSTextViewDelegate {
+            var mine: Editor
+            weak var scroll: NSScrollView?
+            init(_ e: Editor) { mine = e }
+            func textDidChange(_ n: Notification) { if let t = n.object as? NSTextView { mine.text = t.string } }
+            @objc func moved() {
+                // After the current layout pass: changing what's on screen during one is not allowed.
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, let s = scroll, let d = s.documentView else { return }
+                    let r = s.contentView.bounds, new = CGSize(width: min(24, max(0, r.minY)), height: min(24, max(0, d.frame.height - r.maxY)))
+                    if new != mine.ends { mine.ends = new }
+                }
+            }
+        }
     }
 }
