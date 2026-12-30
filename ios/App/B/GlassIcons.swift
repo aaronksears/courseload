@@ -47,8 +47,7 @@ private struct IconChoices: View {
                                 let on = (klass.icon_color ?? "").uppercased() == c.uppercased()
                                 Button { klass.icon_color = c } label: { Circle().fill(Color(hex: c)).frame(width: 34, height: 34).padding(4).overlay { Circle().strokeBorder(on ? Ink.accent : .clear, lineWidth: 2.5) } }.buttonStyle(.plain).accessibilityLabel("Icon color \(c)").accessibilityAddTraits(on ? .isSelected : [])
                             }
-                            ColorPicker(selection: Binding(get: { Color(hex: (klass.icon_color ?? "").isEmpty ? klass.color : klass.icon_color) }, set: { if let h = $0.hexString { klass.icon_color = h } }), supportsOpacity: false) { EmptyView() }
-                                .labelsHidden().frame(width: 42, height: 42).accessibilityLabel("Another icon color")
+                            SoftSwatch(name: "Another icon color", hex: Binding(get: { (klass.icon_color ?? "").isEmpty ? klass.color ?? classColorChoices[0] : klass.icon_color! }, set: { klass.icon_color = $0 }), on: !(klass.icon_color ?? "").isEmpty && !classColorChoices.contains { $0.uppercased() == klass.icon_color!.uppercased() })
                         }
                     }
                     ForEach(ClassIcon.groups, id: \.name) { g in

@@ -368,9 +368,7 @@ struct UploadAudioSheet: View {
                         }
                         .padding(16)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Theme.wash.opacity(0.4), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
+                        .modifier(DropShape())
                     }
                     .buttonStyle(PressableStyle(scale: 0.98))
                     .disabled(busy)

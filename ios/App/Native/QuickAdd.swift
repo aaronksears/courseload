@@ -66,7 +66,7 @@ struct QuickAddSheet: View {
                 quick
             }
         }
-        .presentationBackground(Theme.surface)
+        .modifier(SheetBack())
         .presentationCornerRadius(28)
     }
 
@@ -165,9 +165,7 @@ struct QuickAddSheet: View {
         .foregroundStyle(missing ? Theme.danger : Theme.ink)
         .padding(.horizontal, 12)
         .frame(height: 34)
-        .background(missing ? Theme.danger.opacity(0.1) : Theme.surface, in: Capsule())
-        .overlay(Capsule().strokeBorder(missing ? Theme.danger.opacity(0.4) : Theme.line))
-        .contentShape(Capsule())
+        .modifier(QuickChip(back: missing ? Theme.danger.opacity(0.1) : Theme.surface, line: missing ? Theme.danger.opacity(0.4) : Theme.line))
     }
 
     private func classChip(_ d: QuickAddDraft) -> some View {
@@ -257,8 +255,7 @@ struct QuickAddSheet: View {
             .foregroundStyle(tint)
             .padding(.horizontal, 12)
             .frame(height: 34)
-            .background(tint.opacity(0.14), in: Capsule())
-            .contentShape(Capsule())
+            .modifier(QuickChip(back: tint.opacity(0.14), line: .clear))
         }
         .accessibilityLabel("Type: \(kind.label)")
     }
@@ -310,5 +307,14 @@ struct QuickAddSheet: View {
     static func pretty(_ day: String) -> String {
         guard let d = Day.date(day) else { return day }
         return d.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())
+    }
+}
+
+/// Behind each part quick add understood: glass, or Classic's filled pill.
+private struct QuickChip: ViewModifier {
+    var back: Color, line: Color
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(Capsule()).glassEffect(.regular.interactive(), in: Capsule()) }
+        else { content.background(back, in: Capsule()).overlay(Capsule().strokeBorder(line)).contentShape(Capsule()) }
     }
 }

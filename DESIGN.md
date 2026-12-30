@@ -146,7 +146,7 @@ components:
 
 **Scope.** This file covers Design B only: the second look of the native Apple apps, called "Liquid Glass" in Settings. The website, the Android app and Design A keep their own look. Nothing here is a reason to change them, and their palettes are not used here.
 
-**Where it stands.** The Mac app is built, in `mac/Sources/CourseLoad/B/`. iPhone and iPad come next and build from this file. Sizes and layouts below were measured on the Mac. Anything marked "Mac" is not a size to copy to a touch screen.
+**Where it stands.** The Mac app is built, in `mac/Sources/CourseLoad/B/`. The iPhone app is built, in `ios/App/B/`. iPad comes next and builds from this file. Sizes and layouts below were measured on the Mac. Anything marked "Mac" is not a size to copy to a touch screen.
 
 **Source of truth.** Colors: `Ink.swift` and `Look.swift`. Controls: `Glass.swift` and `When.swift`. Rows and panels: `Work/Pieces.swift`, `Work/WorkCard.swift` and `Settings/Parts.swift`. If this file and the code disagree, the code wins.
 
@@ -273,7 +273,7 @@ Each page decides from its own width, not the window's or the device's.
 
 **The Soft Ends Rule.** Scrolling lists fade at an end only when more is hidden past it. The fade is 36pt deep, or 20pt in small lists. Scroll bars are hidden.
 
-**Still open for iPhone and iPad.** Their layouts, touch sizes and navigation haven't been built, so this file doesn't set them. Hover, 30pt buttons and pointer effects are for the Mac.
+**iPhone and iPad.** The iPhone's layouts are listed in `docs/design-b.md`; its shared pieces are in `ios/App/B/Pieces.swift`. The iPad's aren't built, so this file doesn't set them. Hover, 30pt buttons and pointer effects are for the Mac.
 
 ## Elevation & Depth
 

@@ -425,6 +425,33 @@ private struct QuietShape: ViewModifier {
     }
 }
 
+/// Behind something you can pick, such as a type or a weekday: Classic's filled shape, or glass.
+struct ChipShape<S: InsettableShape>: ViewModifier {
+    var on: Bool, tint: Color, shape: S
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(shape).glassEffect(on ? .regular.tint(tint).interactive() : .regular.interactive(), in: shape) }
+        else { content.background(on ? AnyShapeStyle(tint) : AnyShapeStyle(Theme.surface), in: shape).overlay(shape.strokeBorder(on ? .clear : Theme.line)) }
+    }
+}
+/// Behind a button that picks a file: Classic's dashed box, or glass.
+struct DropShape: ViewModifier {
+    func body(content: Content) -> some View {
+        let s = RoundedRectangle(cornerRadius: PaletteStore.isGlass ? 20 : 14, style: .continuous)
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(s).glassEffect(.regular.interactive(), in: s) }
+        else { content.background(Theme.wash.opacity(0.4), in: s).overlay(s.strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4]))) }
+    }
+}
+/// Behind a small button at the end of a row.
+struct WashShape: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(Capsule()).glassEffect(.regular.interactive(), in: Capsule()) } else { content.background(Theme.wash, in: Capsule()) }
+    }
+}
+/// A sheet's background: Classic's paper, or the system's glass.
+struct SheetBack: ViewModifier {
+    func body(content: Content) -> some View { if PaletteStore.isGlass { content } else { content.presentationBackground(Theme.surface) } }
+}
+
 /// `.btn-ghost`: surface pill with a hairline border.
 struct GhostButtonStyle: ButtonStyle {
     var fullWidth = false

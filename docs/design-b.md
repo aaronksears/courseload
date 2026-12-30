@@ -28,10 +28,10 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 | Lecture | Topics: find, find again, model and price, jump to a moment, remove one | Done |
 | Lecture | Explain selected words: three ways, model and price, saved answers | Done |
 | Lecture | A page for a lecture that hasn't been recorded | Done |
-| Lecture | Files: add, drop on the page, open, rename, take off, delete. They're the class's files too | Done. Only on the Mac so far; iPhone and iPad in stage 6 |
+| Lecture | Files: add, drop on the page, open, rename, take off, delete. They're the class's files too | Done, on iPhone too |
 | Lecture | A file on either side of the page: this lecture's by default, or any from the class and its assignments | Done, Mac only so far |
-| Files | Open inside the app: PDFs with pages, zoom and find, text, and the rest through Quick Look. Another app or a saved copy from the same page | Done, Mac only so far |
-| Class | Syllabus with its own button; an icon and icon color for each class | Done, Mac only so far. The website can also mark a file as the syllabus |
+| Files | Open inside the app: PDFs with pages, zoom and find, text, and the rest through Quick Look. Another app or a saved copy from the same page | Done, on iPhone too (Quick Look) |
+| Class | Syllabus with its own button; an icon and icon color for each class | Done, on iPhone too. The website can also mark a file as the syllabus |
 | Notes | Write, format, highlight, code and code blocks, formulas (drawn, with a preview while typing), find, collapse, delete and restore, clashes, Obsidian changes | Done |
 | Class pages | Overview, assignments, lectures, topics, concept map, study tab, add or edit a class | Done |
 | Class pages | Concept map ([force-graph](https://github.com/vasturiano/force-graph), in a web view of its own so it can't hold up the app): drag topics (the rest follow), drag the map or use two fingers to move, pinch or mouse wheel to zoom, double-click to fit | Done |
@@ -63,7 +63,7 @@ Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stay
 | Tab bar (Today, Week, Add, Lectures, Notes), record strip, semester menu, messages | New layout |
 | Today, with classes, schedule, tests and to-dos | New layout |
 | Week: one day at a time as a list or a timeline, drag to a day, "From other weeks" (folds away) | New layout |
-| Assignments, lectures list, colors and background | New layout. Making a palette is only on the Mac so far |
+| Assignments, lectures list, colors and background | New layout, also in Settings > Appearance. Palettes can be made, edited, copied and deleted, with the gentle color picker |
 | Recording, one lecture (transcript, summary, notes, files), the player over the tab bar | New layout |
 | Files kept with a lecture: add, open in the app, rename, take off, delete | New on iPhone |
 | Class page: Overview, Work, Lectures, Topics, Study, class details | New layout |
@@ -73,5 +73,9 @@ Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stay
 | Code, code blocks and formulas in notes, while writing and reading | New on iPhone |
 | Widgets: Today, Due Soon, Start Recording, in the chosen background and class icons | New look; Classic's are unchanged |
 | Live Activity in the new colors | Built, not yet seen on a phone |
-| Assignment, quick add, search, study guides, topics, settings, family schedules | Dressed: Classic's layout in the new colors, cards and glass buttons |
+| Assignment page and pop-up | New layout (`GlassWorkPage.swift`) |
+| Search: classes, assignments, topics, notes, words said in lectures (`/search`; saved things only when offline) | New layout (`GlassSearch.swift`) |
+| Family schedules in Week: Me, a person, or everyone, for the day you pick | New layout |
+| Quick add, assignment form, study guides and plans, topics and concept map, semester setup, settings | Dressed: Classic's layout in the new colors, cards and glass buttons |
+| Text size | Grows up to the first accessibility size; past that, rows stop fitting |
 | iPad | Later; it doesn't offer the style yet |

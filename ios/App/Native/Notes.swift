@@ -333,6 +333,8 @@ struct NotePage: View {
     @ObservedObject private var notes = NoteStore.shared
     @StateObject private var editor = NoteTextController()
     @StateObject private var tools = GlassNoteTools()
+    /// The room a note has while reading.
+    @State private var tall: CGFloat = 0
     @State private var reading = false
     @State private var other: String?  // the version from somewhere else, after a clash
     @State private var renaming = false
@@ -441,13 +443,16 @@ struct NotePage: View {
                             }
                             .padding(20)
                         }
+                        // A short note still gets the whole page.
+                        .frame(minHeight: PaletteStore.isGlass ? max(0, tall - 44) : nil, alignment: .top)
                         .background(Theme.surface)
                         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .card(padding: 0)
                     }
                     .pageInsets()
-                    .padding(.bottom, 32)
+                    .padding(.bottom, PaletteStore.isGlass ? 16 : 32)
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = $0 }
             } else {
                 VStack(alignment: .leading, spacing: 10) {
                     head
@@ -472,6 +477,8 @@ struct NotePage: View {
                 .pageInsets()
                 // The room kept for the dock isn't needed while the keyboard covers it.
                 .padding(.bottom, PaletteStore.isGlass ? 8 : typing ? -58 : 8)
+                // While you write, the tab bar gives its room to the note.
+                .toolbarVisibility(PaletteStore.isGlass ? .hidden : .automatic, for: .tabBar)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }

@@ -129,7 +129,7 @@ enum NativeRoute: Hashable {
     @ViewBuilder var destination: some View {
         switch self {
         case .assignment(let id):
-            AssignmentPage(id: id)
+            if #available(iOS 26.0, *), PaletteStore.isGlass { GlassWorkPage(id: id) } else { AssignmentPage(id: id) }
         case .klass(let id):
             if #available(iOS 26.0, *), PaletteStore.isGlass { GlassClass(id: id) } else { ClassPage(id: id) }
         case .notes: if #available(iOS 26.0, *), PaletteStore.isGlass { GlassNotes() } else { NotesPage() }

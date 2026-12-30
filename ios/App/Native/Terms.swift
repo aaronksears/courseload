@@ -299,7 +299,7 @@ struct TermEditorSheet: View {
                         }
                         .foregroundStyle(Theme.ink)
                         .padding(.horizontal, 12).padding(.vertical, 6)
-                        .background(Theme.wash, in: Capsule())
+                        .modifier(WashShape())
                     }
                 }
             }
@@ -398,7 +398,7 @@ struct DateRow: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.accent)
                     .padding(.horizontal, 14).frame(minHeight: 36)
-                    .background(Theme.wash, in: Capsule())
+                    .modifier(WashShape())
             }
         }
         .frame(minHeight: 44)

@@ -41,9 +41,9 @@ struct StudyPlanCard: View {
                     Button { planning = true } label: { Label("Make a study plan", systemImage: "sparkles") }
                         .buttonStyle(.primary(fullWidth: true))
                 }
-                .padding(14)
-                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])))
+                .padding(PaletteStore.isGlass ? 0 : 14)
+                .overlay { if !PaletteStore.isGlass { RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 4])) } }
             } else {
                 if respread {
                     VStack(alignment: .leading, spacing: 6) {
@@ -314,12 +314,13 @@ struct StudyGuideCard: View {
                     .frame(width: 44, height: 44).background(Theme.accent.opacity(0.15), in: Circle())
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Study guide").displayFont(18, relativeTo: .headline).foregroundStyle(Theme.ink)
-                    let n = info?.lectures_in_range
-                    Text(info.map { $0.status != "none" } == true ? "Open the guide Claude wrote from your lectures."
+                    let n = info?.lectures_in_range, written = info.map { $0.status != "none" } == true
+                    // Beside its badge there's no room for a sentence, and the badge says it.
+                    if !(written && PaletteStore.isGlass) { Text(info.map { $0.status != "none" } == true ? "Open the guide Claude wrote from your lectures."
                          : n == nil ? "Have Claude write one from your lectures."
                          : "Have Claude write one from \(n == 1 ? "the 1 lecture" : "the \(n!) lectures") since the last exam.")
                         .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.6))
-                        .multilineTextAlignment(.leading)
+                        .multilineTextAlignment(.leading) }
                 }
                 Spacer(minLength: 4)
                 if let s = info?.status, s != "none" { GuideBadge(status: s) }

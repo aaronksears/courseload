@@ -471,6 +471,8 @@ have Claude write a study guide for it.
 
 **Settings > Appearance > Style** (iPhone, iOS 26 or later) switches between Classic and Liquid Glass. In Liquid Glass, tap the semester at the top left for **Colors and Background**. The widgets follow your colors, background and class icons. A class's page has a **Syllabus** button at the top right, and **More > Edit Class > Icon** changes its icon.
 
+To make your own colors on iPhone, open **Settings > Appearance**, slide the colors to the end and tap **New**. Hold a palette to copy it. Search (top right) also finds topics, notes and words said in lectures.
+
 **Settings > Appearance** has color palettes, heading and body fonts, and backgrounds. To
 make your own palette, pick one and click **Customize a copy**. **Celebrations** turns
 the small animation for finished exams, projects and cleared weeks on or off.

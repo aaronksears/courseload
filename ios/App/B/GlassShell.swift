@@ -39,19 +39,21 @@ struct GlassShell: View {
             Group {
                 switch s {
                 case .settings: SettingsScreen()
-                case .search: SearchSheet()
+                case .search: GlassSearch()
                 case .quickAdd: QuickAddSheet()
                 case .semester: SemesterSetupSheet()
                 case .recordings: EmptyView()
                 }
-            }.tint(Theme.accent)
+            }.tint(Theme.accent).dynamicTypeSize(...DynamicTypeSize.accessibility1)
         }
-        .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id).tint(Theme.accent) }
+        .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id).tint(Theme.accent).dynamicTypeSize(...DynamicTypeSize.accessibility1) }
         .onChange(of: Look.shared.palette) { Style.shared.paint() }
         .modifier(WidgetShare())
         .environment(\.openURL, OpenURLAction { InAppLinks.result($0) })
         .environment(\.openLooks, { looks = true }).environment(\.openRecorder, { recording = true })
         .environmentObject(router)
+        // Text grows well past the usual sizes; past this, rows on a phone stop fitting.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     /// Add opens its sheet and leaves you where you are. Tapping the tab you're on goes back to its first page.
@@ -140,7 +142,7 @@ private struct RecordStrip: ViewModifier {
                     Label("Record", systemImage: "mic.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Ink.accent)
                 }
             }
-            .padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
+            .dynamicTypeSize(...DynamicTypeSize.xLarge).padding(.horizontal, 18).frame(maxWidth: .infinity, maxHeight: .infinity).contentShape(.rect)
         }
         .buttonStyle(.plain)
     }

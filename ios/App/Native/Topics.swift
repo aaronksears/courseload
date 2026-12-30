@@ -247,6 +247,8 @@ struct TopicDetail: View {
 /// tagging and the Obsidian export (ClassTopics.jsx).
 struct ClassTopicsSection: View {
     var klass: ClassInfo
+    /// Starts with this in the search field.
+    var find = ""
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var data: ClassTopicsData?
     @State private var settings: ClaudeSettings?
@@ -281,7 +283,7 @@ struct ClassTopicsSection: View {
                 ProgressView().frame(maxWidth: .infinity).padding(20)
             }
         }
-        .task(id: klass.id) { await load() }
+        .task(id: klass.id) { if !find.isEmpty { query = find }; await load(); if !find.isEmpty { open = data?.topics.first { $0.name == find }?.id } }
         .task(id: (data?.queued ?? 0) > 0) {
             guard (data?.queued ?? 0) > 0 else { return }
             while !Task.isCancelled {
@@ -472,7 +474,8 @@ struct ClassTopicsSection: View {
                 }
             } else {
                 ConceptMapView(overview: data, color: color, selected: $selected, withLectures: withLectures, seed: klass.id)
-                    .frame(height: 420)
+                    .frame(height: PaletteStore.isGlass ? 360 : 420)
+                if PaletteStore.isGlass { Text("Bigger, darker dots were stressed more, and red rings came up for a test.").font(.footnote).foregroundStyle(Theme.ink.opacity(0.65)).padding(.horizontal, 4) }
                 detail
             }
         }
@@ -538,6 +541,8 @@ struct ConceptMapView: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
+            // The drawing alone doesn't tell SwiftUI what it reads, so say it here: these redraw the map.
+            let _ = (graph.nodes.count, scale, offset, selected)
             ZStack(alignment: .topLeading) {
                 Canvas { ctx, sz in draw(&ctx, sz) }
                     .contentShape(Rectangle())
@@ -561,12 +566,12 @@ struct ConceptMapView: View {
                     .accessibilityElement()
                     .accessibilityLabel("Concept map of this class's topics. \(overview.topics.prefix(5).map(\.name).joined(separator: ", ")). Use By topic for the full list.")
 
-                Text("Bigger, darker dots were stressed more\(graph.nodes.contains { $0.exam } ? "; red rings came up for a test" : "").\(withLectures ? " Small gray dots are lectures." : "")")
+                if !PaletteStore.isGlass { Text("Bigger, darker dots were stressed more\(graph.nodes.contains { $0.exam } ? "; red rings came up for a test" : "").\(withLectures ? " Small gray dots are lectures." : "")")
                     .font(.caption2).foregroundStyle(Theme.ink.opacity(0.55))
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .background(Theme.surface.opacity(0.88), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                     .padding(10)
-                    .allowsHitTesting(false)
+                    .allowsHitTesting(false) }
 
                 VStack(spacing: 0) {
                     zoomButton("plus", "Zoom in") { scale = min(6, scale * 1.33) }
@@ -576,8 +581,7 @@ struct ConceptMapView: View {
                     zoomButton("arrow.up.left.and.arrow.down.right", "Fit everything") { fit(size) }
                 }
                 .frame(width: 40)
-                .background(Theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Theme.line))
+                .modifier(ZoomShape())
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 .padding(10)
             }
@@ -611,7 +615,7 @@ struct ConceptMapView: View {
     private func fit(_ size: CGSize) {
         guard !graph.nodes.isEmpty, size.width > 0 else { return }
         fittedFor = size
-        let side: CGFloat = 12, right: CGFloat = 20, top: CGFloat = 56, bottom: CGFloat = 30
+        let side: CGFloat = 12, right: CGFloat = 20, top: CGFloat = PaletteStore.isGlass ? 20 : 56, bottom: CGFloat = 30
         // Half of each name's width at 11.5 pt (about 6.3 pt a character), or the dot.
         let half = graph.nodes.map { n -> CGFloat in
             n.kind == .topic ? max(n.r + 4, CGFloat(min(n.label.count, 33)) * 3.15) : n.r + 4
@@ -819,9 +823,9 @@ struct LectureLinksCard: View {
             Button { Task { await match() } } label: {
                 HStack(spacing: 6) {
                     if busy { ProgressView() } else { Image(systemName: "sparkles") }
-                    Text("Match with Claude\(cost.map { " · \(ClaudeSettings.money($0))" } ?? "")").lineLimit(1)
+                    Text("Match with Claude\(cost.map { " · \(ClaudeSettings.money($0))" } ?? "")").lineLimit(1).minimumScaleFactor(PaletteStore.isGlass ? 0.6 : 1)
                 }
-                .fixedSize()
+                .fixedSize(horizontal: !PaletteStore.isGlass, vertical: true)
             }
             .buttonStyle(.ghost(fullWidth: true))
             .disabled(busy)
@@ -866,5 +870,14 @@ struct LectureLinksCard: View {
             let n = r.matched ?? 0
             note = n > 0 ? "Claude added \(TopicWords.plural(n, "topic"))." : "Claude didn't find any more topics that fit."
         }
+    }
+}
+
+/// Behind the map's zoom buttons.
+private struct ZoomShape: ViewModifier {
+    func body(content: Content) -> some View {
+        let s = RoundedRectangle(cornerRadius: PaletteStore.isGlass ? 20 : 12, style: .continuous)
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(s).glassEffect(.regular.interactive(), in: s) }
+        else { content.background(Theme.surface, in: s).overlay(s.strokeBorder(Theme.line)) }
     }
 }

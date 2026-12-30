@@ -13,6 +13,9 @@ struct GlassClass: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var part = ClassPart.overview
+    /// Search asks for a part, and a topic to find in it, before it opens a class.
+    static var wanted: (part: ClassPart, topic: String)?
+    @State private var topic = ""
     @State private var sheet: Sheet?
     @State private var picking: Pick?
     @State private var pickedFor = Pick.files
@@ -39,7 +42,7 @@ struct GlassClass: View {
             case .overview: ClassGlance(klass: k, data: data, part: $part)
             case .assignments: ClassWork(klass: k, add: { sheet = .work })
             case .lectures: ClassLectures(klass: k, data: data, upload: { sheet = .upload })
-            case .topics: ClassTopicsSection(klass: k)
+            case .topics: ClassTopicsSection(klass: k, find: topic).id(topic)
             case .study: ClassStudySection(klass: k)
             }
         }
@@ -53,7 +56,7 @@ struct GlassClass: View {
         .refreshable { await load() }
         .task { await load() }
         .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == id { Task { await data.loadStudy() } } }
-        .onAppear { router.classOnScreen = id }.onDisappear { if router.classOnScreen == id { router.classOnScreen = nil } }
+        .onAppear { router.classOnScreen = id; if let w = Self.wanted { part = w.part; topic = w.topic; Self.wanted = nil } }.onDisappear { if router.classOnScreen == id { router.classOnScreen = nil } }
         .quickLookPreview($shown)
         .sheet(item: $sheet) { s in
             Group {

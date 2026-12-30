@@ -361,8 +361,9 @@ struct SharedWeekView: View {
             }
             .padding(.horizontal, 10).padding(.vertical, 7)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color(hex: m.color).opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+            .background { if PaletteStore.isGlass { RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(hex: m.color).opacity(0.16)) } }
+            .overlay { if !PaletteStore.isGlass { RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color(hex: m.color).opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 3])) } }
             .accessibilityElement(children: .combine)
         }
         if !day.events.isEmpty { EventList(events: day.events) }

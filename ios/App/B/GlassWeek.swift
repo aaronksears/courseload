@@ -25,7 +25,7 @@ struct GlassWeek: View {
         let film = Look.shared.backdrop.film, week = days(start), plan = WeekPlan(store.visibleAssignments, start: start, today: Day.today, sunday: sunday), mine = plan.byDay[day] ?? []
         GlassPage {
             HStack(alignment: .bottom) {
-                GlassHead(title: span(week), line: summary(plan))
+                GlassHead(title: span(week), line: calendars.who == "me" ? summary(plan) : calendars.who == "all" ? "Everyone's schedule together" : (calendars.others.first { $0.id == calendars.who }.map { ScheduleMath.first($0.name) + "'s schedule" } ?? "Their schedule"))
                 Spacer(minLength: 0)
                 if !week.contains(Day.today) { Button("This week") { withAnimation(.snappy) { router.weekStart = nil; day = Day.today } }.font(.subheadline.weight(.semibold)).buttonStyle(.glass) }
             }
@@ -38,13 +38,13 @@ struct GlassWeek: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(day == Day.today ? "Today" : Day.format(day, "EEEE")).font(.title2.weight(.bold)).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader)
-                    Text(count(mine)).font(.subheadline).foregroundStyle(Ink.quiet)
+                    if calendars.who == "me" { Text(count(mine)).font(.subheadline).foregroundStyle(Ink.quiet) }
                 }
                 Spacer()
                 Picker("Show the day as", selection: $timeline) { Text("List").tag(false); Text("Timeline").tag(true) }.pickerStyle(.segmented).frame(width: 178)
             }.padding(.horizontal, film ? 14 : 4).padding(.vertical, film ? 10 : 0).background { if film { RoundedRectangle(cornerRadius: 20).fill(Ink.sheet) } }
             if calendars.who != "me" {
-                Group { if timeline { SharedDayView(ids: calendars.ids, day: day) } else { SharedWeekView(ids: calendars.ids, days: week) } }.tint(Theme.accent)
+                Group { if timeline { SharedDayView(ids: calendars.ids, day: day) } else { SharedWeekView(ids: calendars.ids, days: [day]) } }.tint(Theme.accent)
             } else if timeline { GlassTimeline(day: day).id(day) } else { list(mine, week) }
         }
         .navigationBarTitleDisplayMode(.inline).toolbar { GlassTop() }
@@ -82,7 +82,7 @@ struct GlassWeek: View {
         return HStack(spacing: 0) { ForEach(w, id: \.self) { cell($0, live: false, on: $0 == on) } }.offset(x: CGFloat(n) * wide).allowsHitTesting(false).accessibilityHidden(true)
     }
     @ViewBuilder private func cell(_ d: String, live: Bool, on: Bool = false) -> some View {
-        let work = store.visibleAssignments.filter { $0.plannedDate == d }, todos = Todo.on(d, store.todos), chosen = live ? d == day : on, n = work.count + todos.count
+        let own = calendars.who == "me" || calendars.who == "all", work = own ? store.visibleAssignments.filter { $0.plannedDate == d } : [], todos = own ? Todo.on(d, store.todos) : [], chosen = live ? d == day : on, n = work.count + todos.count
         let face = VStack(spacing: 5) {
             Text(Day.format(d, "EEE")).font(.caption.weight(.semibold)).foregroundStyle(d == Day.today ? Ink.accent : Ink.quiet)
             Text(Day.format(d, "d")).font(.system(size: 20, weight: .bold)).foregroundStyle(d == Day.today && !chosen ? Ink.accent : Ink.ink)

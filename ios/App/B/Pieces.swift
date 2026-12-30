@@ -8,7 +8,7 @@ struct GlassPage<C: View>: View {
     var klass: ClassInfo?
     @ViewBuilder var content: C
     var body: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 20) { content }.padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 28) }
+        ScrollView { VStack(alignment: .leading, spacing: 20) { content }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 28) }
             .scrollIndicators(.hidden)
             .background { GlassBack(klass: klass) }
     }
@@ -146,6 +146,7 @@ struct GlassWork<E: View>: View {
     @ViewBuilder var end: E
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var router: Router
+    @Environment(\.dynamicTypeSize) private var type
     init(_ a: Assignment, dated: Bool = false, tap: Bool = true, inClass: Bool = false, @ViewBuilder end: () -> E = { EmptyView() }) { self.a = a; self.dated = dated; self.tap = tap; self.inClass = inClass; self.end = end() }
 
     var body: some View {
@@ -153,20 +154,22 @@ struct GlassWork<E: View>: View {
         HStack(spacing: 0) {
             GlassRing(a: a, color: Ink.tint(k?.color))
             Button { if tap { router.openAssignment(a.id) } } label: {
-                HStack(spacing: 8) {
+                // With very large text, when it's due goes under the name.
+                (type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(a.title).font(.body.weight(.semibold)).strikethrough(a.isDone).foregroundStyle(a.isDone ? Ink.quiet : Ink.ink).lineLimit(2).multilineTextAlignment(.leading)
                         Text(has ? "Due " + Day.inline(a.due_date) : inClass ? a.kind.label : k?.name ?? "").font(.subheadline).foregroundStyle(has && late ? Ink.late : Ink.quiet).lineLimit(1)
                     }
-                    Spacer(minLength: 4)
+                    if !type.isAccessibilitySize { Spacer(minLength: 4) }
                     if !has {
-                        VStack(alignment: .trailing, spacing: 2) {
+                        VStack(alignment: type.isAccessibilitySize ? .leading : .trailing, spacing: 2) {
                             Text(when(late)).foregroundStyle(late ? Ink.late : Ink.quiet)
                             if !a.isDone, a.effectiveProgress > 0 { Text("\(a.effectiveProgress)%").foregroundStyle(Ink.quiet) } else if !a.isDone, a.workStatus == .inProgress { Text("Started").foregroundStyle(Ink.quiet) }
                         }
                         .font(.subheadline.monospacedDigit()).lineLimit(1).fixedSize()
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 9).frame(minHeight: 62).contentShape(.rect)
             }
             .buttonStyle(.plain)

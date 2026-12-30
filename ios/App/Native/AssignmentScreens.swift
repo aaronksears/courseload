@@ -78,6 +78,10 @@ struct AssignmentMeta: View {
 /// files, with a way to the full page.
 struct AssignmentQuickView: View {
     var id: String
+    var body: some View { if #available(iOS 26.0, *), PaletteStore.isGlass { GlassWorkSheet(id: id) } else { ClassicQuickView(id: id) } }
+}
+private struct ClassicQuickView: View {
+    var id: String
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
     @Environment(\.dismiss) private var dismiss
@@ -439,8 +443,7 @@ struct AssignmentFormSheet: View {
                                         .font(.subheadline.weight(.semibold))
                                         .foregroundStyle(on ? Theme.accentInk : k.tint(scheme))
                                         .padding(.horizontal, 14).frame(minHeight: 38)
-                                        .background(on ? AnyShapeStyle(k.tint(scheme)) : AnyShapeStyle(Theme.surface), in: Capsule())
-                                        .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+                                        .modifier(ChipShape(on: on, tint: k.tint(scheme), shape: Capsule()))
                                 }
                                 .buttonStyle(PressableStyle(scale: 0.95))
                                 .accessibilityAddTraits(on ? .isSelected : [])
@@ -469,7 +472,7 @@ struct AssignmentFormSheet: View {
                                 Button("Add") { time = Calendar.current.date(bySettingHour: 23, minute: 59, second: 0, of: Date()) }
                                     .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                                     .padding(.horizontal, 14).frame(minHeight: 36)
-                                    .background(Theme.wash, in: Capsule())
+                                    .modifier(WashShape())
                             }
                         }
                         .frame(minHeight: 44)
@@ -577,8 +580,7 @@ struct AssignmentFormSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(on ? Theme.accentInk : Theme.ink.opacity(0.7))
                             .padding(.horizontal, 14).frame(minHeight: 36)
-                            .background(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.surface), in: Capsule())
-                            .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+                            .modifier(ChipShape(on: on, tint: Theme.accent, shape: Capsule()))
                     }
                     .buttonStyle(PressableStyle(scale: 0.95))
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -630,8 +632,7 @@ struct AssignmentFormSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(on ? Theme.accentInk : Theme.ink.opacity(0.7))
                             .padding(.horizontal, 14).frame(minHeight: 36)
-                            .background(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.surface), in: Capsule())
-                            .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+                            .modifier(ChipShape(on: on, tint: Theme.accent, shape: Capsule()))
                     }
                     .buttonStyle(PressableStyle(scale: 0.95))
                     .accessibilityAddTraits(on ? .isSelected : [])
@@ -650,8 +651,7 @@ struct AssignmentFormSheet: View {
                                         .font(.caption.weight(.semibold))
                                         .foregroundStyle(on ? Theme.accentInk : Theme.ink.opacity(0.65))
                                         .frame(width: 38, height: 38)
-                                        .background(on ? AnyShapeStyle(Theme.accent) : AnyShapeStyle(Theme.surface), in: Circle())
-                                        .overlay(Circle().strokeBorder(on ? .clear : Theme.line))
+                                        .modifier(ChipShape(on: on, tint: Theme.accent, shape: Circle()))
                                 }
                                 .buttonStyle(PressableStyle(scale: 0.9))
                                 .accessibilityLabel(Calendar.current.weekdaySymbols[(i + 1) % 7])
@@ -672,7 +672,7 @@ struct AssignmentFormSheet: View {
                         }
                         .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
                         .padding(.horizontal, 14).frame(minHeight: 36)
-                        .background(Theme.wash, in: Capsule())
+                        .modifier(WashShape())
                     }
                 }
                 .frame(minHeight: 44)

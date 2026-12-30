@@ -479,6 +479,19 @@ private struct AppearanceSettingsPage: View {
     var body: some View {
         SettingsPage(title: "Appearance") {
             StyleCard()
+            if #available(iOS 26.0, *), PaletteStore.isGlass { LookOptions().padding(.vertical, 20).card(padding: 0) } else { classicLooks }
+
+            VStack(alignment: .leading, spacing: 4) {
+                CardTitle(text: "Planner", symbol: "calendar")
+                SettingToggle(label: "Show Sunday in the planner", hint: "Off: the week runs Monday to Saturday, and study plans skip Sundays.", isOn: $showSunday)
+                Divider().overlay(Theme.line)
+                SettingToggle(label: PaletteStore.isGlass ? "Tests coming up on Today" : "Upcoming tests on Home", hint: "Countdowns and study progress for exams and quizzes in the next 14 days.", isOn: $showTests)
+            }
+            .card(padding: 20)
+        }
+    }
+
+    @ViewBuilder private var classicLooks: some View {
             VStack(alignment: .leading, spacing: 14) {
                 CardTitle(text: "Colors", symbol: "paintpalette")
                 PillSegmented(selection: $appearance.mode, options: PaletteStore.Mode.allCases.map { ($0, $0.label) })
@@ -508,15 +521,6 @@ private struct AppearanceSettingsPage: View {
                 }
             }
             .card(padding: 20)
-
-            VStack(alignment: .leading, spacing: 4) {
-                CardTitle(text: "Planner", symbol: "calendar")
-                SettingToggle(label: "Show Sunday in the planner", hint: "Off: the week runs Monday to Saturday, and study plans skip Sundays.", isOn: $showSunday)
-                Divider().overlay(Theme.line)
-                SettingToggle(label: "Upcoming tests on Home", hint: "Countdowns and study progress for exams and quizzes in the next 14 days.", isOn: $showTests)
-            }
-            .card(padding: 20)
-        }
     }
 
     private func grid(_ list: [Palette], selected: Binding<String>) -> some View {
@@ -611,7 +615,7 @@ private struct TemplatesSettingsPage: View {
                             } label: {
                                 Label(s.name, systemImage: "plus").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink.opacity(0.7))
                                     .padding(.horizontal, 14).frame(minHeight: 40)
-                                    .overlay(Capsule().strokeBorder(Theme.ink.opacity(0.25), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+                                    .modifier(IdeaShape())
                             }
                             .buttonStyle(.plain)
                         }
@@ -1584,5 +1588,13 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
             if let url = URL(string: path), InAppLinks.open(url) { return }
             AppModel.shared.tab = .home
         }
+    }
+}
+
+/// Behind a template idea: Classic's dashed pill, or glass.
+private struct IdeaShape: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(Capsule()).glassEffect(.regular.interactive(), in: Capsule()) }
+        else { content.overlay(Capsule().strokeBorder(Theme.ink.opacity(0.25), style: StrokeStyle(lineWidth: 1, dash: [4, 3]))) }
     }
 }

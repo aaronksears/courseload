@@ -475,8 +475,7 @@ struct ClassFormSheet: View {
                                     Text(d).font(.caption.weight(.semibold))
                                         .foregroundStyle(on ? Theme.accentInk : Theme.ink.opacity(0.65))
                                         .frame(width: 42, height: 42)
-                                        .background(on ? Theme.accent : Theme.surface, in: Circle())
-                                        .overlay(Circle().strokeBorder(on ? .clear : Theme.line))
+                                        .modifier(ChipShape(on: on, tint: Theme.accent, shape: Circle()))
                                 }
                                 .buttonStyle(PressableStyle(scale: 0.92))
                                 .accessibilityLabel(Calendar.current.weekdaySymbols[Self.dayOptions.firstIndex(of: d)!])
@@ -489,13 +488,13 @@ struct ClassFormSheet: View {
                         FieldLabel("Color")
                         FlowRow(spacing: 8, lineSpacing: 8) {
                             ForEach(classColorChoices, id: \.self) { c in swatch(c) }
-                            ColorPicker(selection: Binding(
+                            if #available(iOS 26.0, *), PaletteStore.isGlass { SoftSwatch(name: "Another class color", hex: $f.color, on: !classColorChoices.contains { $0.uppercased() == f.color.uppercased() }) } else { ColorPicker(selection: Binding(
                                 get: { Color(hex: f.color) },
                                 set: { f.color = $0.hexString ?? f.color }
                             ), supportsOpacity: false) { EmptyView() }
                                 .labelsHidden()
                                 .frame(width: 36, height: 36)
-                                .accessibilityLabel("Custom class color")
+                                .accessibilityLabel("Custom class color") }
                         }
                     }
 

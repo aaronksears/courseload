@@ -125,15 +125,17 @@ struct ChecklistView: View {
         .animation(.snappy(duration: 0.2), value: items)
     }
 
+    /// The checkbox's color: the same as a to-do's in Liquid Glass.
+    private var tick: Color { PaletteStore.isGlass ? Theme.accent : Theme.success }
     private func row(_ s: Subtask, index i: Int) -> some View {
         HStack(spacing: 10) {
             Button {
                 Task { await store.updateSubtask(assignment.id, s.id, ["done": !s.done]) }
             } label: {
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(s.done ? Theme.success : .clear)
+                    .fill(s.done ? tick : .clear)
                     .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(s.done ? Theme.success : Theme.ink.opacity(0.3), lineWidth: 2))
+                        .strokeBorder(s.done ? tick : Theme.ink.opacity(0.3), lineWidth: 2))
                     // Paper, not white: on dark palettes the green is light, so the tick goes dark.
                     .overlay { if s.done { Image(systemName: "checkmark").font(.system(size: 11, weight: .heavy)).foregroundStyle(Theme.paper) } }
                     .frame(width: 22, height: 22)
@@ -237,13 +239,13 @@ struct DescriptionView: View {
     @ViewBuilder private var published: some View {
         if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             Button { start() } label: {
-                Label("Add a description", systemImage: "pencil")
+                if PaletteStore.isGlass { Label("Add a description", systemImage: "pencil").modifier(GlassWide()) } else { Label("Add a description", systemImage: "pencil")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.ink.opacity(0.55))
                     .frame(maxWidth: .infinity, minHeight: compact ? 48 : 64)
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
-                    .contentShape(Rectangle())
+                    .contentShape(Rectangle()) }
             }
             .buttonStyle(PressableStyle())
         } else {
@@ -428,16 +430,17 @@ struct FilesView: View {
                 Button { pickingPhotos = true } label: { Label("Photo Library", systemImage: "photo.on.rectangle") }
                 Button { pickingFiles = true } label: { Label("Choose File", systemImage: "folder") }
             } label: {
-                HStack(spacing: 8) {
+                let name = HStack(spacing: 8) {
                     if busy { ProgressView().controlSize(.small) } else { Image(systemName: "paperclip") }
                     Text(busy ? "Uploading..." : "Attach files")
                 }
+                if PaletteStore.isGlass { name.modifier(GlassWide()) } else { name
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.ink.opacity(0.55))
                 .frame(maxWidth: .infinity, minHeight: compact ? 48 : 64)
                 .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(Theme.line, style: StrokeStyle(lineWidth: 1, dash: [5, 4])))
-                .contentShape(Rectangle())
+                .contentShape(Rectangle()) }
             }
             .disabled(busy)
         }
@@ -600,7 +603,7 @@ struct MoveSheet: View {
                     }
                     .padding(16)
                 }
-                .background(Theme.surface)
+                .background { if !PaletteStore.isGlass { Theme.surface } }
                 .navigationTitle("Move \(a.title)")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
@@ -627,8 +630,7 @@ struct MoveSheet: View {
             }
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity, minHeight: 72, alignment: .leading)
-            .background(on ? Theme.accent : Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(on ? Theme.accent : Theme.line))
+            .modifier(ChipShape(on: on, tint: Theme.accent, shape: RoundedRectangle(cornerRadius: 16, style: .continuous)))
             .contentShape(Rectangle())
         }
         .buttonStyle(PressableStyle())
@@ -639,8 +641,7 @@ struct MoveSheet: View {
         Button(action: action) {
             Image(systemName: symbol).font(.system(size: 17, weight: .semibold)).foregroundStyle(Theme.ink.opacity(0.7))
                 .frame(width: 44, height: 44)
-                .overlay(Circle().strokeBorder(Theme.line))
-                .contentShape(Circle())
+                .modifier(ArrowShape())
         }
         .buttonStyle(PressableStyle(scale: 0.9))
         .accessibilityLabel(label)
@@ -653,5 +654,19 @@ struct MoveSheet: View {
             }
         }
         dismiss()
+    }
+}
+
+/// A round button's edge: Classic's hairline, or glass.
+private struct ArrowShape: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *), PaletteStore.isGlass { content.contentShape(Circle()).glassEffect(.regular.interactive(), in: Circle()) } else { content.overlay(Circle().strokeBorder(Theme.line)).contentShape(Circle()) }
+    }
+}
+/// A wide glass button for adding something. Classic uses a dashed box.
+struct GlassWide: ViewModifier {
+    func body(content: Content) -> some View {
+        let c = content.font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent).frame(maxWidth: .infinity, minHeight: 48).contentShape(Capsule())
+        if #available(iOS 26.0, *) { c.glassEffect(.regular.interactive(), in: Capsule()) } else { c }
     }
 }

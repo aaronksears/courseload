@@ -197,9 +197,9 @@ struct SemesterSetupSheet: View {
                             .frame(width: 20, height: 20)
                             Text(Self.steps[i]).font(.caption.weight(.semibold))
                         }
-                        .foregroundStyle(on ? Theme.paper : past ? Theme.accent : Theme.ink.opacity(0.5))
+                        .foregroundStyle(on ? (PaletteStore.isGlass ? Theme.accentInk : Theme.paper) : past ? Theme.accent : Theme.ink.opacity(0.5))
                         .padding(.horizontal, 10).frame(height: 34)
-                        .background(on ? Theme.ink : past ? Theme.accent.opacity(0.15) : .clear, in: Capsule())
+                        .background(on ? (PaletteStore.isGlass ? Theme.accent : Theme.ink) : past ? Theme.accent.opacity(0.15) : .clear, in: Capsule())
                     }
                     .buttonStyle(.plain)
                     .disabled(i > 1 && named.isEmpty)
@@ -231,8 +231,8 @@ struct SemesterSetupSheet: View {
             }
         }
         .padding(.horizontal, Space.side).padding(.vertical, 12)
-        .background(Theme.paper.opacity(0.96).ignoresSafeArea())
-        .overlay(alignment: .top) { Divider().overlay(Theme.line) }
+        .background { if !PaletteStore.isGlass { Theme.paper.opacity(0.96).ignoresSafeArea() } }
+        .overlay(alignment: .top) { if !PaletteStore.isGlass { Divider().overlay(Theme.line) } }
     }
 
     private var termStep: some View {
@@ -345,11 +345,12 @@ struct SemesterSetupSheet: View {
                         .accessibilityLabel("Color \(col)")
                         .accessibilityAddTraits(on ? .isSelected : [])
                     }
+                    if #available(iOS 26.0, *), PaletteStore.isGlass { SoftSwatch(name: "Another color", hex: c.color, on: !classColorChoices.contains { $0.uppercased() == c.wrappedValue.color.uppercased() }) } else {
                     ColorPicker(selection: Binding(get: { Color(hex: c.wrappedValue.color) },
                                                    set: { c.wrappedValue.color = $0.hexString ?? c.wrappedValue.color }),
                                 supportsOpacity: false) { EmptyView() }
                         .labelsHidden().frame(width: 34, height: 34)
-                        .accessibilityLabel("Custom color")
+                        .accessibilityLabel("Custom color") }
                 }
             }
             HStack {
