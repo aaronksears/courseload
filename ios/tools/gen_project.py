@@ -1,6 +1,6 @@
 """Writes CourseLoad.xcodeproj/project.pbxproj.
 
-The project uses Xcode 16+ "synchronized folders": every file in App/, Core/, Shared/
+The project uses Xcode 16+ "synchronized folders": every file in App/, Core/, Glass/, Shared/
 and Widgets/ is part of its target automatically, so adding a Swift file never
 needs a project edit. Rerun this only to change targets or build settings:
     python3 ios/tools/gen_project.py
@@ -20,7 +20,7 @@ def oid(name):
 I = {k: oid(k) for k in [
     "project", "mainGroup", "productsGroup", "configGroup",
     "appProduct", "widgetProduct", "xcconfig", "appInfo", "widgetInfo", "appEnt", "widgetEnt",
-    "syncApp", "syncCore", "syncShared", "syncWidgets",
+    "syncApp", "syncGlass", "syncCore", "syncShared", "syncWidgets",
     "appTarget", "widgetTarget",
     "appSources", "appFrameworks", "appResources", "appEmbed",
     "widgetSources", "widgetFrameworks", "widgetResources",
@@ -144,7 +144,7 @@ out = f"""// !$*UTF8*$!
 {fileref('xcconfig', 'Shared.xcconfig', 'text.xcconfig')}{fileref('appInfo', '"App-Info.plist"', 'text.plist.xml')}{fileref('widgetInfo', '"Widgets-Info.plist"', 'text.plist.xml')}{fileref('appEnt', 'App.entitlements', 'text.plist.entitlements')}{fileref('widgetEnt', 'Widgets.entitlements', 'text.plist.entitlements')}/* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-{sync('syncApp', 'App')}{sync('syncCore', 'Core')}{sync('syncShared', 'Shared')}{sync('syncWidgets', 'Widgets')}/* End PBXFileSystemSynchronizedRootGroup section */
+{sync('syncApp', 'App')}{sync('syncGlass', 'Glass')}{sync('syncCore', 'Core')}{sync('syncShared', 'Shared')}{sync('syncWidgets', 'Widgets')}/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 {phase('appFrameworks', 'PBXFrameworksBuildPhase', 'Frameworks')}{phase('widgetFrameworks', 'PBXFrameworksBuildPhase', 'Frameworks')}/* End PBXFrameworksBuildPhase section */
@@ -154,7 +154,7 @@ out = f"""// !$*UTF8*$!
 \t\t\tisa = PBXGroup;
 \t\t\tchildren = (
 \t\t\t\t{I['syncApp']} /* App */,
-\t\t\t\t{I['syncCore']} /* Core */,
+\t\t\t\t{I['syncCore']} /* Core */,\n\t\t\t\t{I['syncGlass']} /* Glass */,
 \t\t\t\t{I['syncShared']} /* Shared */,
 \t\t\t\t{I['syncWidgets']} /* Widgets */,
 \t\t\t\t{I['configGroup']} /* Config */,
@@ -202,7 +202,7 @@ out = f"""// !$*UTF8*$!
 \t\t\t);
 \t\t\tfileSystemSynchronizedGroups = (
 \t\t\t\t{I['syncApp']} /* App */,
-\t\t\t\t{I['syncCore']} /* Core */,
+\t\t\t\t{I['syncCore']} /* Core */,\n\t\t\t\t{I['syncGlass']} /* Glass */,
 \t\t\t\t{I['syncShared']} /* Shared */,
 \t\t\t);
 \t\t\tname = CourseLoad;

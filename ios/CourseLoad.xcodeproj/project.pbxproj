@@ -50,6 +50,11 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		6B1A55C0D3E24F7A9C0B1D2E /* Glass */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Glass;
+			sourceTree = "<group>";
+		};
 		4F665FFDB6F424A696B4D457 /* Core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = Core;
@@ -111,6 +116,7 @@
 			children = (
 				027379FA0977A33B72632DE8 /* App */,
 				4F665FFDB6F424A696B4D457 /* Core */,
+				6B1A55C0D3E24F7A9C0B1D2E /* Glass */,
 				2CAAAAB80B903BE3ED26246B /* Shared */,
 				5A8DF493F4CA69A45D494B24 /* Widgets */,
 				7173545D75AC56744F55E81B /* Config */,
@@ -138,6 +144,7 @@
 			fileSystemSynchronizedGroups = (
 				027379FA0977A33B72632DE8 /* App */,
 				4F665FFDB6F424A696B4D457 /* Core */,
+				6B1A55C0D3E24F7A9C0B1D2E /* Glass */,
 				2CAAAAB80B903BE3ED26246B /* Shared */,
 			);
 			name = CourseLoad;

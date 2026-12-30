@@ -1,9 +1,8 @@
-import AppKit
 import Metal
 import QuartzCore
 
-/// Draws the backgrounds in Resources/film.metal. The color is drawn small, because all of it is soft, then stretched to the
-/// window with the grain on top. nil if this Mac can't, and then only the shapes are offered.
+/// Draws the backgrounds in film.metal. The color is drawn small, because all of it is soft, then stretched to the
+/// window with the grain on top. nil if this device can't, and then only the shapes are offered.
 final class Film: @unchecked Sendable {
     static let shared = Film()
     struct Look: Hashable { var scene: Backdrop, inks: Inks, tune: Tune }
@@ -12,7 +11,13 @@ final class Film: @unchecked Sendable {
     private let queue: MTLCommandQueue, paint: MTLRenderPipelineState, develop: MTLRenderPipelineState
 
     private init?() {
-        guard let url = Bundle.main.url(forResource: "film", withExtension: "metallib"), let d = MTLCreateSystemDefaultDevice(), let q = d.makeCommandQueue(), let lib = try? d.makeLibrary(URL: url) else { return nil }
+        guard let d = MTLCreateSystemDefaultDevice(), let q = d.makeCommandQueue() else { return nil }
+        #if os(macOS)
+        // Compiled by mac/Resources/lens.sh. Xcode compiles it into the iPhone app.
+        guard let url = Bundle.main.url(forResource: "film", withExtension: "metallib"), let lib = try? d.makeLibrary(URL: url) else { return nil }
+        #else
+        guard let lib = d.makeDefaultLibrary() else { return nil }
+        #endif
         func pipe(_ name: String, _ f: MTLPixelFormat) -> MTLRenderPipelineState? {
             let p = MTLRenderPipelineDescriptor(); p.vertexFunction = lib.makeFunction(name: "film_corner"); p.fragmentFunction = lib.makeFunction(name: name); p.colorAttachments[0].pixelFormat = f
             return try? d.makeRenderPipelineState(descriptor: p)

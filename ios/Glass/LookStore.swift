@@ -1,11 +1,17 @@
-import AppKit
 import SwiftUI
 
-/// Which palette this Mac uses, the ones you've made (shared with your other Apple devices), and light or dark.
+/// Which palette this device uses, the ones you've made (shared with your other Apple devices), and light or dark.
 @MainActor
 final class LookStore: ObservableObject {
     static let shared = LookStore()
-    enum Mode: String, CaseIterable { case auto, light, dark; var name: String { switch self { case .auto: "Match Mac"; case .light: "Light"; case .dark: "Dark" } } }
+    enum Mode: String, CaseIterable {
+        #if os(macOS)
+        static let device = "Mac"
+        #else
+        static let device = "Device"
+        #endif
+        case auto, light, dark; var name: String { switch self { case .auto: "Match \(Self.device)"; case .light: "Light"; case .dark: "Dark" } }
+    }
     @Published private(set) var mine: [GlassPalette]
     @Published private(set) var mode: Mode
     private let d = UserDefaults.standard
@@ -36,9 +42,14 @@ final class LookStore: ObservableObject {
     private var chosen: GlassPalette { let id = d.string(forKey: paletteKey) ?? (Look.shared.backdrop.film ? "sunset" : "ink"); return all.first { $0.id == id } ?? .ink }
 
     func pick(_ p: GlassPalette) { d.set(p.id, forKey: paletteKey); withAnimation(.smooth(duration: 0.4)) { Look.shared.use(p) } }
+    // nil follows the device. Only design B takes this; design A has its own setting.
+    #if os(macOS)
     func set(_ m: Mode) { mode = m; d.set(m.rawValue, forKey: "b.mode"); DesignSwitch.dress() }
-    /// nil follows the Mac. Only design B's own windows take this; design A has its own setting.
     var appearance: NSAppearance? { mode == .auto ? nil : NSAppearance(named: mode == .dark ? .darkAqua : .aqua) }
+    #else
+    func set(_ m: Mode) { mode = m; d.set(m.rawValue, forKey: "b.mode") }
+    var scheme: ColorScheme? { mode == .auto ? nil : mode == .dark ? .dark : .light }
+    #endif
 
     private struct Reply: Decodable { var palettes: [GlassPalette] }
     func load() async {

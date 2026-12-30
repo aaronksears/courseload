@@ -1,18 +1,6 @@
-import AppKit
 import SwiftUI
 
 // Design B's colors ("Soft ink"). They belong to B alone: design A's palettes aren't used here.
-
-extension NSColor {
-    convenience init(hex: UInt32) { self.init(srgbRed: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1) }
-}
-
-extension Color {
-    /// One color for light mode and one for dark.
-    init(_ light: UInt32, _ dark: UInt32) {
-        self = Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? NSColor(hex: dark) : NSColor(hex: light) })
-    }
-}
 
 enum Ink {
     static let ink = Color(0x20233A, 0xECEDF6), quiet = Color(0x4A4E66, 0xB6BAD0)
@@ -118,7 +106,7 @@ struct Inks: Hashable {
     /// A class color and its neighbors on the color wheel, at a strength that suits the
     /// background whatever color was picked. A gray class stays gray.
     static func family(_ hex: String, dark: Bool) -> [UInt32] {
-        let c = NSColor(Ink.tint(hex)).usingColorSpace(.sRGB) ?? .gray
+        let c = NativeColor(Ink.tint(hex)).srgb ?? .gray
         let gray = c.saturationComponent < 0.12, own = c.hueComponent
         var hues = [0.0, 0.05, -0.055, 0.025, -0.03].map { (own + $0 + 1).truncatingRemainder(dividingBy: 1) }
         // Dark orange and yellow turn to brown, so in dark mode warm classes glow wine and
@@ -126,7 +114,7 @@ struct Inks: Hashable {
         if dark, own < 0.07 || own > 0.95 { hues = [0.95, 0.75, 0.9, 0.98, 0.71] } else if dark, own < 0.2 { hues = [0.11, 0.83, 0.93, 0.72, 0.88] }
         return hues.enumerated().map { i, h in
                         let s = gray ? 0.05 : dark ? 0.54 : 0.25, b = dark ? [0.42, 0.37, 0.39, 0.35, 0.40][i] : [0.97, 0.96, 0.95, 0.98, 0.94][i]
-            let n = NSColor(colorSpace: .sRGB, hue: h, saturation: s, brightness: b, alpha: 1)
+            let n = NativeColor.hsb(h, s, b)
             func part(_ v: CGFloat) -> UInt32 { UInt32((v * 255).rounded()) }
             return part(n.redComponent) << 16 | part(n.greenComponent) << 8 | part(n.blueComponent)
         }

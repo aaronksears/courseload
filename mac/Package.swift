@@ -8,8 +8,10 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "CourseLoad",
-            // Core and Shared are links into ios/, so the iPhone and Mac apps use the same data code.
+            // Core, Shared and B/Glassware are links into ios/, so the iPhone and Mac apps use the same data code.
             path: "Sources/CourseLoad",
+            // Compiled ahead of time by Resources/lens.sh.
+            exclude: ["B/Glassware/film.metal"],
             swiftSettings: [.swiftLanguageMode(.v5), .enableUpcomingFeature("BareSlashRegexLiterals")],
             linkerSettings: [
                 .linkedFramework("AVFoundation"),

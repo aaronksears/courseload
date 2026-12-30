@@ -49,10 +49,10 @@ enum Shade {
         return end
     }
     static func hsb(_ c: UInt32) -> (h: Double, s: Double, b: Double) {
-        let n = NSColor(hex: c); return (Double(n.hueComponent), Double(n.saturationComponent), Double(n.brightnessComponent))
+        let n = NativeColor(hex: c); return (Double(n.hueComponent), Double(n.saturationComponent), Double(n.brightnessComponent))
     }
     static func from(_ h: Double, _ s: Double, _ b: Double) -> UInt32 {
-        let n = NSColor(colorSpace: .sRGB, hue: (h + 2).truncatingRemainder(dividingBy: 1), saturation: s, brightness: b, alpha: 1)
+        let n = NativeColor.hsb((h + 2).truncatingRemainder(dividingBy: 1), s, b)
         func part(_ v: CGFloat) -> UInt32 { UInt32((min(1, max(0, v)) * 255).rounded()) }
         return part(n.redComponent) << 16 | part(n.greenComponent) << 8 | part(n.blueComponent)
     }
@@ -151,11 +151,11 @@ final class Look: @unchecked Sendable {
     var tunes = [Tune(), Tune()]
     func tune(dark: Bool) -> Tune { tunes[dark ? 1 : 0] }
     private(set) var accent = Color(0x4353C4, 0x9FACFF)
-    private(set) var pill = Color(nsColor: NSColor(hex: Shade.pill(0x9FACFF)))
+    private(set) var pill = Color(native: NativeColor(hex: Shade.pill(0x9FACFF)))
 
     func use(_ p: GlassPalette) {
         palette = p
         let a = p.id == "ink" ? (light: 0x4353C4, dark: 0x9FACFF) : Shade.accent(p.accent)
-        accent = Color(a.light, a.dark); pill = Color(nsColor: NSColor(hex: Shade.pill(a.dark)))
+        accent = Color(a.light, a.dark); pill = Color(native: NativeColor(hex: Shade.pill(a.dark)))
     }
 }

@@ -3,7 +3,8 @@
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 src="$here/../../Sources/CourseLoad"
+glass="$here/../../../ios/Glass"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
-swiftc -o "$out/up" "$here/main.swift" "$src/B/Ink.swift" "$src/B/Look.swift" "$src/B/Backdrop.swift" "$src/B/ColorHex.swift"
+swiftc -o "$out/up" "$here/main.swift" "$glass/Native.swift" "$glass/Ink.swift" "$glass/Look.swift" "$glass/Backdrop.swift" "$src/B/ColorHex.swift"
 "$out/up"

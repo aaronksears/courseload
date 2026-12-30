@@ -15,7 +15,7 @@ OUT="$MAC_DIR/build/CourseLoad.staging"
 DEST="$HOME/Applications/CourseLoad.app"
 
 # The app is built from mac/ and the data code it shares with the iPhone app.
-SOURCES=(mac ios/Core ios/Shared)
+SOURCES=(mac ios/Core ios/Shared ios/Glass)
 
 if [[ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]]; then
   echo "ERROR This version of CourseLoad needs macOS 26 or later. This Mac has macOS $(sw_vers -productVersion). The app you have now keeps working, and so does the website."

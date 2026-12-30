@@ -40,7 +40,7 @@ final class Updater: ObservableObject {
             latest = nil
             return snapshot()
         }
-        let (code, out) = await Updater.run("/usr/bin/git", ["-C", repo, "log", "-1", "--format=%h", "--", "mac", "ios/Core", "ios/Shared"])
+        let (code, out) = await Updater.run("/usr/bin/git", ["-C", repo, "log", "-1", "--format=%h", "--", "mac", "ios/Core", "ios/Shared", "ios/Glass"])
         latest = code == 0 ? out.trimmingCharacters(in: .whitespacesAndNewlines) : nil
         if code != 0 { error = "git couldn't read the repository" }
         return snapshot()
