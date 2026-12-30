@@ -328,6 +328,8 @@ struct MarkdownEditSheet: View {
 struct TopicsSection: View {
     var recording: FullRecording
     var onSeek: (Double) -> Void
+    /// Closes the pop-up it is in, on iPhone.
+    var leave: (() -> Void)?
 
     @State private var data: LectureTopics?
     @State private var settings: ClaudeSettings?
@@ -398,7 +400,11 @@ struct TopicsSection: View {
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     if let cid = recording.class_id {
-                        NavigationLink(value: NativeRoute.klass(cid)) {
+                        Button {
+                            leave?()
+                            if #available(iOS 26.0, *), PaletteStore.isGlass { GlassClass.wanted = (.topics, "") }
+                            Router.shared.push(NativeRoute.klass(cid))
+                        } label: {
                             Label("All of this class's topics", systemImage: "point.3.connected.trianglepath.dotted")
                         }
                     }

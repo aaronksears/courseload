@@ -169,11 +169,13 @@ struct GlassWork<E: View>: View {
     var tap = true
     /// On its own class's page, where the class goes without saying.
     var inClass = false
+    /// Says which day it's planned for, when that isn't the day it's due.
+    var planned = false
     @ViewBuilder var end: E
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var router: Router
     @Environment(\.dynamicTypeSize) private var type
-    init(_ a: Assignment, dated: Bool = false, tap: Bool = true, inClass: Bool = false, @ViewBuilder end: () -> E = { EmptyView() }) { self.a = a; self.dated = dated; self.tap = tap; self.inClass = inClass; self.end = end() }
+    init(_ a: Assignment, dated: Bool = false, tap: Bool = true, inClass: Bool = false, planned: Bool = false, @ViewBuilder end: () -> E = { EmptyView() }) { self.a = a; self.planned = planned; self.dated = dated; self.tap = tap; self.inClass = inClass; self.end = end() }
 
     var body: some View {
         let k = store.klass(a.class_id), late = !a.isDone && a.due_date < Day.today, has = E.self != EmptyView.self
@@ -186,7 +188,7 @@ struct GlassWork<E: View>: View {
                 (type.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(a.title).font(.body.weight(.semibold)).strikethrough(a.isDone).foregroundStyle(a.isDone ? Ink.quiet : Ink.ink).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(has ? "Due " + Day.inline(a.due_date) : inClass ? a.kind.label : k?.name ?? "").font(.subheadline).foregroundStyle(has && late ? Ink.late : Ink.quiet).lineLimit(1)
+                        Text(has ? (planned && a.plannedDate != a.due_date && a.plannedDate >= Day.today ? "Planned \(Day.format(a.plannedDate, "EEE")), due \(Day.format(a.due_date, "MMMd"))" : "Due " + Day.inline(a.due_date)) : inClass ? a.kind.label : k?.name ?? "").font(.subheadline).foregroundStyle(has && late ? Ink.late : Ink.quiet).lineLimit(1)
                     }
                     if !type.isAccessibilitySize { Spacer(minLength: 4) }
                     if !has {
@@ -203,10 +205,7 @@ struct GlassWork<E: View>: View {
             .buttonStyle(.plain).hoverEffect(.highlight)
             }
         .contentShape(.dragPreview, .rect(cornerRadius: 18))
-        .draggable(a.id) {
-            HStack(spacing: 10) { Circle().fill(Ink.tint(k?.color)).frame(width: 12, height: 12); Text(a.title).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.ink).lineLimit(1) }
-                .padding(.horizontal, 16).frame(height: 46).background(Color(0xFFFFFF, 0x262938), in: .rect(cornerRadius: 16))
-        }
+        .carried(a.id, a.title, Ink.tint(k?.color))
         .contextMenu { GlassWorkMenu(a: a) }
             end
         }
@@ -252,7 +251,7 @@ struct GlassTodos: View {
                         HStack { Text(t.title).strikethrough(t.isDone).foregroundStyle(t.isDone ? Ink.quiet : Ink.ink).multilineTextAlignment(.leading); Spacer(minLength: 6); if dated, let d = t.date { Text(Day.pretty(d)).font(.subheadline).foregroundStyle(t.isLate ? Ink.late : Ink.quiet) } }.frame(minHeight: 52).contentShape(.rect)
                     }.buttonStyle(.plain).accessibilityHint("Changes it")
                 }
-                .padding(.trailing, 14).draggable(t.dragId)
+                .padding(.trailing, 14).carried(t.dragId, t.title)
                 Rectangle().fill(Ink.line).frame(height: 1).padding(.leading, 54)
             }
             HStack(spacing: 0) {
@@ -310,5 +309,16 @@ enum Planning {
             else { store.say("Moved to \(d == Day.today ? "today" : Day.format(d, "EEEE")).", action: "Undo") { Task { await store.update(id, WeekPlan.undo(p, on: a)) } } }
         }
         return true
+    }
+    /// Takes it off the day it was planned for, back to the day it's due.
+    static func putBack(_ id: String, from d: String) -> Bool {
+        let store = Store.shared
+        guard let a = store.assignment(id), a.plannedDate == d, a.due_date != d, let p = WeekPlan.move(a, to: nil) else { return false }
+        Task { if await store.update(id, p) { store.say("Moved back to the day it's due.", action: "Undo") { Task { await store.update(id, WeekPlan.undo(p, on: a)) } } } }
+        return true
+    }
+    /// Unfinished work that isn't planned for a day, soonest first.
+    static func others(_ d: String) -> [Assignment] {
+        Store.shared.visibleAssignments.filter { $0.plannedDate != d && !$0.isDone }.sorted { ($0.plannedDate, $0.title) < ($1.plannedDate, $1.title) }
     }
 }

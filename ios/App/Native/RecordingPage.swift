@@ -176,7 +176,7 @@ struct RecordingPage: View {
         .sheet(item: $aside) { a in
             NavigationStack {
                 ScrollView {
-                    Group { if a == .explain { ExplanationsSection(recording: rec) } else { TopicsSection(recording: rec, onSeek: { aside = nil; player.seek($0) }) } }.padding(16)
+                    Group { if a == .explain { ExplanationsSection(recording: rec) } else { TopicsSection(recording: rec, onSeek: { aside = nil; player.seek($0) }, leave: { aside = nil }) } }.padding(16)
                 }
                 .navigationTitle(a == .explain ? "Explain" : "Topics").navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") { aside = nil } } }

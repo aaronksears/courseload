@@ -63,7 +63,7 @@ Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stay
 |---|---|
 | Tab bar (Today, Week, Add, Lectures, Notes), record strip, semester menu, messages | New layout |
 | Today, with classes, schedule, tests and to-dos | New layout |
-| Week: one day at a time as a list or a timeline, drag to a day, "From other weeks" (folds away) | New layout |
+| Week: one day at a time as a list or a timeline, "Other assignments" lists all unfinished work not planned for that day (folds away). Drag onto a day, into the list, or onto an hour; the days come back at the top while dragging (`Carrying.swift`) | New layout |
 | Assignments, lectures list, colors and background | New layout, also in Settings > Appearance. Palettes can be made, edited, copied and deleted, with the gentle color picker |
 | Recording, one lecture (transcript, summary, notes, files), the player over the tab bar | New layout |
 | Files kept with a lecture: add, open in the app, rename, take off, delete | New on iPhone |

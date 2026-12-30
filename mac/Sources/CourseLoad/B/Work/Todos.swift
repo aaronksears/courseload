@@ -112,10 +112,12 @@ struct TodoPanel: View {
                 .overlay(alignment: .top) { if over { Capsule().fill(Ink.accent).frame(height: 3).offset(y: -2) } }
                 .dropDestination(for: String.self) { s, _ in TodoLine.dropped(s, before: nil, day: day.map { .some($0) } ?? .none) } isTargeted: { over = $0 }
                 if !done.isEmpty {
-                    FoldHead(key: Self.finished, all: [Self.finished], count: done.count, shut: shut) { Text("Finished").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet) }.padding(.horizontal, 6).padding(.top, 6)
+                    FoldHead(key: Self.finished, all: [Self.finished], count: done.count, shut: shut) { Text("Finished").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet) }.padding(.horizontal, 6).padding(.top, 14).padding(.bottom, 5)
                     if !shut { ForEach(done.prefix(30)) { TodoLine(todo: $0, showDay: true) } }
                 }
             }
+            // The boxes line up under the heading; the highlight reaches a little past it.
+            .padding(.horizontal, -3)
         }
     }
     private func add() {

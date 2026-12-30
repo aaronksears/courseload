@@ -20,13 +20,12 @@ final class LecturePlaying: ObservableObject {
 struct PlayerStrip: View {
     @ObservedObject var player: LecturePlayerModel
     @ObservedObject var lecture: LecturePlaying
-    @Environment(\.tabViewBottomAccessoryPlacement) private var place
     var body: some View {
         HStack(spacing: 2) {
             button(player.playing ? "pause.fill" : "play.fill", player.playing ? "Pause" : "Play", big: true) { player.toggle() }
             button("gobackward.15", "Back 15 seconds") { player.skip(-15) }
             Text(timestamp(player.time)).font(.caption.weight(.semibold).monospacedDigit()).foregroundStyle(Ink.ink).lineLimit(1).fixedSize().frame(minWidth: 38)
-            if place != .inline { Scrubber(time: player.time, total: player.total, marks: lecture.marks, photos: lecture.photos, breaks: lecture.breaks) { player.seek($0, play: player.playing) }.accessibilityValue("\(timestamp(player.time)) of \(timestamp(player.total))") } else { Spacer(minLength: 0) }
+            Scrubber(time: player.time, total: player.total, marks: lecture.marks, photos: lecture.photos, breaks: lecture.breaks) { player.seek($0, play: player.playing) }.accessibilityValue("\(timestamp(player.time)) of \(timestamp(player.total))")
             button("goforward.15", "Forward 15 seconds") { player.skip(15) }
             Menu {
                 Button("Mark This Moment", systemImage: "star") { lecture.mark(player.time.rounded()) }
