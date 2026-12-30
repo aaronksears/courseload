@@ -1,0 +1,102 @@
+import AppKit
+import Metal
+import QuartzCore
+
+/// Draws the backgrounds in Resources/film.metal. The color is drawn small, because all of it is soft, then stretched to the
+/// window with the grain on top. nil if this Mac can't, and then only the shapes are offered.
+final class Film: @unchecked Sendable {
+    static let shared = Film()
+    struct Look: Hashable { var scene: Backdrop, inks: Inks, tune: Tune }
+
+    let device: MTLDevice
+    private let queue: MTLCommandQueue, paint: MTLRenderPipelineState, develop: MTLRenderPipelineState
+
+    private init?() {
+        guard let url = Bundle.main.url(forResource: "film", withExtension: "metallib"), let d = MTLCreateSystemDefaultDevice(), let q = d.makeCommandQueue(), let lib = try? d.makeLibrary(URL: url) else { return nil }
+        func pipe(_ name: String, _ f: MTLPixelFormat) -> MTLRenderPipelineState? {
+            let p = MTLRenderPipelineDescriptor(); p.vertexFunction = lib.makeFunction(name: "film_corner"); p.fragmentFunction = lib.makeFunction(name: name); p.colorAttachments[0].pixelFormat = f
+            return try? d.makeRenderPipelineState(descriptor: p)
+        }
+        guard let a = pipe("film_paint", .rgba16Float), let b = pipe("film_develop", .bgra8Unorm) else { return nil }
+        device = d; queue = q; paint = a; develop = b
+    }
+
+    /// Reads a color as three numbers from 0 to 1.
+    private static func rgb(_ c: UInt32) -> SIMD4<Float> { SIMD4(Float(c >> 16 & 255), Float(c >> 8 & 255), Float(c & 255), 0) / 255 }
+    private static func mix(_ a: SIMD4<Float>, _ b: SIMD4<Float>, _ t: Float) -> SIMD4<Float> { a + (b - a) * t }
+
+    /// `small` is kept between frames, so a moving background makes no new textures.
+    func draw(_ l: Look, at t: Double, into out: MTLTexture, scale: CGFloat, small: inout MTLTexture?) -> MTLCommandBuffer? {
+        // The map has thin lines, so it's drawn nearly full size.
+        let k = min(1, (l.scene == .map ? 1.5 : 0.5) / scale), w = max(1, Int(CGFloat(out.width) * k)), h = max(1, Int(CGFloat(out.height) * k))
+        if small?.width != w || small?.height != h {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: w, height: h, mipmapped: false)
+            d.usage = [.renderTarget, .shaderRead]; d.storageMode = .private; small = device.makeTexture(descriptor: d)
+        }
+        guard let small, let b = queue.makeCommandBuffer(), l.inks.film.count == 8, l.inks.shapes.count >= 5 else { return nil }
+        let n = l.tune, dark = l.inks.dark
+        var c = l.inks.shapes.prefix(5).map(Self.rgb), g = l.inks.film.map(Self.rgb)
+        if dark { c[1] = Self.mix(c[1], c[4], 0.28) } else {
+            // Black that's only half there is gray, so as the picture gets paler its darkest colors turn to a soft tint instead.
+            let pale = Float(min(1, (1 - n.opacity) / 0.55))
+            g[3] = Self.mix(g[3], Self.mix(g[2], g[7], 0.55), pale * 0.9); g[4] = Self.mix(g[4], Self.mix(g[5], g[6], 0.5), pale * 0.8)
+        }
+        let u: [SIMD4<Float>] = [SIMD4(Float(w), Float(h), Float(t), Float(l.scene.drawn ?? 0)), SIMD4(Float(n.color), Float(n.softness), dark ? 1 : 0, Float(n.grain)),
+                                 SIMD4(Float(n.opacity), Float(1.5 / scale), Float(out.width), Float(out.height)), Self.rgb(l.inks.paper)] + c + g
+        for (pipe, target) in [(paint, small), (develop, out)] {
+            let p = MTLRenderPassDescriptor(); p.colorAttachments[0].texture = target; p.colorAttachments[0].loadAction = .dontCare; p.colorAttachments[0].storeAction = .store
+            guard let e = b.makeRenderCommandEncoder(descriptor: p) else { return nil }
+            e.setRenderPipelineState(pipe); e.setFragmentBytes(u, length: MemoryLayout<SIMD4<Float>>.stride * u.count, index: 0)
+            if target !== small { e.setFragmentTexture(small, index: 0) }
+            e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3); e.endEncoding()
+        }
+        return b
+    }
+
+    /// A still picture, for Settings.
+    func picture(_ l: Look, _ size: CGSize) -> CGImage? {
+        let w = Int(size.width * 2), h = Int(size.height * 2), d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: w, height: h, mipmapped: false)
+        d.usage = .renderTarget; d.storageMode = .shared
+        var small: MTLTexture?
+        guard let out = device.makeTexture(descriptor: d), let b = draw(l, at: 40, into: out, scale: 2, small: &small) else { return nil }
+        b.commit(); b.waitUntilCompleted()
+        var bytes = [UInt8](repeating: 0, count: w * h * 4)
+        out.getBytes(&bytes, bytesPerRow: w * 4, from: MTLRegionMake2D(0, 0, w, h), mipmapLevel: 0)
+        guard let data = CGDataProvider(data: Data(bytes) as CFData), let space = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: space,
+                       bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue), provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+    }
+}
+
+/// One drawn background in a window.
+final class FilmLayer: CAMetalLayer {
+    var look: Film.Look
+    private var small: MTLTexture?
+
+    init?(_ look: Film.Look) {
+        guard let film = Film.shared else { return nil }
+        self.look = look
+        super.init()
+        device = film.device; pixelFormat = .bgra8Unorm; colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+        framebufferOnly = true; isOpaque = true
+        // A new size and its picture land together, so nothing jumps while the window is resized.
+        presentsWithTransaction = true
+    }
+    override init(layer: Any) { look = (layer as! FilmLayer).look; super.init(layer: layer) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func fit(_ b: CGRect, _ scale: CGFloat, at t: Double) {
+        let px = CGSize(width: (b.width * scale).rounded(), height: (b.height * scale).rounded())
+        guard px.width > 0, px.height > 0, b != frame || px != drawableSize else { return }
+        frame = b; contentsScale = scale; drawableSize = px
+        draw(at: t)
+    }
+    func draw(at t: Double) {
+        guard drawableSize.width > 1, superlayer != nil, let film = Film.shared, let d = nextDrawable(), let b = film.draw(look, at: t, into: d.texture, scale: contentsScale, small: &small) else { return }
+        b.commit(); b.waitUntilScheduled(); d.present()
+    }
+    func leave(_ after: Double) {
+        opacity = 0
+        DispatchQueue.main.asyncAfter(deadline: .now() + after + 0.1) { self.removeFromSuperlayer() }
+    }
+}

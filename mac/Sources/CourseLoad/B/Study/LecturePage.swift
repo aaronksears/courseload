@@ -202,7 +202,7 @@ private struct PlayerBar: View {
                 Button { player.cycleRate() } label: { Text("\(player.rate.formatted())x").font(.callout.weight(.semibold)).frame(width: 44) }.buttonStyle(InPill(width: 48)).help("Speed").accessibilityLabel("Speed, \(player.rate.formatted()) times")
                 Button("Mark This Moment", systemImage: "star") { mark(player.time.rounded()) }.help("Mark this moment")
             }
-            .labelStyle(.iconOnly).buttonStyle(InPill()).foregroundStyle(Ink.ink).padding(.horizontal, 14).frame(height: 50).glassEffect(.regular, in: .capsule)
+            .labelStyle(.iconOnly).buttonStyle(InPill()).foregroundStyle(Ink.ink).padding(.horizontal, 14).frame(height: 50).background(Ink.veil, in: .capsule).glassEffect(.regular, in: .capsule)
         } else {
             Text(rec.parts.isEmpty ? "No audio yet." : rec.parts.contains { $0.status == "recording" } ? "The audio is still uploading." : "This recording's audio was deleted. The transcript is kept.").foregroundStyle(Ink.quiet).padding(.horizontal, 24).frame(height: 50).background(Ink.under, in: .capsule).glassEffect(.regular, in: .capsule)
         }

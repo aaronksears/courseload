@@ -20,12 +20,16 @@ enum Ink {
     static var accent: Color { Look.shared.accent }
     static let onAccent = Color(0xFFFFFF, 0x15183A)
     /// Behind groups of rows, behind one row, and behind text you read or write.
-    static let sheet = Color(0xFFFFFF, 0x191B28).opacity(0.62), row = Color(0xFFFFFF, 0x262938).opacity(0.95), page = Color(0xFFFFFF, 0x1B1D2A).opacity(0.93)
+    static var sheet: Color { Look.shared.backdrop.film ? Color(0xFFFFFF, 0x16151C).opacity(0.8) : Color(0xFFFFFF, 0x191B28).opacity(0.62) }
+    static let row = Color(0xFFFFFF, 0x262938).opacity(0.95), page = Color(0xFFFFFF, 0x1B1D2A).opacity(0.93)
     /// Overdue, and things that went wrong.
     static let late = Color(0xA62F2B, 0xFF9C92)
     static let line = Color(0x20233A, 0xFFFFFF).opacity(0.08)
     /// Behind quiet text that sits on glass, so it reads over any part of the background.
-    static let under = Color(0xFFFFFF, 0x1F2130).opacity(0.6)
+    static var under: Color { Color(0xFFFFFF, 0x1F2130).opacity(Look.shared.backdrop.film ? 0.8 : 0.6) }
+
+    /// Behind glass and the sidebar, only over the strong film backgrounds, where glass alone lets too much color through to read on.
+    static var veil: Color { Color(0xFFFFFF, 0x16151C).opacity(Look.shared.backdrop.film ? 0.55 : 0) }
 
     /// A class's color for rings, dots and bars. In the dark, deep colors are lightened until they show on a row (3 to 1).
     static func tint(_ hex: String?) -> Color {
@@ -51,13 +55,16 @@ enum TimeOfDay: Equatable {
     init(hour: Int) { switch hour { case 5..<12: self = .morning; case 12..<17: self = .afternoon; case 17..<21: self = .evening; default: self = .night } }
 }
 
-/// The background's paper and its five shapes.
-struct Inks: Equatable {
+/// The background's paper and its five shapes, and the stronger colors of the film backgrounds.
+struct Inks: Hashable {
     var paper: UInt32, shapes: [UInt32]
+    /// Paper, halo, line, deep, ember, hot, core, far.
+    var film: [UInt32] = [], dark = false
 
     static func make(dark: Bool, time: TimeOfDay, classColor: String? = nil, palette: GlassPalette = .ink) -> Inks {
         var inks = pick(dark: dark, time: time, classColor: classColor, palette: palette)
         inks.shapes = inks.shapes.map { readable($0, dark: dark) }
+        inks.film = Shade.film(palette, dark: dark, classColor: classColor); inks.dark = dark
         return inks
     }
 
@@ -76,6 +83,14 @@ struct Inks: Equatable {
             if (max(a, text) + 0.05) / (min(a, text) + 0.05) >= 4.55 { return new }
         }
         return dark ? 0 : 0xFFFFFF
+    }
+
+    /// One shape's color with the Color slider applied, still readable.
+    func shown(_ i: Int, _ t: Tune) -> UInt32 {
+        let c = shapes[i], up = (t.color - 0.5) * 2
+        if abs(up) < 0.01 { return c }
+        if up < 0 { return Self.readable(Shade.mix(c, paper, -up * 0.75), dark: dark) }
+        let e = Shade.evenly(c); return Self.readable(Shade.even(e.l, e.c * (1 + up * 0.7), e.h), dark: dark)
     }
 
     private static func pick(dark: Bool, time: TimeOfDay, classColor: String?, palette: GlassPalette) -> Inks {

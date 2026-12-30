@@ -247,7 +247,7 @@ struct Lift<S: Shape>: ViewModifier {
     init(_ shape: S, under: Bool = false) { self.shape = shape; self.under = under }
     func body(content: Content) -> some View {
         content.contentShape(shape)
-            .background(Ink.ink.opacity(hover && enabled ? 0.12 : 0), in: shape).background(under ? Ink.under : .clear, in: shape)
+            .background(Ink.ink.opacity(hover && enabled ? 0.12 : 0), in: shape).background(under ? Ink.under : Ink.veil, in: shape)
             .glassEffect(.regular.interactive(), in: shape).pointerStyle(.default)
             .pointer { let on = $0 != nil; if hover != on { hover = on } }.animation(.easeOut(duration: 0.12), value: hover)
     }
@@ -375,7 +375,7 @@ private struct SegmentsGlass: View, Animatable {
                 if Lens.library != nil { row(one, lit).modifier(Look(mid: mid, size: .init(width: w, height: h), up: up, inside: true, room: Self.room)) } else { words(one, lit).mask { Capsule().frame(width: w, height: h).position(mid) } }
             }
         }
-        .frame(width: width, height: tall).allowsHitTesting(false)
+        .frame(width: width, height: tall).background(Ink.veil, in: .capsule).allowsHitTesting(false)
     }
     private func row(_ one: CGFloat, _ lit: Int) -> some View { words(one, lit).background { Groove() } }
     private func words(_ one: CGFloat, _ lit: Int) -> some View {

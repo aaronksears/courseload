@@ -44,7 +44,7 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 | Settings | Calendars, digest, templates, shortcuts, sharing and family, password | Done |
 | Settings | Claude: key, usual model and speed, usual and per-class instructions, usage, credit | Done |
 | Settings | Obsidian, recording storage, server health, updates | Done |
-| Settings | B's palettes, custom colors, softer color picker, light or dark, background (Soft Shapes or Still) | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
+| Settings | B's palettes, custom colors, softer color picker, light or dark, fourteen backgrounds with sliders for opacity, color, softness, grain and speed | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
 | Account | Sign in, ask for an account, change server | Done |
 
 ## Rules

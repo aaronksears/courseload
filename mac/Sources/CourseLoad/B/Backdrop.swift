@@ -1,10 +1,14 @@
 import CoreGraphics
 
-/// What moves behind the glass. Each one uses the palette's own five colors, so any of them goes with any palette.
+/// What moves behind the glass. Each one takes its colors from the palette, so any of them goes with any palette.
 enum Backdrop: String, CaseIterable, Identifiable {
-    case ink, plain
+    case ink, edge, bend, cove, rise, swell, dunes, drift, flare, veil, glow, prism, map, plain
     var id: String { rawValue }
-    var name: String { switch self { case .ink: "Soft Shapes"; case .plain: "Still" } }
+    var name: String { switch self { case .ink: "Soft Shapes"; case .plain: "Still"; default: rawValue.capitalized } }
+
+    /// The ones drawn by film.metal, by their number there. The first nine are film gradients: strong color, real black and grain.
+    var drawn: Int? { [.edge, .bend, .cove, .rise, .swell, .dunes, .drift, .flare, .veil, .glow, .prism, .map].firstIndex(of: self) }
+    var film: Bool { drawn.map { $0 < 9 } ?? false }
 
     /// One shape, drawn for a 1440 by 900 window and scaled to fill the real one.
     struct Piece {
@@ -37,6 +41,12 @@ enum Backdrop: String, CaseIterable, Identifiable {
             return shapes.enumerated().map { i, p in Piece(path: p, color: i, blur: 60, sway: CGSize(width: [60, 75, 70, 60, 55][i], height: [40, 50, 45, 50, 35][i]), period: 80 + Double(i) * 13) }
         case .plain:
             return [Piece(path: oval(180, 80, 1300, 900), color: 0, blur: 130, sway: .zero, period: 60), Piece(path: oval(1340, 860, 1300, 900), color: 1, blur: 130, sway: .zero, period: 60)]
+        default: return []
         }
     }
+}
+
+/// The sliders in Settings, all from 0 to 1. Light and dark mode each keep their own.
+struct Tune: Codable, Hashable {
+    var opacity = 1.0, color = 0.5, softness = 0.45, grain = 0.5, speed = 0.4
 }

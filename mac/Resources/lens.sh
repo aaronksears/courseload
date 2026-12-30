@@ -1,9 +1,11 @@
 #!/bin/bash
-# Compiles lens.metal. Only needed after changing it, and needs Xcode with its Metal toolchain.
+# Compiles lens.metal and film.metal. Only needed after changing them, and needs Xcode with its Metal toolchain.
 set -euo pipefail
 cd "$(dirname "$0")"
 T="$(mktemp -d)"
-xcrun metal -c -mmacosx-version-min=26.0 -fno-fast-math -o "$T/lens.air" lens.metal
-xcrun metal -o lens.metallib "$T/lens.air" -mmacosx-version-min=26.0
-rm -rf "$T"
-ls -l lens.metallib
+trap 'rm -rf "$T"' EXIT
+for f in lens film; do
+  xcrun metal -c -mmacosx-version-min=26.0 -fno-fast-math -o "$T/$f.air" $f.metal
+  xcrun metal -o $f.metallib "$T/$f.air" -mmacosx-version-min=26.0
+done
+ls -l lens.metallib film.metallib

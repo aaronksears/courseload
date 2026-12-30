@@ -69,12 +69,12 @@ struct SettingsView: View {
                         .listRowBackground(RoundedRectangle(cornerRadius: 9).fill(on ? Ink.accent : .clear).padding(.horizontal, 10)).tag(t)
                 }
             }
-            .background(PlainSelection()).safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 8) }
+            .background(PlainSelection()).background(Ink.veil.ignoresSafeArea()).safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 8) }
             .frame(minWidth: 232).navigationSplitViewColumnWidth(min: 232, ideal: 232, max: 280).toolbar(removing: .sidebarToggle)
         } detail: {
             ZStack {
                 TimelineView(.everyMinute) { t in
-                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), palette: Look.shared.palette), scene: Look.shared.backdrop)
+                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), palette: Look.shared.palette), scene: Look.shared.backdrop, tune: Look.shared.tune(dark: scheme == .dark))
                 }.ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {

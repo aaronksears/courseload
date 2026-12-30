@@ -32,6 +32,11 @@ for p in GlassPalette.builtIn + odd {
     let l = Shade.mix(Shade.mix(Shade.mix(0xFFFFFF, 0x20233A, 0.09), 0xFFFFFF, 0.34), a.light, 0.13), d = Shade.pill(a.dark)
     for (x, y) in [(UInt32(0x20233A), l), (0xECEDF6, d)] { n += 1; if ratio(x, y) < 4.5 { weak += 1; print("pill of", p.name, ratio(x, y)) } }
 }
+// The film backgrounds are too strong for words, so words over them sit on a sheet. Here is every film color under one.
+for p in GlassPalette.builtIn + odd { for d in [false, true] { for k in [nil, "#B5603E", "#FFFF00", "#0000FF"] {
+    let f = Shade.film(p, dark: d, classColor: k); n += 1; if f.count != 8 { weak += 1; print("film colors of", p.name, f.count) }
+    for c in f { n += 1; let on = Shade.mix(c, d ? 0x16151C : 0xFFFFFF, 0.8), r = ratio(d ? 0xB6BAD0 : 0x4A4E66, on); if r < 4.5 { weak += 1; print("sheet over", p.name, d ? "dark" : "light", Shade.hex(c), r) } }
+} } }
 for d in [false, true] { print(d ? "dark" : "light", "worst:", String(format: "%.2f", worst[d]!), "to 1, with", at[d]!) }
 // A class's icon reads on its tile, whatever color the class is.
 for i in stride(from: UInt32(0), through: 0xFFFFFF, by: 65_537 / 3) { for d in [false, true] {

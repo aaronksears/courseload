@@ -13,13 +13,29 @@ final class LookStore: ObservableObject {
     private init() {
         mine = (d.data(forKey: "b.palettes")).flatMap { try? JSONDecoder().decode([GlassPalette].self, from: $0) } ?? []
         mode = Mode(rawValue: d.string(forKey: "b.mode") ?? "") ?? .auto
-        Look.shared.use(chosen); Look.shared.backdrop = Backdrop(rawValue: d.string(forKey: "b.backdrop") ?? "") ?? .ink
+        let b = Backdrop(rawValue: d.string(forKey: "b.backdrop") ?? "") ?? .ink
+        Look.shared.backdrop = b.drawn != nil && Film.shared == nil ? .ink : b
+        Look.shared.tunes = Self.tuneKeys.map { d.data(forKey: $0).flatMap { try? JSONDecoder().decode(Tune.self, from: $0) } ?? Tune() }
+        Look.shared.use(chosen)
     }
-    func pick(_ b: Backdrop) { d.set(b.rawValue, forKey: "b.backdrop"); Look.shared.backdrop = b }
+    /// Film backgrounds are strong and the others are pale, so each kind remembers the palette you like with it.
+    func pick(_ b: Backdrop) {
+        d.set(b.rawValue, forKey: "b.backdrop"); Look.shared.backdrop = b
+        // Without an animation, so the background and its colors change in one step.
+        if chosen != Look.shared.palette { Look.shared.use(chosen) }
+    }
+    private static let tuneKeys = ["b.tune.light", "b.tune.dark"]
+    func tune(dark: Bool, _ t: Tune) { let i = dark ? 1 : 0; Look.shared.tunes[i] = t; d.set(try? JSONEncoder().encode(t), forKey: Self.tuneKeys[i]) }
     var all: [GlassPalette] { GlassPalette.builtIn + mine }
-    private var chosen: GlassPalette { let id = d.string(forKey: "b.palette"); return all.first { $0.id == id } ?? .ink }
+    private var paletteKey: String { Look.shared.backdrop.film ? "b.palette.film" : "b.palette" }
+    /// The palette a background would have if you picked it now.
+    func palette(for b: Backdrop) -> GlassPalette {
+        if b.film == Look.shared.backdrop.film { return Look.shared.palette }
+        let id = d.string(forKey: b.film ? "b.palette.film" : "b.palette") ?? (b.film ? "sunset" : "ink"); return all.first { $0.id == id } ?? .ink
+    }
+    private var chosen: GlassPalette { let id = d.string(forKey: paletteKey) ?? (Look.shared.backdrop.film ? "sunset" : "ink"); return all.first { $0.id == id } ?? .ink }
 
-    func pick(_ p: GlassPalette) { d.set(p.id, forKey: "b.palette"); withAnimation(.smooth(duration: 0.4)) { Look.shared.use(p) } }
+    func pick(_ p: GlassPalette) { d.set(p.id, forKey: paletteKey); withAnimation(.smooth(duration: 0.4)) { Look.shared.use(p) } }
     func set(_ m: Mode) { mode = m; d.set(m.rawValue, forKey: "b.mode"); DesignSwitch.dress() }
     /// nil follows the Mac. Only design B's own windows take this; design A has its own setting.
     var appearance: NSAppearance? { mode == .auto ? nil : NSAppearance(named: mode == .dark ? .darkAqua : .aqua) }

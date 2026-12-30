@@ -37,7 +37,7 @@ struct RootView: View {
                 }
             }
             .onKeyPress(.rightArrow) { fold(true) }.onKeyPress(.leftArrow) { fold(false) }
-            .background(PlainSelection())
+            .background(PlainSelection()).background(Ink.veil.ignoresSafeArea())
             .safeAreaInset(edge: .top, spacing: 0) { Color.clear.frame(height: 8) } // clear of the lowered buttons
             .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 300)
             .safeAreaInset(edge: .bottom) {
@@ -83,7 +83,7 @@ struct RootView: View {
             ZStack {
                 // Once a minute is often enough to notice that evening has come.
                 TimelineView(.everyMinute) { t in
-                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor, palette: Look.shared.palette), scene: Look.shared.backdrop)
+                    InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor, palette: Look.shared.palette), scene: Look.shared.backdrop, tune: Look.shared.tune(dark: scheme == .dark))
                 }
                 .ignoresSafeArea()
                 if session.signedIn {
@@ -123,7 +123,7 @@ struct RootView: View {
                         Text(week ? Day.weekName(nav.week) : Day.dayName(nav.day)).fontWeight(.medium).monospacedDigit().lineLimit(1).foregroundStyle(Ink.ink).frame(width: 108).contentTransition(.opacity)
                         Button(week ? "Later Week" : "Day After", systemImage: "arrow.right") { step(1) }.help(week ? "Later week" : "Day after")
                     }
-                    .labelStyle(.iconOnly).buttonStyle(InPill()).padding(.horizontal, 4).glassEffect(.regular, in: .capsule)
+                    .labelStyle(.iconOnly).buttonStyle(InPill()).padding(.horizontal, 4).background(Ink.veil, in: .capsule).glassEffect(.regular, in: .capsule)
                     if away {
                         Button(week ? "Back to This Week" : "Back to Today") { now(week) }.buttonStyle(ClearGlass(height: 36)).fixedSize().transition(.opacity)
                     }

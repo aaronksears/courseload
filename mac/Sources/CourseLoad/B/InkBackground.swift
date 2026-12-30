@@ -17,7 +17,9 @@ final class InkLayer: CALayer {
     private var blobs: [Blob] = []
     /// A smaller drop that wanders after the pointer under the page.
     private let trail = CALayer()
-    private var inks: Inks?, scene = Backdrop.ink
+    private var inks: Inks?, scene = Backdrop.ink, tune = Tune()
+    /// The drawn backgrounds (Film.swift) take the shapes' place.
+    private var film: FilmLayer?
     private static let ci = CIContext(options: [.workingFormat: CIFormat.RGBAh])
     static let base = Backdrop.base
 
@@ -45,15 +47,19 @@ final class InkLayer: CALayer {
         field.position = CGPoint(x: bounds.midX, y: bounds.midY)
         field.setAffineTransform(CGAffineTransform(scaleX: k, y: k))
         grain.frame = bounds
+        film?.fit(bounds, contentsScale, at: elapsed)
         CATransaction.commit()
     }
 
-    func show(_ new: Inks, _ next: Backdrop) {
-        let first = inks == nil, changed = first || next != scene
-        guard changed || new != inks else { return }
-        inks = new; scene = next
-        CATransaction.begin(); CATransaction.setAnimationDuration(first ? 0 : changed ? 0.6 : 2.4)
-        backgroundColor = NSColor(hex: new.paper).cgColor
+    func show(_ new: Inks, _ next: Backdrop, _ set: Tune) {
+        let first = inks == nil, changed = first || next != scene, colors = changed || new != inks, tuned = set != tune
+        guard colors || tuned else { return }
+        inks = new; scene = next; tune = set
+        CATransaction.begin(); CATransaction.setAnimationDuration(first || !colors ? 0 : changed ? 0.6 : 2.4)
+        defer { CATransaction.commit(); if changed || tuned { run() } }
+        backgroundColor = NSColor(hex: next.film ? new.film[0] : new.paper).cgColor
+        grain.isHidden = next.drawn != nil; field.opacity = Float(set.opacity)
+        show(film: next, new, fade: first || !colors ? 0 : changed ? 0.6 : 2.4)
         if changed {
             // The old shapes fade out while the new ones fade in.
             for b in blobs { let l = b.layer; l.opacity = 0; DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { l.removeFromSuperlayer() } }
@@ -61,19 +67,35 @@ final class InkLayer: CALayer {
             for b in blobs { b.layer.contentsGravity = .resize; field.insertSublayer(b.layer, below: trail) }
         }
         for i in blobs.indices {
-            let b = blobs[i], (img, frame) = Self.render(b.piece, NSColor(hex: new.shapes[b.piece.color]).cgColor)
-            if !first { let t = CATransition(); t.type = .fade; t.duration = changed ? 0.6 : 2.4; b.layer.add(t, forKey: "ink") }
+            let b = blobs[i], (img, frame) = Self.render(b.piece, NSColor(hex: new.shown(b.piece.color, set)).cgColor, set)
+            if !first, colors { let t = CATransition(); t.type = .fade; t.duration = changed ? 0.6 : 2.4; b.layer.add(t, forKey: "ink") }
             b.layer.contents = img
-            if changed { CATransaction.begin(); CATransaction.setDisableActions(true); b.layer.frame = frame; blobs[i].home = b.layer.position; CATransaction.commit() }
+            if changed { CATransaction.begin(); CATransaction.setDisableActions(true); b.layer.frame = frame; blobs[i].home = b.layer.position; CATransaction.commit() } else { b.layer.bounds.size = frame.size }
         }
         // One of the background's own colors, so words stay as easy to read over it.
-        let (drop, frame) = Self.render(.init(path: CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 330, height: 330), transform: nil), color: 1, blur: 60, sway: .zero, period: 1), NSColor(hex: new.shapes[1]).cgColor)
+        let (drop, frame) = Self.render(.init(path: CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 330, height: 330), transform: nil), color: 1, blur: 60, sway: .zero, period: 1), NSColor(hex: new.shown(1, set)).cgColor, Tune())
         trail.contents = drop; if first { trail.bounds.size = frame.size }
-        CATransaction.commit()
-        if changed { place(); if !resting, scene.moves { start() } else { clock?.invalidate(); clock = nil; stirred = false; hand = nil } }
+        if changed { place(); if !answers { stirred = false; hand = nil } }
     }
+    /// A new picture fades in over the old one. Moving a slider only redraws the one that's there.
+    private func show(film next: Backdrop, _ inks: Inks, fade: Double) {
+        guard next.drawn != nil else { if let old = film { film = nil; old.leave(fade) }; return }
+        if let film, fade == 0 { film.look = .init(scene: next, inks: inks, tune: tune); film.draw(at: elapsed); return }
+        guard let new = FilmLayer(.init(scene: next, inks: inks, tune: tune)) else { return }
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        let old = film; film = new
+        if let old { insertSublayer(new, above: old) } else { insertSublayer(new, above: field) }
+        new.fit(bounds, contentsScale, at: elapsed)
+        CATransaction.commit()
+        if fade > 0 { let a = CABasicAnimation(keyPath: "opacity"); a.fromValue = 0; a.toValue = 1; a.duration = fade; new.add(a, forKey: "in") }
+        // The old one stays whole underneath until it's covered.
+        if let old { DispatchQueue.main.asyncAfter(deadline: .now() + fade) { old.removeFromSuperlayer() } }
+    }
+    /// The slow clock runs only when there is something to move.
+    private func run() { if !resting, scene.moves, tune.speed > 0 { if clock == nil { start() } } else { clock?.invalidate(); clock = nil } }
 
-    private static func render(_ p: Backdrop.Piece, _ color: CGColor) -> (CGImage?, CGRect) {
+    private static func render(_ p: Backdrop.Piece, _ color: CGColor, _ tune: Tune) -> (CGImage?, CGRect) {
+        var p = p; p.blur *= 0.55 + tune.softness
         // Shapes this soft need little detail, but smooth steps of color.
         let s: CGFloat = 0.3, space = CGColorSpace(name: CGColorSpace.sRGB)!
         let frame = p.path.boundingBoxOfPath.insetBy(dx: -p.blur * 3, dy: -p.blur * 3)
@@ -91,14 +113,17 @@ final class InkLayer: CALayer {
     /// Ten small steps a second while nothing is stirred. The drift is so slow and soft that it looks
     /// continuous, and the screen is redrawn far less often, which matters for the battery.
     private var clock: Timer?
-    private var elapsed = 0.0
+    private var elapsed = 40.0
     private func start() {
         clock?.invalidate()
-        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in guard let self, !self.stirred else { return }; self.elapsed += 0.1; self.place() }
+        let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in guard let self, !self.stirred else { return }; self.elapsed += 0.1 * self.pace; self.place() }
         t.tolerance = 0.02; RunLoop.main.add(t, forMode: .common); clock = t
     }
+    /// The film backgrounds have less to them, so they drift a little faster.
+    private var pace: Double { tune.speed / 0.4 * (scene.film ? 1.7 : 1) }
     private func place() {
         CATransaction.begin(); CATransaction.setDisableActions(true)
+        film?.draw(at: elapsed)
         for b in blobs {
             // Two slow waves that never line up again, so it wanders instead of going back and forth.
             let t = elapsed * 2 * .pi / b.piece.period, s = b.start
@@ -112,7 +137,8 @@ final class InkLayer: CALayer {
     func rest(_ on: Bool) {
         guard on != resting else { return }
         resting = on
-        if on { clock?.invalidate(); clock = nil; stirred = false } else if scene.moves { start() }
+        if on { stirred = false }
+        run()
     }
 
     // MARK: answering the pointer
@@ -125,7 +151,9 @@ final class InkLayer: CALayer {
 
     private func inField(_ p: CGPoint) -> CGPoint { let k = max(0.01, field.affineTransform().a); return CGPoint(x: (p.x - bounds.midX) / k + Self.base.width / 2, y: (p.y - bounds.midY) / k + Self.base.height / 2) }
     private func wake() { if !stirred { stirred = true; stirring?() } }
-    private var asleep: Bool { resting || !scene.moves }
+    /// Only Soft Shapes answers you. The others just drift.
+    private var answers: Bool { scene == .ink }
+    private var asleep: Bool { resting || !answers }
 
     /// The pointer moved. Only shapes near it are nudged, each a different amount and off to its own side.
     func pointer(_ p: CGPoint?) {
@@ -158,7 +186,7 @@ final class InkLayer: CALayer {
     /// One frame. Every shape glides back on a slack, heavy spring. False once everything has settled, and the slow clock takes over again.
     func advance(_ dt: Double) -> Bool {
         guard stirred, !asleep else { return false }
-        elapsed += dt
+        elapsed += dt * pace
         var busy = false
         for i in blobs.indices {
             var v = blobs[i].pace, p = blobs[i].push
@@ -253,7 +281,7 @@ final class InkView: NSView {
     }
 }
 struct InkBackground: NSViewRepresentable {
-    var inks: Inks, scene = Backdrop.ink
-    func makeNSView(context: Context) -> InkView { let v = InkView(); v.ink.show(inks, scene); return v }
-    func updateNSView(_ v: InkView, context: Context) { v.ink.show(inks, scene) }
+    var inks: Inks, scene = Backdrop.ink, tune = Tune()
+    func makeNSView(context: Context) -> InkView { let v = InkView(); v.ink.show(inks, scene, tune); return v }
+    func updateNSView(_ v: InkView, context: Context) { v.ink.show(inks, scene, tune) }
 }

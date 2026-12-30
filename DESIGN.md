@@ -288,13 +288,23 @@ Depth comes from material, not shadow. From back to front: paper, drifting shape
 
 ### The moving background
 
-There are two to choose from in Settings: Soft Shapes (the usual one) and Still. Both use the palette's five background colors, so either goes with any palette (`Backdrop.swift`). Each shape is blurred once and wanders on its own path over a minute or so, never in step with the others. The pointer only nudges shapes near it, slowly and each off to its own side. A click eases them outward a little. The field never moves as one. Finishing an assignment lets a drop of its class's ink spread and fade. A faint grain (2.2%) hides steps in dark gradients.
+There are fourteen to choose from in Settings (`Backdrop.swift`), and any of them goes with any palette:
+
+- **Soft Shapes** (the usual one) and **Still**: five blurred shapes in the palette's pale colors. Each shape is blurred once and wanders on its own path over a minute or so, never in step with the others. Soft Shapes is the only one that answers you: the pointer only nudges shapes near it, slowly and each off to its own side, and a click eases them outward a little. The field never moves as one. A faint grain (2.2%) hides steps in dark gradients.
+- **Film gradients**: Edge, Bend, Cove, Rise, Swell, Dunes, Drift, Flare and Veil. One or two huge blurred forms in strong color, with real black and film grain. They drift a few points a second and don't answer the pointer. Eight colors each (`Shade.film`): hand-picked for Sunset, Dusk, Lagoon, Orchard and Smoke, worked out for every other palette. The page's top left stays clear for the heading.
+- **Glow**, **Prism** and **Map**: pale, in the palette's five colors, held to 4.5 to 1 under quiet text.
+
+The film gradients and the last three are drawn by `mac/Resources/film.metal` (`Film.swift`), ten times a second: the color small, then stretched with the grain on top. Sliders set opacity, color, softness, grain and speed, separately for light and dark. In light mode, black turns to a soft tint as opacity drops, because half-there black is a muddy gray.
+
+Finishing an assignment lets a drop of its class's ink spread and fade.
 
 ### Named Rules
 
 **The Glass for Hands, Sheets for Eyes Rule.** Glass is for navigation and controls. Text you read or write sits on a sheet, row or page that is nearly solid.
 
 **The No Glass on Glass Rule.** Glass can't bend other glass, and it smears under the pointer. A control on a larger piece of glass uses a quiet fill of Ink instead: 7% at rest, 12% under the pointer, 16% when open. The sidebar's semester menu, and arrows inside a glass pill, work this way.
+
+**The Strong Background Rule.** Film gradients are too strong for words. Over them sheets go from 62% to 80% solid, and glass pills, the player and the sidebar get a 55% backing (`Ink.veil`). Protect the words this way, never by washing the background out.
 
 **The Resting Background Rule.** The background stops when Reduce Motion is on, when its window isn't in front, or when it's covered. It only runs at full speed while it's answering someone.
 

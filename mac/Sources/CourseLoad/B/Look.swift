@@ -14,6 +14,19 @@ struct GlassPalette: Codable, Hashable, Identifiable {
         GlassPalette(id: "ember", name: "Ember", accent: "#A8483A", shapes: ["#F7B39B", "#F6CF8B", "#EFA5AE", "#F9C3A4", "#D9B3DC"]),
         GlassPalette(id: "orchid", name: "Orchid", accent: "#8A4594", shapes: ["#D8B0EC", "#F3AFCF", "#B7B8F4", "#EBBBE0", "#A9CBF3"]),
         GlassPalette(id: "slate", name: "Slate", accent: "#4B5D75", shapes: ["#C3CDD9", "#D5D3DC", "#B8C8D3", "#D9D8D3", "#C6CADB"]),
+        GlassPalette(id: "sunset", name: "Sunset", accent: "#B8401C", shapes: ["#F890C0", "#F7A25C", "#F0A0E4", "#FBC9BC", "#A9AAF0"]),
+        GlassPalette(id: "dusk", name: "Dusk", accent: "#5A3FAE", shapes: ["#A58BE6", "#F79A8E", "#FBBB8C", "#E3B4DC", "#9CA6EC"]),
+        GlassPalette(id: "lagoon", name: "Lagoon", accent: "#12666C", shapes: ["#8CC4F2", "#8FE0B8", "#7ADCCB", "#BCE6D2", "#93B4EE"]),
+        GlassPalette(id: "orchard", name: "Orchard", accent: "#A13A26", shapes: ["#F9B23C", "#F58E74", "#F6D98A", "#F2B79A", "#DB9CC4"]),
+        GlassPalette(id: "smoke", name: "Smoke", accent: "#4B5170", shapes: ["#C2C4CE", "#D4CFD8", "#B6BACA", "#DEDDDF", "#C9C6D2"]),
+    ]
+    /// The palettes made for the film backgrounds, light and then dark: paper, halo, line, deep, ember, hot, core, far.
+    static let film: [String: [[UInt32]]] = [
+        "sunset": [[0xF6EBE6, 0xFBD5D6, 0x4A4DB8, 0x35302F, 0x8A4632, 0xF7842C, 0xF890C0, 0xF08BE0], [0x0D0C10, 0x241425, 0x3A3FAE, 0x0B0A0D, 0x6E2F22, 0xF47A22, 0xEE6F96, 0xA878E0]],
+        "dusk": [[0xF1EDF6, 0xE6D3EE, 0x2F3F9E, 0x241D33, 0x6B2C5C, 0xF26F6A, 0xFBA36B, 0xA58BE6], [0x0B0A12, 0x1A1430, 0x2B3C96, 0x09080E, 0x4E1E4E, 0xEE6A62, 0xF99A55, 0x8F86E8]],
+        "lagoon": [[0xEEF2EE, 0xD2ECE6, 0x1F4FA8, 0x15242E, 0x14606A, 0x1FAE9E, 0x8FE0B8, 0x8CC4F2], [0x080D10, 0x0C2226, 0x20509E, 0x070B0D, 0x0F4A52, 0x1C9F92, 0x74CFA8, 0x6AA6E0]],
+        "orchard": [[0xF5EFE2, 0xF6DDC4, 0x8A2F6A, 0x33232C, 0x8C3A2C, 0xEE5A3C, 0xF9B23C, 0xF6D98A], [0x0F0B0A, 0x2A1418, 0x7C2A62, 0x0C0909, 0x682A20, 0xE4502F, 0xF0A432, 0xD98A5A]],
+        "smoke": [[0xF1F0EE, 0xDFE0E6, 0x5A6688, 0x2B2C31, 0x54525A, 0x8E8B94, 0xC2BCC6, 0xD9D6E0], [0x0C0C0E, 0x1A1B20, 0x46506C, 0x0A0A0B, 0x38373D, 0x77747D, 0xA59FAB, 0x8D90A4]],
     ]
 }
 
@@ -92,6 +105,21 @@ enum Shade {
         return mix(under, accent, stride(from: 0.4, to: 0.1, by: -0.02).first { ratio(0xECEDF6, mix(under, accent, $0)) >= 7 } ?? 0.1)
     }
 
+    /// The film backgrounds' eight colors. Five palettes have hand-picked ones; the rest get theirs from their own shapes, much
+    /// stronger, with a deep version of the button color for the line. A class lends its color to the two brightest.
+    static func film(_ p: GlassPalette, dark: Bool, classColor: String? = nil) -> [UInt32] {
+        func strong(_ c: UInt32, _ l: Double) -> UInt32 { let e = evenly(c); return even(l, min(0.18, e.c * 2.4), e.h) }
+        var out: [UInt32]
+        if let own = GlassPalette.film[p.id] { out = own[dark ? 1 : 0] } else {
+            let s = (p.shapes + Array(repeating: "#C6CADB", count: 5)).prefix(5).map(number), a = evenly(number(p.accent))
+            let line = even(dark ? 0.44 : 0.47, min(0.17, a.c * 1.2), a.h), hot = strong(s[1], dark ? 0.69 : 0.73)
+            let paper: UInt32 = dark ? mix(0x0B0B0F, line, 0.04) : mix(0xF6F5F6, s[0], 0.10), deep: UInt32 = dark ? 0x09090D : mix(0x26262C, line, 0.10)
+            out = [paper, dark ? mix(paper, line, 0.18) : mix(paper, s[1], 0.55), line, deep, mix(deep, hot, dark ? 0.38 : 0.45), hot, strong(s[4], dark ? 0.73 : 0.80), strong(s[0], dark ? 0.68 : 0.78)]
+        }
+        if let classColor { let c = strong(number(classColor), dark ? 0.70 : 0.78); out[6] = c; out[7] = mix(out[7], c, 0.6) }
+        return out
+    }
+
     /// A palette's shapes at one time of day: paler in the morning, rosier in the evening, bluer and quieter at night.
     static func inks(_ p: GlassPalette, dark: Bool, time: TimeOfDay) -> Inks {
         let shapes = p.shapes.prefix(5).enumerated().map { i, hex -> UInt32 in
@@ -119,6 +147,9 @@ final class Look: @unchecked Sendable {
     static let shared = Look()
     private(set) var palette = GlassPalette.ink
     var backdrop = Backdrop.ink
+    /// The background's sliders, for light and for dark.
+    var tunes = [Tune(), Tune()]
+    func tune(dark: Bool) -> Tune { tunes[dark ? 1 : 0] }
     private(set) var accent = Color(0x4353C4, 0x9FACFF)
     private(set) var pill = Color(nsColor: NSColor(hex: Shade.pill(0x9FACFF)))
 

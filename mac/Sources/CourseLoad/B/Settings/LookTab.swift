@@ -2,6 +2,7 @@ import SwiftUI
 
 struct LookTab: View {
     @ObservedObject private var looks = LookStore.shared
+    @Environment(\.colorScheme) private var scheme
     @AppStorage("b.week.sunday") private var sunday = true
     @AppStorage("b.spotlight") private var spotlight = true
     @State private var editing: GlassPalette?
@@ -17,7 +18,7 @@ struct LookTab: View {
             }
         }
         Panel(title: "Colors") {
-            Say("Each one has a light and a dark version and changes a little through the day. A class's page mixes in its own color.")
+            Say("Each one has a light and a dark version\(Look.shared.backdrop.film ? "" : " and changes a little through the day"). A class's page mixes in its own color.")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                 ForEach(looks.all) { p in
                     PaletteCard(palette: p, on: Look.shared.palette.id == p.id) { looks.pick(p) }
@@ -37,10 +38,11 @@ struct LookTab: View {
             }
         }
         Panel(title: "Background") {
-            Say("What moves behind the glass, in the colors above.")
+            Say("What moves behind the glass. The strong ones, from Edge to Veil, remember their own colors, apart from the pale ones.")
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-                ForEach(Backdrop.allCases) { b in BackdropCard(scene: b, on: Look.shared.backdrop == b) { looks.pick(b) } }
+                ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in BackdropCard(scene: b, on: Look.shared.backdrop == b) { looks.pick(b) } }
             }
+            tuning
         }
         .task { await looks.load() }
         .sheet(item: $editing) { PaletteEditor(start: $0) }
@@ -55,24 +57,50 @@ struct LookTab: View {
     }
 }
 
-/// A small picture of a palette: its shapes behind a bit of glass.
+extension LookTab {
+    private var dark: Bool { scheme == .dark }
+    /// What the picked background can change. Light and dark mode each keep their own.
+    @ViewBuilder fileprivate var tuning: some View {
+        let scene = Look.shared.backdrop, now = Look.shared.tune(dark: dark)
+        VStack(spacing: 12) {
+            dial("Opacity", "Lower is paler", \.opacity)
+            dial("Color", "How strong the colors are", \.color)
+            dial("Softness", "How blurred the edges are", \.softness)
+            if scene.film { dial("Grain", "Like old film", \.grain) }
+            if scene.moves { dial("Speed", "All the way down stops it", \.speed) }
+        }.padding(.top, 8)
+        HStack {
+            Say("These are for \(dark ? "dark" : "light") mode. \(dark ? "Light" : "Dark") mode keeps its own.")
+            Button("Reset") { looks.tune(dark: dark, Tune()) }.disabled(now == Tune())
+        }
+    }
+    private func dial(_ name: String, _ hint: String, _ key: WritableKeyPath<Tune, Double>) -> some View {
+        SetRow(title: name, hint: hint) {
+            Slider(value: Binding(get: { Look.shared.tune(dark: dark)[keyPath: key] }, set: { var t = Look.shared.tune(dark: dark); t[keyPath: key] = $0; looks.tune(dark: dark, t) }), in: 0...1)
+                .tint(Ink.accent).frame(width: 250).accessibilityLabel(name)
+        }
+    }
+}
+
+/// A small picture of a background, in the colors and at the settings it would have.
 private struct BackdropCard: View {
     @Environment(\.colorScheme) private var scheme
+    @ObservedObject private var looks = LookStore.shared
     var scene: Backdrop, on: Bool, pick: () -> Void
     var body: some View {
-        let inks = Inks.make(dark: scheme == .dark, time: .afternoon, palette: Look.shared.palette)
+        let inks = Inks.make(dark: scheme == .dark, time: .afternoon, palette: looks.palette(for: scene)), tune = Look.shared.tune(dark: scheme == .dark)
         Button(action: pick) {
             VStack(alignment: .leading, spacing: 0) {
-                Canvas { c, size in
+                if scene.drawn != nil { FilmPicture(look: .init(scene: scene, inks: inks, tune: tune)).frame(height: 96) } else { Canvas { c, size in
                     c.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(nsColor: NSColor(hex: inks.paper))))
                     let k = max(size.width / Backdrop.base.width, size.height / Backdrop.base.height), t = CGAffineTransform(translationX: size.width / 2, y: size.height / 2).scaledBy(x: k, y: k).translatedBy(x: -Backdrop.base.width / 2, y: -Backdrop.base.height / 2)
                     for p in scene.pieces {
-                        var d = c; d.addFilter(.blur(radius: p.blur * k))
-                        let color = Color(nsColor: NSColor(hex: inks.shapes[p.color])), shape = Path(p.path).applying(t)
-                        d.fill(shape, with: .color(color.opacity(p.alpha)))
+                        var d = c; d.addFilter(.blur(radius: p.blur * k * (0.55 + tune.softness)))
+                        let color = Color(nsColor: NSColor(hex: inks.shown(p.color, tune))), shape = Path(p.path).applying(t)
+                        d.fill(shape, with: .color(color.opacity(p.alpha * tune.opacity)))
                     }
                 }
-                .frame(height: 96).clipped()
+                .frame(height: 96).clipped() }
                 HStack(spacing: 6) {
                     Text(scene.name).fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(1)
                     Spacer(minLength: 0)
@@ -85,6 +113,21 @@ private struct BackdropCard: View {
     }
 }
 
+private struct FilmPicture: View {
+    var look: Film.Look
+    @State private var shown: CGImage?
+    var body: some View {
+        Color(nsColor: NSColor(hex: look.scene.film ? look.inks.film[0] : look.inks.paper))
+            .overlay { if let shown { Image(decorative: shown, scale: 2).resizable().scaledToFill() } }
+            .clipped()
+            .task(id: look) {
+                // Waits for a slider to pause, so dragging one doesn't redraw every picture on the way.
+                if shown != nil { try? await Task.sleep(for: .milliseconds(120)); if Task.isCancelled { return } }
+                shown = Film.shared?.picture(look, CGSize(width: 220, height: 96))
+            }
+    }
+}
+
 struct PaletteCard: View {
     static let height: CGFloat = 122
     @Environment(\.colorScheme) private var scheme
@@ -92,7 +135,9 @@ struct PaletteCard: View {
     var body: some View {
         Button(action: pick) {
             VStack(alignment: .leading, spacing: 0) {
-                PalettePicture(palette: palette, dark: scheme == .dark).frame(height: 82)
+                // With a strong background on, this is that background in these colors.
+                if Look.shared.backdrop.film { FilmPicture(look: .init(scene: Look.shared.backdrop, inks: .make(dark: scheme == .dark, time: .afternoon, palette: palette), tune: Look.shared.tune(dark: scheme == .dark))).frame(height: 82) }
+                else { PalettePicture(palette: palette, dark: scheme == .dark).frame(height: 82) }
                 HStack(spacing: 6) {
                     Text(palette.name).fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(1)
                     Spacer(minLength: 0)
