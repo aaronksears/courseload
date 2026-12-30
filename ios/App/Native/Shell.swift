@@ -131,8 +131,8 @@ enum NativeRoute: Hashable {
         case .assignment(let id):
             AssignmentPage(id: id)
         case .klass(let id):
-            ClassPage(id: id)
-        case .notes: NotesPage()
+            if #available(iOS 26.0, *), PaletteStore.isGlass { GlassClass(id: id) } else { ClassPage(id: id) }
+        case .notes: if #available(iOS 26.0, *), PaletteStore.isGlass { GlassNotes() } else { NotesPage() }
         case .note(let id): NotePage(id: id).id(id)
         case .newNote(let id): NotePage(id: id, fresh: true).id(id)
         }

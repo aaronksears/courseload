@@ -66,6 +66,12 @@ Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stay
 | Assignments, lectures list, colors and background | New layout. Making a palette is only on the Mac so far |
 | Recording, one lecture (transcript, summary, notes, files), the player over the tab bar | New layout |
 | Files kept with a lecture: add, open in the app, rename, take off, delete | New on iPhone |
-| Class pages, notes, assignment, quick add, search, study guides, topics, settings, family schedules | Dressed: Classic's layout in the new colors, cards and glass buttons |
-| Syllabus, choosing a class icon and its color, code and formulas in notes | Not on iPhone yet |
+| Class page: Overview, Work, Lectures, Topics, Study, class details | New layout |
+| Syllabus: add, replace, open in the app | New on iPhone |
+| Class icon and its own color, in the class form | New on iPhone |
+| Notes: list by class (classes fold), find, semester, new, recently deleted | New layout |
+| Code, code blocks and formulas in notes, while writing and reading | New on iPhone |
+| Widgets: Today, Due Soon, Start Recording, in the chosen background and class icons | New look; Classic's are unchanged |
+| Live Activity in the new colors | Built, not yet seen on a phone |
+| Assignment, quick add, search, study guides, topics, settings, family schedules | Dressed: Classic's layout in the new colors, cards and glass buttons |
 | iPad | Later; it doesn't offer the style yet |

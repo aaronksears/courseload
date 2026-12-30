@@ -1,3 +1,4 @@
+import QuickLook
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -985,13 +986,16 @@ struct ClassStudySection: View {
     @State private var error: String?
     @State private var removing: ClassStudyData.Material?
     @State private var shareFile: SharedFile?
+    @State private var shown: URL?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.card) {
-            Text("Study").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.top, Space.section - Space.card)
-                .padding(.bottom, Space.heading - Space.card)
+            if !PaletteStore.isGlass {
+                Text("Study").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, Space.section - Space.card)
+                    .padding(.bottom, Space.heading - Space.card)
+            }
             if let data {
                 exams(data)
                 materials(data)
@@ -1017,6 +1021,8 @@ struct ClassStudySection: View {
             }
         }
         .sheet(item: $shareFile) { ActivitySheet(items: [$0.url]) }
+        .quickLookPreview($shown)
+        .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == klass.id { Task { await load() } } }
         .confirmationDialog("Remove this material?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { m in
             Button("Remove \(m.title)", role: .destructive) {
@@ -1183,6 +1189,10 @@ struct ClassStudySection: View {
     }
 
     private func open(_ m: ClassStudyData.Material) async {
+        if PaletteStore.isGlass {
+            do { shown = try await FileCache.url(FileSpot(m, klass.id)) } catch { store.say(error.localizedDescription, error: true) }
+            return
+        }
         guard let r = try? await APIClient.shared?.ok("GET", "/materials/\(m.id)/file") else { return }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent((m.filename.isEmpty ? m.title : m.filename).replacingOccurrences(of: "/", with: "-"))
         try? r.data.write(to: url)

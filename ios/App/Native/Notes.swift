@@ -332,6 +332,7 @@ struct NotePage: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var notes = NoteStore.shared
     @StateObject private var editor = NoteTextController()
+    @StateObject private var tools = GlassNoteTools()
     @State private var reading = false
     @State private var other: String?  // the version from somewhere else, after a clash
     @State private var renaming = false
@@ -359,7 +360,7 @@ struct NotePage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .paperBackground()
+        .paperBackground(store.klass(notes.notes[id]?.class_id))
         .navigationBarTitleDisplayMode(.inline)
         .paperBar()
         .task {
@@ -451,18 +452,24 @@ struct NotePage: View {
                 VStack(alignment: .leading, spacing: 10) {
                     head
                     banners
-                    VStack(spacing: 0) {
-                        FormatBar(controller: editor)
-                        Divider().overlay(Theme.line)
-                        NoteTextView(noteId: id, text: notes.text(id), controller: editor) { notes.type(id, $0) }
+                    if #available(iOS 26.0, *), PaletteStore.isGlass {
+                        GlassNoteEditor(text: notes.text(id), tools: tools) { notes.type(id, $0) }
+                            .background(Ink.page).clipShape(.rect(cornerRadius: 24))
+                            .overlay(alignment: .bottom) { GlassNoteBar(tools: tools) }
+                    } else {
+                        VStack(spacing: 0) {
+                            FormatBar(controller: editor)
+                            Divider().overlay(Theme.line)
+                            NoteTextView(noteId: id, text: notes.text(id), controller: editor) { notes.type(id, $0) }
+                        }
+                        .background(Theme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.line))
                     }
-                    .background(Theme.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Theme.line))
                 }
                 .pageInsets()
                 // The room kept for the dock isn't needed while the keyboard covers it.
-                .padding(.bottom, typing ? -58 : 8)
+                .padding(.bottom, PaletteStore.isGlass ? 8 : typing ? -58 : 8)
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
@@ -470,7 +477,7 @@ struct NotePage: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(reading ? "Edit" : "Done") {
-                    if reading { reading = false; editor.focusSoon() } else { editor.endEditing(); reading = true }
+                    if reading { reading = false; focus() } else { editor.endEditing(); tools.endEditing(); reading = true }
                 }
                 .fontWeight(.semibold).tint(Theme.accent)
             }
@@ -496,13 +503,13 @@ struct NotePage: View {
                 if !name.isEmpty, name != note.title {
                     Task { do { try await notes.rename(id, name) } catch { store.say(error.localizedDescription, error: true) } }
                 }
-                if !reading { editor.focusSoon() }
+                if !reading { focus() }
             }
             Button("Cancel", role: .cancel) {}
         }
         .confirmationDialog("Delete this note?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) {
-                editor.endEditing()
+                editor.endEditing(); tools.endEditing()
                 Task {
                     do {
                         try await notes.delete(id)
@@ -512,6 +519,8 @@ struct NotePage: View {
             }
         } message: { Text("It's deleted here and in Obsidian. You can get it back for 30 days.") }
     }
+
+    private func focus() { if PaletteStore.isGlass { tools.focusSoon() } else { editor.focusSoon() } }
 
     private func move(_ note: NoteItem, _ classId: String) {
         let klass = store.klass(classId)

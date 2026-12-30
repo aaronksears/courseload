@@ -432,6 +432,7 @@ struct ClassFormSheet: View {
         var start: Date?, end: Date?
         var term = "", credits = "", notes = "", site = "", nicknames = "", instructions = ""
         var color = classColorChoices[0]
+        var icon = "", iconColor = ""
     }
 
     private static let dayOptions = ["Su", "M", "Tu", "W", "Th", "F", "Sa"]
@@ -498,6 +499,8 @@ struct ClassFormSheet: View {
                         }
                     }
 
+                    if #available(iOS 26.0, *), PaletteStore.isGlass { IconField(klass: look) }
+
                     InputField(label: "Nicknames (for quick add, comma-separated)", text: $f.nicknames, prompt: "orgo, ochem")
                         .autocorrectionDisabled()
                     InputField(label: "Course site", text: $f.site, prompt: "https://canvas.school.edu/courses/1234")
@@ -541,6 +544,15 @@ struct ClassFormSheet: View {
         }
         .presentationBackground(Theme.surface)
         .onAppear(perform: load)
+    }
+
+    /// The class as it would look, for choosing its icon.
+    private var look: Binding<ClassInfo> {
+        Binding(get: {
+            var c = initial ?? ClassInfo(id: "", name: "")
+            c.name = f.name; c.class_number = f.class_number; c.nicknames = f.nicknames; c.color = f.color; c.icon = f.icon; c.icon_color = f.iconColor
+            return c
+        }, set: { f.icon = $0.icon ?? ""; f.iconColor = $0.icon_color ?? "" })
     }
 
     private var termField: some View {
@@ -609,12 +621,13 @@ struct ClassFormSheet: View {
         f.name = c.name
         f.class_number = c.class_number ?? ""; f.section = c.section ?? ""; f.professor = c.professor ?? ""
         f.location = c.location ?? ""; f.room = c.room ?? ""
-        f.meetingDays = (c.meeting_days ?? "").split(separator: ",").map(String.init)
+        f.meetingDays = Lectures.weekdays(c.meeting_days).map { Self.dayOptions[$0] } // "M,W,F" or "MWF"
         f.start = c.start_time.flatMap { $0.isEmpty ? nil : QuickAddSheet.timeDate($0) }
         f.end = c.end_time.flatMap { $0.isEmpty ? nil : QuickAddSheet.timeDate($0) }
         f.term = c.term ?? ""; f.credits = c.credits ?? ""; f.notes = c.notes ?? ""
         f.site = c.site_url ?? ""; f.nicknames = c.nicknames ?? ""; f.instructions = c.summary_instructions ?? ""
         f.color = c.color ?? classColorChoices[0]
+        f.icon = c.icon ?? ""; f.iconColor = c.icon_color ?? ""
         showInstructions = !f.instructions.isEmpty
     }
 
@@ -638,8 +651,15 @@ struct ClassFormSheet: View {
         c.term = f.term.trimmingCharacters(in: .whitespaces); c.credits = f.credits; c.notes = f.notes
         c.site_url = site?.absoluteString ?? ""; c.nicknames = f.nicknames; c.summary_instructions = f.instructions
         c.color = f.color
+        // Only the Liquid Glass style has these, so in Classic they stay as they were.
+        if PaletteStore.isGlass { c.icon = f.icon; c.icon_color = f.iconColor }
         if initial != nil {
-            if await store.updateClass(c) { onSaved?(c); dismiss() }
+            if await store.updateClass(c) {
+                if PaletteStore.isGlass, let now = store.klass(c.id), (now.icon ?? "") != f.icon || (now.icon_color ?? "") != f.iconColor {
+                    store.say("The class is saved, but choosing its icon or icon color needs the newest server. Open Settings, then Server, and press Update now.", error: true)
+                }
+                onSaved?(c); dismiss()
+            }
         } else {
             var body = (try? JSONSerialization.jsonObject(with: JSONEncoder().encode(c))) as? [String: Any] ?? [:]
             body.removeValue(forKey: "id")

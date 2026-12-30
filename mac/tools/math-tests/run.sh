@@ -4,5 +4,5 @@ set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
-swiftc -o "$out/math" "$here/main.swift" "$here/../../Sources/CourseLoad/B/Study/MathText.swift"
+swiftc -o "$out/math" "$here/main.swift" "$here/../../../ios/Core/MathText.swift" "$here/../../../ios/Glass/Native.swift"
 "$out/math" "$@"

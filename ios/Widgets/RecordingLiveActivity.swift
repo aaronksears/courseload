@@ -49,7 +49,7 @@ struct RecordingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RecordingActivityAttributes.self) { context in
             LockScreenRecording(attributes: context.attributes, state: context.state)
-                .activityBackgroundTint(LivePalette.paper.opacity(0.92))
+                .activityBackgroundTint(LivePalette.paper.opacity(PaletteStore.isGlass ? 0.6 : 0.92))
                 .activitySystemActionForegroundColor(LivePalette.ink)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -115,9 +115,9 @@ private struct Lecture: View {
                 Text(state.word).font(.caption.weight(.semibold)).foregroundStyle(state.tint)
             }
             HStack(spacing: 7) {
-                Capsule().fill(Color(hex: attributes.colorHex)).frame(width: 4, height: 18)
+                if PaletteStore.isGlass { WidgetTile(name: attributes.className, hex: attributes.colorHex, size: 24).environment(\.colorScheme, .dark) } else { Capsule().fill(Color(hex: attributes.colorHex)).frame(width: 4, height: 18) }
                 Text(attributes.className)
-                    .font(.system(compact ? .headline : .title3, design: .serif, weight: .semibold))
+                    .font(.system(compact ? .headline : .title3, design: PaletteStore.isGlass ? .default : .serif, weight: .semibold))
                     .foregroundStyle(compact ? .white : LivePalette.ink)
                     .minimumScaleFactor(0.75)
             }

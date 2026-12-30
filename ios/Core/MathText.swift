@@ -1,30 +1,39 @@
-import AppKit
 import CoreText
+import SwiftUI
 
 /// Draws a formula written the usual way (LaTeX, as in Obsidian): `\frac{1}{2}`, `x^2`, `\sqrt{x}`.
 /// It covers what class notes need. Anything it doesn't know is shown as typed, so nothing is ever lost.
 enum MathText {
-    struct Drawing { var image: NSImage; var width: CGFloat, up: CGFloat, down: CGFloat }
+    struct Drawing { var image: NativeImage; var width: CGFloat, up: CGFloat, down: CGFloat }
 
     private final class Kept { let d: Drawing; init(_ d: Drawing) { self.d = d } }
     nonisolated(unsafe) private static let kept: NSCache<NSString, Kept> = { let c = NSCache<NSString, Kept>(); c.countLimit = 400; return c }()
 
     /// Nil when there's nothing to draw. `widest`: shrinks a long formula to fit its column.
-    static func draw(_ source: String, size: CGFloat, color: NSColor, widest: CGFloat = .infinity) -> Drawing? {
+    static func draw(_ source: String, size: CGFloat, color: NativeColor, widest: CGFloat = .infinity) -> Drawing? {
         let key = "\(size)|\(widest)|\(color.hash)|\(source)" as NSString
         if let k = kept.object(forKey: key) { return k.d }
         var p = Parser(source)
         let box = Layout.row(p.all(), size)
         guard box.w > 0.5 else { return nil }
         let pad: CGFloat = 1.5, k = min(1, max(0.4, (widest - pad * 2) / box.w)), up = ceil(box.up * k + pad), down = ceil(box.down * k + pad), w = ceil(box.w * k + pad * 2)
+        func paint(_ c: CGContext) { c.textMatrix = .identity; c.translateBy(x: pad, y: down); c.scaleBy(x: k, y: k); box.draw(c, .zero) }
+        #if os(macOS)
         let image = NSImage(size: NSSize(width: w, height: up + down), flipped: false) { _ in
             guard let c = NSGraphicsContext.current?.cgContext else { return false }
-            color.setFill(); color.setStroke(); c.textMatrix = .identity
-            c.translateBy(x: pad, y: down); c.scaleBy(x: k, y: k); box.draw(c, .zero)
+            color.setFill(); color.setStroke(); paint(c)
             return true
         }
         image.cacheMode = .never // so it follows light and dark
         image.accessibilityDescription = source
+        #else
+        // Drawn in black and used as a stencil, so it takes the color of the words around it.
+        let image = UIGraphicsImageRenderer(size: CGSize(width: w, height: up + down)).image { r in
+            let c = r.cgContext; UIColor.black.setFill(); UIColor.black.setStroke()
+            c.translateBy(x: 0, y: up + down); c.scaleBy(x: 1, y: -1); paint(c)
+        }.withRenderingMode(.alwaysTemplate)
+        image.accessibilityLabel = source
+        #endif
         let d = Drawing(image: image, width: w, up: up, down: down)
         kept.setObject(Kept(d), forKey: key)
         return d

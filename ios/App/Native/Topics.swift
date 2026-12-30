@@ -265,10 +265,12 @@ struct ClassTopicsSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.card) {
-            Text("Topics").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
-                .accessibilityAddTraits(.isHeader)
-                .padding(.top, Space.section - Space.card)
-                .padding(.bottom, Space.heading - Space.card)
+            if !PaletteStore.isGlass {
+                Text("Topics").displayFont(24, relativeTo: .title2).foregroundStyle(Theme.ink)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, Space.section - Space.card)
+                    .padding(.bottom, Space.heading - Space.card)
+            }
             if let data {
                 header(data)
                 if !data.topics.isEmpty {

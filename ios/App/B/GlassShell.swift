@@ -19,7 +19,7 @@ struct GlassShell: View {
             Tab("Week", systemImage: "calendar", value: Spot.week) { stack(.week) { GlassWeek() } }
             Tab("Add", systemImage: "plus.circle.fill", value: Spot.add) { Color.clear }
             Tab("Lectures", systemImage: "waveform", value: Spot.lectures) { stack(.lectures) { GlassLectures() } }
-            Tab("Notes", systemImage: "note.text", value: Spot.notes) { stack(.notes) { NotesPage().modifier(Dressed()).toolbar { GlassTop() } } }
+            Tab("Notes", systemImage: "note.text", value: Spot.notes) { stack(.notes) { GlassNotes().toolbar { GlassTop() } } }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
         .modifier(RecordStrip(open: { recording = true }))
@@ -48,6 +48,7 @@ struct GlassShell: View {
         }
         .sheet(item: router.quickViewItem) { AssignmentQuickView(id: $0.id).tint(Theme.accent) }
         .onChange(of: Look.shared.palette) { Style.shared.paint() }
+        .modifier(WidgetShare())
         .environment(\.openURL, OpenURLAction { InAppLinks.result($0) })
         .environment(\.openLooks, { looks = true }).environment(\.openRecorder, { recording = true })
         .environmentObject(router)

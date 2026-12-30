@@ -7,7 +7,7 @@ struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "app.courseload.ios.today", provider: TodayProvider()) { entry in
             TodayWidgetView(entry: entry)
-                .containerBackground(for: .widget) { Theme.surface }
+                .containerBackground(for: .widget) { WidgetBack { Theme.surface } }
                 .widgetURL(URL(string: "courseload://day"))
         }
         .configurationDisplayName("Today")
@@ -170,14 +170,14 @@ struct TodayCard: View {
     private var home: some View {
         VStack(alignment: .leading, spacing: size == .small ? 5 : 8) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Today").font(.system(size == .small ? .headline : .title3, design: .serif).weight(.semibold)).foregroundStyle(Theme.ink)
+                Text("Today").font(.widgetHead(size == .small ? .headline : .title3)).foregroundStyle(Theme.ink)
                 Spacer(minLength: 4)
                 Text(entry.date.formatted(size == .small ? .dateTime.weekday(.abbreviated).day() : .dateTime.weekday(.wide).month(.abbreviated).day()))
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.accent).lineLimit(1)
             }
             if let message {
                 Spacer(minLength: 0)
-                Text(message).font(.subheadline).foregroundStyle(Theme.muted)
+                Text(message).font(.subheadline).foregroundStyle(Theme.muted).modifier(WidgetSheet())
                 Spacer(minLength: 0)
             } else {
                 // As many rows as fit, whatever the phone and text size.
@@ -206,18 +206,21 @@ struct TodayCard: View {
     @ViewBuilder private func rows(_ limit: Int) -> some View {
         switch size {
         case .small:
+            let glass = PaletteStore.isGlass
             let n = Today.share(limit, between: [plan.events.count, plan.work.count, plan.todos.count])
             let more = plan.count - n.reduce(0, +)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: glass ? 6 : 4) {
                 ForEach(plan.events.prefix(n[0])) { event($0) }
                 ForEach(plan.work.prefix(n[1])) { work($0) }
                 ForEach(plan.todos.prefix(n[2])) { todo($0) }
                 if more > 0 { moreText(more) }
             }
+            .frame(maxWidth: glass ? .infinity : nil, alignment: .leading)
+            .modifier(WidgetSheet())
         case .medium:
             // Two columns: the calendar beside things to do, or assignments beside to-dos on a
             // day with no events. A list on its own runs over both.
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: PaletteStore.isGlass ? 17 : 12) {
                 if !plan.events.isEmpty && tasks > 0 {
                     let n = Today.share(limit, between: [plan.work.count, plan.todos.count])
                     eventColumn(limit)
@@ -264,7 +267,7 @@ struct TodayCard: View {
         }
     }
 
-    private var divider: some View { Rectangle().fill(Theme.line).frame(width: 1) }
+    @ViewBuilder private var divider: some View { if !PaletteStore.isGlass { Rectangle().fill(Theme.line).frame(width: 1) } }
 
     private func eventColumn(_ limit: Int) -> some View {
         column("Calendar", more: plan.events.count - limit) {
@@ -276,14 +279,15 @@ struct TodayCard: View {
     private func column<C: View>(_ title: String, more: Int, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 4) {
-                Text(title.uppercased()).font(.caption2.weight(.bold)).tracking(0.6).foregroundStyle(Theme.muted)
+                Text(PaletteStore.isGlass ? title : title.uppercased()).font(.caption2.weight(.bold)).tracking(PaletteStore.isGlass ? 0 : 0.6).foregroundStyle(Theme.muted)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
                 if more > 0 { moreText(more) }
             }
             content()
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: PaletteStore.isGlass && size != .large ? .infinity : nil, alignment: .topLeading)
+        .modifier(WidgetSheet(out: size == .large ? 7 : 5, down: size == .large ? 0 : 7))
     }
 
     private func moreText(_ n: Int) -> some View {
@@ -297,7 +301,7 @@ struct TodayCard: View {
 
     private func event(_ e: TodayEvent) -> some View {
         let time = narrow ? e.label(at: plan.minute) : e.range
-        return barRow(e.color, e.title, time + (e.place.isEmpty || narrow ? "" : " · \(e.place)"))
+        return barRow(e.color, "", e.title, time + (e.place.isEmpty || narrow ? "" : " · \(e.place)"))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(e.title), \(e.label(at: plan.minute)), calendar event")
     }
@@ -307,7 +311,7 @@ struct TodayCard: View {
         let late = plan.day.isEmpty ? false : w.isLate(on: plan.day, minute: plan.minute)
         // The gallery's sample has no real dates.
         let when = plan.day.isEmpty ? "Due \(Schedule.minutes(w.time).map(Today.clock) ?? "today")" : w.label(on: plan.day, minute: plan.minute)
-        let row = barRow(w.color, w.title, narrow ? when : "\(w.className) · \(when)", late: late)
+        let row = barRow(w.color, w.className, w.title, narrow ? when : "\(w.className) · \(when)", late: late)
         if size != .small, let url = URL(string: "courseload://assignments/\(w.id)") {
             Link(destination: url) { row }
         } else {
@@ -317,15 +321,17 @@ struct TodayCard: View {
 
     private func todo(_ t: TodayTodo) -> some View {
         let late = !plan.day.isEmpty && (t.date ?? "9999") < plan.day
-        return HStack(spacing: 6) {
+        let glass = PaletteStore.isGlass, tile: CGFloat = narrow ? 22 : 28
+        return HStack(spacing: glass ? 7 : 6) {
             // A finger needs more room than the circle takes, so the button spreads past the row.
             Button(intent: TapTodoIntent(id: t.id)) {
-                Image(systemName: t.isDone ? "checkmark.circle.fill" : t.status == "in_progress" ? "circle.lefthalf.filled" : "circle")
-                    .font(.system(size: narrow ? 13 : 16, weight: .medium)).foregroundStyle(late && !t.isDone ? Theme.danger : Theme.accent)
-                    .frame(width: narrow ? 30 : 36, height: narrow ? 24 : 28).contentShape(Rectangle())
+                Image(systemName: PaletteStore.isGlass ? (t.isDone ? "checkmark.square.fill" : t.status == "in_progress" ? "square.lefthalf.filled" : "square") : t.isDone ? "checkmark.circle.fill" : t.status == "in_progress" ? "circle.lefthalf.filled" : "circle")
+                    .font(.system(size: glass ? (narrow ? 13 : 16) : narrow ? 13 : 16, weight: .medium)).foregroundStyle(late && !t.isDone ? Theme.danger : Theme.accent)
+                    .frame(width: glass ? tile + 14 : narrow ? 30 : 36, height: narrow ? 24 : 28).contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, narrow ? -8 : -10).padding(.vertical, -6)
+            // In Liquid Glass it takes the same width as a class icon, so both line up.
+            .padding(.horizontal, glass ? -7 : narrow ? -8 : -10).padding(.vertical, glass ? -2 : -6)
             .accessibilityLabel(t.isDone ? "Undo \(t.title)" : "Check off \(t.title)")
             Text(t.title).font(titleFont).strikethrough(t.isDone).foregroundStyle(Theme.ink.opacity(t.isDone ? 0.5 : 1)).lineLimit(1)
                 .accessibilityLabel("\(t.title), to-do\(t.isDone ? ", done" : late ? ", late" : "")")
@@ -337,9 +343,9 @@ struct TodayCard: View {
 
     private var titleFont: Font { narrow ? .caption.weight(.semibold) : .subheadline.weight(.semibold) }
 
-    private func barRow(_ color: String, _ title: String, _ detail: String, late: Bool = false) -> some View {
+    private func barRow(_ color: String, _ klass: String, _ title: String, _ detail: String, late: Bool = false) -> some View {
         HStack(spacing: 7) {
-            Capsule().fill(Color(hex: color)).frame(width: 3)
+            if PaletteStore.isGlass { WidgetTile(name: klass, hex: color, symbol: klass.isEmpty ? "calendar" : nil, size: narrow ? 22 : 28) } else { Capsule().fill(Color(hex: color)).frame(width: 3) }
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(titleFont).foregroundStyle(Theme.ink).lineLimit(1)
                 Text(detail).font(.caption2).foregroundStyle(late ? Theme.danger : Theme.muted).lineLimit(1)

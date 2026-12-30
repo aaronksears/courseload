@@ -69,7 +69,7 @@ private struct NoteBlockView: View {
     var body: some View {
         switch block {
         case .heading(let level, let s):
-            Text(Self.styled(s))
+            Self.drawn(s, scale: level == 1 ? 1.4 : level == 2 ? 1.18 : 1)
                 .displayFont(level == 1 ? 24 : level == 2 ? 20 : 17, relativeTo: level == 1 ? .title2 : level == 2 ? .title3 : .headline)
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
@@ -116,7 +116,7 @@ private struct NoteBlockView: View {
     }
 
     private func words(_ s: String) -> some View {
-        Text(Self.styled(s)).font(.body).lineSpacing(4).foregroundStyle(Theme.ink.opacity(0.87))
+        Self.drawn(s).font(.body).lineSpacing(4).foregroundStyle(Theme.ink.opacity(0.87))
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -138,6 +138,26 @@ private struct NoteBlockView: View {
             words(it.text).strikethrough(it.checked == true, color: Theme.ink.opacity(0.3)).opacity(it.checked == true ? 0.55 : 1)
         }
         .padding(.leading, CGFloat(it.depth) * 22)
+    }
+
+    /// The same words, with formulas drawn the way you'd write them. Classic shows them as typed.
+    static func drawn(_ s: String, scale: CGFloat = 1) -> Text {
+        guard PaletteStore.isGlass, s.contains("$") else { return Text(styled(s)) }
+        let size = UIFont.preferredFont(forTextStyle: .body).pointSize * 1.1 * scale
+        var out = Text(verbatim: "")
+        for (i, line) in s.components(separatedBy: "\n").enumerated() {
+            if i > 0 { out = Text("\(out)\n") }
+            let l = line as NSString; var at = 0
+            for x in NoteText.spans(line) where x.kind == .math {
+                let w = NoteMarks.whole(x, l); guard w.from >= at else { continue }
+                let source = l.substring(with: NSRange(location: x.a, length: x.b - x.a))
+                guard let d = MathText.draw(source, size: size, color: .black, widest: 300) else { continue }
+                out = Text("\(out)\(Text(styled(l.substring(with: NSRange(location: at, length: w.from - at)))))\(Text(Image(uiImage: d.image)).baselineOffset(-d.down).accessibilityLabel(source))")
+                at = w.to
+            }
+            out = Text("\(out)\(Text(styled(l.substring(from: at))))")
+        }
+        return out
     }
 
     /// Words with their bold, italic, highlights and links.

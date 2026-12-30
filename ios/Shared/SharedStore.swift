@@ -71,7 +71,7 @@ enum SharedStore {
     static func signOut() {
         token = nil
         userName = ""
-        for key in ["classes", "terms", "dueSoon", "today"] { d.removeObject(forKey: key) }
+        for key in ["classes", "terms", "dueSoon", "today", "glassTiles"] { d.removeObject(forKey: key) }
     }
 
     // MARK: cached server data (JSON), so things work offline in class

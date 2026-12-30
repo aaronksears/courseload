@@ -130,7 +130,9 @@ enum PaletteStore {
     }
 
     static func reload() {
-        lock.lock(); cache = nil; lock.unlock()
+        // A widget's process can outlive a change made in the app, so the style is read again too.
+        let g = SharedStore.load(GlassPair.self, key: "glassColors")
+        lock.lock(); cache = nil; glassPair = g; lock.unlock()
     }
 
     static func tokens(dark: Bool) -> Palette.Tokens {

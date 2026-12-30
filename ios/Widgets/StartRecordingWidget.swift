@@ -8,7 +8,7 @@ struct StartRecordingWidget: Widget {
         StaticConfiguration(kind: "app.courseload.ios.start-recording", provider: UpNextProvider()) { entry in
             StartRecordingView(entry: entry)
                 .widgetURL(URL(string: "courseload://record-now"))
-                .containerBackground(for: .widget) { UpNextBackground(entry: entry) }
+                .containerBackground(for: .widget) { WidgetBack { UpNextBackground(entry: entry) } }
         }
         .configurationDisplayName("Start recording")
         .description("Shows the class meeting now and what's next. Tap to open CourseLoad and start recording.")
@@ -114,7 +114,7 @@ struct UpNextCard: View {
         case .medium:
             HStack(alignment: .top, spacing: 0) {
                 main.frame(maxWidth: .infinity, alignment: .leading)
-                Rectangle().fill(Theme.line).frame(width: 1).padding(.horizontal, 12)
+                Rectangle().fill(PaletteStore.isGlass ? .clear : Theme.line).frame(width: 1).padding(.horizontal, 12)
                 upNext.frame(maxWidth: .infinity, alignment: .leading)
             }
         case .small: main
@@ -133,19 +133,21 @@ struct UpNextCard: View {
                     .font(.caption2.weight(.bold)).tracking(0.6)
                     .foregroundStyle(entry.now != nil ? Theme.danger : Theme.muted)
                 Spacer()
-                ZStack {
-                    Circle().fill(Theme.record)
-                    Image(systemName: "mic.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                if PaletteStore.isGlass { WidgetMic() } else {
+                    ZStack {
+                        Circle().fill(Theme.record)
+                        Image(systemName: "mic.fill").font(.system(size: 15, weight: .semibold)).foregroundStyle(.white)
+                    }
+                    .frame(width: 34, height: 34)
                 }
-                .frame(width: 34, height: 34)
             }
             Spacer(minLength: 6)
             if let m = focus {
                 HStack(alignment: .top, spacing: 7) {
-                    Capsule().fill(Color(hex: m.klass.color)).frame(width: 4)
+                    if PaletteStore.isGlass { WidgetTile(name: m.klass.name, hex: m.klass.color ?? "", size: 30) } else { Capsule().fill(Color(hex: m.klass.color)).frame(width: 4) }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(m.klass.name)
-                            .font(.system(size: 19, weight: .semibold, design: .serif))
+                            .font(.system(size: PaletteStore.isGlass ? 17 : 19, weight: PaletteStore.isGlass ? .bold : .semibold, design: PaletteStore.isGlass ? .default : .serif))
                             .foregroundStyle(Theme.ink).lineLimit(2).minimumScaleFactor(0.75)
                         Text(entry.now != nil ? (entry.lecture ?? "Lecture") : when(m))
                             .font(.caption.weight(.medium)).foregroundStyle(Theme.ink.opacity(0.85)).lineLimit(1)
@@ -154,11 +156,14 @@ struct UpNextCard: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: PaletteStore.isGlass ? .infinity : nil, alignment: .leading).modifier(WidgetSheet(out: size == .small ? 7 : 5))
             } else {
+                VStack(alignment: .leading, spacing: 0) {
                 Text(entry.signedIn ? "No classes this week" : "Open CourseLoad to sign in")
-                    .font(.system(size: 17, weight: .semibold, design: .serif))
+                    .font(.system(size: 17, weight: .semibold, design: PaletteStore.isGlass ? .default : .serif))
                     .foregroundStyle(Theme.ink).lineLimit(2)
                 Text("Tap to record").font(.caption2).foregroundStyle(Theme.muted).padding(.top, 3)
+                }.modifier(WidgetSheet())
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -166,15 +171,15 @@ struct UpNextCard: View {
 
     private var upNext: some View {
         let rows = Array(entry.next.filter { $0 != focus }.prefix(3))
-        return VStack(alignment: .leading, spacing: 8) {
+        return VStack(alignment: .leading, spacing: PaletteStore.isGlass ? 6 : 8) {
             Text("LATER").font(.caption2.weight(.bold)).tracking(0.6).foregroundStyle(Theme.muted)
-                .frame(height: 34, alignment: .center)
+                .frame(height: PaletteStore.isGlass ? 14 : 34, alignment: .center)
             if rows.isEmpty {
                 Text("Nothing else this week").font(.caption).foregroundStyle(Theme.muted)
             }
             ForEach(rows, id: \.self) { m in
                 HStack(alignment: .top, spacing: 7) {
-                    Capsule().fill(Color(hex: m.klass.color)).frame(width: 3)
+                    if PaletteStore.isGlass { WidgetTile(name: m.klass.name, hex: m.klass.color ?? "", size: 24) } else { Capsule().fill(Color(hex: m.klass.color)).frame(width: 3) }
                     VStack(alignment: .leading, spacing: 1) {
                         Text(m.klass.name).font(.caption.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
                         Text(when(m)).font(.caption2).foregroundStyle(Theme.muted).lineLimit(1)
@@ -184,6 +189,7 @@ struct UpNextCard: View {
             }
             Spacer(minLength: 0)
         }
+        .frame(maxWidth: PaletteStore.isGlass ? .infinity : nil, alignment: .leading).modifier(WidgetSheet(out: 5)).padding(.top, PaletteStore.isGlass ? -7 : 0)
     }
 
     private var lockScreen: some View {

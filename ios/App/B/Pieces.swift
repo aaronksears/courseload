@@ -141,10 +141,12 @@ struct GlassWork<E: View>: View {
     /// Shows the day it's due instead of only the time.
     var dated = false
     var tap = true
+    /// On its own class's page, where the class goes without saying.
+    var inClass = false
     @ViewBuilder var end: E
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var router: Router
-    init(_ a: Assignment, dated: Bool = false, tap: Bool = true, @ViewBuilder end: () -> E = { EmptyView() }) { self.a = a; self.dated = dated; self.tap = tap; self.end = end() }
+    init(_ a: Assignment, dated: Bool = false, tap: Bool = true, inClass: Bool = false, @ViewBuilder end: () -> E = { EmptyView() }) { self.a = a; self.dated = dated; self.tap = tap; self.inClass = inClass; self.end = end() }
 
     var body: some View {
         let k = store.klass(a.class_id), late = !a.isDone && a.due_date < Day.today, has = E.self != EmptyView.self
@@ -154,7 +156,7 @@ struct GlassWork<E: View>: View {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(a.title).font(.body.weight(.semibold)).strikethrough(a.isDone).foregroundStyle(a.isDone ? Ink.quiet : Ink.ink).lineLimit(2).multilineTextAlignment(.leading)
-                        Text(has ? "Due " + Day.inline(a.due_date) : k?.name ?? "").font(.subheadline).foregroundStyle(has && late ? Ink.late : Ink.quiet).lineLimit(1)
+                        Text(has ? "Due " + Day.inline(a.due_date) : inClass ? a.kind.label : k?.name ?? "").font(.subheadline).foregroundStyle(has && late ? Ink.late : Ink.quiet).lineLimit(1)
                     }
                     Spacer(minLength: 4)
                     if !has {
@@ -240,8 +242,9 @@ struct GlassTodos: View {
 struct GlassTile: View {
     var klass: ClassInfo, size: CGFloat = 52
     @Environment(\.colorScheme) private var scheme
+    static func shades(_ k: ClassInfo, dark: Bool) -> (back: UInt32, mark: UInt32) { if let own = k.icon_color, !own.isEmpty { Shade.tile(own: own) } else { Shade.tile(k.color, dark: dark) } }
     var body: some View {
-        let t = if let own = klass.icon_color, !own.isEmpty { Shade.tile(own: own) } else { Shade.tile(klass.color, dark: scheme == .dark) }
+        let t = Self.shades(klass, dark: scheme == .dark)
         Image(systemName: ClassIcon.of(klass).symbol).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(Color(t.mark, t.mark)).frame(width: size, height: size).background(Color(t.back, t.back), in: .rect(cornerRadius: size * 0.28)).accessibilityHidden(true)
     }
 }

@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// The parts of a class page.
 enum ClassPart: String, CaseIterable {
@@ -37,13 +36,5 @@ final class ClassData: ObservableObject {
     /// Every meeting of the class, joined with its recordings and notes, oldest first.
     func schedule(_ k: ClassInfo) -> [Lectures.Row] {
         Lectures.schedule(k, Store.shared.terms.first { $0.name == k.term }, recs ?? [], today: Day.today, notes: NoteStore.shared.inClass(k.id))
-    }
-}
-
-extension Materials {
-    /// Asks for files, then adds them.
-    static func choose(_ classId: String, date: String? = nil, kind: String? = nil) {
-        let p = NSOpenPanel(); p.allowsMultipleSelection = kind == nil; p.canChooseDirectories = false; p.prompt = "Add"
-        if p.runModal() == .OK { let urls = p.urls; Task { await add(classId, urls, date: date, kind: kind) } }
     }
 }

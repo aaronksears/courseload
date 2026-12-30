@@ -404,7 +404,7 @@ semester's General. A class's own notes are under **Other notes**, below its lec
   type. Select words first, or put the cursor in a word. Press the button again to take it off.
   With a keyboard: Cmd/Ctrl+B, I, and Shift+H for yellow. It saves as you type. With no signal
   it's kept on that device and sent later.
-- **Code and formulas (Mac, Liquid Glass):** select words and press Command-E for code, or
+- **Code and formulas (Mac and iPhone, Liquid Glass; on iPhone, use the buttons over the keyboard):** select words and press Command-E for code, or
   Shift-Command-E for a formula. Formulas use the same writing as Obsidian (`$x^2$`,
   `$\frac{1}{2}$`) and are drawn once the cursor leaves them. Other apps show what you typed.
   For a block of code, type ``` and press Return, then type the code. Ending it with ``` or
@@ -469,7 +469,7 @@ have Claude write a study guide for it.
 
 ## Change the look
 
-**Settings > Appearance > Style** (iPhone, iOS 26 or later) switches between Classic and Liquid Glass. In Liquid Glass, tap the semester at the top left for **Colors and Background**.
+**Settings > Appearance > Style** (iPhone, iOS 26 or later) switches between Classic and Liquid Glass. In Liquid Glass, tap the semester at the top left for **Colors and Background**. The widgets follow your colors, background and class icons. A class's page has a **Syllabus** button at the top right, and **More > Edit Class > Icon** changes its icon.
 
 **Settings > Appearance** has color palettes, heading and body fonts, and backgrounds. To
 make your own palette, pick one and click **Customize a copy**. **Celebrations** turns

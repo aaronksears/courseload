@@ -60,7 +60,7 @@ struct DueSoonWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "app.courseload.ios.due", provider: DueProvider()) { entry in
             DueSoonView(entry: entry)
-                .containerBackground(for: .widget) { Theme.surface }
+                .containerBackground(for: .widget) { WidgetBack { Theme.surface } }
                 .widgetURL(URL(string: "courseload://due"))
         }
         .configurationDisplayName("Due Soon")
@@ -121,29 +121,44 @@ private struct HomeDueList: View {
     let compact: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: compact ? 6 : 7) {
+        VStack(alignment: .leading, spacing: PaletteStore.isGlass ? 4 : compact ? 6 : 7) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Due soon").font(.system(.headline, design: .serif)).foregroundStyle(Theme.ink)
+                Text("Due soon").font(PaletteStore.isGlass ? .widgetHead(limit <= 3 ? .headline : .title3) : .system(.headline, design: .serif)).foregroundStyle(Theme.ink)
                 Spacer()
                 if !entry.items.isEmpty {
                     Text("\(entry.items.count)").font(.caption.bold()).foregroundStyle(Theme.accent)
                 }
             }
             if !entry.signedIn {
-                Text("Open CourseLoad to sign in.").font(.caption).foregroundStyle(Theme.muted)
+                Text("Open CourseLoad to sign in.").font(.caption).foregroundStyle(Theme.muted).modifier(WidgetSheet())
             } else if entry.items.isEmpty {
                 Spacer()
-                Text("Nothing due this week.").font(.caption).foregroundStyle(Theme.muted)
+                Text("Nothing due this week.").font(.caption).foregroundStyle(Theme.muted).modifier(WidgetSheet())
                 Spacer()
             } else {
+                // The glass rows are taller, so as many as fit.
+                ViewThatFits(in: .vertical) { ForEach(PaletteStore.isGlass ? Array((1...limit).reversed()) : [limit], id: \.self) { rows($0, small: limit <= 3) } }
+                    .frame(maxWidth: .infinity, alignment: .leading).modifier(WidgetSheet())
+                if !PaletteStore.isGlass { Spacer(minLength: 0) }
+            }
+            if entry.stale {
+                Text("Offline · last update \(SharedStore.dueSoon?.fetchedAt.formatted(date: .omitted, time: .shortened) ?? "")")
+                    .font(.system(size: 9)).foregroundStyle(Theme.muted)
+            }
+        }
+        .frame(maxHeight: PaletteStore.isGlass ? .infinity : nil, alignment: .top)
+    }
+
+    private func rows(_ limit: Int, small: Bool) -> some View {
+        VStack(alignment: .leading, spacing: PaletteStore.isGlass ? (small ? 3 : 6) : compact ? 6 : 7) {
                 ForEach(entry.items.prefix(limit)) { item in
                     // Medium and large widgets open each assignment's page in the app;
                     // the small one opens the Home tab (widgets that small take one link).
                     Link(destination: URL(string: "courseload://assignments/\(item.id)")!) {
                     HStack(spacing: 7) {
-                        RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: item.colorHex)).frame(width: 3)
+                        if PaletteStore.isGlass { WidgetTile(name: item.className, hex: item.colorHex, size: compact ? 22 : small ? 24 : 28) } else { RoundedRectangle(cornerRadius: 1.5).fill(Color(hex: item.colorHex)).frame(width: 3) }
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(item.title).font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium))
+                            Text(item.title).font(PaletteStore.isGlass ? (small ? .caption.weight(.semibold) : .subheadline.weight(.semibold)) : compact ? .caption.weight(.medium) : .subheadline.weight(.medium))
                                 .foregroundStyle(Theme.ink).lineLimit(1)
                             Text(compact ? DueSoon.shortLabel(item) : "\(item.className) · \(DueSoon.label(item))")
                                 .font(.caption2).foregroundStyle(item.overdue ? Theme.danger : Theme.muted).lineLimit(1)
@@ -153,12 +168,6 @@ private struct HomeDueList: View {
                     }
                     .disabled(compact)
                 }
-                Spacer(minLength: 0)
-            }
-            if entry.stale {
-                Text("Offline · last update \(SharedStore.dueSoon?.fetchedAt.formatted(date: .omitted, time: .shortened) ?? "")")
-                    .font(.system(size: 9)).foregroundStyle(Theme.muted)
-            }
         }
     }
 }
