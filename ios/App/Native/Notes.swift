@@ -454,6 +454,8 @@ struct NotePage: View {
                     banners
                     if #available(iOS 26.0, *), PaletteStore.isGlass {
                         GlassNoteEditor(text: notes.text(id), tools: tools) { notes.type(id, $0) }
+                            // Lines fade out under the top edge instead of being cut.
+                            .mask { VStack(spacing: 0) { LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 16); Color.black } }
                             .background(Ink.page).clipShape(.rect(cornerRadius: 24))
                             .overlay(alignment: .bottom) { GlassNoteBar(tools: tools) }
                     } else {
