@@ -45,8 +45,8 @@ Success means the student opens it and knows what to do, and never loses a lectu
 |---|---|
 | Website, desktop layout | React, in `frontend/src/pages` and `frontend/src/components` |
 | Website, touch layout | React, in `frontend/src/touch`; also an installable web app |
-| Mac app | Two designs. A: the website in a native window. B: native Liquid Glass pages for everything (see `docs/design-b.md`). Both have the recorder, menu bar and hotkeys |
-| iPhone and iPad app | Fully native SwiftUI, no web view, with widgets and a Live Activity |
+| Mac app | Two styles. Classic (A): the website in a native window. Liquid Glass (B): native pages for everything (see `docs/design-b.md`). Both have the recorder, menu bar and hotkeys |
+| iPhone and iPad app | Fully native SwiftUI, with widgets and a Live Activity. The same two styles; Liquid Glass on iPad is laid out like the Mac |
 | Android app | The touch website, plus native sign-in, tab bar, recorder and notifications |
 
 - `docs/iphone-native/PARITY.md` lists which app has which feature. A shared feature changes in every app it belongs in.

@@ -2,8 +2,8 @@
 
 In the app, design A is called **Classic** and design B is called **Liquid Glass**.
 
-Every feature the Mac app has in design A, and where it is in design B. Since stage 5 the Mac's
-design B does all of it without opening design A. iPhone and iPad are stage 6. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
+It's on the Mac, iPhone and iPad, never the website or Android. The first table is the Mac: every
+feature of design A, and where it is in design B. iPhone and iPad follow. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
 
 | Area | Feature | Design B |
 |---|---|---|
@@ -30,7 +30,7 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 | Lecture | Explain selected words: three ways, model and price, saved answers | Done |
 | Lecture | A page for a lecture that hasn't been recorded | Done |
 | Lecture | Files: add, drop on the page, open, rename, take off, delete. They're the class's files too | Done, on iPhone too |
-| Lecture | A file on either side of the page: this lecture's by default, or any from the class and its assignments | Done, Mac only so far |
+| Lecture | A file on either side of the page: this lecture's by default, or any from the class and its assignments | Done, on iPad too |
 | Files | Open inside the app: PDFs with pages, zoom and find, text, and the rest through Quick Look. Another app or a saved copy from the same page | Done, on iPhone too (Quick Look) |
 | Class | Syllabus with its own button; an icon and icon color for each class | Done, on iPhone too. The website can also mark a file as the syllabus |
 | Notes | Write, format, highlight, code and code blocks, formulas (drawn, with a preview while typing), find, collapse, delete and restore, clashes, Obsidian changes | Done |
@@ -45,7 +45,7 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 | Settings | Calendars, digest, templates, shortcuts, sharing and family, password | Done |
 | Settings | Claude: key, usual model and speed, usual and per-class instructions, usage, credit | Done |
 | Settings | Obsidian, recording storage, server health, updates | Done |
-| Settings | B's palettes, custom colors, softer color picker, light or dark, fourteen backgrounds with sliders for opacity, color, softness, grain and speed | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
+| Settings | B's palettes, custom colors, softer color picker, light or dark, sixteen backgrounds, including blank and your own photo or video, with sliders for opacity, color, softness, grain and speed | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
 | Account | Sign in, ask for an account, change server | Done |
 
 ## Rules

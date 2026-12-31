@@ -1,5 +1,7 @@
 # Native iPhone app: plan and progress
 
+*Finished in December 2026 and kept as a record. For what the app does now, see [PARITY.md](PARITY.md) and [design-b.md](../design-b.md).*
+
 Goal: replace the iPhone app's "Everything" web view with native SwiftUI screens
 that look like the web app's touch layout (`frontend/src/touch/`), talk to the
 same API, and keep the recorder, screen-off recording, Live Activity, widgets,

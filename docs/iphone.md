@@ -1,11 +1,12 @@
-# CourseLoad for iPhone
+# CourseLoad for iPhone and iPad
 
-CourseLoad on your phone, built natively for iPhone. It's all of CourseLoad
-(planner, assignments, classes, lectures, study guides, Settings) in the same
-style as the website's phone layout, and it records lectures: with the screen
-off, with a Live Activity on the lock screen, from the Action button. It talks
-to your CourseLoad server, keeps a copy of your data for when you're offline,
-and opens every CourseLoad link inside the app.
+All of CourseLoad (planner, assignments, classes, lectures, notes, study guides, Settings),
+built natively. It records lectures with the screen off, shows them on the Lock Screen and
+starts from the Action button. It talks to your CourseLoad server, keeps a copy of your data
+for when you're offline, and opens every CourseLoad link inside the app.
+
+It needs iOS or iPadOS 18. **Settings > Appearance > Style** switches between **Classic**, which
+matches the website's phone layout, and **Liquid Glass**, which needs version 26.
 
 ## What it does
 
@@ -39,17 +40,18 @@ and opens every CourseLoad link inside the app.
   each one is pinned to the moment it was taken. On the lecture page in CourseLoad
   they appear as a strip above the summary and as ticks on the player; click one
   to see it, caption it, or play from that moment.
-- **The rest of CourseLoad.** The tabs along the bottom are Home, Week, **+**
-  (quick add, typed the way you'd say it: "essay for Writing due Friday"), Day
-  and Record. The top bar has search, your recordings, the term filter and
-  Settings. Tap a class for its page (schedule, assignments, lectures, topics,
-  study), an assignment for a quick view (open it for the full page), and a test
-  for its study plan and study guides. Settings covers terms and semester setup,
-  syncing Canvas and Learning Suite, importing a spreadsheet, appearance (the
-  same palettes and fonts as the website), templates, the morning digest,
-  recording, Claude, your account and server health. Pull down on any page to
-  reload. Without a connection you see what's saved on the phone, and changes
-  go to the server when you're back.
+- **The rest of CourseLoad.** In Classic, the tabs are Home, Week, **+** (quick add,
+  typed the way you'd say it: "essay for Writing due Friday"), Day and Record, and the
+  top bar has search, your recordings, notes, the term filter and Settings. In Liquid Glass
+  they're Today, Week, **+**, Lectures and Notes; Week shows a day as a list or a timeline,
+  and the semester at the top left opens Settings. Settings covers terms and
+  semester setup, syncing Canvas and Learning Suite, importing a spreadsheet, appearance,
+  templates, the morning digest, recording, Claude, your account and server health.
+  Without a connection you can read what's saved and write notes. Other changes need a
+  connection, and are undone with a message if they can't be saved.
+- **iPad.** Liquid Glass is laid out like the Mac app: a sidebar, a column for each day of
+  the week, and two sides on a lecture that can each show the transcript, notes, summary,
+  topics or a file. A narrow window uses the iPhone's layout.
 - **Today widget.** Today's calendar events, assignments and to-dos. Home Screen
   (small, medium, large, and extra large on an iPad) and Lock Screen (rectangular,
   inline, circular). It changes through the day: an event leaves when it ends, and
@@ -168,5 +170,4 @@ an install or refresh uses two of the ten.
    photos you've allowed.
 4. Set up the Action button and add the Today and Due Soon widgets (see above).
 
-The server needs the matching update (photos and the app sign-in). Press
-**Update** in CourseLoad's Settings after pushing.
+Update the server first (**Settings > Server > Update now**), so it has what the new app needs.

@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/images/logo.svg" alt="" width="96" height="96">
   <h1>CourseLoad</h1>
-  <p>A self-hosted homework tracker and weekly planner that syncs with Canvas and BYU Learning Suite, with lecture recordings, transcripts and Claude summaries.</p>
+  <p>A self-hosted homework tracker and weekly planner that syncs with Canvas and BYU Learning Suite, with native Mac and iPhone apps, lecture recordings, transcripts and Claude summaries.</p>
   <p>
     <a href="#getting-started">Getting started</a> ·
     <a href="docs/usage.md">Usage</a> ·
@@ -12,7 +12,22 @@
 
 CourseLoad puts the assignments from all your classes in one place and lets you
 plan which day you'll work on each one. It runs in a small Docker container on your
-own computer or server, and each person gets their own account.
+own computer or server, and each person gets their own account. Use it in a browser, or
+in the apps for Mac, iPhone, iPad and Android.
+
+## Apps
+
+| App | What it is | Needs |
+| --- | --- | --- |
+| Website | Everything except recording, with separate desktop and touch layouts. Installs to a phone's home screen | Any current browser |
+| Mac | Native, with a lecture recorder, transcripts made on the Mac, Obsidian sync and a menu bar panel | Apple silicon; macOS 26 to build |
+| iPhone and iPad | Native, with a recorder that runs with the screen off, widgets, a Live Activity and Action button controls. The [iPhone guide](docs/iphone.md) covers installing it | iOS or iPadOS 18 |
+| Android | The touch website plus a native recorder and notifications. See the [Android guide](docs/android.md) | Android 10 |
+
+The Mac, iPhone and iPad apps have two styles. **Classic** looks like the website.
+**Liquid Glass** is a separate design made with Apple's own glass, with its own palettes,
+moving backgrounds and page layouts, and needs macOS, iOS or iPadOS 26.
+[What's in it](docs/design-b.md).
 
 ## Features
 
@@ -23,9 +38,6 @@ own computer or server, and each person gets their own account.
 - **Semester setup:** add a term's classes, links, feeds and colors in one flow.
 - **Workload heatmap:** spot your heaviest weeks early.
 - **Keyboard shortcuts:** press `?` to see them; change them in Settings.
-- **Install on your phone:** add it to your home screen and read it offline.
-- **Made for touch:** phones and tablets get their own layout with a bottom tab bar,
-  sheets and tap-friendly planners, while the desktop layout stays the same.
 - **Dashboard:** see every class in one list and calendar.
 - **Canvas and Learning Suite sync:** new and changed assignments come in
   automatically, and you choose which courses to include.
@@ -33,7 +45,8 @@ own computer or server, and each person gets their own account.
 - **Shared schedules:** family members can choose to share their classes, week or day,
   side by side with the times you're both free.
 - **Spreadsheet import:** add a whole semester from a CSV file.
-- **Assignment details:** track progress, write formatted notes and attach files.
+- **Assignment details:** track progress, keep a checklist and attach files.
+- **To-do list:** private to-dos outside school, shown in your week and day.
 - **Semesters:** filter by term and archive classes when they're over.
 - **Themes:** choose a color palette or make your own, and change the fonts and
   background.
@@ -49,13 +62,9 @@ own computer or server, and each person gets their own account.
   class page lists every lecture of the term. Click one to open its page, recorded or
   not. Class times in the daily planner open their lecture too, and stop showing once
   the term ends.
-- **Mac app:** CourseLoad on your Mac with a recorder built in. Press record and see
-  the mic level, mark important moments as you go, and start recording from the menu
-  bar or a keyboard shortcut. It can remind you when class is about to start.
-- **Android app:** all of CourseLoad on an Android phone, with a recorder that keeps going
-  with the screen off and works with no signal. Install it from your own server. See
-  [docs/android.md](docs/android.md).
-- **Voice Memos:** upload audio from your phone instead, in several parts if needed.
+- **Record in the apps:** on a Mac, iPhone, iPad or Android phone. Mark important moments
+  as you go. Audio is saved on the device first, so a room with no signal loses nothing.
+- **Upload instead:** add audio from Voice Memos or anywhere else, in several parts if needed.
 - **Transcripts on your own Mac:** Whisper large-v3-turbo writes the transcript and
   pyannote labels who's speaking, both running on the Mac's GPU. Rename speakers, search
   every transcript, and click any line to play from there.
@@ -73,7 +82,8 @@ own computer or server, and each person gets their own account.
   topics, matched by its words, picked by you, or picked by Claude.
 - **Explain it simpler:** select any text in a summary for a plainer explanation, an analogy
   or a worked example.
-- **To-do list:** private to-dos outside school, shown in your week and day.
+- **Files:** keep slides and readings with a lecture, and a syllabus with a class. In Liquid
+  Glass they open inside the app, beside your notes or the transcript.
 - **Notes:** a blank note for every lecture, plus your own, on the web and phone, even with no
   signal. The Mac app keeps them in step both ways with an Obsidian vault.
 - **Obsidian export:** download lectures as a vault of linked notes, one per lecture and one
@@ -91,8 +101,10 @@ own computer or server, and each person gets their own account.
 - **Frontend:** React, Vite, Tailwind CSS and dnd-kit
 - **Backend:** Python, FastAPI, SQLAlchemy and SQLite
 - **Deployment:** Docker Compose, with an optional Cloudflare Tunnel
-- **Mac app:** Swift and AppKit around the web app, with Whisper (MLX) and pyannote for
-  transcripts
+- **Mac app:** Swift, SwiftUI and AppKit, with Whisper (MLX) and pyannote for transcripts.
+  Classic shows the web app; Liquid Glass is native
+- **iPhone and iPad app:** SwiftUI, WidgetKit and App Intents, sharing its data code with the Mac app
+- **Android app:** Kotlin around the touch website, with a native recorder
 - **Summaries:** the Claude API (Message Batches or standard requests)
 
 ## Getting started
@@ -164,16 +176,23 @@ Settings go in `.env`, one per line. Run the start command again after changing 
 ## Documentation
 
 - [Usage](docs/usage.md): syncing, importing, planning, themes and recording lectures
+- [iPhone and iPad](docs/iphone.md): installing, recording and widgets
+- [Android](docs/android.md): installing, recording and building the app
 - [Deployment](docs/deployment.md): Proxmox, home network access and your own web address
 - [Maintenance](docs/maintenance.md): updates, backups, moving to a new machine and
   troubleshooting
+- For contributors: [features by app](docs/iphone-native/PARITY.md),
+  [Liquid Glass](docs/design-b.md), [its design rules](DESIGN.md) and
+  [the product](PRODUCT.md)
 
 ## Project structure
 
 ```
 backend/             FastAPI app
 frontend/            React app
+ios/                 The iPhone and iPad app and its widgets (Swift). Core/ and Glass/ are shared with the Mac app
 mac/                 The Mac app (Swift) and its transcription engine (Python)
+android/             The Android app (Kotlin)
 docs/                Guides
 scripts/             Server update scripts
 docker-compose.yml   The app and the optional Cloudflare Tunnel

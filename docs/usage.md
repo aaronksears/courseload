@@ -222,7 +222,8 @@ turn them off, in **Settings > General > Keyboard shortcuts**.
 
 ## Install on your phone
 
-Open CourseLoad in Safari on an iPhone, tap **Share**, then **Add to Home Screen**. On
+The [iPhone and iPad app](iphone.md) is native, records lectures and has widgets. To use the
+website instead, open CourseLoad in Safari, tap **Share**, then **Add to Home Screen**. On
 Android, get [the Android app](android.md), which can also record lectures, or use Chrome's
 menu and **Install app**. **Settings > General > Install on your phone** has
 an Install button where the browser supports it. The installed app keeps the last
@@ -263,7 +264,7 @@ together. Click a lecture to open its page, or its notes to go straight to them.
 
 ### Install the Mac app
 
-The Mac app needs an Apple silicon Mac (M1 or later) and Apple's free Command Line Tools
+The Mac app needs an Apple silicon Mac (M1 or later), macOS 26 or later and Apple's free Command Line Tools
 (`xcode-select --install`). From the project folder, run:
 
 ```bash
@@ -283,7 +284,7 @@ make a read token, and paste it into the app. Setup downloads about 3 GB once.
 
 **View > Style** switches the Mac app between **Classic**, which looks like the website, and
 **Liquid Glass**, which is native. Your work, sign-in and recordings are the same in both, and
-switching never stops a recording. Liquid Glass needs macOS 26 or later.
+switching never stops a recording.
 
 **CourseLoad > Settings > Appearance** has its colors and background. Edge, Bend, Cove, Rise, Swell, Dunes, Drift, Flare and Veil are strong and grainy; Soft Shapes, Glow, Prism and Map are pale; Still doesn't move; Blank is a plain color. Your Own is a photo or video you pick; it stays on that device and a video plays without sound. Sliders under them set opacity (lower is paler), color, softness, grain and speed, and light and dark mode each keep their own. The strong ones also remember their own colors. In the sidebar, the arrow beside a
 class shows its parts.
@@ -404,7 +405,7 @@ semester's General. A class's own notes are under **Other notes**, below its lec
   type. Select words first, or put the cursor in a word. Press the button again to take it off.
   With a keyboard: Cmd/Ctrl+B, I, and Shift+H for yellow. It saves as you type. With no signal
   it's kept on that device and sent later.
-- **Code and formulas (Mac and iPhone, Liquid Glass; on iPhone, use the buttons over the keyboard):** select words and press Command-E for code, or
+- **Code and formulas (Mac, iPhone and iPad, Liquid Glass; on iPhone and iPad, there are buttons over the keyboard):** select words and press Command-E for code, or
   Shift-Command-E for a formula. Formulas use the same writing as Obsidian (`$x^2$`,
   `$\frac{1}{2}$`) and are drawn once the cursor leaves them. Other apps show what you typed.
   For a block of code, type ``` and press Return, then type the code. Ending it with ``` or
@@ -447,7 +448,7 @@ have Claude write a study guide for it.
   cost).
 - **My notes:** notes you've written since the exam before are ticked too. Blank ones are never
   sent.
-- **Files in the Mac app (Liquid Glass):** files open inside the app. In a lecture, choose **File** at the top
+- **Files (Liquid Glass):** files open inside the app. In a lecture, choose **File** at the top
   of either side to read one beside your notes or summary; it starts with that lecture's files, and the list next
   to it has the rest of the class. The clipboard button at the top of a class holds its **syllabus**. Choose a
   class's **icon** in Edit Class; until you do, it's guessed from the class's name. The same list has an **icon
