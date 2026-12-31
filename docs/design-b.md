@@ -100,7 +100,7 @@ Pages read `\.pad` from the environment to use two columns.
 ## Celebrations
 
 Finishing an exam, a project or anything worth 50 points splashes ink from its circle. Finishing the last thing in a week
-of three or more sends up a wave for each class, up to four, which sinks away. Only the week has a note, one line like the app's other messages. The rules match the
+of three or more sends up a wave for each class, up to four, which sinks away. Only the week has a note: a large progress circle fills with a layer for each class, then its checkmark lands over one line of text. The rules match the
 website's (`ios/Core/Finish.swift`, tested in `mac/tools/week-tests`); the drawing is `ios/Glass/Celebrate.swift`. On
 iPhone and iPad it draws in its own window (`CheerWindow.swift`) so it shows over open sheets, and touches pass through. With Reduce
 Motion only that note shows. The switch is **Celebrations**, kept on each device.

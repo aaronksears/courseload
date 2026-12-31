@@ -20,8 +20,8 @@ final class Cheer {
         let drops = (0..<(f.week ? 26 : 34)).map { i in Drop(angle: -.pi / 2 + .random(in: -1...1) * .pi * (f.week ? 0.22 : 0.62), speed: .random(in: f.week ? 420...820 : 190...560), size: .random(in: 3...10), late: f.week ? .random(in: 0.25...0.7) : 0, color: i) }
         let recent = touched.flatMap { Date().timeIntervalSince($0.when) < 4 ? $0.at : nil }
         let p = Party(finish: f, colors: colors, from: recent, drops: drops)
-        withAnimation(.spring(duration: 0.45, bounce: 0.3)) { party = p }
-        Task { try? await Task.sleep(for: .seconds(f.week ? 4.2 : 1.7)); if party?.id == p.id { withAnimation(.easeIn(duration: 0.3)) { party = nil } } }
+        withAnimation(.spring(duration: 0.55, bounce: 0.36)) { party = p }
+        Task { try? await Task.sleep(for: .seconds(f.week ? 4.6 : 1.7)); if party?.id == p.id { withAnimation(.easeIn(duration: 0.3)) { party = nil } } }
     }
 }
 
@@ -35,12 +35,12 @@ struct CheerView: View {
             if let p = cheer.party {
                 if !still { InkParty(party: p).id(p.id).ignoresSafeArea().transition(.opacity) }
                 if let note = p.finish.note {
-                HStack(spacing: 9) {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.accent)
-                    Text(note).fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(2)
+                VStack(spacing: 14) {
+                    WeekBadge(colors: p.colors, still: still)
+                    Text(note).font(.title2.weight(.bold)).foregroundStyle(Ink.ink).multilineTextAlignment(.center)
                 }
-                .padding(.horizontal, 20).padding(.vertical, 13).modifier(NoteGlass())
-                .padding(.horizontal, 24).padding(.bottom, foot).id(p.id).transition(still ? .opacity : .offset(y: 24).combined(with: .scale(scale: 0.92)).combined(with: .opacity))
+                .padding(.horizontal, 34).padding(.top, 26).padding(.bottom, 24).modifier(NoteGlass())
+                .padding(.horizontal, 24).padding(.bottom, foot).id(p.id).transition(still ? .opacity : .offset(y: 40).combined(with: .scale(scale: 0.8)).combined(with: .opacity))
                 .accessibilityElement(children: .combine)
                 .onAppear { AccessibilityNotification.Announcement(note).post() }
                 }
@@ -50,7 +50,33 @@ struct CheerView: View {
     }
     private struct NoteGlass: ViewModifier {
         func body(content: Content) -> some View {
-            if #available(iOS 26.0, *) { content.background(Ink.row.opacity(0.55), in: .rect(cornerRadius: 23)).glassEffect(.regular, in: .rect(cornerRadius: 23)) } else { content.background(.regularMaterial, in: .rect(cornerRadius: 23)) }
+            if #available(iOS 26.0, *) { content.background(Ink.row.opacity(0.55), in: .rect(cornerRadius: 32)).glassEffect(.regular, in: .rect(cornerRadius: 32)) } else { content.background(.regularMaterial, in: .rect(cornerRadius: 32)) }
+        }
+    }
+}
+
+/// The progress circle, large: it fills with a layer for each class, then its checkmark lands.
+private struct WeekBadge: View {
+    var colors: [Color], still: Bool
+    @State private var level = 0.0
+    @State private var slosh = 1.0
+    @State private var done = false
+    var body: some View {
+        ZStack {
+            Circle().fill(colors[0].opacity(0.16))
+            ForEach(colors.indices, id: \.self) { i in
+                Pour(level: level * (1 - Double(i) / Double(colors.count)), slosh: slosh * (i % 2 == 0 ? 1 : -1)).fill(colors[i])
+                    .animation(still ? nil : .smooth(duration: 1.0).delay(0.15 + Double(i) * 0.08), value: level)
+            }.clipShape(Circle())
+            Image(systemName: "checkmark").font(.system(size: 38, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 3, y: 1)
+                .scaleEffect(done ? 1 : 0.2).opacity(done ? 1 : 0)
+        }
+        .frame(width: 84, height: 84).scaleEffect(done || still ? 1 : 0.9).accessibilityHidden(true)
+        .onAppear {
+            level = 1
+            if still { slosh = 0; done = true; return }
+            withAnimation(.easeOut(duration: 2.2).delay(0.15)) { slosh = 0.35 }
+            withAnimation(.spring(duration: 0.5, bounce: 0.55).delay(0.95)) { done = true }
         }
     }
 }
