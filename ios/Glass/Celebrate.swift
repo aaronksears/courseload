@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// A celebration in ink. A finished test or project splashes from its circle; a cleared week washes up from the bottom in
-/// the colors of its classes and sinks away. With Reduce Motion only the note shows.
+/// the colors of its classes and sinks away. Only the week has a note, and with Reduce Motion
+/// that's all that shows.
 @MainActor @Observable
 final class Cheer {
     static let shared = Cheer()
@@ -20,7 +21,7 @@ final class Cheer {
         let recent = touched.flatMap { Date().timeIntervalSince($0.when) < 4 ? $0.at : nil }
         let p = Party(finish: f, colors: colors, from: recent, drops: drops)
         withAnimation(.spring(duration: 0.45, bounce: 0.3)) { party = p }
-        Task { try? await Task.sleep(for: .seconds(f.week ? 4.2 : 3.2)); if party?.id == p.id { withAnimation(.easeIn(duration: 0.3)) { party = nil } } }
+        Task { try? await Task.sleep(for: .seconds(f.week ? 4.2 : 1.7)); if party?.id == p.id { withAnimation(.easeIn(duration: 0.3)) { party = nil } } }
     }
 }
 
@@ -33,21 +34,23 @@ struct CheerView: View {
         ZStack(alignment: .bottom) {
             if let p = cheer.party {
                 if !still { InkParty(party: p).id(p.id).ignoresSafeArea().transition(.opacity) }
-                VStack(spacing: 3) {
-                    Text(p.finish.title).font(.title2.weight(.bold)).foregroundStyle(Ink.ink)
-                    Text(p.finish.line).foregroundStyle(Ink.ink.opacity(0.75)).lineLimit(2).multilineTextAlignment(.center)
+                if let note = p.finish.note {
+                HStack(spacing: 9) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(Ink.accent)
+                    Text(note).fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(2)
                 }
-                .padding(.horizontal, 26).padding(.vertical, 16).frame(minWidth: 220).modifier(NoteGlass())
+                .padding(.horizontal, 20).padding(.vertical, 13).modifier(NoteGlass())
                 .padding(.horizontal, 24).padding(.bottom, foot).id(p.id).transition(still ? .opacity : .offset(y: 24).combined(with: .scale(scale: 0.92)).combined(with: .opacity))
                 .accessibilityElement(children: .combine)
-                .onAppear { AccessibilityNotification.Announcement("\(p.finish.title). \(p.finish.line)").post() }
+                .onAppear { AccessibilityNotification.Announcement(note).post() }
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).allowsHitTesting(false)
     }
     private struct NoteGlass: ViewModifier {
         func body(content: Content) -> some View {
-            if #available(iOS 26.0, *) { content.background(Ink.row.opacity(0.55), in: .rect(cornerRadius: 24)).glassEffect(.regular, in: .rect(cornerRadius: 24)) } else { content.background(.regularMaterial, in: .rect(cornerRadius: 24)) }
+            if #available(iOS 26.0, *) { content.background(Ink.row.opacity(0.55), in: .rect(cornerRadius: 23)).glassEffect(.regular, in: .rect(cornerRadius: 23)) } else { content.background(.regularMaterial, in: .rect(cornerRadius: 23)) }
         }
     }
 }

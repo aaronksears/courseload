@@ -72,7 +72,7 @@ Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stay
 | Class icon and its own color, in the class form | New on iPhone |
 | Notes: list by class (classes fold), find, semester, new, recently deleted | New layout |
 | Code, code blocks and formulas in notes, while writing and reading | New on iPhone |
-| Widgets: Today, Due Soon, Start Recording, in the chosen background and class icons | New look; Classic's are unchanged |
+| Widgets: Today, Due Soon, Start Recording (`ios/Widgets/GlassWidgets.swift`), in the chosen background and class icons. One surface with an even margin, rows the same height and evenly apart | New look; Classic's are unchanged |
 | Live Activity in the new colors | Built, not yet seen on a phone |
 | Assignment page and pop-up | New layout (`GlassWorkPage.swift`) |
 | Search: classes, assignments, topics, notes, words said in lectures (`/search`; saved things only when offline) | New layout (`GlassSearch.swift`) |
@@ -100,7 +100,7 @@ Pages read `\.pad` from the environment to use two columns.
 ## Celebrations
 
 Finishing an exam, a project or anything worth 50 points splashes ink from its circle. Finishing the last thing in a week
-of three or more sends up a wave for each class, up to four, which sinks away. A short note says what it was. The rules match the
+of three or more sends up a wave for each class, up to four, which sinks away. Only the week has a note, one line like the app's other messages. The rules match the
 website's (`ios/Core/Finish.swift`, tested in `mac/tools/week-tests`); the drawing is `ios/Glass/Celebrate.swift`. On
 iPhone and iPad it draws in its own window (`CheerWindow.swift`) so it shows over open sheets, and touches pass through. With Reduce
-Motion only the note shows. The switch is **Celebrations**, kept on each device.
+Motion only that note shows. The switch is **Celebrations**, kept on each device.

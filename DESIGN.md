@@ -316,6 +316,8 @@ Movement is short and springy. Hover takes 0.12s. Lists, folds and drags use `.s
 
 Celebrations are ink too: drops and two thin rings from the circle for an exam or project (1.5s), and a wave for each class for a cleared week (3s). Each wave covers the one behind it, so class colors never mix to brown.
 
+**Widgets** have no panels inside them. The background is washed pale and never gets darker (or lighter, in dark mode) than small red text can be read on, at 4.5 to 1. Heading, then rows the same height with equal gaps, ending on the bottom margin. Icons are 24pt in small and medium, 28pt where a row has the full width, and a to-do's box sits centered in the same space.
+
 ## Shapes
 
 Everything is rounded, and an outer shape is rounder than what's inside it.
