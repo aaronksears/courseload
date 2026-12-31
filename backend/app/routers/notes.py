@@ -1,6 +1,7 @@
 """Your notes, and the feed the Mac and phone apps keep their copies from (see ../notes.py)."""
 import datetime
 import hashlib
+import json
 import re
 from typing import Optional
 
@@ -8,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from .. import auth, models, notes, vault
+from .. import auth, drawings as handwriting, models, notes, vault
 from ..database import get_db
 from .classes import get_owned_class
 from .topics import _base_url
@@ -67,25 +68,33 @@ def changes(since: int = 0, current_user: models.User = Depends(auth.get_current
         models.Note.owner_id == current_user.id, models.Note.rev > since).order_by(models.Note.rev).all()
     if since == 0 and not reset:  # a new device has nothing to delete
         rows = [n for n in rows if not n.deleted_at]
-    return {"user": current_user.id, "rev": rev, "reset": reset, "full": since == 0, "folders": notes.layout(db, current_user.id),
+    return {"user": current_user.id, "rev": rev, "drawings_rev": handwriting.current_rev(db, current_user.id), "reset": reset, "full": since == 0, "folders": notes.layout(db, current_user.id),
             "notes": notes.out(db, current_user.id, rows, body=True)}
 
 
 @router.get("/vault")
-def generated(request: Request, transcripts: bool = False, since: str = "",
+def generated(request: Request, transcripts: bool = False, drawings: bool = False, since: str = "",
               current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     """The notes CourseLoad writes into each class's CourseLoad folder, by folder id.
-    Pass the last stamp as `since`; if nothing changed, they aren't sent again."""
-    folders = [f for f in notes.layout(db, current_user.id) if f["kind"] == "class"]
+    Pass the last stamp as `since`; if nothing changed, they aren't sent again.
+    With `drawings`, handwritten pages too: a note for each, and in `pdfs` which PDF goes beside it."""
+    everywhere = notes.layout(db, current_user.id)
+    folders = [f for f in everywhere if f["kind"] == "class"]
     v = vault.build_folders(db, current_user, folders, _base_url(request), transcripts)
+    pdfs = vault.add_handwriting(db, current_user, v, everywhere) if drawings else {}
+    if drawings:
+        folders = everywhere
     h = hashlib.sha256()
     for path in sorted(v.files):
         h.update(path.encode() + b"\0" + v.files[path].encode() + b"\0")
+    if drawings:
+        h.update(json.dumps(pdfs, sort_keys=True).encode())
     stamp = h.hexdigest()[:32]
     if since == stamp:
         return {"stamp": stamp, "changed": False}
-    return {"stamp": stamp, "changed": True, "folders": {
-        f["id"]: {p[len(f["path"]) + 1:]: t for p, t in v.files.items() if p.startswith(f["path"] + "/")} for f in folders}}
+    out = {"stamp": stamp, "changed": True, "folders": {
+        f["id"]: {p[len(f["path"]) + 1:]: t for p, t in v.files.items() if p.startswith(f"{f['path']}/{vault.ROOT}/")} for f in folders}}
+    return {**out, "pdfs": pdfs} if drawings else out
 
 
 class NoteIn(BaseModel):

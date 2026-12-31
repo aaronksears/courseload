@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, model_validator
 from sqlalchemy.orm import Session
 
-from .. import auth, models, notes
+from .. import auth, drawings, models, notes
 from ..database import get_db
 
 router = APIRouter(prefix="/api/terms", tags=["terms"])
@@ -133,6 +133,7 @@ def save_term(name: str, payload: TermIn, current_user: models.User = Depends(au
         elif t is not None:
             t.name = new
         notes.term_renamed(db, current_user.id, name, new)
+        drawings.term_renamed(db, current_user.id, name, new)
         name = new
 
     if merged:

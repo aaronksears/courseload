@@ -1,4 +1,4 @@
-"""One search box for assignments, notes, topics and lecture transcripts."""
+"""One search box for assignments, notes, handwriting, topics and lecture transcripts."""
 import json
 import re
 
@@ -50,10 +50,28 @@ def _notes(q: str, user: models.User, db: Session) -> list[dict]:
     return found
 
 
+def _drawings(q: str, user: models.User, db: Session) -> list[dict]:
+    """Handwritten pages with every word of the search in their name or in what the handwriting says, newest first."""
+    words = [w for w in q.split() if w][:12]
+    d = models.Drawing
+    rows = db.query(d).filter(d.owner_id == user.id, d.deleted_at.is_(None))
+    for w in words:
+        rows = rows.filter(or_(d.title.icontains(w, autoescape=True), d.text.icontains(w, autoescape=True)))
+    found = []
+    for x in rows.order_by(d.date.desc()).limit(LIMIT):
+        text = " ".join((x.text or "").split())
+        at = min((i for i in (text.lower().find(w.lower()) for w in words) if i >= 0), default=0)
+        start = max(0, at - 40)
+        found.append({"id": x.id, "title": x.title, "class_id": x.class_id, "date": x.date, "kind": x.kind,
+                      "file_kind": x.file_kind, "file_id": x.file_id, "file_page": x.file_page,
+                      "snippet": ("…" if start else "") + text[start:start + 120]})
+    return found
+
+
 @router.get("/search")
 def search(q: str = "", current_user: models.User = Depends(auth.get_current_user), db: Session = Depends(get_db)):
     q = (q or "").strip()
-    out = {"assignments": [], "lectures": [], "notes": [], "topics": []}
+    out = {"assignments": [], "lectures": [], "notes": [], "drawings": [], "topics": []}
     if not q:
         return out
 
@@ -66,6 +84,7 @@ def search(q: str = "", current_user: models.User = Depends(auth.get_current_use
                                    "due_date": a.due_date, "type": a.type, "status": a.status})
 
     out["notes"] = _notes(q, current_user, db)
+    out["drawings"] = _drawings(q, current_user, db)
 
     t = models.Topic
     topics = db.query(t).filter(t.owner_id == current_user.id)

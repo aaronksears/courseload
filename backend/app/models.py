@@ -38,6 +38,7 @@ class User(Base):
     share_day = Column(Boolean, default=False)
     digest_sent_on = Column(Date, nullable=True)  # the last day a digest went out to push devices
     notes_rev = Column(Integer, default=0)  # goes up with every change to this person's notes (notes.py)
+    drawings_rev = Column(Integer, default=0)  # goes up with every change to handwriting (drawings.py)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
     classes = relationship("ClassModel", back_populates="owner", cascade="all, delete-orphan")
@@ -525,6 +526,41 @@ class Note(Base):
     updated_at = Column(DateTime, default=datetime.datetime.utcnow)
     deleted_at = Column(DateTime, nullable=True)
     off_schedule = Column(Boolean, default=False)  # deleted by a schedule change, not by a person
+
+
+class Drawing(Base):
+    """Handwriting from the iPad: a page of its own, a class meeting's, or on one page of a file (see drawings.py).
+    The drawing and its PDF are in DATA_DIR/ink. Deleted ones stay as a marker, like notes."""
+    __tablename__ = "drawings"
+
+    id = Column(String, primary_key=True, default=gen_id)  # made by the device
+    owner_id = Column(String, ForeignKey("users.id"), nullable=False, index=True)
+    class_id = Column(String, ForeignKey("classes.id"), nullable=True, index=True)  # none = General
+    term = Column(String, default="")  # General's semester; a class has its own
+    kind = Column(String, default="page")  # page, lecture, file
+    date = Column(Date, nullable=False)  # the class meeting, or the day it was made
+    title = Column(String, default="")
+    paper = Column(String, default="grid")  # grid, plain, lined, dotted
+    file_kind = Column(String, nullable=True)  # assignment, material
+    file_id = Column(String, nullable=True, index=True)
+    file_page = Column(Integer, nullable=True)
+    stored = Column(String, default="")  # the files' name; empty once a deleted one is forgotten
+    ink_hash = Column(String, default="")
+    ink_size = Column(Integer, default=0)
+    pdf_size = Column(Integer, default=0)
+    blank = Column(Boolean, default=False)  # everything on it was erased
+    text = Column(Text, default="")  # what the handwriting says, for searching. Never sent to Claude.
+    text_rev = Column(Integer, default=0)  # the ink_rev it was read from
+    rev = Column(Integer, default=0, index=True)  # User.drawings_rev when anything about it last changed
+    ink_rev = Column(Integer, default=0)  # User.drawings_rev when the drawing last changed
+    # The last save's sender and what it started from, so a save sent twice isn't taken for a clash.
+    last_client = Column(String, default="")
+    last_base = Column(Integer, default=0)
+    copy_of = Column(String, nullable=True, index=True)  # the page this is the other copy of
+    first_rev = Column(Integer, default=0)  # a copy's ink_rev when it was made
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.datetime.utcnow)
+    deleted_at = Column(DateTime, nullable=True)
 
 
 class ShareLink(Base):

@@ -48,6 +48,7 @@ def run_light_migrations():
                 "share_week": "BOOLEAN DEFAULT 0",
                 "share_day": "BOOLEAN DEFAULT 0",
                 "notes_rev": "INTEGER DEFAULT 0",
+                "drawings_rev": "INTEGER DEFAULT 0",
             }.items():
                 if col not in user_cols:
                     conn.execute(text(f"ALTER TABLE users ADD COLUMN {col} {ddl}"))

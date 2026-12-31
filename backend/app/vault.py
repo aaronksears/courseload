@@ -190,3 +190,53 @@ def build_folders(db: Session, user: models.User, folders: list[dict], base_url:
         if klass:
             v.add_class(db, user.id, klass)
     return v
+
+
+def _as_text(s: str) -> str:
+    """Read handwriting, kept from turning into links or headings."""
+    s = s.replace("[[", "[ [").replace("```", "` ` `")
+    return re.sub(r"^(\s*)(#|>|---)", r"\1\\\2", s, flags=re.M).strip()
+
+
+def add_handwriting(db: Session, user: models.User, v: Vault, folders: list[dict]) -> dict[str, dict[str, dict]]:
+    """A note for each handwritten page, in its class's (or semester's) CourseLoad/Handwriting folder.
+    Returns {folder id: {path: {id, rev}}}: the PDF each one shows, which the Mac fetches itself."""
+    from . import drawings
+
+    classes = {f["class_id"]: f for f in folders if f["kind"] == "class"}
+    terms = {f["term"]: f for f in folders if f["kind"] == "term"}
+    pdfs: dict[str, dict[str, dict]] = {}
+    listed: dict[str, list[str]] = {}
+    taken: set[str] = set()
+    for d in drawings.pages(db, user.id):
+        f = classes.get(d.class_id) if d.class_id else terms.get(d.term or "")
+        if f is None:
+            continue
+        name = safe(drawings.name_of(db, d))
+        base, n = f"{ROOT}/Handwriting/{name}", 2
+        where = f"{f['path']}/{base}"
+        while where.casefold() in taken:
+            base = f"{ROOT}/Handwriting/{name} ({n})"
+            where, n = f"{f['path']}/{base}", n + 1
+        taken.add(where.casefold())
+        klass = db.get(models.ClassModel, d.class_id) if d.class_id else None
+        cname = safe(klass.name) if klass else ""
+        index = f"{f['path']}/{ROOT}/{cname}"
+        about = d.date.strftime("%A, %B %-d, %Y")
+        if klass:
+            about = (f"[[{index}|{cname}]]" if f"{index}.md" in v.files else cname) + " · " + about
+        body = ["---"] + ([f"class: {_yaml(klass.name)}"] if klass else []) + [f"date: {d.date.isoformat()}", "type: handwriting", "---", "",
+                f"# {base.rsplit('/', 1)[-1]}", "", about, ""]
+        typed = next((m for m in v.meetings.get(d.class_id, []) if m["date"] == d.date), None) if d.kind == "lecture" else None
+        if typed:
+            body += [f"My notes: [[{typed['link']}|{typed['title']}]]", ""]
+        body += [f"![[{where}.pdf]]", ""]
+        if (d.text or "").strip():
+            body += ["## Text", "", _as_text(d.text), ""]
+        v.files[f"{where}.md"] = "\n".join(body)
+        pdfs.setdefault(f["id"], {})[f"{base}.pdf"] = {"id": d.id, "rev": d.ink_rev}
+        if klass and f"{index}.md" in v.files:
+            listed.setdefault(f"{index}.md", []).append(f"- [[{where}|{base.rsplit('/', 1)[-1]}]]")
+    for path, lines in listed.items():
+        v.files[path] += "\n".join(["", "## Handwriting", ""] + lines + [""])
+    return pdfs

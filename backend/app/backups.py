@@ -5,7 +5,7 @@
 - homework-YYYYMMDD-HHMMSS.db: made by the updater before each update (it prunes its own)
 
 They hold the database only: classes, assignments, notes, transcripts and summaries.
-Audio and attached files stay in the data folder; a Proxmox backup of the whole
+Audio, handwriting and attached files stay in the data folder; a Proxmox backup of the whole
 container covers those.
 """
 import datetime

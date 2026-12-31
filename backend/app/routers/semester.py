@@ -22,7 +22,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from starlette.background import BackgroundTask
 
-from .. import auth, models, notes, recording_files
+from .. import auth, drawings, models, notes, recording_files
 from ..database import DATA_DIR, get_db
 from ..transcript_export import to_text
 from .files import _disk_path as file_path
@@ -177,6 +177,12 @@ def build_zip(db: Session, user: models.User, term: str, include_audio: bool, zi
             if f["kind"] == "term":  # General, and any folders you made beside it
                 for n in written.get(f["id"], []):
                     text(f"Notes/{n.path}", n.body)
+
+        ids = {c.id for c in classes}
+        for d in drawings.pages(db, user.id):  # handwriting, as PDFs
+            if d.class_id in ids or not d.class_id and (d.term or "") == ("" if term == NO_TERM else term):
+                klass = next((c for c in classes if c.id == d.class_id), None)
+                copy(f"{_safe(klass.name, 'Class') if klass else 'Notes'}/Handwriting/{_safe(drawings.name_of(db, d))}.pdf", drawings.path(d, "pdf"))
 
         for c in classes:
             folder = _safe(c.name, "Class")

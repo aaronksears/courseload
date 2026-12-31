@@ -326,7 +326,9 @@ def _drop_empty_terms(db: Session, user_id: str, used: set[str]) -> None:
     rows = _folders(db, user_id)
     for f in rows:
         if f.kind == "term" and f.term not in used and not any(x.kind == "class" and x.term == f.term for x in rows) \
-                and not db.query(models.Note.id).filter(models.Note.folder_id == f.id).first():
+                and not db.query(models.Note.id).filter(models.Note.folder_id == f.id).first() \
+                and not db.query(models.Drawing.id).filter(models.Drawing.owner_id == user_id, models.Drawing.class_id.is_(None),
+                                                           models.Drawing.term == f.term, models.Drawing.deleted_at.is_(None)).first():
             db.delete(f)
 
 

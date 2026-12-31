@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal, run_light_migrations
 from . import sync as sync_service
-from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, photos, search, claude, terms, topics, study, notifications, server, semester, iosapp, androidapp, family, calendars, schedule, notes, todos
+from .routers import auth_router, classes, assignments, import_xml, import_csv, sync, update, files, blocks, templates, preferences, subtasks, studyplan, recordings, photos, search, claude, terms, topics, study, notifications, server, semester, iosapp, androidapp, family, calendars, schedule, notes, drawings, todos
 
 Base.metadata.create_all(bind=engine)
 run_light_migrations()
@@ -38,6 +38,7 @@ app.include_router(family.router)
 app.include_router(calendars.router)
 app.include_router(schedule.router)
 app.include_router(notes.router)
+app.include_router(drawings.router)
 app.include_router(todos.router)
 app.include_router(terms.router)
 app.include_router(topics.router)
@@ -165,13 +166,14 @@ def _clock_tick():
 
 def _tidy_notes(day):
     """Once a day, and when the server starts: lecture notes in line with the classes, old deleted ones forgotten."""
-    from . import notes as note_store
+    from . import drawings as drawing_store, notes as note_store
     if getattr(app.state, "notes_day", None) == day:
         return
     db = SessionLocal()
     try:
         note_store.reconcile_everyone(db)
         note_store.purge(db)
+        drawing_store.purge(db)
         app.state.notes_day = day
     except Exception:
         logging.getLogger("homework_tracker.notes").exception("Tidying notes failed")
