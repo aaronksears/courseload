@@ -10,7 +10,7 @@ struct GlassPage<C: View>: View {
     @Environment(\.pad) private var pad
     @Environment(\.bare) private var bare
     var body: some View {
-        ScrollView { VStack(alignment: .leading, spacing: 20) { content }.frame(maxWidth: pad && !bare ? 1180 : .infinity, alignment: .leading).padding(.horizontal, pad && !bare ? 28 : 16).frame(maxWidth: .infinity).padding(.top, 4).padding(.bottom, 28) }
+        ScrollView { VStack(alignment: .leading, spacing: 20) { content }.frame(maxWidth: pad && !bare ? 1180 : .infinity, alignment: .leading).padding(.horizontal, pad && !bare ? 28 : 16).frame(maxWidth: .infinity).padding(.top, pad || bare ? 4 : 14).padding(.bottom, 28) }
             .scrollIndicators(.hidden)
             .background { GlassBack(klass: klass) }
     }
@@ -154,6 +154,7 @@ struct GlassRing: View {
     }
     private func step() {
         let next = a.workStatus.next, hex = Store.shared.klass(a.class_id)?.color, from = at
+        Cheer.shared.touched = (from, .now)
         Task {
             await Store.shared.setStatus(a.id, next)
             if next == .done, Store.shared.assignment(a.id)?.isDone == true { NotificationCenter.default.post(name: .inkDrop, object: Shade.number(hex ?? "#4353C4"), userInfo: ["at": from]) }
@@ -206,7 +207,7 @@ struct GlassWork<E: View>: View {
             }
         .contentShape(.dragPreview, .rect(cornerRadius: 18))
         .carried(a.id, a.title, Ink.tint(k?.color))
-        .contextMenu { GlassWorkMenu(a: a) }
+        .modifier(Menued(a: a))
             end
         }
         .padding(.trailing, 14)
@@ -217,6 +218,12 @@ struct GlassWork<E: View>: View {
         if a.due_date != a.plannedDate { return "Due " + Day.inline(a.due_date) }
         return Day.time(a.due_time) ?? "Any time"
     }
+}
+/// The menu you get by holding a row, except where holding picks it up.
+private struct Menued: ViewModifier {
+    var a: Assignment
+    @Environment(\.lifts) private var lifts
+    func body(content: Content) -> some View { if lifts { content } else { content.contextMenu { GlassWorkMenu(a: a) } } }
 }
 struct GlassWorkMenu: View {
     var a: Assignment

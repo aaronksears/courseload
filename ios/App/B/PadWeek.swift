@@ -135,7 +135,7 @@ private struct PadColumn: View {
         .background { RoundedRectangle(cornerRadius: 20).fill(Ink.sheet).overlay { RoundedRectangle(cornerRadius: 20).fill(over ? Ink.accent.opacity(0.16) : .clear) } }
         .overlay { if today || over { RoundedRectangle(cornerRadius: 20).strokeBorder(Ink.accent, lineWidth: 2) } }
         .contentShape(.rect(cornerRadius: 20))
-        .dropDestination(for: String.self) { ids, _ in ids.first.map { id in withAnimation(.snappy) { Planning.move(id, to: day) } } ?? false } isTargeted: { h in withAnimation(.easeOut(duration: 0.12)) { over = h } }
+        .onDrop(of: [.plainText], delegate: DayDrop(over: $over) { id in _ = withAnimation(.snappy) { Planning.move(id, to: day) } })
     }
 }
 

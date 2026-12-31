@@ -26,6 +26,22 @@ check("a held card counts where it is", { let p = plan([work("a", due: "2027-01-
 check("a held card over Unplanned", ids(plan([work("a", due: "2027-01-14")], held: ("a", nil)).unplanned) == ["a"])
 check("open first, then by time, untimed last", ids(plan([work("d", due: today, status: "done", time: "08:00"), work("n", due: today), work("l", due: today, time: "23:59"), work("e", due: today, time: "09:00")]).byDay[today]!) == ["e", "l", "n", "d"])
 
+// What gets celebrated
+func kind(_ id: String, _ type: String, points: String? = nil, due: String = today, status: String = "done") -> Assignment { var a = work(id, due: due, status: status); a.type = type; a.points = points; return a }
+func cheer(_ a: Assignment, _ rest: [Assignment] = []) -> String? { Finish(a, all: [a] + rest, today: today)?.title }
+check("an exam", cheer(kind("a", "exam")) == "Exam done")
+check("a project", cheer(kind("a", "project")) == "Project finished")
+check("50 points", cheer(kind("a", "homework", points: "50")) == "Big one, done" && cheer(kind("a", "homework", points: "49")) == nil)
+check("ordinary homework isn't", cheer(kind("a", "homework"), [work("b", due: today, status: "done")]) == nil)
+let rest = [work("b", due: start, status: "done"), work("c", due: "2027-01-16", status: "done")]
+check("the last of three in a week", cheer(kind("a", "homework"), rest) == "Week cleared")
+check("a week wins over an exam", cheer(kind("a", "exam"), rest) == "Week cleared")
+check("not with one left", cheer(kind("a", "homework"), rest + [work("d", due: today)]) == nil)
+check("next week's work doesn't count", cheer(kind("a", "homework"), rest + [work("d", due: "2027-01-17")]) == "Week cleared")
+check("work planned here from later counts", cheer(kind("a", "homework"), rest + [work("d", due: "2027-02-01", planned: today)]) == nil)
+check("says which week", Finish(kind("a", "homework"), all: [kind("a", "homework")] + rest, today: today)?.line == "All 3 for this week are done."
+    && Finish(kind("a", "homework"), all: [kind("a", "homework")] + rest, today: "2027-01-20")?.line == "All 3 for the week of Jan 10 are done.")
+
 // Without Sunday
 func six(_ a: [Assignment], held: (id: String, day: String?)? = nil) -> WeekPlan { WeekPlan(a, start: start, today: today, held: held, sunday: false) }
 check("hiding Sunday leaves Monday to Saturday", six([]).days == Array(plan([]).days.dropFirst()))

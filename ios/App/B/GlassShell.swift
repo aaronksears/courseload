@@ -86,6 +86,7 @@ struct ShellParts: ViewModifier {
     @EnvironmentObject private var recorder: Recorder
     func body(content: Content) -> some View {
         content
+        .modifier(Cheers())
         .onChange(of: recorder.isActive) { _, on in if on { recording = true } }
         // "Open it" after a recording goes to the lecture, behind this screen.
         .onChange(of: router.paths) { recording = false }

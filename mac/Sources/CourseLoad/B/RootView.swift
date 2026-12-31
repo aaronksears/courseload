@@ -8,6 +8,13 @@ struct RootView: View {
     @ObservedObject private var store = Store.shared
     @ObservedObject private var session = Session.shared
     @ObservedObject private var recorder = AppModel.shared.recorder
+    @Environment(\.appearsActive) private var front
+    private static let finished = Store.shared.$finished.dropFirst()
+    /// The pointer, measured the way SwiftUI does, if it's over the window.
+    private var pointer: CGPoint? {
+        guard let w = NSApp.keyWindow, let v = w.contentView, w.frame.contains(NSEvent.mouseLocation) else { return nil }
+        let p = w.mouseLocationOutsideOfEventStream; return CGPoint(x: p.x, y: v.bounds.height - p.y)
+    }
 
     var body: some View {
         Group { if session.checked, !session.signedIn { detail.frame(minWidth: 900, minHeight: 560) } else if nav.small { detail.frame(minWidth: 460, minHeight: 420) } else { split } }
@@ -15,6 +22,9 @@ struct RootView: View {
             .tint(Ink.accent)
             // For tabs, the Window menu and Mission Control; the page has its own big title.
             .navigationTitle(nav.name).toolbar(removing: .title)
+            .overlay { CheerView(foot: 40).opacity(front ? 1 : 0) }
+            // One window celebrates, however many are open.
+            .onReceive(Self.finished) { if front, let a = $0 { Cheer.shared.touched = pointer.map { ($0, .now) }; Cheer.shared.finished(a) } }
     }
 
     private var split: some View {

@@ -471,6 +471,7 @@ private struct AppearanceSettingsPage: View {
     @ObservedObject private var appearance = Appearance.shared
     @AppStorage("week.showSunday", store: AppGroup.defaults) private var showSunday = false
     @AppStorage("home.showUpcomingTests", store: AppGroup.defaults) private var showTests = true
+    @AppStorage(Cheer.key) private var celebrate = true
 
     var body: some View {
         SettingsPage(title: "Appearance") {
@@ -482,6 +483,7 @@ private struct AppearanceSettingsPage: View {
                 SettingToggle(label: "Show Sunday in the planner", isOn: $showSunday)
                 Divider().overlay(Theme.line)
                 SettingToggle(label: PaletteStore.isGlass ? "Tests coming up on Today" : "Upcoming tests on Home", isOn: $showTests)
+                if PaletteStore.isGlass { Divider().overlay(Theme.line); SettingToggle(label: "Celebrations", isOn: $celebrate) }
             }
             .card(padding: 20)
         }

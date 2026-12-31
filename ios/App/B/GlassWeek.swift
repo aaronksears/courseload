@@ -13,15 +13,12 @@ struct GlassWeek: View {
     @State private var day = Day.today
     @State private var pull = StripPull()
     @State private var wide: CGFloat = 370
-    @State private var over: String?
     @State private var others = false
     /// "Other assignments" can be folded away, and stays that way.
     @AppStorage("b.week.others") private var showOthers = true
 
     /// The row of days has scrolled away. It comes back while something is being dragged.
     @State private var gone = false
-    /// Once it's back, it stays until you let go.
-    @State private var back = false
     private var carry: Carry { .shared }
 
     private var start: String { router.weekStart ?? Day.weekStart(Day.today) }
@@ -37,7 +34,7 @@ struct GlassWeek: View {
                 if !week.contains(Day.today) { Button("This week") { withAnimation(.snappy) { router.weekStart = nil; day = Day.today } }.font(.subheadline.weight(.semibold)).buttonStyle(.glass) }
             }
             WhoseSchedule()
-            strip(week).onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 0 } action: { gone = $0 }
+            strip(week).background(alignment: .top) { ReachView(reach: carry.page).frame(height: 1) }.onGeometryChange(for: Bool.self) { $0.frame(in: .scrollView).minY < 0 } action: { gone = $0 }
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(day == Day.today ? "Today" : Day.format(day, "EEEE")).font(.title2.weight(.bold)).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader)
@@ -51,16 +48,16 @@ struct GlassWeek: View {
             } else if timeline { GlassTimeline(day: day).id(day) } else { list(mine, week) }
         }
         .overlay(alignment: .top) {
-            if back {
+            if gone, carry.id != nil {
                 HStack(spacing: 0) { ForEach(week, id: \.self) { cell($0, live: true, floating: true) } }.padding(4)
                     .background(Color(0xFFFFFF, 0x262938), in: .rect(cornerRadius: 20)).shadow(color: .black.opacity(0.18), radius: 16, y: 6)
                     .padding(.horizontal, 16).transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-        .scrollDisabled(back && (carry.over ?? over).map(week.contains) ?? false)
-        .onChange(of: carry.id) { _, id in withAnimation(.snappy(duration: 0.25)) { back = id != nil && (gone || back) }; if id == nil { over = nil } }
-        .onScrollPhaseChange { _, p in if p == .interacting, carry.id != nil, carry.over == nil { carry.done() } }
-        .onChange(of: gone) { if gone, carry.id != nil { withAnimation(.snappy(duration: 0.25)) { back = true } } }
+        .animation(.snappy(duration: 0.25), value: gone && carry.id != nil)
+        .overlay { CarriedCard() }
+        .environment(\.lifts, true)
+        .onAppear(perform: ready).onChange(of: day, ready).onDisappear { carry.done() }
         .navigationBarTitleDisplayMode(.inline).toolbar { GlassTop() }
         .refreshable { await store.load(); await load(week) }
         .task(id: "\(week[0])|\(phase == .active)|\(calendars.version)") { if phase == .active { await load(week) } }
@@ -96,7 +93,7 @@ struct GlassWeek: View {
         return HStack(spacing: 0) { ForEach(w, id: \.self) { cell($0, live: false, on: $0 == on) } }.offset(x: CGFloat(n) * wide).allowsHitTesting(false).accessibilityHidden(true)
     }
     @ViewBuilder private func cell(_ d: String, live: Bool, on: Bool = false, floating: Bool = false) -> some View {
-        let over = over ?? carry.over, own = calendars.who == "me" || calendars.who == "all", work = own ? store.visibleAssignments.filter { $0.plannedDate == d } : [], todos = own ? Todo.on(d, store.todos) : [], chosen = live ? d == day : on, n = work.count + todos.count
+        let over = carry.over, own = calendars.who == "me" || calendars.who == "all", work = own ? store.visibleAssignments.filter { $0.plannedDate == d } : [], todos = own ? Todo.on(d, store.todos) : [], chosen = live ? d == day : on, n = work.count + todos.count
         let face = VStack(spacing: 5) {
             Text(Day.format(d, "EEE")).font(.caption.weight(.semibold)).foregroundStyle(d == Day.today ? Ink.accent : Ink.quiet)
             Text(Day.format(d, "d")).font(.system(size: 20, weight: .bold)).foregroundStyle(d == Day.today && !chosen ? Ink.accent : Ink.ink)
@@ -107,8 +104,7 @@ struct GlassWeek: View {
         .overlay { if over == d { RoundedRectangle(cornerRadius: 16).strokeBorder(Ink.accent, lineWidth: 2) } }.contentShape(.rect)
         if live {
             Button { withAnimation(.snappy(duration: 0.22)) { day = d } } label: { face }.buttonStyle(.plain)
-                .dropDestination(for: String.self) { ids, _ in ids.first.map { move($0, to: d) } ?? false } isTargeted: { hit in if hit { self.over = d } else if self.over == d { self.over = nil } }
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { f in if floating || !back { carry.days[d + (floating ? "+" : "")] = f } }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { f in carry.days[d + (floating ? "+" : "")] = floating || !gone ? f : nil }
                 .onDisappear { carry.days[d + (floating ? "+" : "")] = nil }
                 .accessibilityLabel("\(Day.format(d, "EEEEMMMMd")), \(n) planned").accessibilityAddTraits(chosen ? .isSelected : [])
         } else { face }
@@ -132,7 +128,7 @@ struct GlassWeek: View {
         let events = calendars.events[day] ?? []
         if !events.isEmpty { VStack(spacing: 0) { ForEach(events) { e in HStack(spacing: 12) { Circle().fill(Ink.tint(e.color)).frame(width: 10, height: 10); Text(e.title).fontWeight(.medium).foregroundStyle(Ink.ink).lineLimit(1); Spacer(minLength: 6); Text(e.time).font(.subheadline.monospacedDigit()).foregroundStyle(Ink.quiet) }.padding(.horizontal, 22).frame(minHeight: 46).accessibilityElement(children: .combine) } }.background(Ink.sheet, in: .rect(cornerRadius: 20)) }
         Group { if mine.isEmpty { GlassEmpty("Nothing planned for this day.") } else { GlassRows(items: mine) { GlassWork($0) } } }
-            .modifier(TakesWork(key: "list", over: $over) { move($0, to: day) })
+            .modifier(TakesWork(key: "list"))
         let away = Planning.others(day)
         if !away.isEmpty {
             GlassPart("Other assignments", open: $showOthers) { if !showOthers { Text("\(away.count)").font(.subheadline.monospacedDigit()).foregroundStyle(Ink.quiet).accessibilityLabel("\(away.count) assignments") } else if away.count > 3 { Button(others ? "Show less" : "See all \(away.count)") { withAnimation(.snappy) { others.toggle() } }.font(.subheadline.weight(.medium)).foregroundStyle(Ink.accent) } } content: {
@@ -141,21 +137,29 @@ struct GlassWeek: View {
                         Button(day == Day.today ? "Do today" : "Do " + Day.format(day, "EEE")) { _ = move(a.id, to: day) }.font(.subheadline.weight(.semibold)).foregroundStyle(Ink.accent).buttonStyle(.glass).accessibilityLabel("Do \(a.title) on \(Day.format(day, "EEEE"))")
                     }
                 }
-            }.modifier(TakesWork(key: "others", over: $over) { over = nil; carry.done(); return Planning.putBack($0, from: day) })
+            }.modifier(TakesWork(key: "others"))
         }
         GlassPart("To-dos") { GlassTodos(list: Todo.on(day, store.todos), day: day) }
     }
-    private func move(_ id: String, to d: String) -> Bool { over = nil; carry.done(); return Planning.move(id, to: d) }
+    private func move(_ id: String, to d: String) -> Bool { withAnimation(.snappy) { Planning.move(id, to: d) } }
+    /// Tells the drag what each place on this page would do.
+    private func ready() {
+        let day = day
+        carry.takes = { id, to in
+            if let t = store.todos.first(where: { $0.dragId == id }) { return to != "others" && t.date != (to == "list" ? day : to) }
+            guard let a = store.assignment(id) else { return false }
+            return to == "others" ? a.plannedDate == day && a.due_date != day : a.plannedDate != (to == "list" ? day : to)
+        }
+        carry.take = { to, id in if to == "others" { _ = withAnimation(.snappy) { Planning.putBack(id, from: day) } } else { _ = move(id, to: to == "list" ? day : to) } }
+    }
 }
 
 /// A list that work can be dropped on. It gets an outline while something is held over it.
 private struct TakesWork: ViewModifier {
     var key: String
-    @Binding var over: String?
-    var take: (String) -> Bool
     func body(content: Content) -> some View {
-        content.overlay { if over == key { RoundedRectangle(cornerRadius: 20).strokeBorder(Ink.accent, lineWidth: 2).background(Ink.accent.opacity(0.1), in: .rect(cornerRadius: 20)).allowsHitTesting(false) } }
-            .dropDestination(for: String.self) { ids, _ in ids.first.map(take) ?? false } isTargeted: { h in withAnimation(.easeOut(duration: 0.12)) { if h { over = key } else if over == key { over = nil } } }
+        content.overlay { if Carry.shared.over == key { RoundedRectangle(cornerRadius: 20).strokeBorder(Ink.accent, lineWidth: 2).background(Ink.accent.opacity(0.1), in: .rect(cornerRadius: 20)).allowsHitTesting(false) } }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { Carry.shared.lists[key] = $0 }.onDisappear { Carry.shared.lists[key] = nil }
     }
 }
 

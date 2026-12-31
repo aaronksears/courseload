@@ -4,6 +4,7 @@ struct LookTab: View {
     @ObservedObject private var looks = LookStore.shared
     @Environment(\.colorScheme) private var scheme
     @AppStorage("b.week.sunday") private var sunday = true
+    @AppStorage(Cheer.key) private var celebrate = true
     @AppStorage("b.spotlight") private var spotlight = true
     @State private var editing: GlassPalette?
     @State private var deleting: GlassPalette?
@@ -49,6 +50,7 @@ struct LookTab: View {
         } message: { _ in Text("It goes from your other devices too.") }
         Panel(title: "On this Mac") {
             SetSwitch("Show Sunday in the week", on: $sunday)
+            SetSwitch("Celebrations", on: $celebrate)
             SetSwitch("Find things in Spotlight", "Names and dates only", on: $spotlight)
         }
         .onChange(of: spotlight) { Task { await Spotlight.shared.update() } }

@@ -60,11 +60,12 @@ struct GlassTimeline: View {
         Button { let n = DayPlan.length(a); sheet = BlockTarget(kind: .schedule, start: p.firstFree(n, from: now ?? 9 * 60), minutes: n, assignmentId: a.id) } label: {
             HStack(spacing: 9) { Circle().strokeBorder(Ink.tint(store.klass(a.class_id)?.color), lineWidth: 2.4).frame(width: 18, height: 18); VStack(alignment: .leading, spacing: 1) { Text(a.title).font(.subheadline.weight(.semibold)).foregroundStyle(Ink.ink); if due { Text("Due " + Day.inline(a.due_date)).font(.footnote).foregroundStyle(a.due_date < Day.today ? Ink.late : Ink.quiet) } }.lineLimit(1) }
                 .padding(.horizontal, 13).padding(.vertical, due ? 7 : 0).frame(minHeight: 44).frame(maxWidth: 230).background(Ink.row, in: .rect(cornerRadius: 15)).contentShape(.rect)
-        }.buttonStyle(.plain).accessibilityHint("Picks a time for it").contentShape(.dragPreview, .rect(cornerRadius: 15)).carried(a.id, a.title, Ink.tint(store.klass(a.class_id)?.color)).contextMenu { GlassWorkMenu(a: a) }
+        }.buttonStyle(.plain).accessibilityHint("Picks a time for it").contentShape(.dragPreview, .rect(cornerRadius: 15)).carried(a.id, a.title, Ink.tint(store.klass(a.class_id)?.color))
     }
 
     private func hours(_ p: DayPlan, _ now: Int?) -> some View {
         let from = p.from, to = p.to, px = Self.hour / 60, lanes = BlockTime.lanes(p.slots.map { ($0.start, $0.end) })
+        reach.span = (from, to)
         return HStack(alignment: .top, spacing: 8) {
             VStack(spacing: 0) { ForEach(Array(stride(from: from, to: to, by: 60)), id: \.self) { m in Text(BlockTime.clock(m)).font(.caption.monospacedDigit()).foregroundStyle(Ink.quiet).offset(y: -8).frame(width: 48, height: Self.hour, alignment: .topTrailing) } }.dynamicTypeSize(...DynamicTypeSize.large).accessibilityHidden(true)
             GeometryReader { g in
@@ -73,6 +74,8 @@ struct GlassTimeline: View {
                         .contentShape(.rect).onTapGesture { at in let m = from + Int(at.y / px) / 30 * 30; sheet = BlockTarget(kind: .new, start: min(m, to - 30), minutes: 60) }
                         .accessibilityElement().accessibilityLabel("Open time").accessibilityHint("Adds a block").accessibilityAction { sheet = BlockTarget(kind: .new, start: p.firstFree(60, from: now ?? 9 * 60), minutes: 60) }
                         .background { ReachView(reach: reach) }
+                        .onAppear { if asking == nil { Carry.shared.hours = .init(key: day, area: { reach.area }, aim: { y in if let y { land(at: y - 18, reach.span.0, reach.span.1) } else { coming = nil } }, drop: { place($0) }) } }
+                        .onDisappear { if Carry.shared.hours?.key == day { Carry.shared.hours = nil } }
                     if let now, now >= from, now <= to { HStack(spacing: 0) { Circle().fill(Ink.late).frame(width: 9, height: 9); Rectangle().fill(Ink.late).frame(height: 2) }.offset(x: -5, y: CGFloat(now - from) * px - 4).allowsHitTesting(false).accessibilityHidden(true) }
                     ForEach(Array(p.slots.enumerated()), id: \.element.id) { i, s in
                         let l = lanes[i], w = g.size.width / CGFloat(l.lanes), mine = held?.id == s.id, at = mine ? held!.start : s.start, n = mine ? held!.minutes : s.minutes
@@ -105,7 +108,9 @@ struct GlassTimeline: View {
     }
     /// Where work held over the hours would go.
     private func land(_ from: Int, _ to: Int) {
-        guard let y = reach.y else { return }
+        if let y = reach.y { land(at: y, from, to) }
+    }
+    private func land(at y: CGFloat, _ from: Int, _ to: Int) {
         let id = Carry.shared.id, n = id.flatMap(store.assignment).map(DayPlan.length) ?? 60, m = min(max(from, BlockTime.snap(from + Int((y - reach.top) / (Self.hour / 60)))), to - n)
         if coming?.start != m || coming?.id != id { coming = (id, m, n) }
     }

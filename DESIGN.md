@@ -314,6 +314,8 @@ Finishing an assignment lets a drop of its class's ink spread and fade.
 
 Movement is short and springy. Hover takes 0.12s. Lists, folds and drags use `.snappy` at 0.2 to 0.25s. Changing pages takes 0.32s: a new page rises 14pt, and the next week or day slides 46pt sideways. With Reduce Motion, pages only fade and progress rings don't slosh or pop.
 
+Celebrations are ink too: drops and two thin rings from the circle for an exam or project (1.5s), and a wave for each class for a cleared week (3s). Each wave covers the one behind it, so class colors never mix to brown.
+
 ## Shapes
 
 Everything is rounded, and an outer shape is rounder than what's inside it.

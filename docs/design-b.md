@@ -63,7 +63,7 @@ Turned on in **Settings > Appearance > Style**, on iOS 26 or later. Classic stay
 |---|---|
 | Tab bar (Today, Week, Add, Lectures, Notes), record strip, semester menu, messages | New layout |
 | Today, with classes, schedule, tests and to-dos | New layout |
-| Week: one day at a time as a list or a timeline, "Other assignments" lists all unfinished work not planned for that day (folds away). Drag onto a day, into the list, or onto an hour; the days come back at the top while dragging (`Carrying.swift`) | New layout |
+| Week: one day at a time as a list or a timeline, "Other assignments" lists all unfinished work not planned for that day (folds away). Drag onto a day, into the list, or onto an hour; the days come back at the top while dragging. The drag is the app's own (`Lift`, `CarriedCard` in `Carrying.swift`), not iOS's, so there's no plus badge and the card keeps its size. Holding a row lifts it here instead of opening its menu | New layout |
 | Assignments, lectures list, colors and background | New layout, also in Settings > Appearance. Palettes can be made, edited, copied and deleted, with the gentle color picker |
 | Recording, one lecture (transcript, summary, notes, files), the player over the tab bar | New layout |
 | Files kept with a lecture: add, open in the app, rename, take off, delete | New on iPhone |
@@ -96,3 +96,11 @@ Pages read `\.pad` from the environment to use two columns.
 | Today, class overview, assignment, making a study guide | Two columns |
 | Keyboard | Command-1 to 6 for pages, N add, K search, P play, Shift-Command-R record. Command-comma belongs to iPadOS; adding it again crashes the app |
 | Not built | Handwriting with Apple Pencil, more than one window |
+
+## Celebrations
+
+Finishing an exam, a project or anything worth 50 points splashes ink from its circle. Finishing the last thing in a week
+of three or more sends up a wave for each class, up to four, which sinks away. A short note says what it was. The rules match the
+website's (`ios/Core/Finish.swift`, tested in `mac/tools/week-tests`); the drawing is `ios/Glass/Celebrate.swift`. On
+iPhone and iPad it draws in its own window (`CheerWindow.swift`) so it shows over open sheets, and touches pass through. With Reduce
+Motion only the note shows. The switch is **Celebrations**, kept on each device.

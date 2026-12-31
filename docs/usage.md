@@ -475,7 +475,8 @@ To make your own colors on iPhone, open **Settings > Appearance**, slide the col
 
 **Settings > Appearance** has color palettes, heading and body fonts, and backgrounds. To
 make your own palette, pick one and click **Customize a copy**. **Celebrations** turns
-the small animation for finished exams, projects and cleared weeks on or off.
+the small animation for finished exams, projects and cleared weeks on or off. The Liquid Glass style has its
+own version, with the same switch in **Settings > Appearance**.
 
 With a moving background (**Dot field** or **Drifting light**), it fades to a class's colors on
 that class's pages, and blends your classes on Home, Week, Day, Notes and Recordings. Turn it
