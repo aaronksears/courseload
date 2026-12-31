@@ -156,8 +156,8 @@ struct GlassRing: View {
         let next = a.workStatus.next, hex = Store.shared.klass(a.class_id)?.color, from = at
         Cheer.shared.touched = (from, .now)
         Task {
+            if next == .done { NotificationCenter.default.post(name: .inkDrop, object: Shade.number(hex ?? "#4353C4"), userInfo: ["at": from]) }
             await Store.shared.setStatus(a.id, next)
-            if next == .done, Store.shared.assignment(a.id)?.isDone == true { NotificationCenter.default.post(name: .inkDrop, object: Shade.number(hex ?? "#4353C4"), userInfo: ["at": from]) }
         }
     }
 }

@@ -15,7 +15,7 @@ extension FileShelf {
 struct FilePick: View {
     @ObservedObject var shelf: FileShelf
     var body: some View {
-        if shelf.classId != nil, shelf.now != nil || !(shelf.others + shelf.work).isEmpty {
+        if shelf.classId != nil, shelf.now != nil || !(shelf.lecture + shelf.others + shelf.work).isEmpty {
             GlassMenu(label: shelf.now?.title ?? "Choose a file", size: 13, weight: .medium, items: shelf.menu, listWidth: 310) { shelf.choose($0) }.help("Choose which file to show").accessibilityLabel("File")
         }
     }
@@ -32,6 +32,7 @@ struct FileSide: View {
                 VStack(alignment: .leading, spacing: 9) {
                     if let p = shelf.problem { Text(p).foregroundStyle(Ink.late).fixedSize(horizontal: false, vertical: true) }
                     DropSlot(title: "Add files to this lecture", hint: "Or drop them here") { shelf.choose("+") }
+                    part("This lecture", shelf.lecture)
                     part("Rest of the class", shelf.others)
                     part("From assignments", shelf.work)
                 }.padding(.horizontal, 18).padding(.bottom, 22)

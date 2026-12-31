@@ -12,7 +12,10 @@ struct LecturePage: View {
     @ObservedObject private var notes = NoteStore.shared
     @ObservedObject private var recorder = AppModel.shared.recorder
     @StateObject private var player = LecturePlayerModel()
-    @StateObject private var shelf = FileShelf()
+    @StateObject private var one = FileShelf()
+    @StateObject private var two = FileShelf("2")
+    /// Files move with their side when the sides trade places.
+    @AppStorage("b.lecture.traded") private var traded = false
     @AppStorage("b.lecture.left") private var left = Side.transcript
     @AppStorage("b.lecture.right") private var right = Side.notes
     @AppStorage("b.lecture.share") private var share = 0.54
@@ -37,8 +40,8 @@ struct LecturePage: View {
             repeat { await load(); try? await Task.sleep(for: .seconds(15)) } while !Task.isCancelled && (rec == nil || rec!.summary_status == "queued" || rec!.parts.contains { FullRecording.busy.contains($0.status) })
         }
         .onDisappear { player.stop() }
-        .task(id: [rec?.class_id, rec?.date]) { if let rec { await shelf.load(rec.class_id, rec.date) } }
-        .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if let rec, $0.object as? String == rec.class_id { Task { await shelf.load(rec.class_id, rec.date) } } }
+        .task(id: [rec?.class_id, rec?.date]) { if let rec { await loadFiles(rec) } }
+        .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if let rec, $0.object as? String == rec.class_id { Task { await loadFiles(rec) } } }
         .onChange(of: [nav.fileBeside?.id, rec?.id], initial: true) { if let f = nav.fileBeside, let rec { nav.fileBeside = nil; beside(f, rec) } }
         .onReceive(NotificationCenter.default.publisher(for: .lectureChanged)) { if $0.object as? String == id { Task { await load() } } }
         .onChange(of: nav.seek) { if let t = $1, rec != nil { nav.seek = nil; player.seek(t, play: false) } }
@@ -69,7 +72,7 @@ struct LecturePage: View {
                     Text([store.klass(rec.class_id)?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd")].joined(separator: ", ") + "." + (rec.duration_sec > 0 ? " \(lectureLength(rec.duration_sec))." : "")).font(.title3).foregroundStyle(Ink.quiet)
                 }
                 Spacer()
-                Button("Swap Sides", systemImage: "arrow.left.arrow.right") { withAnimation(.snappy) { (left, right) = (right, left) } }.buttonStyle(RoundGlass()).help("Swap sides")
+                Button("Swap Sides", systemImage: "arrow.left.arrow.right") { trade() }.buttonStyle(RoundGlass()).help("Swap sides")
                 if let c = rec.class_id { LectureFilesButton(classId: c, date: rec.date) }
                 more(rec)
             }
@@ -134,10 +137,20 @@ struct LecturePage: View {
     /// Shows a file next to your notes if they're here, otherwise on the right.
     private func beside(_ f: FileSpot, _ rec: FullRecording) {
         if left != .file, right != .file { pick(.file, right == .notes) }
-        Task { await shelf.load(rec.class_id, rec.date); shelf.show(f) }
+        let s = shelf(right != .file)
+        Task { await loadFiles(rec); s.show(f) }
     }
+    private func shelf(_ onLeft: Bool) -> FileShelf { onLeft != traded ? one : two }
+    private func loadFiles(_ rec: FullRecording) async {
+        await shelf(true).load(rec.class_id, rec.date)
+        await shelf(false).load(rec.class_id, rec.date, beside: left == .file && right == .file ? shelf(true) : nil)
+    }
+    private func trade() { withAnimation(.snappy) { (left, right) = (right, left); traded.toggle() } }
     private func pick(_ s: Side, _ onLeft: Bool) {
-        withAnimation(.snappy) { if onLeft { if s == right { right = left }; left = s } else { if s == left { left = right }; right = s } }
+        // Files can be on both sides. Anything else trades places.
+        if s != .file, s == (onLeft ? right : left) { trade(); return }
+        if s == .file, (onLeft ? right : left) == .file, (onLeft ? left : right) != .file { shelf(onLeft).part(from: shelf(!onLeft)) }
+        withAnimation(.snappy) { if onLeft { left = s } else { right = s } }
     }
     private func side(_ s: Side, _ rec: FullRecording, _ onLeft: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -145,7 +158,7 @@ struct LecturePage: View {
                 .help("Choose what's on this side").frame(maxWidth: .infinity, alignment: .leading)
                 .overlay(alignment: .trailing) { if s == .notes, let c = rec.class_id, let n = notes.lecture(c, rec.date) { SavingText(id: n.id).font(.callout).padding(.leading, 170) } else if s == .transcript, rec.hasLines {
                     Button(fixing ? "Done" : "Fix Typos", systemImage: fixing ? "checkmark" : "pencil") { fixing.toggle() }.buttonStyle(ClearGlass(height: 32)).background(fixing ? Ink.accent.opacity(0.3) : .clear, in: .capsule).help(fixing ? "Stop fixing" : "Correct the transcript")
-                } else if s == .file { FilePick(shelf: shelf).padding(.leading, 100) } }
+                } else if s == .file { FilePick(shelf: shelf(onLeft)).padding(.leading, 100) } }
                 .padding(.leading, 14).padding(.trailing, 20).padding(.top, 14).padding(.bottom, 14)
             Group {
                 switch s {
@@ -154,7 +167,7 @@ struct LecturePage: View {
                 case .summary: SummarySide(rec: rec, set: set) { player.seek($0) }
                 case .topics: TopicsSide(rec: rec) { player.seek($0) }
                 case .explained: ExplanationsSide(rec: rec) { player.seek($0) }
-                case .file: FileSide(shelf: shelf)
+                case .file: FileSide(shelf: shelf(onLeft))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

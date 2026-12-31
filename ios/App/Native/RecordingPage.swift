@@ -250,7 +250,7 @@ struct RecordingPage: View {
         VStack(alignment: .leading, spacing: 14) {
             GlassHead(title: rec.title.isEmpty ? "Untitled recording" : rec.title, line: [klass?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd"), lectureLength(rec.duration_sec)].filter { !$0.isEmpty }.joined(separator: ", "))
             if let error { Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Ink.late) }
-            LectureSides { side in
+            LectureSides { side, shelf, other in
                 switch side {
                 case .transcript:
                     ScrollViewReader { proxy in
@@ -264,7 +264,7 @@ struct RecordingPage: View {
                 case .topics: SideScroll { if rec.hasLines { TopicsSection(recording: rec, onSeek: { player.seek($0) }) } else { GlassEmpty("Needs a transcript first.") } }
                 case .explained: SideScroll { if rec.hasLines || !(rec.summary_md ?? "").isEmpty { ExplanationsSection(recording: rec) } else { GlassEmpty("Needs a transcript first.") } }
                 case .file:
-                    LectureFileSide(classId: rec.class_id, date: rec.date) {
+                    LectureFileSide(classId: rec.class_id, date: rec.date, shelf: shelf, other: other) {
                         if !rec.livePhotos.isEmpty { photos(rec) }
                         if !rec.parts.isEmpty { VStack(spacing: 0) { ForEach(Array(rec.parts.enumerated()), id: \.element.id) { i, p in if i > 0 { Rectangle().fill(Ink.line).frame(height: 1) }; partRow(p, index: i, count: rec.parts.count) } }.background(Ink.row, in: .rect(cornerRadius: 20)) }
                     }

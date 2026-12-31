@@ -8,8 +8,8 @@ enum Changes {
         let back = WeekPlan.undo(patch, on: a)
         register(a.id, back, patch, name, undo)
         Task {
-            let ok = await Store.shared.update(a.id, patch)
-            if ok, patch["status"] as? String == "done" { splash(a) }
+            if patch["status"] as? String == "done" { splash(a) }
+            await Store.shared.update(a.id, patch)
         }
     }
     private static func register(_ id: String, _ back: Patch, _ again: Patch, _ name: String, _ undo: UndoManager?) {

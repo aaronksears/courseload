@@ -11,10 +11,15 @@ enum LectureSide: String, CaseIterable {
 /// Two parts of a lecture side by side, with a handle between them. You choose what's on each side.
 @available(iOS 26.0, *)
 struct LectureSides<C: View>: View {
-    @ViewBuilder var content: (LectureSide) -> C
+    /// What a side shows, its files, and the other side's files when those are showing too.
+    @ViewBuilder var content: (LectureSide, FileShelf, FileShelf?) -> C
     @AppStorage("b.lecture.left") private var left = LectureSide.transcript
     @AppStorage("b.lecture.right") private var right = LectureSide.notes
     @AppStorage("b.lecture.share") private var share = 0.52
+    @StateObject private var one = FileShelf()
+    @StateObject private var two = FileShelf("2")
+    /// Files move with their side when the sides trade places.
+    @AppStorage("b.lecture.traded") private var traded = false
     var body: some View {
         GeometryReader { g in
             HStack(spacing: 0) {
@@ -28,15 +33,21 @@ struct LectureSides<C: View>: View {
         }
     }
     private func pick(_ s: LectureSide, _ onLeft: Bool) {
-        withAnimation(.snappy) { if onLeft { if s == right { right = left }; left = s } else { if s == left { left = right }; right = s } }
+        // Files can be on both sides. Anything else trades places.
+        withAnimation(.snappy) { if s != .file, s == (onLeft ? right : left) { (left, right) = (right, left); traded.toggle() } else if onLeft { left = s } else { right = s } }
     }
     private func side(_ s: LectureSide, _ onLeft: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Menu { Picker("Show", selection: Binding(get: { s }, set: { pick($0, onLeft) })) { ForEach(LectureSide.allCases, id: \.self) { Label($0.rawValue, systemImage: $0.symbol).tag($0) } } } label: {
-                HStack(spacing: 7) { Text(s.rawValue).font(.headline); Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Ink.quiet) }.foregroundStyle(Ink.ink).padding(.horizontal, 16).frame(height: 42).contentShape(.capsule)
-            }
-            .glassEffect(.regular.interactive(), in: .capsule).padding(12).accessibilityLabel("\(onLeft ? "Left" : "Right") side: \(s.rawValue)")
-            content(s).environment(\.bare, true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        let first = onLeft != traded, both = left == .file && right == .file
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Menu { Picker("Show", selection: Binding(get: { s }, set: { pick($0, onLeft) })) { ForEach(LectureSide.allCases, id: \.self) { Label($0.rawValue, systemImage: $0.symbol).tag($0) } } } label: {
+                    HStack(spacing: 7) { Text(s.rawValue).font(.headline); Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Ink.quiet) }.foregroundStyle(Ink.ink).padding(.horizontal, 16).frame(height: 42).contentShape(.capsule)
+                }
+                .glassEffect(.regular.interactive(), in: .capsule).accessibilityLabel("\(onLeft ? "Left" : "Right") side: \(s.rawValue)")
+                Spacer(minLength: 0)
+                if s == .file { FilePick(shelf: first ? one : two) }
+            }.padding(12)
+            content(s, first ? one : two, both ? (first ? two : one) : nil).environment(\.bare, true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(Ink.sheet, in: .rect(cornerRadius: 24)).clipShape(.rect(cornerRadius: 24))
     }
@@ -78,28 +89,50 @@ struct LectureNoteSide: View {
     }
 }
 
+/// The dropdown naming the file on a side, as on the Mac.
+@available(iOS 26.0, *)
+private struct FilePick: View {
+    @ObservedObject var shelf: FileShelf
+    @State private var adding = false
+    var body: some View {
+        if let c = shelf.classId, shelf.ready {
+            let now = shelf.listing ? nil : shelf.now
+            Menu {
+                part("This lecture", shelf.lecture); part("Rest of the class", shelf.others); part("From assignments", shelf.work)
+                Section {
+                    Button("Add Files", systemImage: "plus") { adding = true }
+                    Button("All Files", systemImage: "list.bullet") { shelf.listing = true }
+                }
+            } label: {
+                HStack(spacing: 7) { Text(now?.title ?? "Choose a file").font(.subheadline.weight(.medium)).lineLimit(1).truncationMode(.middle); Image(systemName: "chevron.down").font(.caption.weight(.bold)).foregroundStyle(Ink.quiet) }.foregroundStyle(Ink.ink).padding(.horizontal, 16).frame(height: 42).contentShape(.capsule)
+            }
+            .menuOrder(.fixed).glassEffect(.regular.interactive(), in: .capsule).accessibilityLabel("File: \(now?.title ?? "none")")
+            .fileImporter(isPresented: $adding, allowedContentTypes: [.item], allowsMultipleSelection: true) { if case .success(let urls) = $0 { Task { await Materials.add(c, urls, date: shelf.date) } } }
+        }
+    }
+    @ViewBuilder private func part(_ name: String, _ l: [FileSpot]) -> some View {
+        if !l.isEmpty {
+            Section(name) { ForEach(l) { f in Toggle(isOn: Binding(get: { !shelf.listing && f == shelf.now }, set: { _ in shelf.show(f) })) { Label(f.title, systemImage: f.symbol) } } }
+        }
+    }
+}
+
 /// A file beside the lecture: one of its own, or any from its class.
 @available(iOS 26.0, *)
 struct LectureFileSide<More: View>: View {
     var classId: String?
     var date: String
+    @ObservedObject var shelf: FileShelf
+    /// The other side's files, when both sides show one.
+    var other: FileShelf?
     /// The recording's photos and audio parts, under the list.
     @ViewBuilder var more: More
-    @StateObject private var shelf = FileShelf()
-    @State private var listing = false
     var body: some View {
         Group {
-            if let f = shelf.now, !listing {
-                VStack(spacing: 0) {
-                    HStack(spacing: 10) {
-                        Button { listing = true } label: { Label("All files", systemImage: "chevron.left").font(.subheadline.weight(.semibold)).frame(minHeight: 28) }.buttonStyle(.glass).foregroundStyle(Ink.accent)
-                        Text(f.title).font(.subheadline).foregroundStyle(Ink.quiet).lineLimit(1).truncationMode(.middle); Spacer(minLength: 0)
-                    }.padding(.horizontal, 14).padding(.bottom, 10)
-                    FilePane(file: f).id(f)
-                }
+            if let f = shelf.now, !shelf.listing { FilePane(file: f).id(f)
             } else {
                 SideScroll {
-                    if let classId { LectureFilesPart(classId: classId, date: date) { shelf.show(FileSpot($0, classId)); listing = false } }
+                    if let classId { LectureFilesPart(classId: classId, date: date) { shelf.show(FileSpot($0, classId)) } }
                     list("Rest of the class", shelf.others)
                     list("From assignments", shelf.work)
                     if let p = shelf.problem { Text(p).font(.subheadline).foregroundStyle(Ink.late) }
@@ -107,14 +140,14 @@ struct LectureFileSide<More: View>: View {
                 }
             }
         }
-        .task(id: (classId ?? "") + date) { await shelf.load(classId, date) }
-        .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == classId { Task { await shelf.load(classId, date) } } }
+        .task(id: (classId ?? "") + date) { await shelf.load(classId, date, beside: other) }
+        .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == classId { Task { await shelf.load(classId, date, beside: other) } } }
     }
     @ViewBuilder private func list(_ name: String, _ l: [FileSpot]) -> some View {
         if !l.isEmpty {
             GlassPart(name) {
                 GlassRows(items: l, inset: 62) { f in
-                    Button { shelf.show(f); listing = false } label: {
+                    Button { shelf.show(f) } label: {
                         HStack(spacing: 14) {
                             Image(systemName: f.symbol).foregroundStyle(Ink.accent).frame(width: 34, height: 34).background(Ink.accent.opacity(0.13), in: .rect(cornerRadius: 10))
                             VStack(alignment: .leading, spacing: 2) { Text(f.title).fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(1).truncationMode(.middle); Text(f.detail).font(.subheadline).foregroundStyle(Ink.quiet).lineLimit(1) }
@@ -134,7 +167,7 @@ struct FilePane: View {
     @State private var problem: String?
     var body: some View {
         Group {
-            if let url { if FileKind.of(file.filename) == .pdf { PDFPane(url: url) } else { LookPane(url: url) } }
+            if let url { switch FileKind.of(file.filename) { case .pdf: PDFPane(url: url); case .text: TextPane(url: url); case .other: LookPane(url: url) } }
             else if let problem { Text(problem).foregroundStyle(Ink.late).padding(20) } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .task(id: file) { do { url = try await FileCache.url(file) } catch { if !Task.isCancelled { problem = error.localizedDescription } } }
@@ -144,6 +177,16 @@ private struct PDFPane: UIViewRepresentable {
     var url: URL
     func makeUIView(context: Context) -> PDFView { let v = PDFView(); v.backgroundColor = .clear; v.autoScales = true; v.displayMode = .singlePageContinuous; v.pageShadowsEnabled = false; v.document = PDFDocument(url: url); return v }
     func updateUIView(_ v: PDFView, context: Context) {}
+}
+/// Text to read and select. Apple's own preview of it brings up a hidden keyboard whenever a menu opens.
+private struct TextPane: UIViewRepresentable {
+    var url: URL
+    func makeUIView(context: Context) -> UITextView {
+        let v = UITextView(); v.isEditable = false; v.backgroundColor = .clear; v.alwaysBounceVertical = true; v.textContainerInset = UIEdgeInsets(top: 10, left: 15, bottom: 24, right: 15)
+        v.adjustsFontForContentSizeCategory = true; v.font = .preferredFont(forTextStyle: .body); v.textColor = UIColor(Ink.ink)
+        let d = (try? Data(contentsOf: url)) ?? Data(); v.text = String(data: d, encoding: .utf8) ?? String(data: d, encoding: .isoLatin1); return v
+    }
+    func updateUIView(_ v: UITextView, context: Context) {}
 }
 private struct LookPane: UIViewControllerRepresentable {
     var url: URL

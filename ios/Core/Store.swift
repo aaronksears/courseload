@@ -234,6 +234,9 @@ final class Store: ObservableObject {
         guard let i = assignments.firstIndex(where: { $0.id == id }) else { return false }
         let before = assignments[i]
         assignments[i] = JSONPatch.apply(patch, to: before)
+        // Celebrated right away, like the change itself. Waiting for the server made it start late.
+        let done = before.status != "done" && assignments[i].status == "done"
+        if done { finished = assignments[i] }
         do {
             let saved = try await send("PUT", "/assignments/\(id)", JSONPatch.body(patch), as: Assignment.self)
             replace(saved)
@@ -242,17 +245,17 @@ final class Store: ObservableObject {
                let p = try? await api?.get("/assignments/\(parent)", as: Assignment.self) {
                 replace(p)
             }
-            if before.status != "done" && saved.status == "done" { finished = saved }
             saveCache()
             return true
         } catch {
             if let j = assignments.firstIndex(where: { $0.id == id }) { assignments[j] = before }
+            if done, finished?.id == id { finished = nil }
             say(error.localizedDescription, error: true)
             return false
         }
     }
 
-    /// The last assignment you finished, for a small celebration.
+    /// The last assignment you finished, for a small celebration. Empty again if it couldn't be saved.
     @Published var finished: Assignment?
 
     func setStatus(_ id: String, _ status: WorkStatus) async {

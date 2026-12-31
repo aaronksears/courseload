@@ -24,7 +24,7 @@ struct RootView: View {
             .navigationTitle(nav.name).toolbar(removing: .title)
             .overlay { CheerView(foot: 40).opacity(front ? 1 : 0) }
             // One window celebrates, however many are open.
-            .onReceive(Self.finished) { if front, let a = $0 { Cheer.shared.touched = pointer.map { ($0, .now) }; Cheer.shared.finished(a) } }
+            .onReceive(Self.finished) { if front, let a = $0 { Cheer.shared.touched = pointer.map { ($0, .now) }; Cheer.shared.finished(a) } else if $0 == nil { Cheer.shared.stop() } }
     }
 
     private var split: some View {

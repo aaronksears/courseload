@@ -14,12 +14,17 @@ final class FileShelf: ObservableObject {
     @Published private(set) var ready = false
     @Published private(set) var problem: String?
     @Published private(set) var now: FileSpot?
+    /// The list of files is open in place of the file (iPad).
+    @Published var listing = false
     private(set) var classId: String?
     private(set) var date = ""
-    private var key: String { (classId ?? "") + date }
+    /// A lecture can show two files at once, each side with its own.
+    private let slot: String
+    init(_ slot: String = "") { self.slot = slot }
+    private var key: String { (classId ?? "") + date + slot }
 
-    func load(_ c: String?, _ d: String) async {
-        if c != classId || d != date { classId = c; date = d; lecture = []; others = []; work = []; now = Self.kept[key]; ready = false }
+    func load(_ c: String?, _ d: String, beside other: FileShelf? = nil) async {
+        if c != classId || d != date { classId = c; date = d; lecture = []; others = []; work = []; now = Self.kept[key]; ready = false; listing = false }
         guard let c, let api = APIClient.shared else { ready = true; return }
         do {
             var all: [Materials.File]
@@ -35,8 +40,11 @@ final class FileShelf: ObservableObject {
             problem = nil
             if let n = now { now = (lecture + others + work).first { $0 == n } }
             if now == nil { now = lecture.first }
+            if let other { part(from: other) }
         } catch { if !Task.isCancelled, c == classId { problem = error.localizedDescription } }
         ready = true
     }
-    func show(_ f: FileSpot) { now = f; Self.kept[key] = f }
+    /// Two files side by side start out as different ones. A file you chose yourself stays.
+    func part(from other: FileShelf) { if now != nil, now == other.now, Self.kept[key] == nil { now = lecture.first { $0 != other.now } } }
+    func show(_ f: FileSpot) { now = f; listing = false; Self.kept[key] = f }
 }

@@ -8,7 +8,7 @@ struct Cheers: ViewModifier {
     private static let finished = Store.shared.$finished.dropFirst()
     func body(content: Content) -> some View {
         content
-            .onReceive(Self.finished) { if let a = $0 { Cheer.shared.finished(a) } }
+            .onReceive(Self.finished) { if let a = $0 { Cheer.shared.finished(a) } else { Cheer.shared.stop() } }
             .onChange(of: Cheer.shared.party?.id) { _, id in if id != nil { show() } }
     }
     private func show() {

@@ -58,6 +58,13 @@ struct Inks: Hashable {
         return inks
     }
 
+    /// Part of the way to other colors.
+    func mixed(_ o: Inks, _ t: Double) -> Inks {
+        func mix(_ a: UInt32, _ b: UInt32) -> UInt32 { [16, 8, 0].reduce(0) { r, s in let x = Double(a >> s & 255), y = Double(b >> s & 255); return r | UInt32((x + (y - x) * t).rounded()) << s } }
+        guard shapes.count == o.shapes.count, film.count == o.film.count else { return o }
+        return Inks(paper: mix(paper, o.paper), shapes: zip(shapes, o.shapes).map(mix), film: zip(film, o.film).map(mix), dark: o.dark)
+    }
+
     /// Moves a shape toward white (or black, in dark mode) just until the quietest text reads
     /// on it at 4.5 to 1. Most colors are already there and don't change.
     static func readable(_ c: UInt32, dark: Bool) -> UInt32 {

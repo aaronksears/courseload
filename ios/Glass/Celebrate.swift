@@ -7,12 +7,14 @@ import SwiftUI
 final class Cheer {
     static let shared = Cheer()
     static let key = "b.celebrate"
-    struct Party: Identifiable { let id = UUID(); var finish: Finish, colors: [Color], from: CGPoint?, start = Date(), drops: [Drop] }
+    struct Party: Identifiable { let id = UUID(); var finish: Finish, colors: [Color], from: CGPoint?, drops: [Drop] }
     struct Drop { var angle, speed, size, late: Double; var color: Int }
     private(set) var party: Party?
     /// The circle that was tapped, and when.
     @ObservationIgnored var touched: (at: CGPoint, when: Date)?
 
+    /// It couldn't be saved after all.
+    func stop() { withAnimation(.easeOut(duration: 0.25)) { party = nil } }
     func finished(_ a: Assignment) {
         guard UserDefaults.standard.object(forKey: Self.key) as? Bool ?? true, let f = Finish(a, all: Store.shared.assignments, today: Day.today) else { return }
         var colors = f.classes.prefix(4).map { Ink.tint(Store.shared.klass($0)?.color) }
@@ -66,7 +68,7 @@ private struct WeekBadge: View {
             Circle().fill(colors[0].opacity(0.16))
             ForEach(colors.indices, id: \.self) { i in
                 Pour(level: level * (1 - Double(i) / Double(colors.count)), slosh: slosh * (i % 2 == 0 ? 1 : -1)).fill(colors[i])
-                    .animation(still ? nil : .smooth(duration: 1.0).delay(0.15 + Double(i) * 0.08), value: level)
+                    .animation(still ? nil : .smooth(duration: 1.0).delay(Double(i) * 0.07), value: level)
             }.clipShape(Circle())
             Image(systemName: "checkmark").font(.system(size: 38, weight: .heavy)).foregroundStyle(.white).shadow(color: .black.opacity(0.35), radius: 3, y: 1)
                 .scaleEffect(done ? 1 : 0.2).opacity(done ? 1 : 0)
@@ -75,21 +77,23 @@ private struct WeekBadge: View {
         .onAppear {
             level = 1
             if still { slosh = 0; done = true; return }
-            withAnimation(.easeOut(duration: 2.2).delay(0.15)) { slosh = 0.35 }
-            withAnimation(.spring(duration: 0.5, bounce: 0.55).delay(0.95)) { done = true }
+            withAnimation(.easeOut(duration: 2.2)) { slosh = 0.35 }
+            withAnimation(.spring(duration: 0.5, bounce: 0.55).delay(0.8)) { done = true }
         }
     }
 }
 
 private struct InkParty: View {
     var party: Cheer.Party
+    /// Counted from when it's on screen, so its beginning is never skipped.
+    @State private var start = Date()
     @Environment(\.colorScheme) private var scheme
     var body: some View {
         GeometryReader { g in
             let o = g.frame(in: .global).origin
             TimelineView(.animation) { t in
                 Canvas { c, s in
-                    let t = t.date.timeIntervalSince(party.start), from = party.from.map { CGPoint(x: $0.x - o.x, y: $0.y - o.y) } ?? CGPoint(x: s.width / 2, y: s.height * 0.6)
+                    let t = t.date.timeIntervalSince(start), from = party.from.map { CGPoint(x: $0.x - o.x, y: $0.y - o.y) } ?? CGPoint(x: s.width / 2, y: s.height * 0.6)
                     if party.finish.week { wash(c, s, t) } else { ripple(c, from, t) }
                     drops(c, s, from, t)
                 }
@@ -130,7 +134,7 @@ private struct InkParty: View {
             var p = Path(); p.move(to: CGPoint(x: 0, y: s.height))
             for k in stride(from: 0.0, through: 1.0, by: 0.02) { p.addLine(to: CGPoint(x: s.width * k, y: top + swell * sin(k * .pi * 2 * 1.4 + shift) + swell * 0.4 * sin(k * .pi * 2 * 3.1 - shift))) }
             p.addLine(to: CGPoint(x: s.width, y: s.height)); p.closeSubpath()
-// Each wave covers the one behind it, so the colors stay clean instead of mixing to brown.
+            // Each wave covers the one behind it, so the colors stay clean instead of mixing to brown.
             var under = c; under.blendMode = .destinationOut; under.fill(p, with: .color(.black))
             let ink = scheme == .dark ? color(i).mix(with: .black, by: 0.25) : color(i).mix(with: .white, by: 0.42)
             c.fill(p, with: .linearGradient(Gradient(colors: [ink.opacity(0.82), ink.opacity(0.6)]), startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: s.height)))

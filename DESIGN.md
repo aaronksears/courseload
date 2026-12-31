@@ -259,7 +259,7 @@ Sizes are the Mac's.
 - **Week (Mac):** seven day columns plus Unplanned. When the page is narrower than 1080pt, the columns tighten and Unplanned becomes a tray along the bottom.
 - **Day (Mac):** the timeline fills the space, with a 290pt column of work that needs a time.
 - **Today (Mac):** a wide list beside a 320pt column. Below 780pt they stack.
-- **Lecture (Mac):** any two of transcript, notes, summary, topics and explanations side by side, with a handle between them and the player below.
+- **Lecture (Mac):** any two of transcript, notes, summary, topics, explanations and files side by side (files can be on both), with a handle between them and the player below.
 - **Beside the page (Mac):** an assignment can stay open in a side panel. It lies over the page if the page would drop below 640pt.
 - **Settings (Mac):** its own window, with one column up to 720pt wide.
 

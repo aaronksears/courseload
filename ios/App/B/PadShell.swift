@@ -133,11 +133,11 @@ struct PadShell: View {
                         }
                     }
                 }
-            }.padding(.horizontal, 12).padding(.vertical, 8)
+            }.padding(.horizontal, 12).padding(.bottom, 8).padding(.top, -6)
         }
         .scrollIndicators(.hidden).dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .safeAreaBar(edge: .bottom, spacing: 0) { foot }.scrollEdgeEffectStyle(.soft, for: .bottom).ignoresSafeArea(.keyboard)
-        .navigationTitle("CourseLoad").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
     }
     private func row<C: View>(_ p: PadPlace, height: CGFloat, @ViewBuilder _ label: (Bool) -> C) -> some View {
         let on = chosen == p

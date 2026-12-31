@@ -97,10 +97,22 @@ Pages read `\.pad` from the environment to use two columns.
 | Keyboard | Command-1 to 6 for pages, N add, K search, P play, Shift-Command-R record. Command-comma belongs to iPadOS; adding it again crashes the app |
 | Not built | Handwriting with Apple Pencil, more than one window |
 
+## Backgrounds on iPhone and iPad
+
+Every page there has its own background. A page that opens takes over the last one's colors and shapes (`InkLayer.take`),
+then fades to its own, so it looks like the Mac's single background.
+
+## Files beside a lecture
+
+Either side of a lecture can show a file, or both can, each with its own dropdown (`ios/Core/Shelf.swift`: one shelf per
+side, which moves with it when the sides trade places). On iPad, text files use our own reading view, because Apple's preview
+brings up a hidden keyboard that shrinks the page.
+
 ## Celebrations
 
 Finishing an exam, a project or anything worth 50 points splashes ink from its circle. Finishing the last thing in a week
 of three or more sends up a wave for each class, up to four, which sinks away. Only the week has a note: a large progress circle fills with a layer for each class, then its checkmark lands over one line of text. The rules match the
 website's (`ios/Core/Finish.swift`, tested in `mac/tools/week-tests`); the drawing is `ios/Glass/Celebrate.swift`. On
 iPhone and iPad it draws in its own window (`CheerWindow.swift`) so it shows over open sheets, and touches pass through. With Reduce
-Motion only that note shows. The switch is **Celebrations**, kept on each device.
+Motion only that note shows. It starts with the change on screen, without waiting for the server, and stops if the change
+couldn't be saved. The switch is **Celebrations**, kept on each device.

@@ -33,7 +33,7 @@ and updates are native (see [android.md](../android.md)).
 | Week planner | WeekPlanner | Week | Web window; B: Week, by dragging or with the keyboard | Web page |
 | Day planner, time blocks | DayPlanner | Day | Web window; B: Day, drag to plan, move and stretch | Web page |
 | Class page | ClassDetail | Class page | Web window | Web page |
-| Recordings list, recording page, lecture page | Recordings, RecordingDetail, Lecture | Recordings, recording and lecture pages | Web window; B: Recordings and lecture page, any two panes side by side | Web page |
+| Recordings list, recording page, lecture page | Recordings, RecordingDetail, Lecture | Recordings, recording and lecture pages | Web window; B: Recordings and lecture page, any two panes side by side, or two files | Web page |
 | Fix typos in a transcript, one line or the same words everywhere | Fix typos on the recording page (`TranscriptView`) | Fix typos on the lecture page, or hold a line | Web window; B: Fix Typos, then type in the transcript | Web page |
 | Record a lecture | Record (browser mic) | Record tab, screen off, Live Activity, Action button, Siri | Menu bar recorder, mark and pause hotkeys | Record tab, screen off, notification controls, icon shortcut |
 | Lecture topics: tag, untag, jump to a moment | LectureTopics | Topics card on the lecture page | Web window; B: Topics pane | Web page |

@@ -21,6 +21,10 @@ final class InkLayer: CALayer {
     private var film: FilmLayer?
     private static let ci = CIContext(options: [.workingFormat: CIFormat.RGBAh])
     static let base = Backdrop.base
+    /// The colors it's fading from, and when that began.
+    private var fading: (from: Inks, since: CFTimeInterval)?
+    static let blend = 2.4
+    private static let curve = CAMediaTimingFunction(name: .easeOut)
 
     override init() {
         super.init()
@@ -53,12 +57,15 @@ final class InkLayer: CALayer {
     func show(_ new: Inks, _ next: Backdrop, _ set: Tune) {
         let first = inks == nil, changed = first || next != scene, colors = changed || new != inks, tuned = set != tune
         guard colors || tuned else { return }
+        if colors { fading = first || changed ? nil : (seen ?? new, CACurrentMediaTime()) }
         inks = new; scene = next; tune = set
-        CATransaction.begin(); CATransaction.setAnimationDuration(first || !colors ? 0 : changed ? 0.6 : 2.4)
+        CATransaction.begin(); CATransaction.setAnimationDuration(first || !colors ? 0 : changed ? 0.6 : Self.blend)
+        // It shows from the first moment and slows down at the end.
+        CATransaction.setAnimationTimingFunction(Self.curve)
         defer { CATransaction.commit(); if changed || tuned { run() } }
         backgroundColor = NativeColor(hex: next.film ? new.film[0] : new.paper).cgColor
         grain.isHidden = next.drawn != nil; field.opacity = Float(set.opacity)
-        show(film: next, new, fade: first || !colors ? 0 : changed ? 0.6 : 2.4)
+        show(film: next, new, fade: first || !colors ? 0 : changed ? 0.6 : Self.blend)
         if changed {
             // The old shapes fade out while the new ones fade in.
             for b in blobs { let l = b.layer; l.opacity = 0; DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { l.removeFromSuperlayer() } }
@@ -67,7 +74,7 @@ final class InkLayer: CALayer {
         }
         for i in blobs.indices {
             let b = blobs[i], (img, frame) = Self.render(b.piece, NativeColor(hex: new.shown(b.piece.color, set)).cgColor, set)
-            if !first, colors { let t = CATransition(); t.type = .fade; t.duration = changed ? 0.6 : 2.4; b.layer.add(t, forKey: "ink") }
+            if !first, colors { let t = CATransition(); t.type = .fade; t.duration = changed ? 0.6 : Self.blend; t.timingFunction = Self.curve; b.layer.add(t, forKey: "ink") }
             b.layer.contents = img
             if changed { CATransaction.begin(); CATransaction.setDisableActions(true); b.layer.frame = frame; blobs[i].home = b.layer.position; CATransaction.commit() } else { b.layer.bounds.size = frame.size }
         }
@@ -75,6 +82,20 @@ final class InkLayer: CALayer {
         let (drop, frame) = Self.render(.init(path: CGPath(ellipseIn: CGRect(x: 0, y: 0, width: 330, height: 330), transform: nil), color: 1, blur: 60, sway: .zero, period: 1), NativeColor(hex: new.shown(1, set)).cgColor, Tune())
         trail.contents = drop; if first { trail.bounds.size = frame.size }
         if changed { place(); if !answers { stirred = false; hand = nil } }
+    }
+    /// The colors on screen this moment, part of the way through a fade.
+    private var seen: Inks? {
+        guard let inks, let f = fading else { return inks }
+        let t = (CACurrentMediaTime() - f.since) / Self.blend
+        return t >= 1 ? inks : f.from.mixed(inks, 1 - (1 - t) * (1 - t))
+    }
+    /// Carries on exactly where another page's background is, so going between pages looks like one background.
+    func take(over o: InkLayer) {
+        guard o !== self, let was = o.seen else { return }
+        if was != inks || o.scene != scene || o.tune != tune { inks = nil; show(was, o.scene, o.tune) }
+        for (i, b) in o.blobs.enumerated() where i < blobs.count { blobs[i].start = b.start; blobs[i].ease = b.ease; blobs[i].turn = b.turn; blobs[i].scroll = b.scroll; blobs[i].push = b.push; blobs[i].pace = b.pace }
+        elapsed = o.elapsed; place()
+        if o.stirred, !asleep { wake() }
     }
     /// A new picture fades in over the old one. Moving a slider only redraws the one that's there.
     private func show(film next: Backdrop, _ inks: Inks, fade: Double) {
@@ -86,7 +107,7 @@ final class InkLayer: CALayer {
         if let old { insertSublayer(new, above: old) } else { insertSublayer(new, above: field) }
         new.fit(bounds, contentsScale, at: elapsed)
         CATransaction.commit()
-        if fade > 0 { let a = CABasicAnimation(keyPath: "opacity"); a.fromValue = 0; a.toValue = 1; a.duration = fade; new.add(a, forKey: "in") }
+        if fade > 0 { let a = CABasicAnimation(keyPath: "opacity"); a.fromValue = 0; a.toValue = 1; a.duration = fade; a.timingFunction = Self.curve; new.add(a, forKey: "in") }
         // The old one stays whole underneath until it's covered.
         if let old { DispatchQueue.main.asyncAfter(deadline: .now() + fade) { old.removeFromSuperlayer() } }
     }
