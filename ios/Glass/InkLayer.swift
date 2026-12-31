@@ -17,8 +17,8 @@ final class InkLayer: CALayer {
     /// A smaller drop that wanders after the pointer under the page.
     private let trail = CALayer()
     private var inks: Inks?, scene = Backdrop.ink, tune = Tune()
-    /// The drawn backgrounds (Film.swift) take the shapes' place.
-    private var film: FilmLayer?
+    /// The drawn backgrounds (Film.swift) and your own picture take the shapes' place.
+    private var film: PaintLayer? { didSet { (oldValue as? OwnLayer)?.awake = false; (film as? OwnLayer)?.awake = !resting } }
     private static let ci = CIContext(options: [.workingFormat: CIFormat.RGBAh])
     static let base = Backdrop.base
     /// The colors it's fading from, and when that began.
@@ -64,7 +64,7 @@ final class InkLayer: CALayer {
         CATransaction.setAnimationTimingFunction(Self.curve)
         defer { CATransaction.commit(); if changed || tuned { run() } }
         backgroundColor = NativeColor(hex: next.film ? new.film[0] : new.paper).cgColor
-        grain.isHidden = next.drawn != nil; field.opacity = Float(set.opacity)
+        grain.isHidden = next.drawn != nil || next == .own || next == .blank; field.opacity = Float(set.opacity)
         show(film: next, new, fade: first || !colors ? 0 : changed ? 0.6 : Self.blend)
         if changed {
             // The old shapes fade out while the new ones fade in.
@@ -99,9 +99,9 @@ final class InkLayer: CALayer {
     }
     /// A new picture fades in over the old one. Moving a slider only redraws the one that's there.
     private func show(film next: Backdrop, _ inks: Inks, fade: Double) {
-        guard next.drawn != nil else { if let old = film { film = nil; old.leave(fade) }; return }
-        if let film, fade == 0 { film.look = .init(scene: next, inks: inks, tune: tune); film.draw(at: elapsed); return }
-        guard let new = FilmLayer(.init(scene: next, inks: inks, tune: tune)) else { return }
+        guard next.drawn != nil || next == .own else { if let old = film { film = nil; old.leave(fade) }; return }
+        if let film, fade == 0 || next == .own && film is OwnLayer { film.look = .init(scene: next, inks: inks, tune: tune); film.draw(at: elapsed); return }
+        guard let new = PaintLayer.make(.init(scene: next, inks: inks, tune: tune)) else { return }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         let old = film; film = new
         if let old { insertSublayer(new, above: old) } else { insertSublayer(new, above: field) }
@@ -158,6 +158,7 @@ final class InkLayer: CALayer {
         guard on != resting else { return }
         resting = on
         if on { stirred = false }
+        (film as? OwnLayer)?.awake = !on
         run()
     }
 

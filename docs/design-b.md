@@ -54,6 +54,7 @@ design B does all of it without opening design A. iPhone and iPad are stage 6. [
 - Spotlight gets titles, class names and dates only. It's emptied on sign-out and when you switch to design A.
 - A palette's colors are nudged where they'd make words hard to read: 4.5 to 1 or better, light and dark (`mac/tools/ink-tests`).
 - Something hidden still counts: a hidden Sunday says how much is on it.
+- Not started is always 0%, and nothing reopened stays at 100%: with a finished checklist, In progress gives its last step back. The server (`progress.py`), website (`saving.js`) and apps (`WeekPlan.applied`) follow the same rule. Changes to one assignment are saved in order, and only the last answer is shown.
 
 ## iPhone
 

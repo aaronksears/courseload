@@ -62,6 +62,25 @@ struct WeekPlan {
         return p
     }
 
+    /// How it looks once `patch` is saved, checklist included (the website's applyLocally, and backend/app/progress.py).
+    static func applied(_ patch: Patch, to a: Assignment) -> Assignment {
+        var patch = patch
+        let ticked = (patch.removeValue(forKey: "done_items") ?? nil) as? [String]
+        var new = JSONPatch.apply(patch, to: a)
+        guard let steps = a.subtasks, !steps.isEmpty else { return new }
+        // Set by the checklist, never directly.
+        new.progress = a.progress
+        guard patch.keys.contains("status") else { return new }
+        var next = steps
+        for i in next.indices {
+            if let ticked { next[i].done = ticked.contains(next[i].id) } else if new.isDone { next[i].done = true } else if new.workStatus == .notStarted { next[i].done = false }
+        }
+        // Reopened with every step ticked: the last one is left to do.
+        if ticked == nil, new.workStatus == .inProgress, next.allSatisfy(\.done) { next[next.count - 1].done = false }
+        new.subtasks = next; new.progress = Int((100 * Double(next.filter(\.done).count) / Double(next.count)).rounded())
+        return new
+    }
+
     /// What to save to put a change back, the checklist's exact ticks included.
     static func undo(_ patch: Patch, on before: Assignment) -> Patch {
         var p: Patch = [:]

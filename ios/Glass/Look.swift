@@ -149,7 +149,11 @@ final class Look: @unchecked Sendable {
     var backdrop = Backdrop.ink
     /// The background's sliders, for light and for dark.
     var tunes = [Tune(), Tune()]
-    func tune(dark: Bool) -> Tune { tunes[dark ? 1 : 0] }
+    /// The same for your own picture, which keeps separate ones.
+    var ownTunes = [Tune.own, Tune.own]
+    var own: Own?
+    func tune(dark: Bool, _ b: Backdrop? = nil) -> Tune { ((b ?? backdrop) == .own ? ownTunes : tunes)[dark ? 1 : 0] }
+    func start(_ b: Backdrop) -> Tune { b == .own ? .own : Tune() }
     private(set) var accent = Color(0x4353C4, 0x9FACFF)
     private(set) var pill = Color(native: NativeColor(hex: Shade.pill(0x9FACFF)))
 

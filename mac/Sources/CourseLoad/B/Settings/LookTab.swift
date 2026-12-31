@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct LookTab: View {
@@ -8,6 +9,8 @@ struct LookTab: View {
     @AppStorage("b.spotlight") private var spotlight = true
     @State private var editing: GlassPalette?
     @State private var deleting: GlassPalette?
+    @State private var loading = false
+    @State private var trouble: String?
 
     var body: some View {
         Panel(title: "Look") {
@@ -39,9 +42,11 @@ struct LookTab: View {
         }
         Panel(title: "Background") {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-                ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in BackdropCard(scene: b, on: Look.shared.backdrop == b) { looks.pick(b) } }
+                ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in if b == .own, Look.shared.own == nil || loading { ownCard } else { BackdropCard(scene: b, on: Look.shared.backdrop == b) { looks.pick(b) } } }
             }
-            tuning
+            if Look.shared.backdrop == .own { HStack(spacing: 10) { Button("Replace...") { chooseOwn() }; Button("Remove", role: .destructive) { OwnMedia.shared.remove() }; Spacer() }.disabled(loading).padding(.top, 5) }
+            if let trouble { Say(trouble, bad: true) }
+            if Look.shared.backdrop != .blank { tuning }
         }
         .task { await looks.load() }
         .sheet(item: $editing) { PaletteEditor(start: $0) }
@@ -58,6 +63,19 @@ struct LookTab: View {
 }
 
 extension LookTab {
+    /// Before there's a photo or video, and while one is being copied in.
+    fileprivate var ownCard: some View {
+        Button { chooseOwn() } label: {
+            VStack(spacing: 8) { if loading { ProgressView().controlSize(.small) } else { Image(systemName: "photo.badge.plus").font(.system(size: 20, weight: .medium)).foregroundStyle(Ink.accent) }; Text("Photo or Video").fontWeight(.semibold).foregroundStyle(Ink.ink) }
+                .frame(maxWidth: .infinity).frame(height: 136).background(Ink.row, in: .rect(cornerRadius: 14)).contentShape(.rect)
+        }.buttonStyle(.plain).modifier(Outline(radius: 14)).disabled(loading)
+    }
+    fileprivate func chooseOwn() {
+        let p = NSOpenPanel(); p.allowedContentTypes = [.image, .movie]; p.canChooseDirectories = false; p.prompt = "Choose"
+        guard p.runModal() == .OK, let u = p.url else { return }
+        loading = true; trouble = nil
+        Task { do { try await OwnMedia.shared.use(u) } catch { trouble = error.localizedDescription }; loading = false }
+    }
     private var dark: Bool { scheme == .dark }
     /// What the picked background can change. Light and dark mode each keep their own.
     @ViewBuilder fileprivate var tuning: some View {
@@ -71,7 +89,7 @@ extension LookTab {
         }.padding(.top, 8)
         HStack {
             Say("For \(dark ? "dark" : "light") mode")
-            Button("Reset") { looks.tune(dark: dark, Tune()) }.disabled(now == Tune())
+            Button("Reset") { looks.tune(dark: dark, Look.shared.start(scene)) }.disabled(now == Look.shared.start(scene))
         }
     }
     private func dial(_ name: String, _ key: WritableKeyPath<Tune, Double>) -> some View {
@@ -88,10 +106,10 @@ private struct BackdropCard: View {
     @ObservedObject private var looks = LookStore.shared
     var scene: Backdrop, on: Bool, pick: () -> Void
     var body: some View {
-        let inks = Inks.make(dark: scheme == .dark, time: .afternoon, palette: looks.palette(for: scene)), tune = Look.shared.tune(dark: scheme == .dark)
+        let inks = Inks.make(dark: scheme == .dark, time: .afternoon, palette: looks.palette(for: scene)), tune = Look.shared.tune(dark: scheme == .dark, scene)
         Button(action: pick) {
             VStack(alignment: .leading, spacing: 0) {
-                if scene.drawn != nil { FilmPicture(look: .init(scene: scene, inks: inks, tune: tune)).frame(height: 96) } else { Canvas { c, size in
+                if scene.drawn != nil || scene == .own { FilmPicture(look: .init(scene: scene, inks: inks, tune: tune)).frame(height: 96) } else { Canvas { c, size in
                     c.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Color(nsColor: NSColor(hex: inks.paper))))
                     let k = max(size.width / Backdrop.base.width, size.height / Backdrop.base.height), t = CGAffineTransform(translationX: size.width / 2, y: size.height / 2).scaledBy(x: k, y: k).translatedBy(x: -Backdrop.base.width / 2, y: -Backdrop.base.height / 2)
                     for p in scene.pieces {
@@ -114,16 +132,18 @@ private struct BackdropCard: View {
 }
 
 private struct FilmPicture: View {
+    private struct Pair: Hashable { var own: Own?, look: Film.Look }
     var look: Film.Look
     @State private var shown: CGImage?
     var body: some View {
         Color(nsColor: NSColor(hex: look.scene.film ? look.inks.film[0] : look.inks.paper))
             .overlay { if let shown { Image(decorative: shown, scale: 2).resizable().scaledToFill() } }
             .clipped()
-            .task(id: look) {
+            .task(id: Pair(own: look.scene == .own ? Look.shared.own : nil, look: look)) {
                 // Waits for a slider to pause, so dragging one doesn't redraw every picture on the way.
                 if shown != nil { try? await Task.sleep(for: .milliseconds(120)); if Task.isCancelled { return } }
-                shown = Film.shared?.picture(look, CGSize(width: 220, height: 96))
+                let size = CGSize(width: 220, height: 96)
+                shown = look.scene == .own ? OwnMedia.shared.picture(look, size) : Film.shared?.picture(look, size)
             }
     }
 }

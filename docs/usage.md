@@ -285,7 +285,7 @@ make a read token, and paste it into the app. Setup downloads about 3 GB once.
 **Liquid Glass**, which is native. Your work, sign-in and recordings are the same in both, and
 switching never stops a recording. Liquid Glass needs macOS 26 or later.
 
-**CourseLoad > Settings > Appearance** has its colors and background. Edge, Bend, Cove, Rise, Swell, Dunes, Drift, Flare and Veil are strong and grainy; Soft Shapes, Glow, Prism and Map are pale; Still doesn't move. Sliders under them set opacity (lower is paler), color, softness, grain and speed, and light and dark mode each keep their own. The strong ones also remember their own colors. In the sidebar, the arrow beside a
+**CourseLoad > Settings > Appearance** has its colors and background. Edge, Bend, Cove, Rise, Swell, Dunes, Drift, Flare and Veil are strong and grainy; Soft Shapes, Glow, Prism and Map are pale; Still doesn't move; Blank is a plain color. Your Own is a photo or video you pick; it stays on that device and a video plays without sound. Sliders under them set opacity (lower is paler), color, softness, grain and speed, and light and dark mode each keep their own. The strong ones also remember their own colors. In the sidebar, the arrow beside a
 class shows its parts.
 
 Liquid Glass does everything Classic does, including settings, imports and

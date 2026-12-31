@@ -95,6 +95,10 @@ struct RootView: View {
                 TimelineView(.everyMinute) { t in
                     InkBackground(inks: .make(dark: scheme == .dark, time: TimeOfDay(hour: Calendar.current.component(.hour, from: t.date)), classColor: classColor, palette: Look.shared.palette), scene: Look.shared.backdrop, tune: Look.shared.tune(dark: scheme == .dark))
                 }
+                .overlay(alignment: .top) {
+                    // Titles sit right on the background, and your own picture can be any color.
+                    if Look.shared.backdrop == .own { LinearGradient(stops: [.init(color: Color(0xF6F1F0, 0x0D0C10).opacity(0.72), location: 0), .init(color: Color(0xF6F1F0, 0x0D0C10).opacity(0.62), location: 0.5), .init(color: Color(0xF6F1F0, 0x0D0C10).opacity(0), location: 1)], startPoint: .top, endPoint: .bottom).frame(height: 320).allowsHitTesting(false) }
+                }
                 .ignoresSafeArea()
                 if session.signedIn {
                     ForEach(tabs.list) { n in

@@ -73,35 +73,47 @@ final class Film: @unchecked Sendable {
     }
 }
 
-/// One drawn background in a window.
-final class FilmLayer: CAMetalLayer {
+/// A background that's a picture instead of shapes.
+class PaintLayer: CAMetalLayer {
     var look: Film.Look
-    private var small: MTLTexture?
-
-    init?(_ look: Film.Look) {
-        guard let film = Film.shared else { return nil }
+    init(_ look: Film.Look) {
         self.look = look
         super.init()
-        device = film.device; pixelFormat = .bgra8Unorm; colorspace = CGColorSpace(name: CGColorSpace.sRGB)
-        framebufferOnly = true; isOpaque = true
+        pixelFormat = .bgra8Unorm; colorspace = CGColorSpace(name: CGColorSpace.sRGB)
+        isOpaque = true
         // A new size and its picture land together, so nothing jumps while the window is resized.
         presentsWithTransaction = true
     }
-    override init(layer: Any) { look = (layer as! FilmLayer).look; super.init(layer: layer) }
+    override init(layer: Any) { look = (layer as! PaintLayer).look; super.init(layer: layer) }
     required init?(coder: NSCoder) { fatalError() }
 
+    static func make(_ look: Film.Look) -> PaintLayer? { look.scene == .own ? OwnLayer(look) : FilmLayer(film: look) }
     func fit(_ b: CGRect, _ scale: CGFloat, at t: Double) {
         let px = CGSize(width: (b.width * scale).rounded(), height: (b.height * scale).rounded())
         guard px.width > 0, px.height > 0, b != frame || px != drawableSize else { return }
         frame = b; contentsScale = scale; drawableSize = px
         draw(at: t)
     }
-    func draw(at t: Double) {
-        guard drawableSize.width > 1, superlayer != nil, let film = Film.shared, let d = nextDrawable(), let b = film.draw(look, at: t, into: d.texture, scale: contentsScale, small: &small) else { return }
-        b.commit(); b.waitUntilScheduled(); d.present()
-    }
+    func draw(at t: Double) {}
     func leave(_ after: Double) {
         opacity = 0
         DispatchQueue.main.asyncAfter(deadline: .now() + after + 0.1) { self.removeFromSuperlayer() }
+    }
+}
+
+/// One of the backgrounds from film.metal.
+final class FilmLayer: PaintLayer {
+    private var small: MTLTexture?
+    init?(film look: Film.Look) {
+        guard let film = Film.shared else { return nil }
+        super.init(look)
+        device = film.device; framebufferOnly = true
+    }
+    override init(layer: Any) { super.init(layer: layer) }
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func draw(at t: Double) {
+        guard drawableSize.width > 1, superlayer != nil, let film = Film.shared, let d = nextDrawable(), let b = film.draw(look, at: t, into: d.texture, scale: contentsScale, small: &small) else { return }
+        b.commit(); b.waitUntilScheduled(); d.present()
     }
 }

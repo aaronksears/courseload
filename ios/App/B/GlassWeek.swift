@@ -26,7 +26,7 @@ struct GlassWeek: View {
     private func landing(_ d: [String]) -> String { d.contains(Day.today) ? Day.today : d[0] }
 
     var body: some View {
-        let film = Look.shared.backdrop.film, week = days(start), plan = WeekPlan(store.visibleAssignments, start: start, today: Day.today, sunday: sunday), mine = plan.byDay[day] ?? []
+        let film = Look.shared.backdrop.strong, week = days(start), plan = WeekPlan(store.visibleAssignments, start: start, today: Day.today, sunday: sunday), mine = plan.byDay[day] ?? []
         GlassPage {
             HStack(alignment: .bottom) {
                 GlassHead(title: span(week), line: WhoseSchedule.line ?? summary(plan))

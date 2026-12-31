@@ -233,34 +233,47 @@ final class Store: ObservableObject {
     func update(_ id: String, _ patch: Patch) async -> Bool {
         guard let i = assignments.firstIndex(where: { $0.id == id }) else { return false }
         let before = assignments[i]
-        assignments[i] = JSONPatch.apply(patch, to: before)
+        assignments[i] = WeekPlan.applied(patch, to: before)
         // Celebrated right away, like the change itself. Waiting for the server made it start late.
-        let done = before.status != "done" && assignments[i].status == "done"
-        if done { finished = assignments[i] }
-        do {
-            let saved = try await send("PUT", "/assignments/\(id)", JSONPatch.body(patch), as: Assignment.self)
-            replace(saved)
+        let done = !before.isDone && assignments[i].isDone
+        if done { finished = assignments[i] } else if before.isDone, !assignments[i].isDone, finished?.id == id { finished = nil }
+        // Changes to one assignment go to the server one at a time, in the order they were made.
+        var line = lines[id] ?? Line(saved: before)
+        let earlier = line.last
+        let turn = Task { () -> Result<Assignment, Error> in
+            _ = await earlier?.value
+            do { return .success(try await send("PUT", "/assignments/\(id)", JSONPatch.body(patch), as: Assignment.self)) } catch { return .failure(error) }
+        }
+        line.last = turn; line.waiting += 1; lines[id] = line
+        let answer = await turn.value
+        if case .success(let a) = answer { lines[id]?.saved = a }
+        lines[id]?.waiting -= 1
+        // Only the last answer is shown, so an earlier one can't undo a newer tap.
+        if let l = lines[id], l.waiting == 0 { lines[id] = nil; replace(l.saved) }
+        switch answer {
+        case .success(let saved):
             // Finishing a study session moves its exam's progress.
             if let parent = saved.study_for_id, patch["status"] != nil,
-               let p = try? await api?.get("/assignments/\(parent)", as: Assignment.self) {
+               let p = try? await api?.get("/assignments/\(parent)", as: Assignment.self), lines[parent] == nil {
                 replace(p)
             }
             saveCache()
             return true
-        } catch {
-            if let j = assignments.firstIndex(where: { $0.id == id }) { assignments[j] = before }
+        case .failure(let error):
             if done, finished?.id == id { finished = nil }
             say(error.localizedDescription, error: true)
             return false
         }
     }
+    /// Changes to one assignment that are still on their way, and how it was last saved.
+    private struct Line { var saved: Assignment, last: Task<Result<Assignment, Error>, Never>? = nil, waiting = 0 }
+    private var lines: [String: Line] = [:]
 
     /// The last assignment you finished, for a small celebration. Empty again if it couldn't be saved.
     @Published var finished: Assignment?
 
     func setStatus(_ id: String, _ status: WorkStatus) async {
-        var patch: Patch = ["status": status.rawValue]
-        if status == .done { patch["progress"] = 100 }
+        guard let a = assignment(id), let patch = WeekPlan.status(a, status) else { return }
         await update(id, patch)
     }
 

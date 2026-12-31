@@ -288,11 +288,13 @@ Depth comes from material, not shadow. From back to front: paper, drifting shape
 
 ### The moving background
 
-There are fourteen to choose from in Settings (`Backdrop.swift`), and any of them goes with any palette:
+There are sixteen to choose from in Settings (`Backdrop.swift`), and any of them goes with any palette:
 
 - **Soft Shapes** (the usual one) and **Still**: five blurred shapes in the palette's pale colors. Each shape is blurred once and wanders on its own path over a minute or so, never in step with the others. Soft Shapes is the only one that answers you: the pointer only nudges shapes near it, slowly and each off to its own side, and a click eases them outward a little. The field never moves as one. A faint grain (2.2%) hides steps in dark gradients.
 - **Film gradients**: Edge, Bend, Cove, Rise, Swell, Dunes, Drift, Flare and Veil. One or two huge blurred forms in strong color, with real black and film grain. They drift a few points a second and don't answer the pointer. Eight colors each (`Shade.film`): hand-picked for Sunset, Dusk, Lagoon, Orchard and Smoke, worked out for every other palette. The page's top left stays clear for the heading.
 - **Glow**, **Prism** and **Map**: pale, in the palette's five colors, held to 4.5 to 1 under quiet text.
+- **Blank**: only the paper color. No sliders.
+- **Your Own**: a photo or video from the device (`OwnPicture.swift`), kept there and never sent to the server. A video loses its sound when it's added, so it can't interrupt music or a recording, and it plays only while someone can see it. It starts sharp and 80% opaque, with sliders of its own for opacity, color and softness. It counts as a strong background, and titles get a calm patch behind them.
 
 The film gradients and the last three are drawn by `ios/Glass/film.metal` (`Film.swift`), ten times a second: the color small, then stretched with the grain on top. Sliders set opacity, color, softness, grain and speed, separately for light and dark. In light mode, black turns to a soft tint as opacity drops, because half-there black is a muddy gray.
 

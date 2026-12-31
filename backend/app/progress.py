@@ -35,8 +35,13 @@ def apply_status_to_items(a: models.Assignment, status: str) -> None:
     elif status == "not_started":
         for s in a.subtasks:
             s.done = False
+        a.progress = 0  # not started is always 0%, study plan or not
+    elif status == "in_progress" and (a.progress or 0) >= 100:
+        # Reopened: something is left to do. A finished checklist gets its last step back.
         if a.subtasks:
-            a.progress = 0
+            a.subtasks[-1].done = False
+        items = progress_items(a)
+        a.progress = round(100 * sum(items) / len(items)) if items else 0
 
 
 def restore_items(a: models.Assignment, done_ids: list[str]) -> None:

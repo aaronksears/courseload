@@ -91,7 +91,7 @@ struct GlassClass: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(k.name).font(.title.weight(.bold)).tracking(-0.4).foregroundStyle(Ink.ink).lineLimit(2).minimumScaleFactor(0.7).accessibilityAddTraits(.isHeader)
                 let line = [k.archived == true ? "Archived" : nil, k.class_number, k.professor, ClassDetails.place(k)].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: ", ")
-                if !line.isEmpty { Text(line).font(.subheadline).foregroundStyle(Look.shared.backdrop.film ? Ink.ink : Ink.quiet).lineLimit(2) }
+                if !line.isEmpty { Text(line).font(.subheadline).foregroundStyle(Look.shared.backdrop.strong ? Ink.ink : Ink.quiet).lineLimit(2) }
             }
             Spacer(minLength: 0)
         }

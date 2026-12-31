@@ -77,6 +77,12 @@ check("reopening from a full 100% starts at 0", same(WeekPlan.status(done, .inPr
 check("not started is 0%", same(WeekPlan.status(paused, .notStarted), ["status": "not_started", "progress": "0"]) && WeekPlan.status(fresh, .notStarted) == nil)
 let list = work("a", due: today, status: "in_progress", progress: 33, steps: [false, true, false])
 check("undoing done restores the exact ticks", WeekPlan.undo(["status": "done", "progress": 100], on: list)["done_items"] as? [String] == ["s1"])
+let ticked = WeekPlan.applied(["status": "done"], to: list), reopened = WeekPlan.applied(["status": "in_progress"], to: ticked), cleared = WeekPlan.applied(["status": "not_started"], to: ticked)
+check("done ticks every step", ticked.subtasks!.allSatisfy(\.done) && ticked.progress == 100)
+check("reopening leaves the last step", reopened.subtasks!.map(\.done) == [true, true, false] && reopened.effectiveProgress == 67)
+check("not started clears the steps", cleared.subtasks!.allSatisfy { !$0.done } && cleared.effectiveProgress == 0)
+check("undo brings the ticks back", WeekPlan.applied(WeekPlan.undo(["status": "done"], on: list), to: ticked) == list)
+var round = done; for s in [WorkStatus.notStarted, .inProgress, .done, .notStarted] { round = WeekPlan.applied(WeekPlan.status(round, s)!, to: round); check("around the circle: \(s.rawValue)", round.workStatus == s && round.effectiveProgress == (s == .done ? 100 : 0)) }
 check("days are lowercase inside a sentence", Day.inline(Day.today) == "today" && Day.inline(Day.add(-1, to: Day.today)) == "yesterday" && Day.inline(Day.add(1, to: Day.today)) == "tomorrow")
 check("dates keep their capitals", Day.inline("2027-01-09").contains("Jan"))
 check("weeks are named by distance", ["2027-01-10", "2027-01-17", "2027-01-03", "2027-01-31", "2026-12-20"].map { Day.weekName($0, today: today) } == ["This Week", "Next Week", "Last Week", "In 3 Weeks", "3 Weeks Ago"])

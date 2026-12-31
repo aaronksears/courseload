@@ -28,14 +28,14 @@ struct GlassTimeline: View {
             VStack(alignment: .leading, spacing: 20) {
                 if asking == nil, !plan.needs.isEmpty {
                     GlassPart("Needs a time") {
-                        ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(plan.needs) { chip($0, plan, now) } } }.scrollIndicators(.hidden).scrollClipDisabled(!Look.shared.backdrop.film)
+                        ScrollView(.horizontal) { HStack(spacing: 8) { ForEach(plan.needs) { chip($0, plan, now) } } }.scrollIndicators(.hidden).scrollClipDisabled(!Look.shared.backdrop.strong)
                     }
                 }
                 if asking == nil {
                     let away = Planning.others(day).filter { a in !plan.needs.contains { $0.id == a.id } && !store.blocks(on: day).contains { $0.assignment_id == a.id } }
                     if !away.isEmpty {
                         GlassPart("Other assignments", open: $showOthers) { Text("\(away.count)").font(.subheadline.monospacedDigit()).foregroundStyle(Ink.quiet).accessibilityLabel("\(away.count) assignments") } content: {
-                            ScrollView(.horizontal) { LazyHStack(spacing: 8) { ForEach(away) { chip($0, plan, now, due: true) } } }.scrollIndicators(.hidden).scrollClipDisabled(!Look.shared.backdrop.film).fixedSize(horizontal: false, vertical: true)
+                            ScrollView(.horizontal) { LazyHStack(spacing: 8) { ForEach(away) { chip($0, plan, now, due: true) } } }.scrollIndicators(.hidden).scrollClipDisabled(!Look.shared.backdrop.strong).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }

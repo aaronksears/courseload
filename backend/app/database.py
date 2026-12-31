@@ -139,6 +139,14 @@ def run_light_migrations():
                 conn.execute(text(f"ALTER TABLE assignments ADD COLUMN {col} {ddl}"))
         conn.execute(text("CREATE INDEX IF NOT EXISTS ix_assignments_external_uid ON assignments (external_uid)"))
 
+    # Reopened assignments used to keep the 100% they were finished with
+    if "progress" in have:
+        with engine.begin() as conn:
+            conn.execute(text("""
+                UPDATE assignments SET progress = 0 WHERE progress >= 100 AND (status = 'not_started' OR (status = 'in_progress'
+                    AND id NOT IN (SELECT assignment_id FROM subtasks)
+                    AND id NOT IN (SELECT study_for_id FROM assignments WHERE study_for_id IS NOT NULL)))"""))
+
     # Recurring assignments
     if "series_id" not in have:
         with engine.begin() as conn:

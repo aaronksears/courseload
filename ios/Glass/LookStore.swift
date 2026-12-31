@@ -20,8 +20,10 @@ final class LookStore: ObservableObject {
         mine = (d.data(forKey: "b.palettes")).flatMap { try? JSONDecoder().decode([GlassPalette].self, from: $0) } ?? []
         mode = Mode(rawValue: d.string(forKey: "b.mode") ?? "") ?? .auto
         let b = Backdrop(rawValue: d.string(forKey: "b.backdrop") ?? "") ?? .ink
-        Look.shared.backdrop = b.drawn != nil && Film.shared == nil ? .ink : b
+        Look.shared.own = OwnMedia.saved()
+        Look.shared.backdrop = b.drawn != nil && Film.shared == nil || b == .own && Look.shared.own == nil ? .ink : b
         Look.shared.tunes = Self.tuneKeys.map { d.data(forKey: $0).flatMap { try? JSONDecoder().decode(Tune.self, from: $0) } ?? Tune() }
+        Look.shared.ownTunes = Self.ownKeys.map { d.data(forKey: $0).flatMap { try? JSONDecoder().decode(Tune.self, from: $0) } ?? .own }
         Look.shared.use(chosen)
     }
     /// Film backgrounds are strong and the others are pale, so each kind remembers the palette you like with it.
@@ -30,8 +32,8 @@ final class LookStore: ObservableObject {
         // Without an animation, so the background and its colors change in one step.
         if chosen != Look.shared.palette { Look.shared.use(chosen) }
     }
-    private static let tuneKeys = ["b.tune.light", "b.tune.dark"]
-    func tune(dark: Bool, _ t: Tune) { let i = dark ? 1 : 0; Look.shared.tunes[i] = t; d.set(try? JSONEncoder().encode(t), forKey: Self.tuneKeys[i]) }
+    private static let tuneKeys = ["b.tune.light", "b.tune.dark"], ownKeys = ["b.tune.own.light", "b.tune.own.dark"]
+    func tune(dark: Bool, _ t: Tune) { let i = dark ? 1 : 0, own = Look.shared.backdrop == .own; if own { Look.shared.ownTunes[i] = t } else { Look.shared.tunes[i] = t }; d.set(try? JSONEncoder().encode(t), forKey: (own ? Self.ownKeys : Self.tuneKeys)[i]) }
     var all: [GlassPalette] { GlassPalette.builtIn + mine }
     private var paletteKey: String { Look.shared.backdrop.film ? "b.palette.film" : "b.palette" }
     /// The palette a background would have if you picked it now.

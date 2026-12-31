@@ -227,7 +227,7 @@ struct RecordingPage: View {
     @ViewBuilder private func glassParts(_ rec: FullRecording, _ klass: ClassInfo?) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(rec.title.isEmpty ? "Untitled recording" : rec.title).font(.system(.title, weight: .bold)).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader)
-            Text([klass?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd"), lectureLength(rec.duration_sec)].filter { !$0.isEmpty }.joined(separator: ", ")).foregroundStyle(Look.shared.backdrop.film ? Ink.ink : Ink.quiet)
+            Text([klass?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd"), lectureLength(rec.duration_sec)].filter { !$0.isEmpty }.joined(separator: ", ")).foregroundStyle(Look.shared.backdrop.strong ? Ink.ink : Ink.quiet)
         }
         Picker("Show", selection: $part) { ForEach(["Transcript", "Summary", "Notes", "Files"], id: \.self) { Text($0) } }.pickerStyle(.segmented).controlSize(.large)
         if let error { Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Ink.late).padding(14).background(Ink.row, in: .rect(cornerRadius: 16)) }

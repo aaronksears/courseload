@@ -73,7 +73,7 @@ private struct WorkHead: View {
                 Text(a.title).font(.title2.weight(.bold)).tracking(-0.3).foregroundStyle(Ink.ink).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                 Button { if let k { leave?(); router.push(NativeRoute.klass(k.id)) } } label: {
                     HStack(spacing: 6) { Text([k?.name, a.kind.label].compactMap { $0 }.joined(separator: ", ")).multilineTextAlignment(.leading); if k != nil { Image(systemName: "chevron.right").font(.caption.weight(.bold)) } }
-                        .font(.subheadline).foregroundStyle(Look.shared.backdrop.film ? Ink.ink : Ink.quiet).frame(minHeight: 28).contentShape(.rect)
+                        .font(.subheadline).foregroundStyle(Look.shared.backdrop.strong ? Ink.ink : Ink.quiet).frame(minHeight: 28).contentShape(.rect)
                 }.buttonStyle(.plain).accessibilityHint("Opens the class")
             }
             Spacer(minLength: 0)

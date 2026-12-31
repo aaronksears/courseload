@@ -8,18 +8,18 @@ enum Ink {
     static var accent: Color { Look.shared.accent }
     static let onAccent = Color(0xFFFFFF, 0x15183A)
     /// Behind groups of rows, behind one row, and behind text you read or write.
-    static var sheet: Color { Look.shared.backdrop.film ? Color(0xFFFFFF, 0x16151C).opacity(0.8) : Color(0xFFFFFF, 0x191B28).opacity(0.62) }
+    static var sheet: Color { Look.shared.backdrop.strong ? Color(0xFFFFFF, 0x16151C).opacity(0.8) : Color(0xFFFFFF, 0x191B28).opacity(0.62) }
     static let row = Color(0xFFFFFF, 0x262938).opacity(0.95), page = Color(0xFFFFFF, 0x1B1D2A).opacity(0.93)
     /// Overdue, and things that went wrong.
     static let late = Color(0xA62F2B, 0xFF9C92)
     static let line = Color(0x20233A, 0xFFFFFF).opacity(0.08)
     /// Behind quiet text that sits on glass, so it reads over any part of the background.
-    static var under: Color { Color(0xFFFFFF, 0x1F2130).opacity(Look.shared.backdrop.film ? 0.8 : 0.6) }
+    static var under: Color { Color(0xFFFFFF, 0x1F2130).opacity(Look.shared.backdrop.strong ? 0.8 : 0.6) }
 
     /// Small text in the sidebar, which stays clear glass: full strength over the film backgrounds.
-    static var side: Color { Look.shared.backdrop.film ? ink : quiet }
+    static var side: Color { Look.shared.backdrop.strong ? ink : quiet }
     /// Behind glass buttons and bars, only over the strong film backgrounds, where glass alone lets too much color through to read on.
-    static var veil: Color { Color(0xFFFFFF, 0x16151C).opacity(Look.shared.backdrop.film ? 0.55 : 0) }
+    static var veil: Color { Color(0xFFFFFF, 0x16151C).opacity(Look.shared.backdrop.strong ? 0.55 : 0) }
 
     /// A class's color for rings, dots and bars. In the dark, deep colors are lightened until they show on a row (3 to 1).
     static func tint(_ hex: String?) -> Color {

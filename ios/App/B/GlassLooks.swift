@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// Half the screen, so the page behind it shows each change as you make it.
@@ -23,12 +24,21 @@ struct LookOptions: View {
     @Environment(\.colorScheme) private var scheme
     @State private var editing: GlassPalette?
     @State private var deleting: GlassPalette?
+    @State private var choosing = false
+    @State private var picked: PhotosPickerItem?
+    @State private var loading = false
+    @State private var trouble: String?
     var body: some View {
-        let dark = scheme == .dark, look = Look.shared
+        // These two don't show a palette's colors, so its card has to.
+        let dark = scheme == .dark, look = Look.shared, bare = [.blank, .own].contains(look.backdrop)
                 VStack(alignment: .leading, spacing: 22) {
                     Picker("Light or dark", selection: Binding(get: { looks.mode }, set: { looks.set($0) })) { ForEach(LookStore.Mode.allCases, id: \.self) { Text($0 == .auto ? "Automatic" : $0.name).tag($0) } }.pickerStyle(.segmented).padding(.horizontal, 20)
-                    part("Background") { ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in card(b.name, on: look.backdrop == b, look: .init(scene: b, inks: .make(dark: dark, time: .afternoon, palette: looks.palette(for: b)), tune: look.tune(dark: dark))) { looks.pick(b) } } }
-                    part("Colors") { ForEach(looks.all) { p in card(p.name, on: look.palette.id == p.id, look: .init(scene: look.backdrop, inks: .make(dark: dark, time: .afternoon, palette: p), tune: look.tune(dark: dark))) { looks.pick(p) }.contextMenu { menu(p) } }
+                    part("Background") { ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in if b == .own, look.own == nil || loading { ownCard } else { card(b.name, on: look.backdrop == b, look: .init(scene: b, inks: .make(dark: dark, time: .afternoon, palette: looks.palette(for: b)), tune: look.tune(dark: dark, b))) { looks.pick(b) } } } }
+                    if look.backdrop == .own {
+                        HStack(spacing: 10) { Button("Replace", systemImage: "photo") { choosing = true }.buttonStyle(.glass).foregroundStyle(Ink.accent); Button("Remove", systemImage: "trash") { OwnMedia.shared.remove() }.buttonStyle(.glass).foregroundStyle(Ink.late) }.font(.subheadline.weight(.semibold)).disabled(loading).padding(.horizontal, 20)
+                    }
+                    if let trouble { Text(trouble).font(.subheadline).foregroundStyle(Ink.late).padding(.horizontal, 20) }
+                    part("Colors") { ForEach(looks.all) { p in card(p.name, on: look.palette.id == p.id, look: .init(scene: bare ? .plain : look.backdrop, inks: .make(dark: dark, time: .afternoon, palette: p), tune: bare ? Tune() : look.tune(dark: dark))) { looks.pick(p) }.contextMenu { menu(p) } }
                         Button { editing = GlassPalette(id: "", name: "", accent: look.palette.accent, shapes: look.palette.shapes) } label: {
                             VStack(spacing: 7) { Image(systemName: "plus").font(.title2.weight(.medium)).foregroundStyle(Ink.accent).frame(width: 78, height: 102).background(Ink.ink.opacity(0.05), in: .rect(cornerRadius: 16)); Text("New").font(.caption.weight(.medium)).foregroundStyle(Ink.ink) }.frame(width: 82).contentShape(.rect)
                         }.buttonStyle(.plain).accessibilityLabel("New palette")
@@ -36,18 +46,40 @@ struct LookOptions: View {
                     if looks.mine.contains(look.palette) {
                         HStack(spacing: 10) { Button("Edit \(look.palette.name)", systemImage: "pencil") { editing = look.palette }.buttonStyle(.glass).foregroundStyle(Ink.accent).lineLimit(1); Button("Delete", systemImage: "trash") { deleting = look.palette }.buttonStyle(.glass).foregroundStyle(Ink.late) }.font(.subheadline.weight(.semibold)).padding(.horizontal, 20)
                     }
-                    VStack(spacing: 14) {
+                    if look.backdrop != .blank { VStack(spacing: 14) {
                         dial("Opacity", \.opacity); dial("Color", \.color); dial("Softness", \.softness)
                         if look.backdrop.film { dial("Grain", \.grain) }
                         if look.backdrop.moves { dial("Speed", \.speed) }
-                        HStack { Text("For \(dark ? "dark" : "light") mode. \(dark ? "Light" : "Dark") mode keeps its own.").font(.footnote).foregroundStyle(Ink.quiet); Spacer(); Button("Reset") { looks.tune(dark: dark, Tune()) }.buttonStyle(.glass).foregroundStyle(Ink.ink).disabled(look.tune(dark: dark) == Tune()) }
-                    }.padding(.horizontal, 20)
+                        HStack { Text("For \(dark ? "dark" : "light") mode. \(dark ? "Light" : "Dark") mode keeps its own.").font(.footnote).foregroundStyle(Ink.quiet); Spacer(); Button("Reset") { looks.tune(dark: dark, look.start(look.backdrop)) }.buttonStyle(.glass).foregroundStyle(Ink.ink).disabled(look.tune(dark: dark) == look.start(look.backdrop)) }
+                    }.padding(.horizontal, 20) }
                 }
         .tint(Ink.accent).task { await looks.load() }
         .sheet(item: $editing) { PaletteMaker(start: $0) }
+        .photosPicker(isPresented: $choosing, selection: $picked, matching: .any(of: [.images, .videos]), preferredItemEncoding: .current)
+        .onChange(of: picked) { _, item in
+            guard let item else { return }
+            picked = nil; loading = true; trouble = nil
+            Task {
+                do {
+                    guard let f = try await item.loadTransferable(type: PickedFile.self) else { throw OwnMedia.Unreadable() }
+                    defer { try? FileManager.default.removeItem(at: f.url) }
+                    try await OwnMedia.shared.use(f.url)
+                } catch { trouble = error.localizedDescription }
+                loading = false
+            }
+        }
         .confirmationDialog("Delete \(deleting?.name ?? "this palette")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible, presenting: deleting) { p in
             Button("Delete", role: .destructive) { Task { _ = await looks.save { $0.removeAll { $0.id == p.id } } } }
         } message: { _ in Text("It goes from your other devices too.") }
+    }
+    /// Before there's a photo or video, and while one is being copied in.
+    private var ownCard: some View {
+        Button { choosing = true } label: {
+            VStack(spacing: 7) {
+                Group { if loading { ProgressView() } else { Image(systemName: "photo.badge.plus").font(.title2.weight(.medium)).foregroundStyle(Ink.accent) } }.frame(width: 78, height: 102).background(Ink.ink.opacity(0.05), in: .rect(cornerRadius: 16))
+                Text(Backdrop.own.name).font(.caption.weight(.medium)).foregroundStyle(Ink.ink)
+            }.frame(width: 82).contentShape(.rect)
+        }.buttonStyle(.plain).disabled(loading).accessibilityLabel(loading ? "Adding your background" : "Choose a photo or video")
     }
     @ViewBuilder private func menu(_ p: GlassPalette) -> some View {
         if looks.mine.contains(p) { Button("Edit", systemImage: "pencil") { editing = p } }
@@ -71,13 +103,30 @@ struct LookOptions: View {
     }
 }
 
+/// A photo or video from the library, copied to a file of our own.
+private struct PickedFile: Transferable {
+    var url: URL
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { try keep($0) }
+        FileRepresentation(importedContentType: .image) { try keep($0) }
+    }
+    private static func keep(_ f: ReceivedTransferredFile) throws -> PickedFile {
+        let to = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + f.file.pathExtension)
+        try FileManager.default.copyItem(at: f.file, to: to); return PickedFile(url: to)
+    }
+}
+
 /// A small still of a background in some colors.
 struct LookPicture: View {
     var look: Film.Look, size = CGSize(width: 78, height: 102)
     @State private var shown: CGImage?
+    private struct Pair: Hashable { var own: Own?, look: Film.Look }
     var body: some View {
         let inks = look.inks, tune = look.tune
-        if look.scene.drawn != nil {
+        if look.scene == .own {
+            Color(native: NativeColor(hex: inks.paper)).overlay { if let shown { Image(decorative: shown, scale: 2).resizable().scaledToFill() } }.clipped()
+                .task(id: Pair(own: Look.shared.own, look: look)) { if shown != nil { try? await Task.sleep(for: .milliseconds(120)); if Task.isCancelled { return } }; shown = OwnMedia.shared.picture(look, size) }
+        } else if look.scene.drawn != nil {
             Color(native: NativeColor(hex: look.scene.film ? inks.film[0] : inks.paper)).overlay { if let shown { Image(decorative: shown, scale: 3).resizable().scaledToFill() } }.clipped()
                 .task(id: look) { if shown != nil { try? await Task.sleep(for: .milliseconds(120)); if Task.isCancelled { return } }; shown = Film.shared?.picture(look, size) }
         } else {

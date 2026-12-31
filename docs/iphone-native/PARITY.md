@@ -46,7 +46,7 @@ and updates are native (see [android.md](../android.md)).
 | Study plans and study guides | StudyGuide | Study plan sheet, guide page | Web window | Web page |
 | Semester setup, sync, import, wrap up | SemesterSetup, Settings | Settings > Terms | Web window; B: Settings > Semesters, Settings > Calendars and Import | Web page |
 | Appearance: palettes, custom colors, fonts | Settings | Settings > Appearance (synced) | Web window; B: Settings > Appearance, with its own palettes | Web page |
-| Moving background that fades to class colors | `BohoBackground`, `lib/backdrop.js` | — (plain paper) | Web window; B: soft shapes that follow the class and time of day | Web page |
+| Moving background that fades to class colors | `BohoBackground`, `lib/backdrop.js` | — (plain paper) | Web window; B: soft shapes that follow the class and time of day, film gradients, blank, or your own photo or video | Web page |
 | Templates | Settings | Settings > Templates | Web window; B: Settings > Templates | Web page |
 | Morning digest | Settings | Settings > Morning digest | Notifications | Settings > Morning digest, This phone |
 | Claude settings | Settings | Settings > Claude | Web window; B: Settings > Claude | Web page |

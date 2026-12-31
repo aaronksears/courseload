@@ -6,11 +6,20 @@
 export function applyLocally(item, patch) {
   const { done_items, ...fields } = patch;
   const next = { ...item, ...fields };
-  if (!item.subtasks?.length) return next;
+  if (!item.subtasks?.length) {
+    // Not started is always 0%, and reopened isn't 100% any more.
+    if (patch.status === "not_started" || (patch.status === "in_progress" && next.progress >= 100)) next.progress = 0;
+    return next;
+  }
   next.progress = item.progress; // set by the checklist, never directly
   const tick = done_items
     ? (s) => done_items.includes(s.id)
-    : { done: () => true, not_started: () => false }[patch.status];
+    : {
+        done: () => true,
+        not_started: () => false,
+        // Reopened with every step ticked: the last one is left to do.
+        in_progress: item.subtasks.every((s) => s.done) ? (s) => s !== item.subtasks.at(-1) : null,
+      }[patch.status];
   if (tick) {
     next.subtasks = item.subtasks.map((s) => ({ ...s, done: tick(s) }));
     next.progress = Math.round((100 * next.subtasks.filter((s) => s.done).length) / next.subtasks.length);

@@ -2,13 +2,16 @@ import CoreGraphics
 
 /// What moves behind the glass. Each one takes its colors from the palette, so any of them goes with any palette.
 enum Backdrop: String, CaseIterable, Identifiable {
-    case ink, edge, bend, cove, rise, swell, dunes, drift, flare, veil, glow, prism, map, plain
+    case ink, edge, bend, cove, rise, swell, dunes, drift, flare, veil, glow, prism, map, plain, blank, own
     var id: String { rawValue }
-    var name: String { switch self { case .ink: "Soft Shapes"; case .plain: "Still"; default: rawValue.capitalized } }
+    var name: String { switch self { case .ink: "Soft Shapes"; case .plain: "Still"; case .own: "Your Own"; default: rawValue.capitalized } }
 
     /// The ones drawn by film.metal, by their number there. The first nine are film gradients: strong color, real black and grain.
     var drawn: Int? { [.edge, .bend, .cove, .rise, .swell, .dunes, .drift, .flare, .veil, .glow, .prism, .map].firstIndex(of: self) }
     var film: Bool { drawn.map { $0 < 9 } ?? false }
+
+    /// Strong enough that titles and controls need a calmer patch behind them.
+    var strong: Bool { film || self == .own }
 
     /// One shape, drawn for a 1440 by 900 window and scaled to fill the real one.
     struct Piece {
@@ -19,7 +22,7 @@ enum Backdrop: String, CaseIterable, Identifiable {
 
     static let base = CGSize(width: 1440, height: 900)
     /// Whether it drifts and answers you at all.
-    var moves: Bool { self != .plain }
+    var moves: Bool { ![.plain, .blank, .own].contains(self) }
 
     var pieces: [Piece] { Self.all[self] ?? [] }
     private static let all: [Backdrop: [Piece]] = Dictionary(uniqueKeysWithValues: allCases.map { ($0, make($0)) })
@@ -46,7 +49,12 @@ enum Backdrop: String, CaseIterable, Identifiable {
     }
 }
 
+/// The photo or video you picked for the background (OwnPicture.swift).
+struct Own: Codable, Hashable { var id: String, video: Bool }
+
 /// The sliders in Settings, all from 0 to 1. Light and dark mode each keep their own.
 struct Tune: Codable, Hashable {
     var opacity = 1.0, color = 0.5, softness = 0.45, grain = 0.5, speed = 0.4
+    /// Your own picture starts sharp, and a little pale so words read over it.
+    static let own = Tune(opacity: 0.8, softness: 0)
 }

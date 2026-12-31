@@ -23,6 +23,16 @@ test("without a checklist, undo restores status and progress", () => {
   assert.deepEqual(applyLocally({ ...before, status: "done" }, undoPatch(before)), before);
 });
 
+test("reopening never stays at 100%", () => {
+  const plain = { id: "a", status: "done", progress: 100 };
+  assert.equal(applyLocally(plain, { status: "not_started" }).progress, 0);
+  assert.equal(applyLocally(plain, { status: "in_progress" }).progress, 0);
+  assert.equal(applyLocally({ ...plain, progress: 40 }, { status: "in_progress" }).progress, 40);
+  const again = applyLocally(applyLocally(paper(), { status: "done" }), { status: "in_progress" });
+  assert.equal(ticks(again), "xx-");
+  assert.equal(again.progress, 67);
+});
+
 // A server that answers only when told to.
 function setup() {
   const items = { a: { id: "a", status: "not_started" } };
