@@ -34,7 +34,7 @@ extension NoteStore {
     static let shared = NoteStore(server: AppNoteServer(), folder: AppGroup.folder, client: clientName)
 
     /// This device's name for its saves, so the server can tell a save sent twice from a clash.
-    private static var clientName: String {
+    fileprivate static var clientName: String {
         if let s = AppGroup.defaults.string(forKey: "noteClient") { return s }
         let s = device + UUID().uuidString.lowercased()
         AppGroup.defaults.set(s, forKey: "noteClient")
@@ -46,4 +46,21 @@ extension NoteStore {
     #else
     private static let device = "ios-"
     #endif
+}
+
+private struct AppHandServer: HandServer {
+    func send(_ method: String, _ path: String, query: [String: String], body: Data?, type: String?) async throws -> (status: Int, data: Data) {
+        guard let api = APIClient.shared, SharedStore.signedIn else { throw APIError.notSignedIn }
+        do {
+            let r = try await api.send(method, path, query: query, body: body, contentType: type)
+            return (r.status, r.data)
+        } catch APIError.http(403, "") where path == "/drawings/changes" {
+            // A server from before handwriting answers with the website instead. Anything else waits and tries again.
+            return (404, Data())
+        }
+    }
+}
+
+extension HandStore {
+    static let shared = HandStore(server: AppHandServer(), folder: AppGroup.folder, client: NoteStore.clientName)
 }

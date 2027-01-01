@@ -17,8 +17,18 @@ final class PadNav: ObservableObject {
     /// The part each class was left on.
     @Published var parts: [String: ClassPart] = [:]
     /// The note open beside the list.
-    @Published var note: String?
+    @Published var note: String? { didSet { if note != nil { hand = nil } } }
     @Published var fresh = false
+    /// The handwritten page open there instead.
+    @Published var hand: String? { didSet { if let hand { note = nil; if !carrying { visit = hand } } else { full = false } } }
+    /// The words searched for to get to it, marked on the page.
+    @Published var words = ""
+    /// Which page was opened. Stays the same when it goes on as a copy, so the canvas isn't rebuilt while you write.
+    private(set) var visit = ""
+    private var carrying = false
+    func carryOn(in copy: String) { carrying = true; hand = copy; carrying = false }
+    /// A page has the whole screen: no sidebar, no list.
+    @Published var full = false
     /// The sidebar layout is on screen.
     @Published var on = false
 
@@ -31,6 +41,7 @@ final class PadNav: ObservableObject {
         case .day where place == .day: Router.shared.day = nil
         default: break
         }
+        if p != .notes { full = false }
         place = p; AppModel.shared.tab = p.tab
     }
 }
@@ -57,10 +68,11 @@ struct PadShell: View {
         }
         .navigationSplitViewStyle(.balanced)
         // Turned sideways there's room for the sidebar, so it comes back; upright, the page gets the width.
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 1000 } action: { r in roomy = r; withAnimation(.snappy) { bar = r ? .all : .detailOnly } }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 1000 } action: { r in roomy = r; withAnimation(.snappy) { bar = r && !nav.full ? .all : .detailOnly } }
         .overlay(alignment: .bottom) { GlassToast().frame(maxWidth: 560).padding(.bottom, 28) }
         .onAppear { nav.on = true }.onDisappear { nav.on = false }
         .onChange(of: model.tab, initial: true) { _, t in follow(t) }
+        .onChange(of: nav.full) { _, f in withAnimation(.snappy) { bar = f || !roomy ? .detailOnly : .all } }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { now = $0 }
         .modifier(ShellParts(router: router, recording: $recording, looks: $looks))
     }
@@ -188,22 +200,25 @@ struct PadCommands: Commands {
 struct PadNotes: View {
     @ObservedObject private var nav = PadNav.shared
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
     @EnvironmentObject private var store: Store
     @State private var wide: CGFloat = 1000
     var body: some View {
         HStack(spacing: 0) {
-            GlassNotes().padding(.top, 14).environment(\.bare, true).environment(\.openNote) { nav.fresh = $1; nav.note = $0 }
+            if !nav.full { GlassNotes().padding(.top, 14).environment(\.bare, true).environment(\.openNote) { nav.fresh = $1; nav.note = $0 }
                 .frame(width: wide < 900 ? 300 : 350)
-                .background(Ink.sheet, in: .rect(cornerRadius: 26)).clipShape(.rect(cornerRadius: 26)).padding(.leading, 16).padding(.bottom, 12)
+                .background(Ink.sheet, in: .rect(cornerRadius: 26)).clipShape(.rect(cornerRadius: 26)).padding(.leading, 16).padding(.bottom, 12).transition(.move(edge: .leading).combined(with: .opacity)) }
             Group {
-                if let id = nav.note, notes.notes[id] != nil { NotePage(id: id, fresh: nav.fresh).id(id).environment(\.bare, true) }
+                if let id = nav.hand, hand.page(id) != nil { HandPane(id: id).id(nav.visit) }
+                else if let id = nav.note, notes.notes[id] != nil { NotePage(id: id, fresh: nav.fresh).id(id).environment(\.bare, true) }
                 else { ContentUnavailableView { Label("Choose a note", systemImage: "note.text").foregroundStyle(Ink.ink) } }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
-        .background { GlassBack(klass: store.klass(nav.note.flatMap { notes.notes[$0]?.class_id })) }
+        .background { GlassBack(klass: store.klass(nav.hand.flatMap { hand.page($0)?.class_id } ?? nav.note.flatMap { notes.notes[$0]?.class_id })) }
+        .animation(.snappy, value: nav.full)
         .navigationBarTitleDisplayMode(.inline).toolbar { GlassTop() }
-        .onChange(of: notes.loaded, initial: true) { if nav.note == nil { nav.note = nearest } }
+        .onChange(of: notes.loaded, initial: true) { if nav.note == nil, nav.hand == nil { nav.note = nearest } }
     }
     /// What to open first: today's lecture, else the note written last.
     private var nearest: String? {

@@ -3,43 +3,51 @@ import SwiftUI
 struct NotesPage: View {
     @Environment(Navigator.self) private var nav
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
     @ObservedObject private var store = Store.shared
     @State private var find = ""
     @ObservedObject private var folds = Folds.shared
     @State private var deleted: [NoteItem]?
+    @State private var binned: [HandPage] = []
     @State private var narrow = false
     @FocusState private var listed: Bool
 
     var body: some View {
         HStack(spacing: 14) {
             list.padding(12).frame(width: narrow ? 230 : 290).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
-            if let id = nav.note, notes.notes[id] != nil { NotePane(id: id) } else {
+            if let id = nav.note, hand.pages[id] != nil { HandPane(id: id) } else if let id = nav.note, notes.notes[id] != nil { NotePane(id: id) } else {
                 ContentUnavailableView { Label(notes.loaded ? "Choose a note" : "Loading your notes", systemImage: "note.text").foregroundStyle(Ink.ink) } description: { if notes.unreachable { Text("Can't reach your CourseLoad server right now.").foregroundStyle(Ink.quiet) } }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.page, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
             }
         }
         .padding(26)
         .onGeometryChange(for: Bool.self) { $0.size.width < 820 } action: { narrow = $0 }
-        .task { await notes.refresh(); if nav.note == nil { nav.note = nearest } }
+        .task { async let drawn: Void = hand.refresh(); await notes.refresh(); await drawn; if nav.note == nil { nav.note = nearest } }
     }
 
     /// What to open first: today's lecture, else the note you wrote last, else the next class.
     private var nearest: String? {
-        let all = sections.flatMap(\.notes), today = Day.today
+        let all = sections.flatMap(\.rows).compactMap { if case .note(let n) = $0 { n } else { nil } }, today = Day.today
         return (all.first { $0.date == today } ?? all.filter { $0.date < today }.max { $0.date < $1.date } ?? all.min { $0.date < $1.date })?.id
     }
-    private struct Part { var id: String, name: String, color: String?, notes: [NoteItem], next: String? }
+    private struct Part { var id: String, name: String, color: String?, rows: [Row], next: String? }
+    private enum Row: Identifiable {
+        case note(NoteItem), hand(HandPage)
+        var id: String { switch self { case .note(let n): n.id; case .hand(let p): p.id } }
+        var when: String { switch self { case .note(let n): n.updated_at ?? "9"; case .hand(let p): p.updated_at ?? "9" } }
+    }
     private func shut(_ s: Part) -> Bool { find.isEmpty && folds.shut.contains(s.id) }
     private var sections: [Part] {
         let q = find.trimmingCharacters(in: .whitespaces).lowercased(), today = Day.today
-        func pick(_ l: [NoteItem]) -> (notes: [NoteItem], next: String?) {
-            if !q.isEmpty { return (l.filter { ($0.name + " " + $0.title + " " + notes.text($0.id)).lowercased().contains(q) }.sorted { $0.date > $1.date }, nil) }
+        func pick(_ l: [NoteItem], _ drawn: [HandPage]) -> (rows: [Row], next: String?) {
+            let drawn = drawn.filter { $0.kind != "file" && (q.isEmpty || ($0.name + " " + $0.text).lowercased().contains(q)) }.map(Row.hand)
+            if !q.isEmpty { return (drawn + l.filter { ($0.name + " " + $0.title + " " + notes.text($0.id)).lowercased().contains(q) }.sorted { $0.date > $1.date }.map(Row.note), nil) }
             let g = NoteGroups(l, today: today)
-            return (g.own + g.lectures.reversed(), g.next)
+            return ((g.own.map(Row.note) + drawn).sorted { $0.when > $1.when } + g.lectures.reversed().map(Row.note), g.next)
         }
-        var out = store.visibleClasses.map { c in let p = pick(notes.inClass(c.id)); return Part(id: "note:\(c.id)", name: c.name, color: c.color, notes: p.notes, next: p.next) }
-        let general = pick(notes.all.filter { $0.class_id == nil }); out.append(Part(id: "note:general", name: "General", color: nil, notes: general.notes, next: nil))
-        return out.filter { !$0.notes.isEmpty }
+        var out = store.visibleClasses.map { c in let p = pick(notes.inClass(c.id), hand.all.filter { $0.class_id == c.id }); return Part(id: "note:\(c.id)", name: c.name, color: c.color, rows: p.rows, next: p.next) }
+        let general = pick(notes.all.filter { $0.class_id == nil }, hand.all.filter { $0.class_id == nil }); out.append(Part(id: "note:general", name: "General", color: nil, rows: general.rows, next: nil))
+        return out.filter { !$0.rows.isEmpty }
     }
 
     private var list: some View {
@@ -51,7 +59,7 @@ struct NotesPage: View {
                     ForEach(store.visibleClasses) { c in Button(c.name) { add(c) } }
                     Button("General") { add(nil) }
                     Divider()
-                    Button("Recently Deleted…") { Task { do { deleted = try await notes.recentlyDeleted() } catch { store.say(error.localizedDescription, error: true) } } }
+                    Button("Recently Deleted…") { Task { do { binned = hand.unsupported ? [] : try await hand.recentlyDeleted(); deleted = try await notes.recentlyDeleted() } catch { store.say(error.localizedDescription, error: true) } } }
                 } label: { Image(systemName: "square.and.pencil") }
                     .menuStyle(.button).buttonStyle(RoundGlass()).menuIndicator(.hidden).help("New note").accessibilityLabel("New note")
             }
@@ -61,11 +69,16 @@ struct NotesPage: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     ForEach(sections, id: \.id) { s in
-                        FoldHead(key: s.id, all: sections.map(\.id), count: s.notes.count, shut: shut(s)) {
+                        FoldHead(key: s.id, all: sections.map(\.id), count: s.rows.count, shut: shut(s)) {
                             if let c = s.color { Circle().fill(Ink.tint(c)).frame(width: 9, height: 9) }
                             Text(s.name).font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet).lineLimit(1)
                         }.padding(.top, s.id == sections.first?.id ? 4 : 18).padding(.bottom, shut(s) ? 0 : 5).padding(.horizontal, 12)
-                        if !shut(s) { ForEach(s.notes) { n in NoteLine(note: n, next: n.date == s.next && !n.written) { nav.note = n.id; listed = true }.id(n.id) } }
+                        if !shut(s) { ForEach(s.rows) { r in
+                            Group { switch r {
+                            case .note(let n): NoteLine(note: n, next: n.date == s.next && !n.written) { nav.note = n.id; listed = true }
+                            case .hand(let p): HandLine(page: p) { nav.note = p.id; listed = true }
+                            } }.id(r.id)
+                        } }
                     }
                     if sections.isEmpty, notes.loaded { Text(find.isEmpty ? "No notes yet." : "No notes with those words.").foregroundStyle(Ink.quiet).padding(8) }
                 }
@@ -77,13 +90,14 @@ struct NotesPage: View {
         .popover(isPresented: Binding(get: { deleted != nil }, set: { if !$0 { deleted = nil } }), arrowEdge: .trailing) {
             VStack(alignment: .leading, spacing: 10) {
                 Text("Recently deleted").font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink)
-                if deleted?.isEmpty ?? true { Text("Nothing deleted in the last 30 days.").foregroundStyle(Ink.quiet) }
+                if deleted?.isEmpty ?? true, binned.isEmpty { Text("Nothing deleted in the last 30 days.").foregroundStyle(Ink.quiet) }
+                ForEach(binned) { p in HStack { Label(p.name, systemImage: "pencil.and.scribble").foregroundStyle(Ink.ink).lineLimit(1); Spacer(); Button("Restore") { Task { do { try await hand.restore(p.id); binned.removeAll { $0.id == p.id }; nav.note = p.id } catch { store.say(error.localizedDescription, error: true) } } } } }
                 ForEach(deleted ?? []) { n in HStack { Text(n.name).foregroundStyle(Ink.ink).lineLimit(1); Spacer(); Button("Restore") { Task { do { try await notes.restore(n.id); deleted?.removeAll { $0.id == n.id }; nav.note = n.id } catch { store.say(error.localizedDescription, error: true) } } } } }
             }.padding(18).frame(width: 320).buttonStyle(ClearGlass())
         }
     }
     private func step(_ n: Int) -> KeyPress.Result {
-        let all = sections.filter { !shut($0) }.flatMap(\.notes)
+        let all = sections.filter { !shut($0) }.flatMap(\.rows)
         guard !all.isEmpty else { return .ignored }
         let i = all.firstIndex { $0.id == nav.note } ?? -1
         nav.note = all[max(0, min(all.count - 1, i + n))].id
@@ -195,7 +209,8 @@ struct NotePane: View {
 /// A note in a window of its own.
 struct NotePage: View {
     var id: String
-    var body: some View { NotePane(id: id).padding(26).task { await NoteStore.shared.refresh() } }
+    @ObservedObject private var hand = HandStore.shared
+    var body: some View { Group { if hand.pages[id] != nil { HandPane(id: id) } else { NotePane(id: id) } }.padding(26).task { async let drawn: Void = hand.refresh(); await NoteStore.shared.refresh(); await drawn } }
 }
 
 /// Whether what you typed is safe yet.

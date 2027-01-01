@@ -125,6 +125,7 @@ enum NativeRoute: Hashable {
     case notes
     case note(String)
     case newNote(String)
+    case hand(String)
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -135,6 +136,7 @@ enum NativeRoute: Hashable {
         case .notes: if #available(iOS 26.0, *), PaletteStore.isGlass { GlassNotes() } else { NotesPage() }
         case .note(let id): NotePage(id: id).id(id)
         case .newNote(let id): NotePage(id: id, fresh: true).id(id)
+        case .hand(let id): if #available(iOS 26.0, *) { HandPane(id: id, alone: true).id(id).background { GlassBack() } }
         }
     }
 }

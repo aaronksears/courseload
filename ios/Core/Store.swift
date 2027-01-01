@@ -220,6 +220,7 @@ final class Store: ObservableObject {
     func signedOut() {
         MacOwner.name = ""
         NoteStore.shared.signedOut()
+        HandStore.shared.signedOut()
         classes = []; assignments = []; templates = []; terms = []; blocks = [:]; todos = []
         loadedAt = nil
         try? FileManager.default.removeItem(at: cacheURL)

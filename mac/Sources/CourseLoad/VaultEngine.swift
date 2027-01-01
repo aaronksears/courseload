@@ -47,7 +47,9 @@ actor VaultEngine {
         var refetch: Set<String> = []  // notes to ask for again: they had to wait for something here
         var stamp = ""
         var generated: [String: [String: String]] = [:]  // folder id -> path -> hash
+        var pdfs: [String: [String: Page]]?  // the same, for handwritten pages. Optional: older state files don't have it
     }
+    struct Page: Codable { var id: String, rev: Int, hash: String }
 
     struct Folder: Codable {
         var kind: String, path: String
@@ -68,15 +70,16 @@ actor VaultEngine {
     }
     private struct ServerFolder: Decodable { var id: String, kind: String, path: String }
     private struct Changes: Decodable {
-        var user: String, rev: Int, reset: Bool, folders: [ServerFolder], notes: [ServerNote]
+        var user: String, rev: Int, reset: Bool, folders: [ServerFolder], notes: [ServerNote], drawings_rev: Int?
     }
     private struct Saved: Decodable { var note: ServerNote; var copy: ServerNote? }
-    private struct Generated: Decodable { var stamp: String, changed: Bool, folders: [String: [String: String]]? }
+    private struct Generated: Decodable { var stamp: String, changed: Bool, folders: [String: [String: String]]?, pdfs: [String: [String: PDF]]? }
+    private struct PDF: Decodable { var id: String, rev: Int }
 
     private struct File { var folder: String, path: String, inode: UInt64, size: Int, modified: Date, ready: Bool }
     private struct Seen { var inode: UInt64, size: Int, modified: Date, hash: String, written: Bool }
 
-    static let general = "General", generatedFolder = "CourseLoad"
+    static let general = "General", generatedFolder = "CourseLoad", handwriting = "Handwriting"
     static let maxBytes = 1024 * 1024
     static let manyGone = 10
 
@@ -228,9 +231,10 @@ actor VaultEngine {
         guard failed == 0 else { throw VaultError(message: "Couldn't rename \(from.lastPathComponent): \(String(cString: strerror(errno))).") }
     }
 
-    private func write(_ text: String, to url: URL) throws -> UInt64 {
+    private func write(_ text: String, to url: URL) throws -> UInt64 { try write(Data(text.utf8), to: url) }
+    private func write(_ data: Data, to url: URL) throws -> UInt64 {
         try makeParent(of: url)
-        try Data(text.utf8).write(to: url, options: .atomic)
+        try data.write(to: url, options: .atomic)
         return Self.inode(url)
     }
 
@@ -291,13 +295,14 @@ actor VaultEngine {
         try await pull(feed)
         try removeOldFolders(feed.folders)
         try save()
-        if force || feed.rev != generatedRev && Date().timeIntervalSince(lastGenerated) > 5 * 60 || Date().timeIntervalSince(lastGenerated) > 15 * 60 {
+        let now = [feed.rev, feed.drawings_rev ?? 0]
+        if force || now != generatedRev && Date().timeIntervalSince(lastGenerated) > 5 * 60 || Date().timeIntervalSince(lastGenerated) > 15 * 60 {
             try await writeGenerated(force: force)
-            generatedRev = feed.rev
+            generatedRev = now
         }
         return Result(skipped: skipped, again: again, notes: state.notes.count)
     }
-    private var generatedRev = -1
+    private var generatedRev: [Int] = []
 
     /// The server went back to a backup, so it may be behind this Mac. Nothing here is replaced by
     /// what it has: notes that differ are sent as if both sides had changed.
@@ -393,7 +398,11 @@ actor VaultEngine {
             for (path, h) in state.generated[id] ?? [:] {
                 if let u = url(id, path), (try? hashOf(u)) == h { try discard(u, written: true) }
             }
+            for (path, p) in state.pdfs?[id] ?? [:] {
+                if let u = url(id, path), (try? hashOf(u)) == p.hash { try discard(u, written: true) }
+            }
             state.generated[id] = nil
+            state.pdfs?[id] = nil
             let u = root.appendingPathComponent(f.path)
             if Self.isFolder(u), try isEmpty(u) { try fm.removeItem(at: u) }
             state.folders[id] = nil
@@ -401,6 +410,12 @@ actor VaultEngine {
     }
 
     // MARK: looking through the files
+
+    /// CourseLoad's own folder in a class, and its handwritten pages in a semester's.
+    private func generatedHere(_ folder: String, _ path: String) -> Bool {
+        let own = state.folders[folder]?.kind == "class" ? Self.generatedFolder : Self.generatedFolder + "/" + Self.handwriting
+        return Self.key(path) == Self.key(own)
+    }
 
     /// Every Markdown file in the folders CourseLoad looks after, except the ones it writes itself.
     private func scan() throws -> [File] {
@@ -424,7 +439,7 @@ actor VaultEngine {
                 if s.st_mode & S_IFMT == S_IFDIR {
                     if let id = classByPath[Self.key(inVault)] {
                         try walk(u, folder: id, prefix: "", vaultPath: inVault)
-                    } else if !(prefix.isEmpty && state.folders[folder]?.kind == "class" && Self.key(name) == Self.key(Self.generatedFolder)) {
+                    } else if !generatedHere(folder, prefix + name) {
                         try walk(u, folder: folder, prefix: prefix + name + "/", vaultPath: inVault)
                     }
                 } else if s.st_mode & S_IFMT == S_IFREG, name.lowercased().hasSuffix(".md") {
@@ -681,7 +696,7 @@ actor VaultEngine {
 
     /// Summaries and topics, one way, into each class's CourseLoad folder. Ones you changed are left alone.
     private func writeGenerated(force: Bool) async throws {
-        let (_, d, why) = try await call("GET", "/notes/vault?transcripts=\(state.transcripts)&since=\(force ? "" : state.stamp)", as: Generated.self)
+        let (_, d, why) = try await call("GET", "/notes/vault?transcripts=\(state.transcripts)&drawings=true&since=\(force ? "" : state.stamp)", as: Generated.self)
         guard let d else { throw VaultError(message: why) }
         lastGenerated = Date()
         guard d.changed, let folders = d.folders else { return }
@@ -704,7 +719,37 @@ actor VaultEngine {
             }
             state.generated[id] = now
         }
-        state.stamp = d.stamp
+        let whole = try await writePages(d.pdfs ?? [:])
+        state.stamp = whole ? d.stamp : ""
         try save()
+    }
+
+    /// The handwritten pages those notes show. False if one changed while they were being fetched.
+    private func writePages(_ wanted: [String: [String: PDF]]) async throws -> Bool {
+        var whole = true
+        for id in Set(wanted.keys).union((state.pdfs ?? [:]).keys) where state.folders[id] != nil {
+            let files = wanted[id] ?? [:]
+            for (path, p) in files where path.hasPrefix("\(Self.generatedFolder)/\(Self.handwriting)/") {
+                guard let u = url(id, path) else { continue }
+                let before = state.pdfs?[id]?[path], have = try? hashOf(u)
+                if let before, before.id == p.id, before.rev == p.rev, have == before.hash { continue }
+                if have != nil, have != before?.hash { continue }  // drawn on in another app
+                let r = try await server.send("GET", "/drawings/\(p.id)/pdf?rev=\(p.rev)", body: nil)
+                guard r.status == 200 else {
+                    guard [404, 409].contains(r.status) else { throw VaultError(message: "The server had a problem (\(r.status)).") }
+                    whole = false
+                    continue
+                }
+                _ = try write(r.data, to: u)
+                state.pdfs = state.pdfs ?? [:]
+                state.pdfs?[id, default: [:]][path] = Page(id: p.id, rev: p.rev, hash: Self.hash(r.data))
+                try save()
+            }
+            for (path, p) in state.pdfs?[id] ?? [:] where files[path] == nil {
+                if let u = url(id, path), (try? hashOf(u)) == p.hash { try discard(u, written: true) }
+                state.pdfs?[id]?[path] = nil
+            }
+        }
+        return whole
     }
 }

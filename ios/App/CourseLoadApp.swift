@@ -18,6 +18,7 @@ struct CourseLoadApp: App {
         // so the handlers are installed before anything else.
         AppModel.shared.installIntentHandlers()
         DisplayFont.registerBundled()
+        if #available(iOS 26.0, *) { HandInk.start() }
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         Uploader.shared.recover(activeId: nil)
         if !Recorder.shared.isActive { LiveActivityController().endAll() }
@@ -53,10 +54,13 @@ struct CourseLoadApp: App {
         }
         .commands { PadCommands() }
         .onChange(of: phase) { _, now in
-            if now == .background { NoteStore.shared.flushInBackground() }
+            if now == .background { NoteStore.shared.flushInBackground(); if #available(iOS 26.0, *) { HandStore.shared.flushInBackground() } }
             if now == .active {
                 uploader.kick()
-                if model.signedIn { Task { await NoteStore.shared.refresh() } }
+                if model.signedIn {
+                    Task { await NoteStore.shared.refresh() }
+                    if Device.isPad { Task { await HandStore.shared.refresh() } }
+                }
                 Task {
                     await model.refresh()
                     await appearance.syncCustomPalettes()

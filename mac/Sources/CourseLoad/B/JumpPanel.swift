@@ -21,7 +21,7 @@ struct JumpPanel: View {
         struct Note: Decodable { var id: String, title: String, class_id: String?, date: String?, snippet: String? }
         struct Topic: Decodable { var id: String, name: String, class_id: String, lectures: Int }
         struct Work: Decodable { var id: String }
-        var assignments: [Work], lectures: [Lecture], notes: [Note]?, topics: [Topic]?
+        var assignments: [Work], lectures: [Lecture], notes: [Note]?, drawings: [Note]?, topics: [Topic]?
     }
 
     private var places: [Item] {
@@ -49,7 +49,11 @@ struct JumpPanel: View {
             + (found?.notes ?? []).filter { n in !titled.contains { $0.id == n.id } }.map { n in Item(id: "note:" + n.id, title: notes.notes[n.id]?.name ?? n.title, detail: n.snippet ?? name(n.class_id), end: n.date.map { Day.format($0, "MMMd") } ?? "", symbol: "note.text") { nav.note = n.id; nav.go(.notes) } }
         let topics = (found?.topics ?? []).map { t in Item(id: "topic:" + t.id, title: t.name, detail: [name(t.class_id), TopicWords.plural(t.lectures, "lecture")].filter { !$0.isEmpty }.joined(separator: ", "), symbol: "tag") { nav.go(class: t.class_id, .topics, topic: t.id) } }
         let said = (found?.lectures ?? []).enumerated().map { i, l in Item(id: "said:\(i)", title: l.title.isEmpty ? "Lecture" : l.title, detail: l.snippet, end: timestamp(l.start), symbol: "waveform") { nav.seek = l.start; nav.go(.lecture(l.recording_id)) } }
-        return [("Go to", go), ("Topics", Array(topics.prefix(4))), ("Said in lectures", Array(said.prefix(6))), ("Your notes", Array(written.prefix(6))), ("Assignments", Array(work))].filter { !$0.1.isEmpty }
+        let pages = HandStore.shared.all, drawn = pages.filter { p in p.kind != "file" && (p.name.localizedCaseInsensitiveContains(q) || p.text.localizedCaseInsensitiveContains(q)) }.sorted { $0.date > $1.date }
+        let inside = (found?.drawings ?? []).filter { d in !drawn.contains { $0.id == d.id } && pages.contains { $0.id == d.id } }
+        let handwritten = drawn.map { p in Item(id: "hand:" + p.id, title: p.name, detail: "Handwritten, " + (p.class_id == nil ? "General" : name(p.class_id)), end: Day.format(p.date, "MMMd"), symbol: "pencil.and.scribble") { nav.note = p.id; nav.go(.notes) } }
+            + inside.map { d in Item(id: "hand:" + d.id, title: d.title, detail: "Handwritten, " + (d.snippet ?? ""), end: d.date.map { Day.format($0, "MMMd") } ?? "", symbol: "pencil.and.scribble") { nav.note = d.id; nav.go(.notes) } }
+        return [("Go to", go), ("Topics", Array(topics.prefix(4))), ("Said in lectures", Array(said.prefix(6))), ("Your notes", Array(written.prefix(handwritten.isEmpty ? 6 : 4)) + handwritten.prefix(4)), ("Assignments", Array(work))].filter { !$0.1.isEmpty }
     }
 
     var body: some View {

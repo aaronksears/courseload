@@ -187,6 +187,56 @@ test("the rest of the vault is never sent or touched") {
     eq(w.read("Diary.md"), "private"); eq(w.read("Journal/2026.md"), "private"); eq(w.read("CourseLoad/Old/x.md"), "old sync")
     check(fm.fileExists(atPath: w.at("\(w.bio)/picture.png").path), "your picture stays when the class goes")
 }
+test("handwritten pages come over as a note and a PDF, one way") {
+    let w = try await World()
+    func put(_ id: String, _ ink: String, _ rev: Int, classId: String?, title: String) async throws -> Int {
+        var body = Data(), form = ["base_rev": "\(rev)", "client": "ipad", "kind": "page", "term": "Winter 2027", "date": "2027-01-07", "title": title]
+        if let classId { form["class_id"] = classId }
+        for (k, v) in form { body.append(Data("--x\r\nContent-Disposition: form-data; name=\"\(k)\"\r\n\r\n\(v)\r\n".utf8)) }
+        for (k, v) in ["ink": ink, "pdf": "%PDF " + ink] { body.append(Data("--x\r\nContent-Disposition: form-data; name=\"\(k)\"; filename=\"\(k)\"\r\n\r\n\(v)\r\n".utf8)) }
+        body.append(Data("--x--\r\n".utf8))
+        var q = URLRequest(url: URL(string: base + "/api/drawings/" + id)!)
+        q.httpMethod = "PUT"; q.httpBody = body
+        q.setValue("Bearer \(w.me.token)", forHTTPHeaderField: "Authorization"); q.setValue("multipart/form-data; boundary=x", forHTTPHeaderField: "Content-Type")
+        let j = try JSONSerialization.jsonObject(with: try await plain.data(for: q).0) as! [String: Any]
+        return (j["drawing"] as! [String: Any])["ink_rev"] as! Int
+    }
+    let a = UUID().uuidString.lowercased(), b = UUID().uuidString.lowercased()
+    let rev = try await put(a, "one", 0, classId: w.classId, title: "Mechanisms")
+    _ = try await put(b, "list", 0, classId: nil, title: "Ideas")
+    try await w.me.api("PUT", "/drawings/\(a)/text", ["text": "backside attack", "ink_rev": rev])
+    try await w.engine.sync(force: true)
+    let page = "\(w.bio)/CourseLoad/Handwriting/Mechanisms", loose = "Winter 2027/CourseLoad/Handwriting/Ideas"
+    check(w.read(page + ".md")?.contains("![[\(page).pdf]]") ?? false, "the note shows the PDF"); check(w.read(page + ".md")?.contains("backside attack") ?? false, "and the words")
+    eq(w.read(page + ".pdf"), "%PDF one"); eq(w.read(loose + ".pdf"), "%PDF list")
+    // None of it is ever sent back as notes of yours.
+    try await w.sync(); try await w.sync()
+    eq(try await w.me.notes().count, 5)
+    // Only what changed is fetched again.
+    _ = try await put(a, "two", rev, classId: w.classId, title: "Mechanisms")
+    w.me.calls = []
+    try await w.engine.sync(force: true)
+    eq(w.read(page + ".pdf"), "%PDF two"); eq(w.me.calls.filter { $0.contains("/pdf") }.count, 1)
+    // A PDF drawn on in another app is left alone. A file of yours in the semester's CourseLoad folder stays too.
+    try w.write(page + ".pdf", "mine now"); try w.write("Winter 2027/CourseLoad/Own.md", "own")
+    try await w.sync()
+    try await w.engine.sync(force: true)
+    eq(w.read(page + ".pdf"), "mine now"); eq(w.read("Winter 2027/CourseLoad/Own.md"), "own")
+    // Renamed, then deleted.
+    try await w.me.api("PATCH", "/drawings/\(b)", ["title": "Plans"])
+    try await w.engine.sync(force: true)
+    eq(w.read(loose + ".pdf"), nil); eq(w.read("Winter 2027/CourseLoad/Handwriting/Plans.pdf"), "%PDF list")
+    try await w.me.api("DELETE", "/drawings/\(b)")
+    try await w.engine.sync(force: true)
+    eq(w.read("Winter 2027/CourseLoad/Handwriting/Plans.pdf"), nil); eq(w.read("Winter 2027/CourseLoad/Handwriting/Plans.md"), nil)
+}
+test("settings saved before handwriting still open") {
+    let w = try await World()
+    try await w.sync()
+    let old = try JSONEncoder().encode(await w.engine.state)
+    check(!String(decoding: old, as: UTF8.self).contains("pdfs"), "nothing new is needed")
+    eq(try JSONDecoder().decode(VaultEngine.State.self, from: old).notes.count, 5)
+}
 test("renames and moves in Obsidian keep the note") {
     let w = try await World()
     try await w.sync()

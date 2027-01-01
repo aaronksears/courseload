@@ -437,6 +437,17 @@ has to be open. If the Mac is off, your phone still has every note, and the vaul
   your own subfolders can be renamed and moved in either place.
 - **If many notes or a whole folder disappear**, syncing pauses and asks what you meant.
 
+### Handwritten pages on iPad
+
+With Liquid Glass on an iPad (iPadOS 26 or later), **New note** in Notes offers **Handwritten**. Write with the Apple Pencil;
+fingers move the page, which grows as you go. The buttons at the top bring out or put away the pens, change the
+paper, give the page the whole screen, and move or delete it. Pages work offline and upload when you're connected.
+
+CourseLoad's search and Find in notes look through what you wrote, as well as the iPad could read it. The Mac app shows
+the pages in Notes, and puts each one in Obsidian as a PDF with its words, in the class's `CourseLoad/Handwriting` folder.
+Writing on those PDFs doesn't come back. Handwriting is never sent to Claude. It needs a server updated on or after
+December 31, 2026.
+
 ## Exam study guides
 
 Each class page has a **Study** tab with every exam and quiz in the class. Open one to
