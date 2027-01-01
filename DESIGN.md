@@ -201,7 +201,7 @@ Ten starting colors for classes, from `ClassForm.swift`: `#B5603E`, `#6B7F3A`, `
 
 ### Palettes
 
-Six are built in. People can make more, and those are shared between their Apple devices.
+Eleven are built in. Sunset, Dusk, Lagoon, Orchard and Smoke were made for the film gradients and have hand-picked film colors too. People can make more, and those are shared between their Apple devices.
 
 | Palette | Accent, light | Accent, dark | Selected pill, dark | Five shapes |
 |---|---|---|---|---|
@@ -211,6 +211,11 @@ Six are built in. People can make more, and those are shared between their Apple
 | Ember | `#A54739` | `#D7ABA4` | `#544B54` | `#F7B39B` `#F6CF8B` `#EFA5AE` `#F9C3A4` `#D9B3DC` |
 | Orchid | `#8A4594` | `#CCADD0` | `#514B60` | `#D8B0EC` `#F3AFCF` `#B7B8F4` `#EBBBE0` `#A9CBF3` |
 | Slate | `#4B5D75` | `#B0B8C2` | `#4A4E5C` | `#C3CDD9` `#D5D3DC` `#B8C8D3` `#D9D8D3` `#C6CADB` |
+| Sunset | `#B13D1B` | `#E0AB9B` | `#564B52` | `#F890C0` `#F7A25C` `#F0A0E4` `#FBC9BC` `#A9AAF0` |
+| Dusk | `#5A3FAE` | `#BDB2DF` | `#4D4D63` | `#A58BE6` `#F79A8E` `#FBBB8C` `#E3B4DC` `#9CA6EC` |
+| Lagoon | `#12666C` | `#97BCBE` | `#434F5B` | `#8CC4F2` `#8FE0B8` `#7ADCCB` `#BCE6D2` `#93B4EE` |
+| Orchard | `#A13A26` | `#D8ACA4` | `#544B54` | `#F9B23C` `#F58E74` `#F6D98A` `#F2B79A` `#DB9CC4` |
+| Smoke | `#4B5170` | `#B3B6C3` | `#4B4E5C` | `#C2C4CE` `#D4CFD8` `#B6BACA` `#DEDDDF` `#C9C6D2` |
 
 The accents are what the code works out from each palette's own accent. The shapes are the starting colors. They change with the time of day: paler in the morning, rosier in the evening, bluer and quieter at night. In the dark, orange and yellow would turn brown, so they become wine and rose instead.
 
@@ -404,6 +409,18 @@ One dot per assignment, overlapping, in class colors, under each day of the week
 
 - **Pop-up:** opens beside what you clicked, with 22pt of padding. Assignments use 360pt.
 - **Dialog:** solid, 24pt of padding, a bold title, and buttons at the bottom right with the main one last.
+
+### Handwriting
+
+Pages are written on iPad and read everywhere else. The writing is the point, so the page is nearly all paper.
+
+- **Paper:** grid (the usual one), plain, lined or dotted, chosen per page. White, or near-black (11% white) in the dark. Lines are thin (0.75pt) system blue, not the palette's accent: 26pt apart, or 36pt for lined. Dotted paper is a choice for writing on, not decoration, so the rule against dot patterns doesn't cover it.
+- **Pens:** Apple's own, with Apple's tool picker. Never a custom pen or toolbar. The fountain pen is the first one picked. The Pencil writes and fingers only move the page, which zooms from 50% to 400%.
+- **Buttons:** pens, paper, full page and a three-dot menu, as 44pt glass circles at the right of the page's name. The pens button fills with the accent while they're out.
+- **Room for the pens:** Apple's picker stays at the bottom, so a lecture's player moves up beside its title while the pens are out, and back down after.
+- **With typed notes:** a lecture's typed and handwritten notes are one row in the list, with a Typed/Handwritten switch above the page. A page alone has the `pencil.and.scribble` icon and its first words.
+- **To read:** everywhere else shows the page as a PDF on white paper, light or dark, with no pens or paper button.
+- **Not synced yet** shows in Late Red beside the date, only while it's true.
 
 ### Asking Claude
 
