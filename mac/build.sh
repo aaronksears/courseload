@@ -50,6 +50,12 @@ for n in 16 32 128 256 512; do
 done
 iconutil -c icns "$ICONSET" -o "$OUT/Contents/Resources/AppIcon.icns"
 rm -rf "$ICONSET"
+# The Liquid Glass icon, and the small plug-in that keeps it in the Dock while the app is closed.
+cp "$MAC_DIR/Resources/GlassIcon.png" "$MAC_DIR/Resources/GlassIcon-Dark.png" "$OUT/Contents/Resources/"
+TILE="$OUT/Contents/PlugIns/CourseLoad.docktileplugin/Contents"
+mkdir -p "$TILE/MacOS"
+cp "$MAC_DIR/DockTile/Info.plist" "$TILE/Info.plist"
+clang -bundle -fobjc-arc -arch arm64 -mmacosx-version-min=26.0 -framework Cocoa -o "$TILE/MacOS/DockTile" "$MAC_DIR/DockTile/DockTile.m"
 # Ad-hoc signature: no Apple developer account needed. The first time, open it
 # with right-click > Open.
 codesign --force --deep --sign - "$OUT"

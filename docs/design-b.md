@@ -48,6 +48,17 @@ feature of design A, and where it is in design B. iPhone and iPad follow. [PARIT
 | Settings | B's palettes, custom colors, softer color picker, light or dark, sixteen backgrounds, including blank and your own photo or video, with sliders for opacity, color, softness, grain and speed | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
 | Account | Sign in, ask for an account, change server | Done |
 
+## App icon
+
+Classic keeps the original icon and Liquid Glass has its own: the same three books in glass. It follows the style, not the
+palette, and has a dark version. The icon is `ios/App/GlassIcon.icon`, for Icon Composer. After changing it, run
+`bash mac/Resources/icon.sh` (needs Xcode) for the Mac's pictures.
+
+- **iPhone and iPad:** `Style.matchIcon`, whenever the app opens or the style changes. iOS shows its own message each time the icon changes.
+- **Mac, open:** `B/DockIcon.swift` sets the Dock icon.
+- **Mac, closed:** the Dock runs `mac/DockTile`, a plug-in inside the app, if CourseLoad is kept in the Dock.
+- Finder and notifications on the Mac keep the original. Changing the installed app's icon would break its signature.
+
 ## Rules
 
 - Nothing goes to Claude until its price and model have been on screen and its button was pressed.

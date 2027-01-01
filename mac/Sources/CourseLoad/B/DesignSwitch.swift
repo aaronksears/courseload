@@ -17,6 +17,7 @@ enum DesignSwitch {
     /// Recording, uploads and transcripts belong to the app, not to a window, so they carry on.
     static func use(_ d: Design) {
         UserDefaults.standard.set(d.rawValue, forKey: "design")
+        DockIcon.match()
         MenuPanel.shared.close(); MenuBar.shared?.refresh(); Task { await Spotlight.shared.update() }
         if d == .b { app?.main?.window.orderOut(nil); show() } else { SettingsWindow.shared.close(); windows.forEach { $0.window.close() }; app?.main?.show() }
     }

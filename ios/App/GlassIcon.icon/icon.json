@@ -1,0 +1,86 @@
+{
+ "fill": {
+  "solid": "extended-srgb:0.957,0.961,0.976,1.0"
+ },
+ "groups": [
+  {
+   "layers": [
+    {
+     "image-name": "marks.svg",
+     "name": "marks",
+     "glass": false
+    }
+   ],
+   "shadow": {
+    "kind": "none",
+    "opacity": 0
+   },
+   "translucency": {
+    "enabled": false,
+    "value": 0
+   }
+  },
+  {
+   "layers": [
+    {
+     "image-name": "book0.svg",
+     "name": "book0",
+     "glass": true
+    },
+    {
+     "image-name": "book1.svg",
+     "name": "book1",
+     "glass": true
+    },
+    {
+     "image-name": "book2.svg",
+     "name": "book2",
+     "glass": true
+    }
+   ],
+   "shadow": {
+    "kind": "neutral",
+    "opacity": 0.35
+   },
+   "translucency": {
+    "enabled": true,
+    "value": 0.5
+   }
+  },
+  {
+   "layers": [
+    {
+     "image-name-specializations": [
+      {
+       "value": "back.png"
+      },
+      {
+       "appearance": "dark",
+       "value": "back-dark.png"
+      }
+     ],
+     "name": "back",
+     "glass": false,
+     "position": {
+      "scale": 2,
+      "translation-in-points": [
+       0,
+       0
+      ]
+     }
+    }
+   ],
+   "shadow": {
+    "kind": "none",
+    "opacity": 0
+   },
+   "translucency": {
+    "enabled": false,
+    "value": 0
+   }
+  }
+ ],
+ "supported-platforms": {
+  "squares": "shared"
+ }
+}

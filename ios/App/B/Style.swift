@@ -8,7 +8,12 @@ final class Style: ObservableObject {
     static var offered: Bool { if #available(iOS 26.0, *) { return true } else { return false } }
     @Published private var chosen = AppGroup.defaults.bool(forKey: "style.glass")
     var glass: Bool { chosen && Self.offered }
-    private init() { paint() }
+    private var opened: NSObjectProtocol?
+    private init() {
+        paint()
+        // Not when the scene turns active: that comes a moment too early for iOS to allow a new icon.
+        opened = NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in MainActor.assumeIsolated { Style.shared.matchIcon() } }
+    }
     /// Hands this style's colors to the pages and widgets that ask for the palette, or takes them back.
     func paint(_ on: Bool? = nil) {
         var pair: PaletteStore.GlassPair?
@@ -26,7 +31,14 @@ final class Style: ObservableObject {
         Router.shared.sheet = nil; Router.shared.paths = [:]; AppModel.shared.tab = .home
         AppGroup.defaults.set(glass, forKey: "style.glass")
         // The settings sheet closes first: it belongs to the style that's going away.
-        Task { try? await Task.sleep(for: .milliseconds(450)); paint(glass && Self.offered); chosen = glass }
+        Task { try? await Task.sleep(for: .milliseconds(450)); paint(glass && Self.offered); chosen = glass; matchIcon() }
+    }
+    /// Gives the app this style's icon. iOS only allows it while the app is open, and says so in a message of its own,
+    /// so it's asked for only when the icon is wrong.
+    func matchIcon() {
+        let want = glass ? "GlassIcon" : nil, app = UIApplication.shared
+        guard app.supportsAlternateIcons, app.applicationState == .active, app.alternateIconName != want else { return }
+        app.setAlternateIconName(want) { if let e = $0 { NSLog("App icon: %@", e.localizedDescription) } }
     }
 }
 

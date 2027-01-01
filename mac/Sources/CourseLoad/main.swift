@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ note: Notification) {
         NSApp.mainMenu = AppDelegate.buildMenu()
+        DockIcon.match()
         Notifier.shared.setUp()
         let model = AppModel.shared
         let w = WebWindow()

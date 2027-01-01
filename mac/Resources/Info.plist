@@ -8,6 +8,7 @@
     <key>CFBundleExecutable</key><string>CourseLoad</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>NSDockTilePlugIn</key><string>CourseLoad.docktileplugin</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>__VERSION__</string>
     <key>CourseLoadMacVersion</key><string>__VERSION__</string>
