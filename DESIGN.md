@@ -148,7 +148,7 @@ components:
 
 **Where it stands.** The Mac app is built, in `mac/Sources/CourseLoad/B/`. The iPhone and iPad apps are built, in `ios/App/B/`. Sizes and layouts below were measured on the Mac. Anything marked "Mac" is not a size to copy to a touch screen.
 
-**Source of truth.** Colors: `Ink.swift` and `Look.swift`. Controls: `Glass.swift` and `When.swift`. Rows and panels: `Work/Pieces.swift`, `Work/WorkCard.swift` and `Settings/Parts.swift`. If this file and the code disagree, the code wins.
+**Source of truth.** Colors: `Ink.swift` and `Look.swift`. Controls: `Glass.swift` and `When.swift`. Rows and panels: `mac/Sources/CourseLoad/B/Work/Pieces.swift`, `mac/Sources/CourseLoad/B/Work/WorkCard.swift` and `mac/Sources/CourseLoad/B/Settings/Parts.swift`. If this file and the code disagree, the code wins.
 
 ## Overview
 
