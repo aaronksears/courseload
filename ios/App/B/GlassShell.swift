@@ -44,7 +44,11 @@ struct GlassShell: View {
         switch t {
         case .home: spot = .today
         case .week: spot = .week
-        case .day: timeline = true; if let d = router.day { router.weekStart = Day.weekStart(d) }; model.tab = .week
+        case .day:
+            timeline = !router.dayAsList; router.dayAsList = false
+            // No day means today. Week keeps its own day, so it has to be told.
+            let d = router.day ?? Day.today
+            router.day = d; router.weekStart = Day.weekStart(d); model.tab = .week
         case .record: recording = true; model.tab = [.today: .home, .week: .week, .lectures: .lectures, .notes: .notes][spot] ?? .home
         case .lectures: spot = .lectures
         case .notes: spot = .notes

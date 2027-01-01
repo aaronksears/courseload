@@ -11,6 +11,8 @@ struct GlassWeek: View {
     @AppStorage("week.showSunday", store: AppGroup.defaults) private var sunday = false
     @AppStorage("b.week.timeline") private var timeline = false
     @State private var day = Day.today
+    /// A Sunday a link or the Today widget opened, shown even when Sundays are hidden, until you pick another day.
+    @State private var asked: String?
     @State private var pull = StripPull()
     @State private var wide: CGFloat = 370
     @State private var others = false
@@ -22,11 +24,11 @@ struct GlassWeek: View {
     private var carry: Carry { .shared }
 
     private var start: String { router.weekStart ?? Day.weekStart(Day.today) }
-    private func days(_ s: String) -> [String] { Array((0..<7).map { Day.add($0, to: s) }.dropFirst(sunday ? 0 : 1)) }
+    private func days(_ s: String) -> [String] { Array((0..<7).map { Day.add($0, to: s) }.dropFirst(sunday || asked == s ? 0 : 1)) }
     private func landing(_ d: [String]) -> String { d.contains(Day.today) ? Day.today : d[0] }
 
     var body: some View {
-        let film = Look.shared.backdrop.strong, week = days(start), plan = WeekPlan(store.visibleAssignments, start: start, today: Day.today, sunday: sunday), mine = plan.byDay[day] ?? []
+        let film = Look.shared.backdrop.strong, week = days(start), plan = WeekPlan(store.visibleAssignments, start: start, today: Day.today, sunday: sunday || asked == start), mine = plan.byDay[day] ?? []
         GlassPage {
             HStack(alignment: .bottom) {
                 GlassHead(title: span(week), line: WhoseSchedule.line ?? summary(plan))
@@ -61,17 +63,20 @@ struct GlassWeek: View {
         .navigationBarTitleDisplayMode(.inline).toolbar { GlassTop() }
         .refreshable { await store.load(); await load(week) }
         .task(id: "\(week[0])|\(phase == .active)|\(calendars.version)") { if phase == .active { await load(week) } }
-        .onChange(of: router.day, initial: true) { _, d in if let d { router.weekStart = Day.weekStart(d); day = d; router.day = nil } }
-        .onChange(of: week) { if !week.contains(day) { day = landing(week) } }
-        .onAppear { if !week.contains(day) { day = landing(week) } }
+        .onChange(of: router.day, initial: true) { _, d in if let d { router.weekStart = Day.weekStart(d); asked = d; day = d; router.day = nil } }
+        .onChange(of: day) { if day != asked { asked = nil } }
+        .onChange(of: week) { land() }
+        .onAppear { land() }
     }
+    /// Reads the week as it is now: a link may have just changed it.
+    private func land() { let w = days(start); if !w.contains(day) { day = landing(w) } }
     private func load(_ week: [String]) async { await calendars.loadPeople(); await calendars.loadEvents(from: week.first!, to: week.last!); await store.loadBlocks(from: week.first!, to: week.last!) }
 
     private func span(_ w: [String]) -> String { Day.format(w[0], "MMMMd") + " to " + Day.format(w.last!, w[0].prefix(7) == w.last!.prefix(7) ? "d" : "MMMd") }
     private func summary(_ p: WeekPlan) -> String {
         var s = p.all.isEmpty ? "Nothing planned this week" : p.left == 0 ? "All done this week" : "\(p.left) left to do, \(p.progress)% done"
         // Something hidden still counts.
-        if !sunday { let n = store.visibleAssignments.filter { $0.plannedDate == start && !$0.isDone }.count; if n > 0 { s += ", \(n) on Sunday" } }
+        if !sunday, asked != start { let n = store.visibleAssignments.filter { $0.plannedDate == start && !$0.isDone }.count; if n > 0 { s += ", \(n) on Sunday" } }
         return s
     }
     private func count(_ l: [Assignment]) -> String { let left = l.filter { !$0.isDone }.count, done = l.count - left; return l.isEmpty ? Day.format(day, "MMMMd") : done == 0 ? "\(left) left" : left == 0 ? "\(done) done" : "\(left) left, \(done) done" }

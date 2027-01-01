@@ -164,6 +164,9 @@ struct DayScreen: View {
                     withAnimation { proxy.scrollTo("now", anchor: .center) }
                 }
             }
+            .onChange(of: router.dayAsList, initial: true) { _, list in
+                if list { tab = "list"; router.dayAsList = false }
+            }
             .onChange(of: tab) {
                 if tab == "timeline" && isToday {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { proxy.scrollTo("now", anchor: .center) }

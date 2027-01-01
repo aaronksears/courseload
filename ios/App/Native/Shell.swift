@@ -12,6 +12,8 @@ final class Router: ObservableObject {
     @Published var weekStart: String?
     /// The day the Day tab shows; nil = today.
     @Published var day: String?
+    /// The next day opened on iPhone shows its list, not its hours (the Today widget asks for this).
+    @Published var dayAsList = false
 
     enum Sheet: String, Identifiable {
         case recordings, settings, search, quickAdd, semester
@@ -594,7 +596,11 @@ enum InAppLinks {
             router.weekStart = query["start"]
             model.tab = .week
         case ("day", _):
+            // A page left open there would cover the day.
+            router.popToRoot(.day)
+            router.popToRoot(.week)
             router.day = query["date"]
+            router.dayAsList = query["view"] == "list" && !PadNav.shared.on
             model.tab = .day
         case ("record", _), ("record-now", _):
             model.tab = .record

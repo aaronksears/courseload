@@ -8,7 +8,7 @@ struct TodayWidget: Widget {
         StaticConfiguration(kind: "app.courseload.ios.today", provider: TodayProvider()) { entry in
             TodayWidgetView(entry: entry)
                 .containerBackground(for: .widget) { WidgetBack { Theme.surface } }
-                .widgetURL(URL(string: "courseload://day"))
+                .widgetURL(URL(string: "courseload://day?view=list"))
         }
         .configurationDisplayName("Today")
         .description("Your calendar events, assignments and to-dos for today.")
