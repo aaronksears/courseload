@@ -12,12 +12,14 @@ import UploadRecording from "./UploadRecording";
 export default function ClassLectures({ klass }) {
   const navigate = useNavigate();
   const [notes, setNotes] = useState(null);
+  const [drawings, setDrawings] = useState([]);
   const [error, setError] = useState(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   const load = useCallback(() => {
     api.get("/notes", { params: { class_id: klass.id } }).then((r) => { setNotes(r.data.notes); setError(null); }).catch(() => setError("Couldn't load your notes."));
+    api.get("/drawings", { params: { class_id: klass.id } }).then((r) => setDrawings(r.data.drawings)).catch(() => {});
   }, [klass.id, klass.term, klass.meeting_days]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     load();
@@ -35,6 +37,7 @@ export default function ClassLectures({ klass }) {
       <LectureSchedule
         klass={klass}
         notes={notes}
+        drawings={drawings}
         reloadKey={reloadKey}
         onUploaded={uploaded}
         onError={setError}
@@ -59,7 +62,7 @@ export default function ClassLectures({ klass }) {
           </div>
           <button type="button" className="btn-ghost" onClick={add}><Plus size={16} /> New note</button>
         </div>
-        {notes === null ? (!error && <p className="text-sm text-quiet">Loading…</p>) : <NoteList notes={own} empty="None yet. Use these for exam plans, formulas or anything else." />}
+        {notes === null ? (!error && <p className="text-sm text-quiet">Loading…</p>) : <NoteList notes={own} drawings={drawings.filter((d) => d.kind === "page")} empty="None yet. Use these for exam plans, formulas or anything else." />}
       </div>
       <UploadRecording open={uploadOpen} onClose={() => setUploadOpen(false)} defaultClassId={klass.id} onDone={uploaded} />
     </section>

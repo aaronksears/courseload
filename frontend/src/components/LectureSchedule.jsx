@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { CalendarRange, Check, Mic, NotebookPen, Upload } from "lucide-react";
+import { CalendarRange, Check, Mic, NotebookPen, Signature, Upload } from "lucide-react";
 import api from "../lib/api";
 import { inMacApp } from "../lib/macApp";
 import { lectureSchedule } from "../lib/lectures";
@@ -9,13 +9,14 @@ import { formatShortDate } from "../lib/recordingDates";
 import { formatTime } from "../lib/dates";
 import { formatDuration, localISODate } from "../lib/recordings";
 import { openLectureNote } from "../lib/noteApi";
+import { firstLine } from "../lib/handwriting";
 import { StatusPill } from "./RecordingList";
 import UploadRecording from "./UploadRecording";
 import TermEditor from "./TermEditor";
 
 // Every meeting of a class this term, with its recording and your notes, or a way to add them.
 // `notes` is the class's notes, or null while they load.
-export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploaded, onError, actions = null }) {
+export default function LectureSchedule({ klass, notes, drawings = [], reloadKey = 0, onUploaded, onError, actions = null }) {
   const navigate = useNavigate();
   const terms = useTerms();
   const term = terms === null ? undefined : terms.find((t) => t.name === klass.term) || null;
@@ -30,11 +31,11 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
     api.get("/recordings", { params: { class_id: klass.id } }).then((r) => setRecs(r.data)).catch(() => setRecs([]));
   }, [klass.id, reloadKey]);
 
-  const rows = useMemo(() => (term !== undefined && recs ? lectureSchedule(klass, term, recs, today, notes || []) : null), [klass, term, recs, today, notes]);
+  const rows = useMemo(() => (term !== undefined && recs ? lectureSchedule(klass, term, recs, today, notes || [], drawings) : null), [klass, term, recs, today, notes, drawings]);
   const scheduled = (rows || []).filter((r) => r.number);
   const past = scheduled.filter((r) => r.date <= today);
   const recorded = past.filter((r) => r.state === "recorded").length;
-  const noted = scheduled.filter((r) => r.note?.written).length;
+  const noted = scheduled.filter((r) => r.note?.written || r.drawn).length;
   const write = (date) => openLectureNote(klass.id, date).then((n) => navigate(`/notes/${n.id}`)).catch(() => onError?.("Couldn't open that note. Check your connection."));
   const titleFor = (row) => `Lecture ${row.number}`;
 
@@ -82,7 +83,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
             const dayRecs = [...row.recordings].sort((a, b) => (b.duration_sec || 0) - (a.duration_sec || 0));
             const open = dayRecs[0] ? `/recordings/${dayRecs[0].id}` : lectureUrl(klass.id, row.date);
             const written = row.note?.written;
-            const offer = notes && !written && (row.date <= today || i === nowIndex);
+            const offer = notes && !written && !row.drawn && (row.date <= today || i === nowIndex);
             const stop = (e) => e.stopPropagation();
             const addNotes = (show) => (
               <button type="button" className={`min-h-[1.75rem] items-center gap-1.5 text-sm font-semibold text-quiet hover:text-accent ${show}`} onClick={(e) => { stop(e); write(row.date); }}>
@@ -101,7 +102,7 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
                   {(dayRecs.length ? dayRecs : [null]).map((rec, j) => (
                     <span key={rec?.id || "none"} className="flex min-h-[1.5rem] items-center gap-3">
                       <span className="min-w-0 flex-1 truncate text-sm">
-                        <Link to={rec ? `/recordings/${rec.id}` : open} onClick={stop} className={`font-semibold hover:text-accent ${rec || written ? "text-ink" : row.state === "upcoming" ? "text-quiet" : "text-ink/75"}`}>
+                        <Link to={rec ? `/recordings/${rec.id}` : open} onClick={stop} className={`font-semibold hover:text-accent ${rec || written || row.drawn ? "text-ink" : row.state === "upcoming" ? "text-quiet" : "text-ink/75"}`}>
                           {rec ? rec.title : row.number ? `Lecture ${row.number}` : "Not on the schedule"}
                         </Link>
                         {!rec && klass.start_time && row.number && <span className="hidden text-quiet sm:inline"> · {formatTime(klass.start_time)}</span>}
@@ -130,6 +131,12 @@ export default function LectureSchedule({ klass, notes, reloadKey = 0, onUploade
                     <Link to={`/notes/${row.note.id}`} onClick={stop} className="group flex min-h-[1.75rem] items-center gap-2 text-sm text-quiet hover:text-ink">
                       <NotebookPen size={14} className="flex-shrink-0 text-accent" />
                       <span className="truncate group-hover:underline">{row.note.preview || "Notes"}</span>
+                    </Link>
+                  )}
+                  {row.drawn && (
+                    <Link to={`/handwriting/${row.drawn.id}`} onClick={stop} className="group flex min-h-[1.75rem] items-center gap-2 text-sm text-quiet hover:text-ink">
+                      <Signature size={14} className="flex-shrink-0 text-accent" aria-label="Handwriting" />
+                      <span className="truncate group-hover:underline">{firstLine(row.drawn)}</span>
                     </Link>
                   )}
                   {offer && addNotes("flex sm:hidden")}

@@ -96,12 +96,13 @@ Pages read `\.pad` from the environment to use two columns.
 | Notes | The list beside the open note |
 | Today, class overview, assignment, making a study guide | Two columns |
 | Keyboard | Command-1 to 6 for pages, N add, K search, P play, Shift-Command-R record. Command-comma belongs to iPadOS; adding it again crashes the app |
-| Handwritten pages | In Notes, see below |
+| Handwritten pages | In Notes, class pages and lectures, see below |
 | Not built | More than one window |
 
 ## Handwritten pages
 
-In Notes on iPad (26 or later), New note offers Typed or Handwritten, then a class or General. A page is one long sheet that
+On iPad (26 or later), New note in Notes and on a class page offers Typed or Handwritten. A lecture can have both: Handwriting is
+one of the choices for its two sides, and in Notes it stays one row, with a Typed/Handwritten switch above the page. A page is one long sheet that
 grows down and to the right, on grid, plain, lined or dotted paper, with Apple's own pens (PaperKit). The Pencil writes and
 fingers move the page. Nothing is kept until the first mark.
 
@@ -109,14 +110,19 @@ fingers move the page. Nothing is kept until the first mark.
 |---|---|
 | Server | `backend/app/drawings.py`, `routers/drawings.py`, table `drawings`; the files are in `data/ink` |
 | Saving, offline, clashes, trash | `ios/Core/HandStore.swift`, tested by `ios/tools/hand-tests/run.sh` |
-| The page, its PDF, reading it | `ios/App/B/HandCanvas.swift`, `HandInk.swift`, `HandPane.swift` |
+| The page, its PDF, reading it | `ios/App/B/HandCanvas.swift`, `HandInk.swift`, `HandPane.swift` (`HandBoard` is the page alone, `HandSide` a lecture's) |
+| A lecture on a wide iPad | `PadLecture` in `ios/App/B/PadLecture.swift` |
+| iPhone and Classic, to read only | `HandReader` in `ios/App/Native/Notes.swift` |
 | Mac, to read only | `mac/Sources/CourseLoad/B/Study/HandPane.swift` |
-| Obsidian, one way | `VaultEngine.writePages`, into each class's `CourseLoad/Handwriting` (a semester's for General) |
+| Website and Android, to read only | `frontend/src/pages/Handwriting.jsx`, `components/HandSheet.jsx` (pdf.js, loaded when needed) |
+| Obsidian, one way | `VaultEngine.writePages`, a note with the words in each class's `CourseLoad/Handwriting` (a semester's for General), its PDF in `PDFs` inside that |
 
 - Every stroke is saved on the iPad, and a few seconds after a pause the drawing and a PDF of it go to the server. Everything
   but the iPad shows the PDF.
 - About 12 seconds after that the iPad reads the handwriting and sends the words, for search. Claude never gets the drawing or the words.
 - Changed on two devices: both are kept, and writing carries on in the copy without a break.
+- Apple's pens can't be moved off the bottom of the screen, so a lecture's player sits beside its name while they're out (`PlayerSpot`).
+- A page with no typed note beside it is listed by itself (`HandStore.loose`, `loosePages` on the website: keep them the same).
 - Only what version 26 can open goes on a page (`HandInk.features`).
 - Simulator tests write with a finger: launch with `-hand.finger YES` and bring the pens out first.
 

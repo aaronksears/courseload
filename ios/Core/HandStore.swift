@@ -70,6 +70,7 @@ final class HandStore: ObservableObject {
     private var session = 0
     private var fails = 0
     private var waitingSince: Date?
+    private var held: [String: Int] = [:]  // pages whose newest stroke is still being packed up
     private var sending: Task<Void, Never>?
     private var sendingId: String?
     private var refreshing: Task<Void, Never>?
@@ -131,6 +132,17 @@ final class HandStore: ObservableObject {
     private func mine(_ id: String) -> Draft? { drafts[id].flatMap { $0.user == user ? $0 : nil } }
     var all: [HandPage] { Array(pages.values) }
     func page(_ id: String) -> HandPage? { pages[id] ?? fresh[id] }
+    /// A page opened here that nothing has been written on.
+    func isFresh(_ id: String) -> Bool { pages[id] == nil && fresh[id] != nil }
+    /// The handwriting for one class meeting.
+    func lecture(_ classId: String, _ date: String) -> HandPage? { pages.values.filter { $0.kind == "lecture" && $0.class_id == classId && $0.date == date }.min { $0.id < $1.id } }
+    /// The days of a class that have handwriting.
+    func drawn(_ classId: String) -> Set<String> { Set(pages.values.filter { $0.kind == "lecture" && $0.class_id == classId && !$0.blank }.map(\.date)) }
+    /// The ones listed by themselves: your own pages, and a lecture's when it has no typed note to share a row with.
+    static func loose(_ pages: [HandPage], beside notes: [NoteItem]) -> [HandPage] {
+        let typed = Set(notes.filter { $0.kind == "lecture" }.map { ($0.class_id ?? "") + $0.date })
+        return pages.filter { $0.kind == "page" || $0.kind == "lecture" && !$0.blank && !typed.contains(($0.class_id ?? "") + $0.date) }
+    }
     func state(_ id: String) -> SaveState {
         if let r = refused[id] { return .refused(r) }
         guard mine(id) != nil else { return .saved }
@@ -248,6 +260,7 @@ final class HandStore: ObservableObject {
 
     /// The drawing to show and write on: what was written here last, else the server's. Nil for a new page.
     func open(_ id: String) async throws -> Data? {
+        for _ in 0..<250 where held[id] != nil { try? await Task.sleep(nanoseconds: 20_000_000) }
         moved[id] = nil
         if let d = mine(id) {
             let u = file(id + ".draft")
@@ -306,11 +319,15 @@ final class HandStore: ObservableObject {
         disk.async { try? ink.write(to: u, options: .atomic) }
     }
 
+    /// A stroke is about to be saved. Opening the page somewhere else waits for it.
+    func hold(_ id: String) { held[id, default: 0] += 1 }
+    func letGo(_ id: String) { if let n = held[id] { held[id] = n > 1 ? n - 1 : nil } }
+
     /// A new page, not kept until something is written on it.
-    func make(kind: String = "page", classId: String?, term: String, date: String) -> String? {
+    func make(kind: String = "page", classId: String?, term: String, date: String, number: Int? = nil) -> String? {
         guard !user.isEmpty, !unsupported else { return nil }
         let id = UUID().uuidString.lowercased()
-        fresh[id] = HandPage(id: id, kind: kind, class_id: classId, term: term, date: date, title: "")
+        fresh[id] = HandPage(id: id, kind: kind, class_id: classId, term: term, date: date, number: number, title: "")
         return id
     }
 

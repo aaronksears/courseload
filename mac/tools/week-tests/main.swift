@@ -127,4 +127,12 @@ check("dropped on one with no day, it loses its own", Todo.moving("c", before: "
 check("dropped at the end it keeps its day", order(Todo.moving("b", before: nil, in: jobs)) == "acdb" && Todo.moving("b", before: nil, in: jobs)[3].date == "2027-01-14")
 check("dropped on itself, or gone, nothing changes", Todo.moving("a", before: "a", in: jobs) == jobs && Todo.moving("x", before: "a", in: jobs) == jobs)
 check("the order dragged into holds within a day", order(Todo.open(Todo.moving("c", before: "b", in: jobs))) == "cbad")
+// Lectures with handwriting.
+func typed(_ d: String, _ written: Bool) -> NoteItem { NoteItem(id: d, class_id: "k", term: "W", kind: "lecture", date: d, number: nil, scheduled: true, path: "", title: d, written: written, preview: "", body_rev: 0) }
+let pages = [typed("2027-01-06", true), typed("2027-01-08", false), typed("2027-01-11", false), typed("2027-01-13", false), typed("2027-01-15", false)]
+let groups = NoteGroups(pages, today: "2027-01-12", drawn: ["2027-01-08"])
+check("a blank note whose lecture has handwriting is listed", groups.lectures.map(\.date) == ["2027-01-06", "2027-01-08", "2027-01-13"] && groups.blank == 2)
+let bio = try! JSONDecoder().decode(ClassInfo.self, from: Data(##"{"id":"k","name":"Bio","color":"#336699","meeting_days":"MWF"}"##.utf8))
+let met = Lectures.schedule(bio, nil, [], today: today, notes: [typed("2027-01-09", true)], drawn: ["2027-01-09", "2027-01-10"])
+check("handwriting on a day that isn't scheduled is listed once", met.map(\.date) == ["2027-01-09", "2027-01-10"] && met.allSatisfy { $0.drawn })
 if failed > 0 { print("\(failed) failed"); exit(1) }

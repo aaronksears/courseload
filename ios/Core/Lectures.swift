@@ -36,6 +36,7 @@ enum Lectures {
         var recordings: [ClassRecording]
         var state: State
         var note: NoteItem? = nil
+        var drawn = false  // it has handwriting
         var id: String { date }
     }
 
@@ -70,7 +71,7 @@ enum Lectures {
         return out
     }
 
-    static func schedule(_ klass: ClassInfo, _ term: TermInfo?, _ recordings: [ClassRecording], today: String, notes: [NoteItem] = []) -> [Row] {
+    static func schedule(_ klass: ClassInfo, _ term: TermInfo?, _ recordings: [ClassRecording], today: String, notes: [NoteItem] = [], drawn: Set<String> = []) -> [Row] {
         var byDate = Dictionary(grouping: recordings, by: \.date)
         var rows: [Row] = dates(klass, term).map { l in
             let recs = byDate.removeValue(forKey: l.date) ?? []
@@ -79,10 +80,11 @@ enum Lectures {
         }
         for (date, recs) in byDate { rows.append(Row(date: date, number: nil, recordings: recs, state: .extra)) }
         let noteOn = Dictionary(notes.filter { $0.kind == "lecture" }.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
-        let listed = Set(rows.map(\.date))
+        var listed = Set(rows.map(\.date))
         // Written notes on a day that isn't a scheduled meeting are listed too.
-        for (date, n) in noteOn where n.written && !listed.contains(date) { rows.append(Row(date: date, number: nil, recordings: [], state: .extra)) }
-        for i in rows.indices { rows[i].note = noteOn[rows[i].date] }
+        for (date, n) in noteOn where n.written && !listed.contains(date) { rows.append(Row(date: date, number: nil, recordings: [], state: .extra)); listed.insert(date) }
+        for date in drawn.subtracting(listed) { rows.append(Row(date: date, number: nil, recordings: [], state: .extra)) }
+        for i in rows.indices { rows[i].note = noteOn[rows[i].date]; rows[i].drawn = drawn.contains(rows[i].date) }
         return rows.sorted { $0.date < $1.date }
     }
 }

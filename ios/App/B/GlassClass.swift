@@ -124,7 +124,7 @@ struct GlassClass: View {
         busy = "Opening the syllabus..."
         Task { do { shown = try await FileCache.url(FileSpot(s, id)) } catch { store.say(error.localizedDescription, error: true) }; busy = "" }
     }
-    private func load() async { async let n: Void = notes.refresh(); async let d: Void = data.load(); _ = await (n, d) }
+    private func load() async { async let n: Void = notes.refresh(); async let h: Void = HandStore.shared.refresh(); async let d: Void = data.load(); _ = await (n, h, d) }
 
     private func importWork(_ u: URL) async {
         let lent = u.startAccessingSecurityScopedResource(); defer { if lent { u.stopAccessingSecurityScopedResource() } }
@@ -239,6 +239,7 @@ private struct ClassLectures: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var model: AppModel
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
     @Environment(\.openRecorder) private var openRecorder
     @State private var ahead = false
     @State private var term: TermEditorTarget?
@@ -277,7 +278,7 @@ struct ClassLectureRow: View {
     @EnvironmentObject private var router: Router
     @ObservedObject private var notes = NoteStore.shared
     var body: some View {
-        let name = row.number.map { "Lecture \($0)" } ?? "Lecture", written = row.note.map { $0.written || !notes.text($0.id).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false
+        let name = row.number.map { "Lecture \($0)" } ?? "Lecture", written = row.drawn || row.note.map { $0.written || !notes.text($0.id).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false
         if row.recordings.isEmpty {
             let ahead = row.state == .today || row.state == .upcoming
             line(ahead ? "calendar" : written ? "note.text" : "mic.slash", written && row.number == nil ? row.note?.name ?? name : name,

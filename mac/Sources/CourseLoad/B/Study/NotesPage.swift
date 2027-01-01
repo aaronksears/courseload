@@ -15,20 +15,42 @@ struct NotesPage: View {
     var body: some View {
         HStack(spacing: 14) {
             list.padding(12).frame(width: narrow ? 230 : 290).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
-            if let id = nav.note, hand.pages[id] != nil { HandPane(id: id) } else if let id = nav.note, notes.notes[id] != nil { NotePane(id: id) } else {
+            if let id = nav.note, hand.pages[id] != nil || notes.notes[id] != nil {
+                VStack(spacing: 10) {
+                    if let both { Segments(items: [("typed", "Typed"), ("hand", "Handwritten")], choice: id == both.page ? "hand" : "typed", name: "Kind of note") { k in
+                        if k == "hand" { nav.note = both.page } else if let n = both.note { nav.note = n } else { Task { do { nav.note = try await notes.openLecture(both.klass, both.date) } catch { store.say(error.localizedDescription, error: true) } } }
+                    }.frame(width: 240) }
+                    if hand.pages[id] != nil { HandPane(id: id) } else { NotePane(id: id) }
+                }
+            } else {
                 ContentUnavailableView { Label(notes.loaded ? "Choose a note" : "Loading your notes", systemImage: "note.text").foregroundStyle(Ink.ink) } description: { if notes.unreachable { Text("Can't reach your CourseLoad server right now.").foregroundStyle(Ink.quiet) } }
                     .frame(maxWidth: .infinity, maxHeight: .infinity).background(Ink.page, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
             }
         }
         .padding(26)
         .onGeometryChange(for: Bool.self) { $0.size.width < 820 } action: { narrow = $0 }
-        .task { async let drawn: Void = hand.refresh(); await notes.refresh(); await drawn; if nav.note == nil { nav.note = nearest } }
+        .task { async let drawn: Void = hand.refresh(); await notes.refresh(); await drawn; if nav.note == nil { nav.note = nearest.map(target) } }
     }
 
+    /// The open note's lecture, if it has handwriting.
+    private var both: (klass: String, date: String, note: String?, page: String)? {
+        guard let id = nav.note else { return nil }
+        let p = hand.pages[id], n = notes.notes[id]
+        guard p?.kind == "lecture" || n?.kind == "lecture", let c = p?.class_id ?? n?.class_id, let d = p?.date ?? n?.date, let page = hand.lecture(c, d), !page.blank else { return nil }
+        return (c, d, notes.lecture(c, d)?.id, page.id)
+    }
+    /// A lecture is one row. It opens on its handwriting if that's all it has, or if only that has the words looked for.
+    private func target(_ n: NoteItem) -> String {
+        guard n.kind == "lecture", let c = n.class_id, let p = hand.lecture(c, n.date), !p.blank else { return n.id }
+        let q = find.trimmingCharacters(in: .whitespaces).lowercased()
+        if q.isEmpty { return n.written ? n.id : p.id }
+        return (n.name + " " + n.title + " " + notes.text(n.id)).lowercased().contains(q) ? n.id : p.id
+    }
+    private func chosen(_ r: Row) -> Bool { if case .note(let n) = r, let b = both { b.note == n.id } else { r.id == nav.note } }
     /// What to open first: today's lecture, else the note you wrote last, else the next class.
-    private var nearest: String? {
+    private var nearest: NoteItem? {
         let all = sections.flatMap(\.rows).compactMap { if case .note(let n) = $0 { n } else { nil } }, today = Day.today
-        return (all.first { $0.date == today } ?? all.filter { $0.date < today }.max { $0.date < $1.date } ?? all.min { $0.date < $1.date })?.id
+        return (all.first { $0.date == today } ?? all.filter { $0.date < today }.max { $0.date < $1.date } ?? all.min { $0.date < $1.date })
     }
     private struct Part { var id: String, name: String, color: String?, rows: [Row], next: String? }
     private enum Row: Identifiable {
@@ -40,9 +62,9 @@ struct NotesPage: View {
     private var sections: [Part] {
         let q = find.trimmingCharacters(in: .whitespaces).lowercased(), today = Day.today
         func pick(_ l: [NoteItem], _ drawn: [HandPage]) -> (rows: [Row], next: String?) {
-            let drawn = drawn.filter { $0.kind != "file" && (q.isEmpty || ($0.name + " " + $0.text).lowercased().contains(q)) }.map(Row.hand)
-            if !q.isEmpty { return (drawn + l.filter { ($0.name + " " + $0.title + " " + notes.text($0.id)).lowercased().contains(q) }.sorted { $0.date > $1.date }.map(Row.note), nil) }
-            let g = NoteGroups(l, today: today)
+            let match = drawn.filter { $0.kind != "file" && (q.isEmpty || ($0.name + " " + $0.text).lowercased().contains(q)) }, drawn = HandStore.loose(match, beside: l).map(Row.hand), days = Set(match.filter { $0.kind == "lecture" && !$0.blank }.map(\.date))
+            if !q.isEmpty { return (drawn + l.filter { $0.kind == "lecture" && days.contains($0.date) || ($0.name + " " + $0.title + " " + notes.text($0.id)).lowercased().contains(q) }.sorted { $0.date > $1.date }.map(Row.note), nil) }
+            let g = NoteGroups(l, today: today, drawn: days)
             return ((g.own.map(Row.note) + drawn).sorted { $0.when > $1.when } + g.lectures.reversed().map(Row.note), g.next)
         }
         var out = store.visibleClasses.map { c in let p = pick(notes.inClass(c.id), hand.all.filter { $0.class_id == c.id }); return Part(id: "note:\(c.id)", name: c.name, color: c.color, rows: p.rows, next: p.next) }
@@ -75,7 +97,7 @@ struct NotesPage: View {
                         }.padding(.top, s.id == sections.first?.id ? 4 : 18).padding(.bottom, shut(s) ? 0 : 5).padding(.horizontal, 12)
                         if !shut(s) { ForEach(s.rows) { r in
                             Group { switch r {
-                            case .note(let n): NoteLine(note: n, next: n.date == s.next && !n.written) { nav.note = n.id; listed = true }
+                            case .note(let n): NoteLine(note: n, next: n.date == s.next && !n.written, drawn: n.kind == "lecture" ? n.class_id.flatMap { hand.lecture($0, n.date) }.flatMap { $0.blank ? nil : $0 } : nil, on: chosen(r)) { nav.note = target(n); listed = true }
                             case .hand(let p): HandLine(page: p) { nav.note = p.id; listed = true }
                             } }.id(r.id)
                         } }
@@ -99,8 +121,8 @@ struct NotesPage: View {
     private func step(_ n: Int) -> KeyPress.Result {
         let all = sections.filter { !shut($0) }.flatMap(\.rows)
         guard !all.isEmpty else { return .ignored }
-        let i = all.firstIndex { $0.id == nav.note } ?? -1
-        nav.note = all[max(0, min(all.count - 1, i + n))].id
+        let i = all.firstIndex(where: chosen) ?? -1, to = all[max(0, min(all.count - 1, i + n))]
+        if case .note(let n) = to { nav.note = target(n) } else { nav.note = to.id }
         return .handled
     }
     private func add(_ c: ClassInfo?) {
@@ -109,14 +131,13 @@ struct NotesPage: View {
 }
 
 private struct NoteLine: View {
-    @Environment(Navigator.self) private var nav
-    var note: NoteItem, next: Bool, choose: () -> Void
+    var note: NoteItem, next: Bool, drawn: HandPage?, on: Bool, choose: () -> Void
     var body: some View {
-        let on = nav.note == note.id, faint = on ? Ink.onAccent : Ink.quiet
-        Button(action: choose) { 
+        let faint = on ? Ink.onAccent : Ink.quiet, said = drawn.map { $0.text.split(separator: "\n").first.map(String.init) ?? "Handwritten" }
+        Button(action: choose) {
             VStack(alignment: .leading, spacing: 2) {
                 HStack { Text(note.name).fontWeight(.semibold).foregroundStyle(on ? Ink.onAccent : Ink.ink).lineLimit(1); Spacer(); Text(when).font(.callout).foregroundStyle(faint) }
-                Text(note.date == Day.today && !note.written ? "Today's lecture" : next ? "Next lecture" : note.preview.isEmpty ? "Nothing written yet" : note.preview).font(.callout).lineLimit(1).foregroundStyle(faint)
+                HStack(spacing: 5) { if drawn != nil { Image(systemName: "pencil.and.scribble").accessibilityLabel("Handwritten") }; Text(!note.written && said != nil ? said! : note.date == Day.today && !note.written ? "Today's lecture" : next ? "Next lecture" : note.preview.isEmpty ? "Nothing written yet" : note.preview).lineLimit(1) }.font(.callout).foregroundStyle(faint)
             }
             .padding(.horizontal, 12).padding(.vertical, 10).background(on ? Ink.accent : .clear, in: .rect(cornerRadius: 11)).contentShape(.rect)
         }

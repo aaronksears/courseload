@@ -21,7 +21,13 @@ struct HandCanvas: UIViewControllerRepresentable {
     var version: Int
     /// What was searched for to get here.
     var words = ""
-    func makeUIViewController(context: Context) -> HandController { let c = HandController(id, paper, tools); tools.page = c; c.words = words; return c }
+    func makeUIViewController(context: Context) -> HandController {
+        let c = HandController(id, paper, tools)
+        // The page before this one may have had the pens out. They went away with it.
+        if tools.page != nil { DispatchQueue.main.async { tools.out = false; tools.problem = nil } }
+        tools.page = c; c.words = words
+        return c
+    }
     func updateUIViewController(_ c: HandController, context: Context) { c.show(id, paper, version); c.words = words }
     static func dismantleUIViewController(_ c: HandController, coordinator: ()) { c.leave() }
 }
@@ -169,12 +175,15 @@ final class HandController: UIViewController, PaperMarkupViewController.Delegate
     private func save() {
         guard !saving else { return }
         saving = true
+        let held = id
+        store.hold(held)
         Task { [self] in
             while dirty, let m = page.markup {
                 dirty = false
                 do { store.write(id, try await m.dataRepresentation()) } catch { tools?.problem = "This page couldn't be saved."; break }
             }
             saving = false
+            store.letGo(held)
             if left { await store.flush() }
         }
     }
@@ -185,6 +194,8 @@ final class HandController: UIViewController, PaperMarkupViewController.Delegate
     func leave() {
         left = true
         loading?.cancel()
+        // The pens' button outlives the page when the sides of a lecture change.
+        DispatchQueue.main.async { [self] in if tools?.page === self || tools?.page == nil { tools?.out = false; tools?.problem = nil } }
         for r in [self, page] as [UIResponder] { r.pencilKitResponderState.toolPickerVisibility = .hidden }
         if !saving { Task { await store.flush() } }
     }

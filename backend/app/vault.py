@@ -200,7 +200,8 @@ def _as_text(s: str) -> str:
 
 def add_handwriting(db: Session, user: models.User, v: Vault, folders: list[dict]) -> dict[str, dict[str, dict]]:
     """A note for each handwritten page, in its class's (or semester's) CourseLoad/Handwriting folder.
-    Returns {folder id: {path: {id, rev}}}: the PDF each one shows, which the Mac fetches itself."""
+    Returns {folder id: {path: {id, rev}}}: the PDF each one shows, which the Mac fetches itself. Those have a
+    folder of their own, so each page is listed once. The note is the one with the links and the words."""
     from . import drawings
 
     classes = {f["class_id"]: f for f in folders if f["kind"] == "class"}
@@ -230,11 +231,12 @@ def add_handwriting(db: Session, user: models.User, v: Vault, folders: list[dict
         typed = next((m for m in v.meetings.get(d.class_id, []) if m["date"] == d.date), None) if d.kind == "lecture" else None
         if typed:
             body += [f"My notes: [[{typed['link']}|{typed['title']}]]", ""]
-        body += [f"![[{where}.pdf]]", ""]
+        pdf = f"{ROOT}/Handwriting/PDFs/{base.rsplit('/', 1)[-1]}.pdf"
+        body += [f"![[{f['path']}/{pdf}]]", ""]
         if (d.text or "").strip():
             body += ["## Text", "", _as_text(d.text), ""]
         v.files[f"{where}.md"] = "\n".join(body)
-        pdfs.setdefault(f["id"], {})[f"{base}.pdf"] = {"id": d.id, "rev": d.ink_rev}
+        pdfs.setdefault(f["id"], {})[pdf] = {"id": d.id, "rev": d.ink_rev}
         if klass and f"{index}.md" in v.files:
             listed.setdefault(f"{index}.md", []).append(f"- [[{where}|{base.rsplit('/', 1)[-1]}]]")
     for path, lines in listed.items():

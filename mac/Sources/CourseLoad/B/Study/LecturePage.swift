@@ -4,8 +4,8 @@ import UniformTypeIdentifiers
 /// One lecture: any two of its transcript, notes, summary, topics and explanations side by side, with the player below.
 struct LecturePage: View {
     enum Side: String, CaseIterable {
-        case transcript = "Transcript", notes = "Your notes", summary = "Summary", topics = "Topics", explained = "Explanations", file = "File"
-        var symbol: String { switch self { case .transcript: "text.quote"; case .notes: "note.text"; case .summary: "text.alignleft"; case .topics: "tag"; case .explained: "lightbulb"; case .file: "doc" } }
+        case transcript = "Transcript", notes = "Your notes", hand = "Handwriting", summary = "Summary", topics = "Topics", explained = "Explanations", file = "File"
+        var symbol: String { switch self { case .transcript: "text.quote"; case .notes: "note.text"; case .hand: "pencil.and.scribble"; case .summary: "text.alignleft"; case .topics: "tag"; case .explained: "lightbulb"; case .file: "doc" } }
     }
     @Environment(Navigator.self) private var nav
     @ObservedObject private var store = Store.shared
@@ -164,6 +164,7 @@ struct LecturePage: View {
                 switch s {
                 case .transcript: TranscriptSide(rec: rec, player: player, fixing: $fixing, set: set, patch: patch)
                 case .notes: notesSide(rec)
+                case .hand: HandSide(classId: rec.kind == "other" ? nil : rec.class_id, date: rec.date)
                 case .summary: SummarySide(rec: rec, set: set) { player.seek($0) }
                 case .topics: TopicsSide(rec: rec) { player.seek($0) }
                 case .explained: ExplanationsSide(rec: rec) { player.seek($0) }

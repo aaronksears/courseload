@@ -411,13 +411,15 @@ struct NoteGroups {
     var blank: Int
     var next: String?
 
-    init(_ notes: [NoteItem], today: String, showAll: Bool = false) {
+    /// `drawn` has the days with handwriting, which count as written.
+    init(_ notes: [NoteItem], today: String, showAll: Bool = false, drawn: Set<String> = []) {
         let all = notes.filter { $0.kind == "lecture" }.sorted { ($0.date, $0.title) < ($1.date, $1.title) }
         let next = all.first { $0.date >= today }?.date
         self.next = next
         own = notes.filter { $0.kind != "lecture" }.sorted { ($0.updated_at ?? "9") > ($1.updated_at ?? "9") }
-        lectures = all.filter { showAll || $0.written || $0.date == next }
-        blank = all.filter { !$0.written && $0.date != next }.count
+        let empty = { (n: NoteItem) in !n.written && !drawn.contains(n.date) && n.date != next }
+        lectures = all.filter { showAll || !empty($0) }
+        blank = all.filter(empty).count
     }
 }
 

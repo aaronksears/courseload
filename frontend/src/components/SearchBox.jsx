@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, X, ClipboardList, AudioLines, NotebookPen } from "lucide-react";
+import { Search, X, ClipboardList, AudioLines, NotebookPen, Signature } from "lucide-react";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
 import { useShortcut } from "../lib/shortcuts";
@@ -26,7 +26,7 @@ export default function SearchBox({ touch = false }) {
   const classesById = useMemo(() => Object.fromEntries(allClasses.map((c) => [c.id, c])), [allClasses]);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const [res, setRes] = useState({ assignments: [], lectures: [], notes: [] });
+  const [res, setRes] = useState({ assignments: [], lectures: [], notes: [], drawings: [] });
   const [active, setActive] = useState(0);
   const [state, setState] = useState("searching"); // searching | done | failed
   const [attempt, setAttempt] = useState(0);
@@ -50,7 +50,7 @@ export default function SearchBox({ touch = false }) {
   useEffect(() => {
     const query = q.trim();
     if (!query) {
-      setRes({ assignments: [], lectures: [], notes: [] });
+      setRes({ assignments: [], lectures: [], notes: [], drawings: [] });
       return;
     }
     let live = true;
@@ -63,7 +63,7 @@ export default function SearchBox({ touch = false }) {
         setState("done");
       }).catch(() => {
         if (!live) return;
-        setRes({ assignments: [], lectures: [], notes: [] });
+        setRes({ assignments: [], lectures: [], notes: [], drawings: [] });
         setState("failed");
       });
     }, 250);
@@ -73,6 +73,7 @@ export default function SearchBox({ touch = false }) {
   const items = [
     ...res.assignments.map((a) => ({ kind: "assignment", key: `a${a.id}`, to: `/assignments/${a.id}`, a })),
     ...res.notes.map((n) => ({ kind: "note", key: `n${n.id}`, to: `/notes/${n.id}`, n })),
+    ...(res.drawings || []).filter((d) => d.kind !== "file").map((d) => ({ kind: "note", key: `h${d.id}`, to: `/handwriting/${d.id}`, n: d, drawn: true })),
     ...res.lectures.map((l) => ({ kind: "lecture", key: `l${l.line_id}`, to: `/recordings/${l.recording_id}?t=${Math.floor(l.start)}`, l })),
   ];
 
@@ -161,11 +162,11 @@ export default function SearchBox({ touch = false }) {
                   </>
                 ))
               )}
-              {res.notes.length > 0 && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-quiet">Notes</p>}
+              {items.some((x) => x.kind === "note") && <p className="px-3 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-quiet">Notes</p>}
               {items.map((item, i) =>
                 item.kind !== "note" ? null : row(item, i, (
                   <>
-                    <NotebookPen size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.n.class_id]?.color }} />
+                    {item.drawn ? <Signature size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.n.class_id]?.color }} aria-label="Handwritten" /> : <NotebookPen size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.n.class_id]?.color }} />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-ink">{item.n.title}</span>
                       <span className="block truncate text-xs text-quiet">{[classesById[item.n.class_id]?.name || "General", item.n.snippet].filter(Boolean).join(" · ")}</span>

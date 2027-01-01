@@ -57,7 +57,7 @@ and updates are native (see [android.md](../android.md)).
 | Obsidian sync of summaries and topics, one way | — | — | ObsidianSync | — |
 | A class's lectures: each one's recording and notes together, other notes below | Class page, Lectures tab (`ClassLectures`) | Class page, Lectures | Web window | Web page |
 | Notes: per lecture and your own, offline typing, clashes, highlight colors | Notes, Note, class Lectures tab, lecture page (`lib/noteText.js`) | Notes button in the top bar, class page, lecture page, search | Web window; B: Notes page and beside a lecture | Web page |
-| Handwritten pages with Apple Pencil | Not yet | iPad, Liquid Glass: Notes, search (`App/B/Hand*.swift`); iPhone not yet | B: Notes, search, Obsidian, to read | Not yet |
+| Handwritten pages with Apple Pencil | To read: Notes, class Lectures tab, lecture page, search (`lib/handwriting.js`) | iPad, Liquid Glass: write in Notes, class page, lecture side (`App/B/Hand*.swift`); elsewhere to read (`HandReader`) | B: Notes, class page, lecture side, search, Obsidian, to read | Web page, to read |
 | To-dos (private): Home, Week and Day | Todos (`lib/todos.js`) | Todos | Web window | Web page |
 | Notes both ways with an Obsidian vault | Settings card (in the Mac app) | — | VaultSync, VaultEngine | — |
 | Keyboard shortcuts | Yes | — | Hotkeys | — |

@@ -27,6 +27,17 @@ final class PadNav: ObservableObject {
     private(set) var visit = ""
     private var carrying = false
     func carryOn(in copy: String) { carrying = true; hand = copy; carrying = false }
+    /// Which of a lecture's two notes was looked at last, for lectures with both or neither.
+    var byHand: Bool { get { UserDefaults.standard.bool(forKey: "b.notes.hand") } set { UserDefaults.standard.set(newValue, forKey: "b.notes.hand") } }
+    /// Opens a note beside the list. A lecture opens on whichever of its notes has something in it, or has the words looked for.
+    func open(_ n: NoteItem, find: String = "") {
+        words = find; fresh = false
+        let hands = HandStore.shared, p = n.class_id.flatMap { hands.lecture($0, n.date) }.flatMap { $0.blank ? nil : $0 }
+        guard n.kind == "lecture", let c = n.class_id, hands.canWrite else { note = n.id; return }
+        var drawn = p != nil && n.written || p == nil && !n.written ? byHand : p != nil
+        if !find.isEmpty, let p { let t = (n.name + " " + NoteStore.shared.text(n.id)).localizedCaseInsensitiveContains(find); if t != p.text.localizedCaseInsensitiveContains(find) { drawn = !t } }
+        if drawn, let id = hands.forLecture(c, n.date) { hand = id } else { note = n.id }
+    }
     /// A page has the whole screen: no sidebar, no list.
     @Published var full = false
     /// The sidebar layout is on screen.
@@ -208,7 +219,8 @@ struct PadNotes: View {
             if !nav.full { GlassNotes().padding(.top, 14).environment(\.bare, true).environment(\.openNote) { nav.fresh = $1; nav.note = $0 }
                 .frame(width: wide < 900 ? 300 : 350)
                 .background(Ink.sheet, in: .rect(cornerRadius: 26)).clipShape(.rect(cornerRadius: 26)).padding(.leading, 16).padding(.bottom, 12).transition(.move(edge: .leading).combined(with: .opacity)) }
-            Group {
+            VStack(spacing: 10) {
+                if let l = lecture, !nav.full { kinds(l) }
                 if let id = nav.hand, hand.page(id) != nil { HandPane(id: id).id(nav.visit) }
                 else if let id = nav.note, notes.notes[id] != nil { NotePage(id: id, fresh: nav.fresh).id(id).environment(\.bare, true) }
                 else { ContentUnavailableView { Label("Choose a note", systemImage: "note.text").foregroundStyle(Ink.ink) } }
@@ -218,11 +230,26 @@ struct PadNotes: View {
         .background { GlassBack(klass: store.klass(nav.hand.flatMap { hand.page($0)?.class_id } ?? nav.note.flatMap { notes.notes[$0]?.class_id })) }
         .animation(.snappy, value: nav.full)
         .navigationBarTitleDisplayMode(.inline).toolbar { GlassTop() }
-        .onChange(of: notes.loaded, initial: true) { if nav.note == nil, nav.hand == nil { nav.note = nearest } }
+        .onChange(of: notes.loaded, initial: true) { if nav.note == nil, nav.hand == nil, let n = nearest { nav.open(n) } }
     }
     /// What to open first: today's lecture, else the note written last.
-    private var nearest: String? {
+    private var nearest: NoteItem? {
         let seen = Set(store.visibleClasses.map(\.id)), all = notes.all.filter { $0.class_id.map(seen.contains) ?? true }
-        return (all.first { $0.date == Day.today && $0.kind == "lecture" } ?? all.filter { $0.written && $0.date <= Day.today }.max { $0.date < $1.date })?.id
+        return (all.first { $0.date == Day.today && $0.kind == "lecture" } ?? all.filter { $0.written && $0.date <= Day.today }.max { $0.date < $1.date })
+    }
+    /// The class meeting the open note is for.
+    private var lecture: (klass: String, date: String)? {
+        guard hand.canWrite else { return nil }
+        if let p = nav.hand.flatMap({ hand.page($0) }) { return p.kind == "lecture" ? p.class_id.map { ($0, p.date) } : nil }
+        if let n = nav.note.flatMap({ notes.notes[$0] }), n.kind == "lecture" { return n.class_id.map { ($0, n.date) } }
+        return nil
+    }
+    private func kinds(_ l: (klass: String, date: String)) -> some View {
+        Picker("Kind of note", selection: Binding(get: { nav.hand != nil }, set: { on in
+            nav.byHand = on; nav.words = ""
+            if on { if let id = hand.forLecture(l.klass, l.date) { nav.hand = id } }
+            else if let n = notes.lecture(l.klass, l.date) { nav.fresh = false; nav.note = n.id }
+            else { Task { do { nav.note = try await notes.openLecture(l.klass, l.date) } catch { store.say(error.localizedDescription, error: true) } } }
+        })) { Text("Typed").tag(false); Text("Handwritten").tag(true) }.pickerStyle(.segmented).frame(maxWidth: 300).padding(.top, 2)
     }
 }

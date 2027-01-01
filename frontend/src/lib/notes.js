@@ -217,26 +217,29 @@ export function noteTitle(n) {
 }
 
 /* A class's notes in two lists: { own, lectures, blank }. `lectures` has the ones worth showing first:
- * with writing in them, or for today or the next class. `blank` counts the rest. */
-export function splitNotes(notes, today, showAll = false) {
+ * with writing in them, or for today or the next class. `blank` counts the rest. Handwriting counts as writing. */
+export function splitNotes(notes, today, showAll = false, drawings = []) {
+  const drawn = new Set(drawings.filter((d) => d.kind === "lecture" && !d.blank).map((d) => d.date));
   const byDate = (a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.title.localeCompare(b.title));
   const lectures = notes.filter((n) => n.kind === "lecture").sort(byDate);
   const next = lectures.find((n) => n.date >= today)?.date;
-  const shown = lectures.filter((n) => showAll || n.written || n.date === next);
+  const keep = (n) => n.written || drawn.has(n.date) || n.date === next;
+  const shown = lectures.filter((n) => showAll || keep(n));
   return {
     own: notes.filter((n) => n.kind !== "lecture").sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1)),
     lectures: shown,
-    blank: lectures.length - lectures.filter((n) => n.written || n.date === next).length,
+    blank: lectures.length - lectures.filter(keep).length,
     next,
   };
 }
 
-// The notes of one semester: [{ classId, notes }] by class name, then General (classId null).
-export function groupByClass(notes, classes, term) {
+// The notes of one semester: [{ classId, notes, drawings }] by class name, then General (classId null).
+export function groupByClass(notes, classes, term, drawings = []) {
   const mine = notes.filter((n) => n.term === term);
-  const ids = [...new Set(mine.map((n) => n.class_id).filter(Boolean))];
+  const drawn = drawings.filter((d) => d.term === term && d.kind !== "file");
+  const ids = [...new Set([...mine, ...drawn].map((n) => n.class_id).filter(Boolean))];
   const name = (id) => classes.find((c) => c.id === id)?.name || "";
   return [...ids.sort((a, b) => name(a).localeCompare(name(b))), null]
-    .map((classId) => ({ classId, notes: mine.filter((n) => (n.class_id || null) === classId) }))
-    .filter((g) => g.classId || g.notes.length);
+    .map((classId) => ({ classId, notes: mine.filter((n) => (n.class_id || null) === classId), drawings: drawn.filter((d) => (d.class_id || null) === classId) }))
+    .filter((g) => g.classId || g.notes.length || g.drawings.length);
 }

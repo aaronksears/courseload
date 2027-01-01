@@ -207,8 +207,10 @@ test("handwritten pages come over as a note and a PDF, one way") {
     try await w.me.api("PUT", "/drawings/\(a)/text", ["text": "backside attack", "ink_rev": rev])
     try await w.engine.sync(force: true)
     let page = "\(w.bio)/CourseLoad/Handwriting/Mechanisms", loose = "Winter 2027/CourseLoad/Handwriting/Ideas"
-    check(w.read(page + ".md")?.contains("![[\(page).pdf]]") ?? false, "the note shows the PDF"); check(w.read(page + ".md")?.contains("backside attack") ?? false, "and the words")
-    eq(w.read(page + ".pdf"), "%PDF one"); eq(w.read(loose + ".pdf"), "%PDF list")
+    let pagePDF = "\(w.bio)/CourseLoad/Handwriting/PDFs/Mechanisms.pdf", loosePDF = "Winter 2027/CourseLoad/Handwriting/PDFs/Ideas.pdf"
+    check(w.read(page + ".md")?.contains("![[\(pagePDF)]]") ?? false, "the note shows the PDF"); check(w.read(page + ".md")?.contains("backside attack") ?? false, "and the words")
+    eq(w.read(pagePDF), "%PDF one"); eq(w.read(loosePDF), "%PDF list")
+    eq(try fm.contentsOfDirectory(atPath: w.at("\(w.bio)/CourseLoad/Handwriting").path).sorted(), ["Mechanisms.md", "PDFs"])  // listed once
     // None of it is ever sent back as notes of yours.
     try await w.sync(); try await w.sync()
     eq(try await w.me.notes().count, 5)
@@ -216,19 +218,19 @@ test("handwritten pages come over as a note and a PDF, one way") {
     _ = try await put(a, "two", rev, classId: w.classId, title: "Mechanisms")
     w.me.calls = []
     try await w.engine.sync(force: true)
-    eq(w.read(page + ".pdf"), "%PDF two"); eq(w.me.calls.filter { $0.contains("/pdf") }.count, 1)
+    eq(w.read(pagePDF), "%PDF two"); eq(w.me.calls.filter { $0.contains("/pdf") }.count, 1)
     // A PDF drawn on in another app is left alone. A file of yours in the semester's CourseLoad folder stays too.
-    try w.write(page + ".pdf", "mine now"); try w.write("Winter 2027/CourseLoad/Own.md", "own")
+    try w.write(pagePDF, "mine now"); try w.write("Winter 2027/CourseLoad/Own.md", "own")
     try await w.sync()
     try await w.engine.sync(force: true)
-    eq(w.read(page + ".pdf"), "mine now"); eq(w.read("Winter 2027/CourseLoad/Own.md"), "own")
+    eq(w.read(pagePDF), "mine now"); eq(w.read("Winter 2027/CourseLoad/Own.md"), "own")
     // Renamed, then deleted.
     try await w.me.api("PATCH", "/drawings/\(b)", ["title": "Plans"])
     try await w.engine.sync(force: true)
-    eq(w.read(loose + ".pdf"), nil); eq(w.read("Winter 2027/CourseLoad/Handwriting/Plans.pdf"), "%PDF list")
+    eq(w.read(loosePDF), nil); eq(w.read("Winter 2027/CourseLoad/Handwriting/PDFs/Plans.pdf"), "%PDF list")
     try await w.me.api("DELETE", "/drawings/\(b)")
     try await w.engine.sync(force: true)
-    eq(w.read("Winter 2027/CourseLoad/Handwriting/Plans.pdf"), nil); eq(w.read("Winter 2027/CourseLoad/Handwriting/Plans.md"), nil)
+    eq(w.read("Winter 2027/CourseLoad/Handwriting/PDFs/Plans.pdf"), nil); eq(w.read("Winter 2027/CourseLoad/Handwriting/Plans.md"), nil)
 }
 test("settings saved before handwriting still open") {
     let w = try await World()

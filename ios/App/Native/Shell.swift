@@ -127,7 +127,7 @@ enum NativeRoute: Hashable {
     case newNote(String)
     case hand(String)
 
-    @ViewBuilder var destination: some View {
+    @MainActor @ViewBuilder var destination: some View {
         switch self {
         case .assignment(let id):
             if #available(iOS 26.0, *), PaletteStore.isGlass { GlassWorkPage(id: id) } else { AssignmentPage(id: id) }
@@ -136,7 +136,7 @@ enum NativeRoute: Hashable {
         case .notes: if #available(iOS 26.0, *), PaletteStore.isGlass { GlassNotes() } else { NotesPage() }
         case .note(let id): NotePage(id: id).id(id)
         case .newNote(let id): NotePage(id: id, fresh: true).id(id)
-        case .hand(let id): if #available(iOS 26.0, *) { HandPane(id: id, alone: true).id(id).background { GlassBack() } }
+        case .hand(let id): if #available(iOS 26.0, *), HandStore.shared.canWrite { HandPane(id: id, alone: true).id(id).background { GlassBack() } } else { HandReader(id: id).id(id) }
         }
     }
 }
@@ -469,8 +469,17 @@ struct SearchSheet: View {
                     let found = store.assignments.filter { $0.title.lowercased().contains(q) }.sorted { $0.due_date > $1.due_date }.prefix(40)
                     let notes = NoteStore.shared.all.filter { ($0.name + " " + $0.title + " " + NoteStore.shared.text($0.id)).lowercased().contains(q) }
                         .sorted { $0.date > $1.date }.prefix(20)
-                    if !notes.isEmpty {
+                    let pages = HandStore.shared.all.filter { $0.kind != "file" && ($0.name + " " + $0.text).lowercased().contains(q) }.sorted { $0.date > $1.date }.prefix(20)
+                    if !notes.isEmpty || !pages.isEmpty {
                         Section("Notes") {
+                            ForEach(Array(pages)) { p in
+                                Button { close { Router.shared.push(NativeRoute.hand(p.id)) } } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(p.name).foregroundStyle(Theme.ink).lineLimit(1)
+                                        Text(["Handwritten", store.klass(p.class_id)?.name ?? "General"].joined(separator: " · ")).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                                    }
+                                }
+                            }
                             ForEach(Array(notes)) { n in
                                 Button { close { Router.shared.push(NativeRoute.note(n.id)) } } label: {
                                     VStack(alignment: .leading, spacing: 2) {

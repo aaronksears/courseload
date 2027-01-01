@@ -35,6 +35,6 @@ final class ClassData: ObservableObject {
 
     /// Every meeting of the class, joined with its recordings and notes, oldest first.
     func schedule(_ k: ClassInfo) -> [Lectures.Row] {
-        Lectures.schedule(k, Store.shared.terms.first { $0.name == k.term }, recs ?? [], today: Day.today, notes: NoteStore.shared.inClass(k.id))
+        Lectures.schedule(k, Store.shared.terms.first { $0.name == k.term }, recs ?? [], today: Day.today, notes: NoteStore.shared.inClass(k.id), drawn: HandStore.shared.drawn(k.id))
     }
 }

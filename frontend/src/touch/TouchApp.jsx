@@ -25,6 +25,7 @@ import Lecture from "../pages/Lecture";
 import StudyGuide from "../pages/StudyGuide";
 import Notes from "../pages/Notes";
 import Note from "../pages/Note";
+import Handwriting from "../pages/Handwriting";
 import NoteDrafts from "../components/NoteDrafts";
 
 // The phone and tablet app. Same data, API and routes as the desktop app in
@@ -71,6 +72,7 @@ export default function TouchApp() {
       <Route path="/exams/:examId/guide" element={<Shell><StudyGuide /></Shell>} />
       <Route path="/notes" element={<Shell><Notes /></Shell>} />
       <Route path="/notes/:noteId" element={<Shell><Note /></Shell>} />
+      <Route path="/handwriting/:pageId" element={<Shell><Handwriting /></Shell>} />
     </Routes>
   );
 }

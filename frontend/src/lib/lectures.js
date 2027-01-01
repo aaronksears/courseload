@@ -39,7 +39,8 @@ export function lectureDates(klass, term) {
 // Joins the schedule with the class's recordings and lecture notes (by date). Recordings and
 // written notes on a day that isn't a scheduled meeting (a review session, a makeup) are listed too.
 // state: "recorded" | "missed" | "today" | "upcoming" | "extra"
-export function lectureSchedule(klass, term, recordings, todayIso, notes = []) {
+export function lectureSchedule(klass, term, recordings, todayIso, notes = [], drawings = []) {
+  const drawnOn = new Map(drawings.filter((d) => d.kind === "lecture" && !d.blank).map((d) => [d.date, d]));
   const noteOn = new Map(notes.filter((n) => n.kind === "lecture").map((n) => [n.date, n]));
   const byDate = new Map();
   for (const r of recordings || []) {
@@ -54,8 +55,9 @@ export function lectureSchedule(klass, term, recordings, todayIso, notes = []) {
   });
   for (const [date, recs] of byDate) rows.push({ date, number: null, recordings: recs, state: "extra" });
   const listed = new Set(rows.map((r) => r.date));
-  for (const [date, n] of noteOn) if (n.written && !listed.has(date)) rows.push({ date, number: null, recordings: [], state: "extra" });
-  for (const r of rows) r.note = noteOn.get(r.date) || null;
+  for (const [date, n] of noteOn) if (n.written && !listed.has(date)) { rows.push({ date, number: null, recordings: [], state: "extra" }); listed.add(date); }
+  for (const date of drawnOn.keys()) if (!listed.has(date)) rows.push({ date, number: null, recordings: [], state: "extra" });
+  for (const r of rows) { r.note = noteOn.get(r.date) || null; r.drawn = drawnOn.get(r.date) || null; }
   return rows.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 

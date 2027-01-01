@@ -59,7 +59,7 @@ struct CourseLoadApp: App {
                 uploader.kick()
                 if model.signedIn {
                     Task { await NoteStore.shared.refresh() }
-                    if Device.isPad { Task { await HandStore.shared.refresh() } }
+                    Task { await HandStore.shared.refresh() }
                 }
                 Task {
                     await model.refresh()

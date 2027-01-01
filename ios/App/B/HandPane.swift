@@ -1,10 +1,60 @@
 import SwiftUI
 
+/// The writing itself, kept in step with other devices.
+@available(iOS 26.0, *)
+struct HandBoard: View {
+    @Binding var id: String
+    @ObservedObject var tools: HandTools
+    var words = ""
+    /// Writing goes on in this copy, because the page also changed somewhere else.
+    var copied: (String) -> Void = { _ in }
+    @ObservedObject private var hand = HandStore.shared
+    @State private var version = 0
+    var body: some View {
+        if let p = hand.page(id) {
+            HandCanvas(id: id, paper: Paper(rawValue: p.paper) ?? .grid, tools: tools, version: version, words: words)
+                .overlay { if let s = tools.problem { Text(s).foregroundStyle(Ink.quiet).padding(20) } }
+                .onChange(of: hand.isStale(id)) { if $1 { version += 1 } }
+                .onChange(of: hand.moved[id]) { _, copy in
+                    guard let copy else { return }
+                    id = copy
+                    copied(copy)
+                    Store.shared.say("This page was also changed somewhere else, so your version is kept as a copy.")
+                }
+                .task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(10)); await hand.refresh() } }
+        }
+    }
+}
+
+/// Pens, paper and the whole screen.
+@available(iOS 26.0, *)
+struct HandButtons: View {
+    var page: HandPage
+    @ObservedObject var tools: HandTools
+    /// Nil where there's nothing to hide.
+    var full: Binding<Bool>?
+    var hides = "Show the list"
+    var body: some View {
+        let paper = Paper(rawValue: page.paper) ?? .grid
+        Button { tools.toggle() } label: { Self.round("pencil.tip", on: tools.out) }.accessibilityLabel(tools.out ? "Put the pens away" : "Pens")
+        Menu {
+            Picker("Paper", selection: Binding(get: { paper }, set: { tools.paper($0) })) { ForEach(Paper.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) } }
+        } label: { Self.round(paper.symbol) }.accessibilityLabel("Paper")
+        if let full {
+            Button { full.wrappedValue.toggle() } label: { Self.round(full.wrappedValue ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") }.accessibilityLabel(full.wrappedValue ? hides : "Full page")
+        }
+    }
+    static func round(_ s: String, on: Bool = false) -> some View {
+        Image(systemName: s).font(.body.weight(.semibold)).foregroundStyle(on ? Ink.onAccent : Ink.accent).frame(width: 44, height: 44).contentShape(.circle)
+            .glassEffect(on ? .regular.tint(Ink.accent).interactive() : .regular.interactive(), in: .circle).hoverEffect(.highlight)
+    }
+}
+
 /// A handwritten page with its name, paper and pens.
 @available(iOS 26.0, *)
 struct HandPane: View {
     @State private var id: String
-    /// Opened over another page, so there's no list or sidebar to hide.
+    /// Opened over another page, not beside the list.
     var alone = false
     @ObservedObject private var hand = HandStore.shared
     @ObservedObject private var nav = PadNav.shared
@@ -13,7 +63,6 @@ struct HandPane: View {
     @StateObject private var tools = HandTools()
     @State private var title = ""
     @State private var deleting = false
-    @State private var version = 0
     @FocusState private var naming: Bool
 
     init(id: String, alone: Bool = false) { _id = State(initialValue: id); self.alone = alone }
@@ -22,23 +71,14 @@ struct HandPane: View {
         if let p = hand.page(id) {
             VStack(spacing: 0) {
                 head(p)
-                HandCanvas(id: id, paper: Paper(rawValue: p.paper) ?? .grid, tools: tools, version: version, words: nav.words)
-                    .overlay { if let s = tools.problem { Text(s).foregroundStyle(Ink.quiet).padding(20) } }
+                HandBoard(id: $id, tools: tools, words: nav.words) { if !alone { nav.carryOn(in: $0) } }
             }
             .background(Ink.sheet, in: .rect(cornerRadius: 26)).clipShape(.rect(cornerRadius: 26)).padding(.horizontal, 16).padding(.bottom, 12)
             .onAppear { title = p.title }
             .onChange(of: p.title) { if !naming { title = $1 } }
             .onChange(of: naming) { if !$1 { rename(p) } }
-            .onChange(of: hand.isStale(id)) { if $1 { version += 1 } }
-            .onChange(of: hand.moved[id]) { _, copy in
-                // Changed somewhere else too: writing goes on here, in the copy.
-                guard let copy else { return }
-                id = copy
-                if !alone { nav.carryOn(in: copy) }
-                store.say("This page was also changed somewhere else, so your version is kept as a copy.")
-            }
-            .task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(10)); await hand.refresh() } }
-            .onDisappear { if alone || nav.hand != id { hand.forget(id) } }
+            .onChange(of: tools.out) { if $1 { naming = false } }
+            .onDisappear { if alone || nav.hand != id { hand.forget(id) }; if alone { nav.full = false } }
         }
     }
 
@@ -58,13 +98,7 @@ struct HandPane: View {
                 }.font(.subheadline).lineLimit(1)
             }
             Spacer(minLength: 8)
-            Button { naming = false; tools.toggle() } label: { round("pencil.tip", on: tools.out) }.accessibilityLabel(tools.out ? "Put the pens away" : "Pens")
-            Menu {
-                Picker("Paper", selection: Binding(get: { Paper(rawValue: p.paper) ?? .grid }, set: { tools.paper($0) })) { ForEach(Paper.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) } }
-            } label: { round((Paper(rawValue: p.paper) ?? .grid).symbol) }.accessibilityLabel("Paper")
-            if !alone {
-                Button { nav.full.toggle() } label: { round(nav.full ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right") }.accessibilityLabel(nav.full ? "Show the list" : "Full page")
-            }
+            HandButtons(page: p, tools: tools, full: alone && !nav.on ? nil : $nav.full)
             Menu {
                 if p.kind == "page" {
                     Picker(selection: Binding(get: { p.class_id ?? "" }, set: { c in attempt { try await hand.move(id, classId: c.isEmpty ? nil : c, term: store.klass(c)?.term ?? p.term) } })) {
@@ -72,16 +106,12 @@ struct HandPane: View {
                     } label: { Label("Kept in", systemImage: "folder") }.pickerStyle(.menu)
                 }
                 Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
-            } label: { round("ellipsis") }.accessibilityLabel("Page options")
+            } label: { HandButtons.round("ellipsis") }.accessibilityLabel("Page options")
             .confirmationDialog("Delete \(p.name)?", isPresented: $deleting, titleVisibility: .visible) {
-                Button("Delete", role: .destructive) { attempt { try await hand.delete(id); if alone { dismiss() } else { nav.hand = nil; nav.full = false } } }
+                Button("Delete", role: .destructive) { attempt { try await hand.delete(id); if alone { dismiss() } else { nav.hand = nil; if p.kind == "lecture", let c = p.class_id { nav.note = NoteStore.shared.lecture(c, p.date)?.id } } } }
             } message: { Text("You can get it back for 30 days.") }
         }
         .buttonStyle(.plain).padding(.horizontal, 18).padding(.vertical, 12)
-    }
-    private func round(_ s: String, on: Bool = false) -> some View {
-        Image(systemName: s).font(.body.weight(.semibold)).foregroundStyle(on ? Ink.onAccent : Ink.accent).frame(width: 44, height: 44).contentShape(.circle)
-            .glassEffect(on ? .regular.tint(Ink.accent).interactive() : .regular.interactive(), in: .circle).hoverEffect(.highlight)
     }
     private func rename(_ p: HandPage) {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -114,4 +144,33 @@ struct HandRow: View {
                 .background { if openNote != nil, nav.hand == page.id { RoundedRectangle(cornerRadius: 14).fill(Ink.accent.opacity(0.14)).padding(4) } }
         }.buttonStyle(.plain).hoverEffect(.highlight).accessibilityElement(children: .combine).accessibilityHint("Handwritten")
     }
+}
+
+/// A lecture's handwriting, ready to write on. Nothing is kept until the first stroke.
+@available(iOS 26.0, *)
+struct HandSide: View {
+    var classId: String?, date: String
+    @Binding var page: String?
+    @ObservedObject var tools: HandTools
+    @ObservedObject private var hand = HandStore.shared
+    /// Goes up when another page is opened, but not when writing goes on in a copy.
+    @State private var visit = 0
+    var body: some View {
+        Group {
+            if let c = classId {
+                if let id = page, let p = hand.page(id), p.class_id == c, p.date == date {
+                    HandBoard(id: Binding(get: { page ?? id }, set: { page = $0 }), tools: tools).id(visit)
+                        // Started on another device while this one was still empty.
+                        .onChange(of: hand.lecture(c, date)?.id) { if let there = $1, hand.isFresh(id) { page = there; visit += 1; hand.forget(id) } }
+                } else if hand.unsupported { Text("Your server needs an update. Press Update now in Settings, Server.").foregroundStyle(Ink.quiet).padding(20) }
+                else if !hand.loaded { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+                else { Color.clear.onAppear { open(c) } }
+            } else { Text("To add notes, choose a class in Edit Details.").foregroundStyle(Ink.quiet).padding(20) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .task { await hand.refresh() }
+        // The page stays chosen: when the sides trade places, the other side opens it before this one goes.
+        .onDisappear { if let page { hand.forget(page) } }
+    }
+    private func open(_ c: String) { page = hand.forLecture(c, date); visit += 1 }
 }

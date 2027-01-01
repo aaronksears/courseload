@@ -439,12 +439,15 @@ has to be open. If the Mac is off, your phone still has every note, and the vaul
 
 ### Handwritten pages on iPad
 
-With Liquid Glass on an iPad (iPadOS 26 or later), **New note** in Notes offers **Handwritten**. Write with the Apple Pencil;
+With Liquid Glass on an iPad (iPadOS 26 or later), **New note** in Notes and on a class's Lectures
+tab offers **Handwritten**. A lecture can have typed notes and handwriting: choose **Handwriting** for either side of the
+lecture, or use the **Typed/Handwritten** switch above it in Notes. Write with the Apple Pencil;
 fingers move the page, which grows as you go. The buttons at the top bring out or put away the pens, change the
 paper, give the page the whole screen, and move or delete it. Pages work offline and upload when you're connected.
 
-CourseLoad's search and Find in notes look through what you wrote, as well as the iPad could read it. The Mac app shows
-the pages in Notes, and puts each one in Obsidian as a PDF with its words, in the class's `CourseLoad/Handwriting` folder.
+CourseLoad's search and Find in notes look through what you wrote, as well as the iPad could read it. The iPhone,
+Mac, website and Android apps show the pages wherever your notes are, to read. The Mac app also puts each one in Obsidian: a
+note with its words in the class's `CourseLoad/Handwriting` folder, showing a PDF kept in `PDFs` inside it.
 Writing on those PDFs doesn't come back. Handwriting is never sent to Claude. It needs a server updated on or after
 December 31, 2026.
 

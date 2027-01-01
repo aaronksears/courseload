@@ -4,13 +4,15 @@ import SwiftUI
 
 /// What either side of a lecture can show.
 enum LectureSide: String, CaseIterable {
-    case transcript = "Transcript", notes = "Your notes", summary = "Summary", topics = "Topics", explained = "Explanations", file = "Files"
-    var symbol: String { switch self { case .transcript: "text.quote"; case .notes: "note.text"; case .summary: "text.alignleft"; case .topics: "tag"; case .explained: "lightbulb"; case .file: "doc" } }
+    case transcript = "Transcript", notes = "Your notes", hand = "Handwriting", summary = "Summary", topics = "Topics", explained = "Explanations", file = "Files"
+    var symbol: String { switch self { case .transcript: "text.quote"; case .notes: "note.text"; case .hand: "pencil.and.scribble"; case .summary: "text.alignleft"; case .topics: "tag"; case .explained: "lightbulb"; case .file: "doc" } }
 }
 
 /// Two parts of a lecture side by side, with a handle between them. You choose what's on each side.
 @available(iOS 26.0, *)
 struct LectureSides<C: View>: View {
+    var classId: String?, date: String
+    @ObservedObject var tools: HandTools
     /// What a side shows, its files, and the other side's files when those are showing too.
     @ViewBuilder var content: (LectureSide, FileShelf, FileShelf?) -> C
     @AppStorage("b.lecture.left") private var left = LectureSide.transcript
@@ -20,17 +22,24 @@ struct LectureSides<C: View>: View {
     @StateObject private var two = FileShelf("2")
     /// Files move with their side when the sides trade places.
     @AppStorage("b.lecture.traded") private var traded = false
+    @ObservedObject private var hand = HandStore.shared
+    @ObservedObject private var nav = PadNav.shared
+    /// The handwritten page open on a side.
+    @State private var page: String?
     var body: some View {
+        // Full page leaves only the handwriting.
+        let alone = nav.full && (left == .hand || right == .hand)
         GeometryReader { g in
             HStack(spacing: 0) {
-                side(left, true).frame(width: max(290, min(g.size.width - 314, (g.size.width - 24) * share)))
-                Color.clear.frame(width: 24).overlay { Capsule().fill(Ink.ink.opacity(0.3)).frame(width: 5, height: 48) }.contentShape(.rect).hoverEffect(.highlight)
+                if !alone || left == .hand { side(left, true).frame(width: alone ? g.size.width : max(290, min(g.size.width - 314, (g.size.width - 24) * share))) }
+                if !alone { Color.clear.frame(width: 24).overlay { Capsule().fill(Ink.ink.opacity(0.3)).frame(width: 5, height: 48) }.contentShape(.rect).hoverEffect(.highlight)
                     .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("sides")).onChanged { share = min(0.72, max(0.28, $0.location.x / g.size.width)) })
                     .onTapGesture(count: 2) { withAnimation(.snappy) { share = 0.5 } }
-                    .accessibilityElement().accessibilityLabel("Resize the sides").accessibilityAdjustableAction { share = min(0.72, max(0.28, share + ($0 == .increment ? 0.05 : -0.05))) }
-                side(right, false)
+                    .accessibilityElement().accessibilityLabel("Resize the sides").accessibilityAdjustableAction { share = min(0.72, max(0.28, share + ($0 == .increment ? 0.05 : -0.05))) } }
+                if !alone || right == .hand { side(right, false) }
             }.coordinateSpace(.named("sides"))
         }
+        .onDisappear { nav.full = false }
     }
     private func pick(_ s: LectureSide, _ onLeft: Bool) {
         // Files can be on both sides. Anything else trades places.
@@ -38,18 +47,54 @@ struct LectureSides<C: View>: View {
     }
     private func side(_ s: LectureSide, _ onLeft: Bool) -> some View {
         let first = onLeft != traded, both = left == .file && right == .file
+        // Upright, a side has just enough room for the pens' buttons beside its name.
+        let snug = s == .hand
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: snug ? 5 : 10) {
                 Menu { Picker("Show", selection: Binding(get: { s }, set: { pick($0, onLeft) })) { ForEach(LectureSide.allCases, id: \.self) { Label($0.rawValue, systemImage: $0.symbol).tag($0) } } } label: {
-                    HStack(spacing: 7) { Text(s.rawValue).font(.headline); Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Ink.quiet) }.foregroundStyle(Ink.ink).padding(.horizontal, 16).frame(height: 42).contentShape(.capsule)
+                    HStack(spacing: 7) { Text(s.rawValue).font(.headline).lineLimit(1).minimumScaleFactor(0.8); Image(systemName: "chevron.down").font(.footnote.weight(.bold)).foregroundStyle(Ink.quiet) }.foregroundStyle(Ink.ink).padding(.horizontal, snug ? 12 : 16).frame(height: 42).contentShape(.capsule)
                 }
                 .glassEffect(.regular.interactive(), in: .capsule).accessibilityLabel("\(onLeft ? "Left" : "Right") side: \(s.rawValue)")
                 Spacer(minLength: 0)
                 if s == .file { FilePick(shelf: first ? one : two) }
+                if s == .hand, let page, let p = hand.page(page) { HStack(spacing: 5) { HandButtons(page: p, tools: tools, full: nav.on ? $nav.full : nil, hides: "Show both sides") }.buttonStyle(.plain) }
             }.padding(12)
-            content(s, first ? one : two, both ? (first ? two : one) : nil).environment(\.bare, true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            Group { if s == .hand { HandSide(classId: classId, date: date, page: $page, tools: tools).id((classId ?? "") + date) } else { content(s, first ? one : two, both ? (first ? two : one) : nil) } }.environment(\.bare, true).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .background(Ink.sheet, in: .rect(cornerRadius: 24)).clipShape(.rect(cornerRadius: 24))
+    }
+}
+
+/// A lecture on a wide iPad: its name, two sides, and the player. The pens come out over the bottom of the
+/// screen, so while they're out the player sits beside the name.
+@available(iOS 26.0, *)
+struct PadLecture<H: View, C: View>: View {
+    /// Nil if it can't have notes.
+    var classId: String?, date: String
+    @ViewBuilder var content: (LectureSide, FileShelf, FileShelf?) -> C
+    @ViewBuilder var head: H
+    @StateObject private var tools = HandTools()
+    @Environment(\.accessibilityReduceMotion) private var still
+    var body: some View {
+        PlayerSpot(beside: tools.out) {
+            VStack(alignment: .leading, spacing: 14) { head }
+            LectureSides(classId: classId, date: date, tools: tools, content: content)
+            PadPlayer().padding(.horizontal, -28).padding(.vertical, -10)
+        }.animation(still ? nil : .smooth(duration: 0.4), value: tools.out)
+    }
+}
+private struct PlayerSpot: Layout {
+    var beside: Bool, gap: CGFloat = 14
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize { proposal.replacingUnspecifiedDimensions() }
+    func placeSubviews(in b: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count > 1 else { return }
+        let player = subviews.count > 2 ? subviews[2] : nil, aside = beside && player != nil
+        let pw = aside ? min(620, (b.width * 0.54).rounded()) : b.width, hw = aside ? b.width - pw - 20 : b.width
+        let hh = subviews[0].sizeThatFits(.init(width: hw, height: nil)).height, ph = player?.sizeThatFits(.init(width: pw, height: nil)).height ?? 0
+        let top = aside ? max(hh, ph) : hh, foot = aside || player == nil ? 0 : ph + gap
+        subviews[0].place(at: CGPoint(x: b.minX, y: b.minY + (top - hh) / 2), proposal: .init(width: hw, height: hh))
+        subviews[1].place(at: CGPoint(x: b.minX, y: b.minY + top + gap), proposal: .init(width: b.width, height: max(0, b.height - top - gap - foot)))
+        player?.place(at: aside ? CGPoint(x: b.maxX - pw, y: b.minY + (top - ph) / 2) : CGPoint(x: b.minX, y: b.maxY - ph), proposal: .init(width: pw, height: ph))
     }
 }
 

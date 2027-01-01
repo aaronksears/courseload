@@ -28,8 +28,6 @@ struct HandPane: View {
     @ObservedObject private var hand = HandStore.shared
     @ObservedObject private var store = Store.shared
     var id: String
-    @State private var pdf: PDFDocument?
-    @State private var problem: String?
     @State private var title = ""
     @State private var deleting = false
     @FocusState private var naming: Bool
@@ -38,19 +36,13 @@ struct HandPane: View {
         if let p = hand.pages[id] {
             VStack(spacing: 0) {
                 head(p)
-                PageReader(document: pdf).overlay { if let problem, pdf == nil { Text(problem).foregroundStyle(Ink.quiet).padding(20) } }
+                HandSheet(page: p)
             }
             .background(Ink.page).clipShape(.rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
-            .task(id: "\(id) \(p.ink_rev)") {
-                do { let d = try await hand.pdf(id); guard !Task.isCancelled else { return }; pdf = PDFDocument(data: d); problem = pdf == nil ? "This page couldn't be opened." : nil } catch { if !Task.isCancelled { problem = error.localizedDescription } }
-            }
-            // New writing on the iPad shows up while the page is open.
-            .task(id: id) { while !Task.isCancelled { try? await Task.sleep(for: .seconds(10)); await hand.refresh() } }
-            .onChange(of: id) { pdf = nil; problem = nil }
             .onChange(of: p.name, initial: true) { if !naming { title = p.title }; nav.heading = $1 }
             .onChange(of: naming) { if !$1 { rename(p) } }
             .confirmationDialog("Delete \(p.name)?", isPresented: $deleting) {
-                Button("Delete", role: .destructive) { attempt { try await hand.delete(id); if nav.small { DesignSwitch.windows.first { $0.nav === nav }?.window.close() } else { nav.note = nil } } }
+                Button("Delete", role: .destructive) { attempt { try await hand.delete(id); if nav.small { DesignSwitch.windows.first { $0.nav === nav }?.window.close() } else { nav.note = p.kind == "lecture" ? p.class_id.flatMap { NoteStore.shared.lecture($0, p.date)?.id } : nil } } }
             } message: { Text("You can get it back for 30 days.") }
         }
     }
@@ -76,6 +68,39 @@ struct HandPane: View {
         if t.isEmpty { title = p.title } else if t != p.title { attempt { try await hand.rename(id, t) } }
     }
     private func attempt(_ work: @escaping @MainActor () async throws -> Void) { Task { do { try await work() } catch { store.say(error.localizedDescription, error: true) } } }
+}
+
+/// The writing, without a heading. New writing on the iPad shows up while it's open.
+struct HandSheet: View {
+    @ObservedObject private var hand = HandStore.shared
+    var page: HandPage
+    @State private var pdf: PDFDocument?
+    @State private var problem: String?
+    var body: some View {
+        PageReader(document: pdf).overlay { if let problem, pdf == nil { Text(problem).foregroundStyle(Ink.quiet).padding(20) } }
+            .task(id: "\(page.id) \(page.ink_rev)") {
+                do { let d = try await hand.pdf(page.id); guard !Task.isCancelled else { return }; pdf = PDFDocument(data: d); problem = pdf == nil ? "This page couldn't be opened." : nil } catch { if !Task.isCancelled { problem = error.localizedDescription } }
+            }
+            .task(id: page.id) { while !Task.isCancelled { try? await Task.sleep(for: .seconds(10)); await hand.refresh() } }
+            .onChange(of: page.id) { pdf = nil; problem = nil }
+    }
+}
+
+/// A lecture's handwriting, on one of its sides.
+struct HandSide: View {
+    var classId: String?
+    var date: String
+    @ObservedObject private var hand = HandStore.shared
+    var body: some View {
+        Group {
+            if let c = classId {
+                if let p = hand.lecture(c, date), !p.blank { HandSheet(page: p) }
+                else { Text(hand.loaded ? "No handwriting yet." : "Loading.").foregroundStyle(Ink.quiet).padding(.horizontal, 24) }
+            } else { Text("To add notes, choose a class in Edit Details.").foregroundStyle(Ink.quiet).padding(.horizontal, 24) }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .task { while !Task.isCancelled { await hand.refresh(); try? await Task.sleep(for: .seconds(10)) } }
+    }
 }
 
 /// The page itself, as wide as there's room for. Pinch to zoom.

@@ -178,6 +178,14 @@ def test_read_text_and_search(client, other_client):
     assert client.get("/api/search?q=attack").json()["drawings"] == []
 
 
+def test_search_names_a_lecture_by_its_number(client, new_class):
+    term(client)
+    d = page(client, kind="lecture", class_id=new_class(client)["id"], date="2027-01-08")
+    client.put(f"/api/drawings/{d['id']}/text", json={"text": "backside attack", "ink_rev": d["ink_rev"]})
+    found = client.get("/api/search?q=backside").json()["drawings"]
+    assert found[0]["title"] == "Lecture 2"
+
+
 def test_bad_uploads(client, monkeypatch):
     from app import drawings
     assert put(client, did="../../etc").status_code in (400, 404, 405)
@@ -257,11 +265,11 @@ def test_obsidian(client, new_class):
     mine = next(i for i, f in where.items() if f["class_id"] == k["id"])
     top = next(i for i, f in where.items() if f["kind"] == "term" and f["term"] == "Winter 2027")
     note = v["folders"][mine]["CourseLoad/Handwriting/SN1 notes.md"]
-    assert "![[Winter 2027/Biology 210/CourseLoad/Handwriting/SN1 notes.pdf]]" in note
+    assert "![[Winter 2027/Biology 210/CourseLoad/Handwriting/PDFs/SN1 notes.pdf]]" in note
     assert "\\# one" in note and "[[step]]" not in note
     assert "Handwriting/SN1 notes" in v["folders"][mine]["CourseLoad/Biology 210.md"]
-    assert v["pdfs"][mine] == {"CourseLoad/Handwriting/SN1 notes.pdf": {"id": d["id"], "rev": d["ink_rev"]}}
-    assert v["pdfs"][top] == {"CourseLoad/Handwriting/Ideas.pdf": {"id": g["id"], "rev": g["ink_rev"]}}
+    assert v["pdfs"][mine] == {"CourseLoad/Handwriting/PDFs/SN1 notes.pdf": {"id": d["id"], "rev": d["ink_rev"]}}
+    assert v["pdfs"][top] == {"CourseLoad/Handwriting/PDFs/Ideas.pdf": {"id": g["id"], "rev": g["ink_rev"]}}
     assert client.get(f"/api/notes/vault?drawings=true&since={v['stamp']}").json()["changed"] is False
     page(client, did=d["id"], ink=b"more", base=d["ink_rev"])
     assert client.get(f"/api/notes/vault?drawings=true&since={v['stamp']}").json()["changed"] is True

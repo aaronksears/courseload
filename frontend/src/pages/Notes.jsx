@@ -17,6 +17,7 @@ export default function Notes() {
   const { allClasses } = useData();
   useBackdrop(allClasses.filter((c) => !c.archived));
   const [data, setData] = useState(null);
+  const [drawings, setDrawings] = useState([]);
   const [term, setTerm] = useState(null);
   const [deleted, setDeleted] = useState(null);
   const [error, setError] = useState(null);
@@ -27,6 +28,7 @@ export default function Notes() {
       setTerm((t) => t ?? r.data.current_term);
       setError(null);
     }).catch(() => setError("Couldn't load your notes."));
+    api.get("/drawings").then((r) => setDrawings(r.data.drawings)).catch(() => {});
   }, []);
   useEffect(() => {
     load();
@@ -39,7 +41,7 @@ export default function Notes() {
     if (term !== null) names.add(term);
     return [...names];
   }, [data, term]);
-  const groups = useMemo(() => (data ? groupByClass(data.notes, allClasses, term) : []), [data, allClasses, term]);
+  const groups = useMemo(() => (data ? groupByClass(data.notes, allClasses, term, drawings) : []), [data, allClasses, term, drawings]);
 
   const add = (classId) => newNote(classId ? { class_id: classId } : { term })
     .then((n) => navigate(`/notes/${n.id}`, { state: { fresh: true } }))
@@ -68,7 +70,7 @@ export default function Notes() {
           No notes yet. Add a class with its meeting days, and set the semester's dates, to get a note for each lecture.
         </div>
       )}
-      {groups.map(({ classId, notes }) => {
+      {groups.map(({ classId, notes, drawings: pages }) => {
         const klass = allClasses.find((c) => c.id === classId);
         return (
           <section key={classId || "general"} className="card overflow-hidden">
@@ -80,7 +82,7 @@ export default function Notes() {
                 </h2>
                 <button type="button" className="icon-btn" onClick={() => add(classId)} aria-label={`New note in ${klass?.name || "General"}`} title={`New note in ${klass?.name || "General"}`}><Plus size={18} /></button>
               </div>
-              <NoteList notes={notes} empty="No notes yet." />
+              <NoteList notes={notes} drawings={pages} empty="No notes yet." />
             </div>
           </section>
         );

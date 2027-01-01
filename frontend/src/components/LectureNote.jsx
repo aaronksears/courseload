@@ -4,17 +4,22 @@ import { Maximize2, NotebookPen } from "lucide-react";
 import api from "../lib/api";
 import { openLectureNote } from "../lib/noteApi";
 import NoteEditor from "./NoteEditor";
+import HandSheet from "./HandSheet";
+import { drawnFor } from "../lib/handwriting";
 
 // Your notes for one lecture, on that lecture's page. Nothing is made until you ask for it.
 export default function LectureNote({ classId, date }) {
   const [note, setNote] = useState(undefined); // undefined = looking, null = none yet
   const [fresh, setFresh] = useState(false);
+  const [drawn, setDrawn] = useState(null);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     let live = true;
     setNote(undefined);
     setFresh(false);
+    setDrawn(null);
+    api.get("/drawings", { params: { class_id: classId } }).then((r) => live && setDrawn(drawnFor(r.data.drawings, classId, date))).catch(() => {});
     api.get("/notes", { params: { class_id: classId, date } })
       .then(async (r) => {
         const n = r.data.notes.find((x) => x.kind === "lecture");
@@ -39,6 +44,11 @@ export default function LectureNote({ classId, date }) {
         <button type="button" className="btn-ghost" onClick={start}><NotebookPen size={15} /> Write notes for this lecture</button>
       )}
       {note && <NoteEditor key={note.id} note={note} minHeight="9rem" autoFocus={fresh} />}
+      {drawn && (
+        <Link to={`/handwriting/${drawn.id}`} aria-label="Handwriting" className="mt-4 block max-h-64 overflow-hidden rounded-lg border border-line transition hover:border-accent/60">
+          <HandSheet drawing={drawn} peek />
+        </Link>
+      )}
     </section>
   );
 }

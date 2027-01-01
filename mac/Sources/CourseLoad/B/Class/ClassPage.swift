@@ -40,7 +40,7 @@ struct ClassPage: View {
             }
             .onGeometryChange(for: Bool.self) { $0.size.width < 860 } action: { narrow = $0 }
             .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
-            .task { async let n: Void = NoteStore.shared.refresh(); async let d: Void = data.load(); async let c: Void = ClaudeDesk.shared.load(); _ = await (n, d, c) }
+            .task { async let n: Void = NoteStore.shared.refresh(); async let h: Void = HandStore.shared.refresh(); async let d: Void = data.load(); async let c: Void = ClaudeDesk.shared.load(); _ = await (n, h, d, c) }
             .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == id { Task { await data.loadStudy() } } }
             .dropDestination(for: URL.self) { urls, _ in let f = urls.filter(\.isFileURL); guard !f.isEmpty else { return false }; Task { await Materials.add(id, f) }; return true } isTargeted: { dropping = $0 }
             .modifier(DropGlow(on: dropping, words: "Add to \(k.name)"))
@@ -273,10 +273,10 @@ struct LectureRow: View {
     @Environment(Navigator.self) private var nav
     var row: Lectures.Row, klass: ClassInfo
     var body: some View {
-        let name = row.number.map { "Lecture \($0)" } ?? "Lecture", written = row.note?.written == true
+        let name = row.number.map { "Lecture \($0)" } ?? "Lecture", typed = row.note?.written == true, written = typed || row.drawn
         if row.recordings.isEmpty {
             let ahead = row.state == .today || row.state == .upcoming, today = row.state == .today
-            OpenRow(symbol: ahead ? "calendar" : written ? "note.text" : "mic.slash", title: written && row.number == nil ? row.note!.name : name,
+            OpenRow(symbol: ahead ? "calendar" : written ? "note.text" : "mic.slash", title: typed && row.number == nil ? row.note!.name : name,
                     detail: ahead ? [Day.time(klass.start_time).map { "\(today ? "Today" : Day.format(row.date, "EEEE")) at \($0)" }, written ? "Your notes are ready" : nil].compactMap { $0 }.joined(separator: ". ") : row.state == .extra ? "Notes only" : written ? "Not recorded. Has notes" : "Not recorded",
                     end: Day.pretty(row.date), quiet: !ahead && !written) { nav.go(.missed(klass.id, row.date)) }
         } else {
@@ -295,6 +295,7 @@ struct LectureRow: View {
 private struct LecturesPart: View {
     @Environment(Navigator.self) private var nav
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
     @ObservedObject private var folds = Folds.shared
     @ObservedObject private var recorder = AppModel.shared.recorder
     var klass: ClassInfo
@@ -319,6 +320,7 @@ private struct LecturesPart: View {
                 let key = "class:ahead", shut = !folds.shut.contains(key) // folded until you open it
                 group { FoldHead(key: key, all: [key], count: ahead.count, shut: shut) { Text("Still to come").font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink) }; if !shut { ForEach(ahead) { LectureRow(row: $0, klass: klass) } } }
             }
+            if only == "all", notes.loaded { others }
             let weeks = Dictionary(grouping: gone) { Day.weekStart($0.date) }.sorted { $0.key > $1.key }, keys = weeks.map { "class:\(klass.id):\($0.key)" }
             // Only the weeks in view are built.
             LazyVStack(alignment: .leading, spacing: 14) { ForEach(weeks, id: \.key) { w, list in
@@ -327,6 +329,24 @@ private struct LecturesPart: View {
                     FoldHead(key: key, all: keys, count: list.count, shut: shut) { Text(n == 0 ? "This week" : n == 1 ? "Last week" : WeekPage.span(w)).font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink) }
                     if !shut { ForEach(list) { LectureRow(row: $0, klass: klass) } }
                 }
+            } }
+        }
+    }
+    /// Notes that aren't for one lecture, typed and handwritten, newest first.
+    @ViewBuilder private var others: some View {
+        let typed = notes.inClass(klass.id).filter { $0.kind != "lecture" }.map { n in (id: n.id, symbol: "doc.text", name: n.name, detail: n.preview.isEmpty ? "Nothing written yet" : n.preview, date: n.date, at: n.updated_at ?? "9") }
+        let drawn = hand.all.filter { $0.kind == "page" && $0.class_id == klass.id }.map { p in (id: p.id, symbol: "pencil.and.scribble", name: p.name, detail: p.text.split(separator: "\n").first.map(String.init) ?? "Handwritten", date: p.date, at: p.updated_at ?? "9") }
+        let rows = (typed + drawn).sorted { $0.at > $1.at }, key = "class:\(klass.id):notes", shut = folds.shut.contains(key)
+        group {
+            HStack(spacing: 10) {
+                FoldHead(key: key, all: [key], count: rows.count, shut: shut) { Text("Other notes").font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink) }
+                Button("New Note", systemImage: "square.and.pencil") {
+                    if let id = notes.create(classId: klass.id, term: klass.term ?? "", today: Day.today) { nav.naming = true; nav.note = id; nav.go(.notes) } else { Store.shared.say("Your notes haven't loaded yet. Try again in a moment.", error: true) }
+                }.labelStyle(.iconOnly).buttonStyle(RoundGlass()).help("New note")
+            }
+            if !shut { ForEach(rows, id: \.id) { r in
+                OpenRow(symbol: r.symbol, title: r.name, detail: r.detail, end: Day.pretty(r.date)) { nav.note = r.id; nav.go(.notes) }
+                    .contextMenu { Button("Open in New Window") { DesignSwitch.newWindow(.note(r.id)) } }
             } }
         }
     }

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
 
-from .. import auth, models, notes
+from .. import auth, drawings, models, notes
 from ..database import get_db
 from ..transcript_export import part_offsets, speaker_label
 
@@ -57,12 +57,14 @@ def _drawings(q: str, user: models.User, db: Session) -> list[dict]:
     rows = db.query(d).filter(d.owner_id == user.id, d.deleted_at.is_(None))
     for w in words:
         rows = rows.filter(or_(d.title.icontains(w, autoescape=True), d.text.icontains(w, autoescape=True)))
-    found = []
+    found, numbered = [], notes.numbers(db, user.id)
     for x in rows.order_by(d.date.desc()).limit(LIMIT):
         text = " ".join((x.text or "").split())
         at = min((i for i in (text.lower().find(w.lower()) for w in words) if i >= 0), default=0)
         start = max(0, at - 40)
-        found.append({"id": x.id, "title": x.title, "class_id": x.class_id, "date": x.date, "kind": x.kind,
+        n = drawings.number(x, numbered)
+        name = x.title or (f"Lecture {n}" if n else "Lecture notes" if x.kind == "lecture" else "Untitled")
+        found.append({"id": x.id, "title": name, "class_id": x.class_id, "date": x.date, "kind": x.kind,
                       "file_kind": x.file_kind, "file_id": x.file_id, "file_page": x.file_page,
                       "snippet": ("…" if start else "") + text[start:start + 120]})
     return found

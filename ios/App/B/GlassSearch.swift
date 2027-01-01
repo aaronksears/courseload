@@ -75,8 +75,7 @@ struct GlassSearch: View {
             let title: String = notes.notes[n.id]?.name ?? n.title, end: String = n.date.map { Day.format($0, "MMMd") } ?? ""
             written.append(Hit(id: "note:" + n.id, symbol: "note.text", title: title, detail: n.snippet ?? "", end: end, marked: true) { close { router.push(NativeRoute.note(n.id)) } })
         }
-        // Handwriting opens where it can be written on, so only the iPad finds it.
-        if Device.isPad {
+        do {
             let pages = HandStore.shared.all.filter { $0.kind != "file" }.sorted { $0.date > $1.date }
             let here = pages.filter { p in p.name.localizedCaseInsensitiveContains(q) || p.text.localizedCaseInsensitiveContains(q) }.prefix(6), known = Set(here.map(\.id))
             func open(_ id: String) { close { PadNav.shared.words = q; if PadNav.shared.on { PadNav.shared.go(.notes); PadNav.shared.hand = id } else { router.push(NativeRoute.hand(id)) } } }
@@ -85,7 +84,7 @@ struct GlassSearch: View {
                 written.append(Hit(id: "hand:" + p.id, symbol: "pencil.and.scribble", title: p.name, detail: ["Handwritten", named[p.class_id ?? ""]?.name ?? "General", line].filter { !$0.isEmpty }.joined(separator: ", "), end: Day.format(p.date, "MMMd")) { open(p.id) })
             }
             for d in (found?.drawings ?? []).filter({ d in !known.contains(d.id) && pages.contains { $0.id == d.id } }).prefix(6) {
-                written.append(Hit(id: "hand:" + d.id, symbol: "pencil.and.scribble", title: d.title, detail: ["Handwritten", d.snippet ?? ""].filter { !$0.isEmpty }.joined(separator: ", "), end: d.date.map { Day.format($0, "MMMd") } ?? "") { open(d.id) })
+                written.append(Hit(id: "hand:" + d.id, symbol: "pencil.and.scribble", title: pages.first { $0.id == d.id }?.name ?? d.title, detail: ["Handwritten", d.snippet ?? ""].filter { !$0.isEmpty }.joined(separator: ", "), end: d.date.map { Day.format($0, "MMMd") } ?? "") { open(d.id) })
             }
         }
         let all: [(name: String, hits: [Hit])] = [("Classes", classes), ("Assignments", Array(work)), ("Topics", Array(topics)), ("Notes", written), ("Said in lectures", Array(said))]

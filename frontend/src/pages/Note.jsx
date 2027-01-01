@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, AudioLines, Trash2 } from "lucide-react";
+import { ArrowLeft, AudioLines, Signature, Trash2 } from "lucide-react";
 import api from "../lib/api";
 import { useData } from "../context/DataContext";
 import { formatLongDate } from "../lib/recordingDates";
 import { lectureUrl } from "../lib/terms";
 import { noteTitle } from "../lib/notes";
+import { drawnFor } from "../lib/handwriting";
 import NoteEditor from "../components/NoteEditor";
 import { useBackdrop } from "../lib/backdrop";
 
@@ -22,6 +23,14 @@ export default function Note() {
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState(null);
   const typing = useRef(false);
+  const [drawn, setDrawn] = useState(null);
+  const lectureOn = note?.kind === "lecture" && note.class_id ? note.date : null;
+  useEffect(() => {
+    let live = true;
+    setDrawn(null);
+    if (lectureOn) api.get("/drawings", { params: { class_id: note.class_id } }).then((r) => live && setDrawn(drawnFor(r.data.drawings, note.class_id, lectureOn))).catch(() => {});
+    return () => { live = false; };
+  }, [note?.class_id, lectureOn]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     let live = true;
@@ -103,6 +112,7 @@ export default function Note() {
           </div>
           <div className="detail-meta mt-2">
             <span>{formatLongDate(note.date)}</span>
+            {drawn && <Link to={`/handwriting/${drawn.id}`} className="inline-flex items-center gap-1.5 font-semibold text-accent hover:underline"><Signature size={14} /> Handwriting</Link>}
             {lecture ? (
               <Link to={lectureUrl(note.class_id, note.date)} className="inline-flex items-center gap-1.5 font-semibold text-accent hover:underline"><AudioLines size={14} /> Lecture page</Link>
             ) : (

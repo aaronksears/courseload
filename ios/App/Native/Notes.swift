@@ -1,3 +1,4 @@
+import PDFKit
 import SwiftUI
 import UIKit
 
@@ -24,24 +25,26 @@ extension NoteStore {
 private struct NoteRow: View {
     var note: NoteItem
     var next: String?
+    /// Its lecture's handwriting.
+    var drawn: HandPage?
     @EnvironmentObject var router: Router
 
     var body: some View {
-        let lecture = note.kind == "lecture"
+        let lecture = note.kind == "lecture", written = note.written || drawn != nil
         let about = [lecture ? "" : note.folder,
                      lecture && !note.scheduled ? "Not on the schedule" : "",
-                     note.date == next && !note.written ? (note.date == Day.today ? "Today" : "Next class") : "",
-                     note.preview].filter { !$0.isEmpty }.joined(separator: " · ")
-        Button { router.push(NativeRoute.note(note.id)) } label: {
+                     note.date == next && !written ? (note.date == Day.today ? "Today" : "Next class") : "",
+                     note.preview, drawn == nil ? "" : "Handwritten"].filter { !$0.isEmpty }.joined(separator: " · ")
+        Button { if let drawn, !note.written { router.push(NativeRoute.hand(drawn.id)) } else { router.push(NativeRoute.note(note.id)) } } label: {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Image(systemName: lecture ? "calendar" : "doc.text")
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(note.written ? Theme.accent : Theme.ink.opacity(0.3))
+                    .foregroundStyle(written ? Theme.accent : Theme.ink.opacity(0.3))
                     .frame(width: 20)
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(alignment: .firstTextBaseline) {
                         Text(note.name).font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Theme.ink.opacity(note.written ? 1 : 0.55)).lineLimit(1)
+                            .foregroundStyle(Theme.ink.opacity(written ? 1 : 0.55)).lineLimit(1)
                         Spacer(minLength: 8)
                         Text(Day.format(note.date, "MMMd")).font(.caption).monospacedDigit().foregroundStyle(Theme.ink.opacity(0.5))
                     }
@@ -61,19 +64,27 @@ private struct NoteRow: View {
 /// One class's notes (or a semester's General ones): your own, then one per lecture.
 private struct NoteListView: View {
     var notes: [NoteItem]
+    /// The same class's handwriting.
+    var pages: [HandPage] = []
     @State private var all = false
 
     var body: some View {
-        let g = NoteGroups(notes, today: Day.today, showAll: all)
+        let drawn = Dictionary(pages.filter { $0.kind == "lecture" && !$0.blank }.map { ($0.date, $0) }, uniquingKeysWith: { a, _ in a })
+        let g = NoteGroups(notes, today: Day.today, showAll: all, drawn: Set(drawn.keys)), loose = HandStore.loose(pages, beside: notes).sorted { ($0.updated_at ?? "9") > ($1.updated_at ?? "9") }
         VStack(alignment: .leading, spacing: 12) {
-            if notes.isEmpty {
+            if notes.isEmpty, loose.isEmpty {
                 Text("No notes yet.").font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
             }
-            if !g.own.isEmpty { rows(g.own, nil) }
+            if !g.own.isEmpty || !loose.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach(loose) { p in HandNoteRow(page: p); if p.id != loose.last?.id || !g.own.isEmpty { Divider().overlay(Theme.line.opacity(0.7)) } }
+                    if !g.own.isEmpty { rows(g.own, nil, [:]) }
+                }
+            }
             if !g.lectures.isEmpty || g.blank > 0 {
                 VStack(alignment: .leading, spacing: 2) {
                     FieldLabel("Lecture notes")
-                    rows(g.lectures, g.next)
+                    rows(g.lectures, g.next, drawn)
                     if g.blank > 0 {
                         Button(all ? "Hide blank ones" : "Show \(g.blank) blank one\(g.blank == 1 ? "" : "s")") { all.toggle() }
                             .font(.subheadline.weight(.semibold)).foregroundStyle(Theme.accent)
@@ -85,13 +96,45 @@ private struct NoteListView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func rows(_ list: [NoteItem], _ next: String?) -> some View {
+    private func rows(_ list: [NoteItem], _ next: String?, _ drawn: [String: HandPage]) -> some View {
         LazyVStack(spacing: 0) {
             ForEach(Array(list.enumerated()), id: \.element.id) { i, n in
-                NoteRow(note: n, next: next)
+                NoteRow(note: n, next: next, drawn: drawn[n.date])
                 if i < list.count - 1 { Divider().overlay(Theme.line.opacity(0.7)) }
             }
         }
+    }
+}
+
+/// A handwritten page in a list of notes.
+private struct HandNoteRow: View {
+    var page: HandPage
+    @EnvironmentObject var router: Router
+    var body: some View {
+        Button { PadNav.shared.words = ""; router.push(NativeRoute.hand(page.id)) } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Image(systemName: "pencil.and.scribble").font(.system(size: 15, weight: .semibold)).foregroundStyle(page.blank ? Theme.ink.opacity(0.3) : Theme.accent).frame(width: 20)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(page.name).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink.opacity(page.blank ? 0.55 : 1)).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(Day.format(page.date, "MMMd")).font(.caption).monospacedDigit().foregroundStyle(Theme.ink.opacity(0.5))
+                    }
+                    Text(page.text.split(separator: "\n").first.map(String.init) ?? (page.blank ? "Blank" : "Handwritten")).font(.caption).foregroundStyle(Theme.ink.opacity(0.55)).lineLimit(1)
+                }
+            }.padding(.vertical, 8).frame(minHeight: 52).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityElement(children: .combine).accessibilityHint("Handwritten")
+    }
+}
+
+extension HandStore {
+    /// This device writes pages. Everything else shows them.
+    var canWrite: Bool { if #available(iOS 26.0, *) { Device.isPad && PaletteStore.isGlass && loaded && !unsupported } else { false } }
+    /// A lecture's page, or a new one to start writing on.
+    func forLecture(_ classId: String, _ date: String) -> String? {
+        if let p = lecture(classId, date) { return p.id }
+        let k = Store.shared.klass(classId), n = k.flatMap { k in Lectures.dates(k, Store.shared.terms.first { $0.name == k.term }).first { $0.date == date }?.number }
+        return make(kind: "lecture", classId: classId, term: k?.term ?? "", date: date, number: n)
     }
 }
 
@@ -108,6 +151,11 @@ private struct NoteListView: View {
 struct OtherNotesCard: View {
     var klass: ClassInfo
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
+    private func draw() {
+        guard let id = hand.make(classId: klass.id, term: klass.term ?? "", date: Day.today) else { Store.shared.say("Couldn't make a page. Check your connection.", error: true); return }
+        PadNav.shared.words = ""; Router.shared.push(NativeRoute.hand(id))
+    }
 
     var body: some View {
         if !notes.unsupported {
@@ -115,16 +163,21 @@ struct OtherNotesCard: View {
                 HStack {
                     CardTitle(text: "Other notes", symbol: "doc.text").accessibilityAddTraits(.isHeader)
                     Spacer()
-                    Button { newNote(classId: klass.id, term: klass.term ?? "") } label: { Label("New note", systemImage: "plus") }
-                        .buttonStyle(.ghost)
-                        .disabled(!notes.loaded)
+                    Group {
+                        if hand.canWrite {
+                            Menu {
+                                Button("Typed", systemImage: "keyboard") { newNote(classId: klass.id, term: klass.term ?? "") }
+                                Button("Handwritten", systemImage: "pencil.and.scribble", action: draw)
+                            } label: { Label("New note", systemImage: "plus") }
+                        } else { Button { newNote(classId: klass.id, term: klass.term ?? "") } label: { Label("New note", systemImage: "plus") } }
+                    }.buttonStyle(.ghost).disabled(!notes.loaded)
                 }
                 if notes.loaded {
-                    let own = notes.inClass(klass.id).filter { $0.kind != "lecture" }
-                    if own.isEmpty {
+                    let own = notes.inClass(klass.id).filter { $0.kind != "lecture" }, pages = hand.all.filter { $0.kind == "page" && $0.class_id == klass.id }
+                    if own.isEmpty, pages.isEmpty {
                         Text("No other notes yet.")
                             .font(.subheadline).foregroundStyle(Theme.ink.opacity(0.55))
-                    } else { NoteListView(notes: own) }
+                    } else { NoteListView(notes: own, pages: pages) }
                 } else { LoadingNotes() }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -151,6 +204,7 @@ struct LectureNoteCard: View {
     var date: String
     @EnvironmentObject var router: Router
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
     @State private var busy = false
 
     var body: some View {
@@ -167,10 +221,16 @@ struct LectureNoteCard: View {
                 }
                 .buttonStyle(.ghost)
                 .disabled(busy)
+                let page = hand.lecture(classId, date)
+                if let page, !page.blank {
+                    Button { router.push(NativeRoute.hand(page.id)) } label: { HandPeek(page: page) }.buttonStyle(.plain).accessibilityLabel("Handwriting")
+                } else if hand.canWrite {
+                    Button { PadNav.shared.words = ""; if let id = hand.forLecture(classId, date) { router.push(NativeRoute.hand(id)) } } label: { Label("Write by hand", systemImage: "pencil.and.scribble") }.buttonStyle(.ghost)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .card(padding: 20)
-            .task(id: date) { await notes.refresh(names: false) }
+            .task(id: date) { async let h: Void = hand.refresh(); await notes.refresh(names: false); await h }
         }
     }
 
@@ -186,6 +246,62 @@ struct LectureNoteCard: View {
     }
 }
 
+/// The top of a handwritten page.
+private struct HandPeek: View {
+    var page: HandPage
+    @Environment(\.horizontalSizeClass) private var width
+    @State private var picture: UIImage?
+    var body: some View {
+        Color.white.frame(height: width == .regular ? 420 : 220).frame(maxWidth: .infinity)
+            .overlay(alignment: .top) { if let picture { Image(uiImage: picture).resizable().scaledToFill().frame(maxWidth: .infinity, alignment: .topLeading) } }
+            .clipShape(.rect(cornerRadius: 14)).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.line) }.contentShape(.rect)
+            .task(id: "\(page.id) \(page.ink_rev)") {
+                guard let d = try? await HandStore.shared.pdf(page.id) else { return }
+                let made = await Task.detached { () -> UIImage? in
+                    guard let p = PDFDocument(data: d)?.page(at: 0) else { return nil }
+                    let b = p.bounds(for: .mediaBox), scale = min(2, 1400 / b.width), tall = min(b.height, b.width * 0.9), f = UIGraphicsImageRendererFormat(); f.scale = scale; f.opaque = true
+                    return UIGraphicsImageRenderer(size: CGSize(width: b.width, height: tall), format: f).image { c in
+                        UIColor.white.setFill(); c.fill(CGRect(x: 0, y: 0, width: b.width, height: tall))
+                        c.cgContext.translateBy(x: 0, y: b.height); c.cgContext.scaleBy(x: 1, y: -1); p.draw(with: .mediaBox, to: c.cgContext)
+                    }
+                }.value
+                if !Task.isCancelled { picture = made }
+            }
+    }
+}
+
+/// A handwritten page to read, where it can't be written on.
+struct HandReader: View {
+    var id: String
+    @ObservedObject private var hand = HandStore.shared
+    @State private var pdf: PDFDocument?
+    @State private var problem: String?
+    var body: some View {
+        let p = hand.page(id)
+        Group {
+            if let pdf { Sheet(pdf: pdf).ignoresSafeArea(edges: .bottom) }
+            else if let problem { Text(problem).foregroundStyle(Theme.ink.opacity(0.6)).padding(20).frame(maxWidth: .infinity, maxHeight: .infinity) }
+            else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+        }
+        .paperBackground(Store.shared.klass(p?.class_id)).navigationTitle(p?.name ?? "").navigationBarTitleDisplayMode(.inline).paperBar()
+        .task(id: p?.ink_rev) {
+            do { let d = try await hand.pdf(id); guard !Task.isCancelled else { return }; pdf = PDFDocument(data: d); problem = pdf == nil ? "This page couldn't be opened." : nil } catch { if !Task.isCancelled { problem = error.localizedDescription } }
+        }
+        // New writing on the iPad shows up while the page is open.
+        .task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(10)); await hand.refresh() } }
+    }
+    private struct Sheet: UIViewRepresentable {
+        var pdf: PDFDocument
+        func makeUIView(context: Context) -> PDFView { let v = PDFView(); v.backgroundColor = .white; v.displayMode = .singlePageContinuous; v.displaysPageBreaks = false; v.pageShadowsEnabled = false; v.autoScales = true; v.accessibilityLabel = "Handwriting"; return v }
+        func updateUIView(_ v: PDFView, context: Context) {
+            guard v.document !== pdf else { return }
+            let first = v.document == nil
+            v.document = pdf; v.autoScales = true
+            if first { DispatchQueue.main.async { v.minScaleFactor = v.scaleFactorForSizeToFit; v.maxScaleFactor = 5; v.goToFirstPage(nil) } }
+        }
+    }
+}
+
 /// Ticks a checklist item while reading.
 @MainActor private func tick(_ id: String, _ line: Int) {
     NoteStore.shared.type(id, NoteText.toggleTask(NoteStore.shared.text(id), line: line))
@@ -196,6 +312,7 @@ struct NotesPage: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
     @State private var picked: String?
     @State private var deleted: [NoteItem]?
 
@@ -206,8 +323,8 @@ struct NotesPage: View {
     }
 
     var body: some View {
-        let here = notes.all.filter { $0.term == term }
-        let classes = Array(Set(here.compactMap(\.class_id))).sorted { (store.klass($0)?.name ?? "") < (store.klass($1)?.name ?? "") }
+        let here = notes.all.filter { $0.term == term }, pages = hand.all.filter { $0.kind != "file" && (store.klass($0.class_id)?.term ?? $0.term) == term }, loose = HandStore.loose(pages, beside: here)
+        let classes = Array(Set(here.compactMap(\.class_id) + loose.compactMap(\.class_id))).sorted { (store.klass($0)?.name ?? "") < (store.klass($1)?.name ?? "") }
         let general = here.filter { $0.class_id == nil }
         ScrollView {
             VStack(alignment: .leading, spacing: Space.card) {
@@ -233,14 +350,14 @@ struct NotesPage: View {
                                    message: "Press Update now in Settings, Server.").card()
                 } else if !notes.loaded {
                     LoadingNotes().card(padding: 20)
-                } else if here.isEmpty {
+                } else if here.isEmpty, loose.isEmpty {
                     EmptyStateView(symbol: "square.and.pencil", title: "No notes yet",
                                    message: "Classes need meeting days and semester dates.").card()
                 }
                 ForEach(classes, id: \.self) { id in
-                    section(store.klass(id)?.name ?? "Class", store.klass(id).map { Color(hex: $0.color) }, here.filter { $0.class_id == id }, id)
+                    section(store.klass(id)?.name ?? "Class", store.klass(id).map { Color(hex: $0.color) }, here.filter { $0.class_id == id }, pages.filter { $0.class_id == id }, id)
                 }
-                if !general.isEmpty { section("General", nil, general, nil) }
+                if !general.isEmpty || loose.contains(where: { $0.class_id == nil }) { section("General", nil, general, pages.filter { $0.class_id == nil }, nil) }
                 if notes.loaded { recentlyDeleted }
             }
             .pageInsets()
@@ -249,11 +366,13 @@ struct NotesPage: View {
         .paperBackground()
         .navigationBarTitleDisplayMode(.inline)
         .paperBar()
-        .task { await notes.refresh() }
-        .refreshable { await notes.refresh() }
+        .task { await load() }
+        .refreshable { await load() }
     }
 
-    private func section(_ name: String, _ color: Color?, _ list: [NoteItem], _ classId: String?) -> some View {
+    private func load() async { async let h: Void = hand.refresh(); await notes.refresh(); await h }
+
+    private func section(_ name: String, _ color: Color?, _ list: [NoteItem], _ pages: [HandPage], _ classId: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Rectangle().fill(color ?? Theme.ink.opacity(0.15)).frame(height: PaletteStore.isGlass ? 0 : 6)
             VStack(alignment: .leading, spacing: 10) {
@@ -270,7 +389,7 @@ struct NotesPage: View {
                     }
                     .accessibilityLabel("New note in \(name)")
                 }
-                NoteListView(notes: list)
+                NoteListView(notes: list, pages: pages)
             }
             .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
         }
@@ -331,6 +450,8 @@ struct NotePage: View {
     @EnvironmentObject var router: Router
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
+    @Environment(\.bare) private var bare
     @StateObject private var editor = NoteTextController()
     @StateObject private var tools = GlassNoteTools()
     /// The room a note has while reading.
@@ -406,6 +527,12 @@ struct NotePage: View {
                             Label("Lecture page", systemImage: "waveform").labelStyle(TightLabel()).fontWeight(.semibold)
                         }
                         .foregroundStyle(Theme.accent)
+                        // The iPad's Notes page has a switch for this.
+                        if !bare, hand.canWrite || hand.lecture(c, note.date)?.blank == false {
+                            Button { PadNav.shared.words = ""; if let p = hand.lecture(c, note.date)?.id ?? (hand.canWrite ? hand.forLecture(c, note.date) : nil) { router.push(NativeRoute.hand(p)) } } label: {
+                                Label("Handwriting", systemImage: "pencil.and.scribble").labelStyle(TightLabel()).fontWeight(.semibold)
+                            }.foregroundStyle(Theme.accent)
+                        }
                     }
                     Spacer()
                     status

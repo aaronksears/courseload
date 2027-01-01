@@ -247,10 +247,7 @@ struct RecordingPage: View {
     }
     @available(iOS 26.0, *)
     private func padPage(_ rec: FullRecording, _ klass: ClassInfo?) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            GlassHead(title: rec.title.isEmpty ? "Untitled recording" : rec.title, line: [klass?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd"), lectureLength(rec.duration_sec)].filter { !$0.isEmpty }.joined(separator: ", "))
-            if let error { Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Ink.late) }
-            LectureSides { side, shelf, other in
+        PadLecture(classId: rec.kind == "other" ? nil : rec.class_id, date: rec.date) { side, shelf, other in
                 switch side {
                 case .transcript:
                     ScrollViewReader { proxy in
@@ -268,9 +265,11 @@ struct RecordingPage: View {
                         if !rec.livePhotos.isEmpty { photos(rec) }
                         if !rec.parts.isEmpty { VStack(spacing: 0) { ForEach(Array(rec.parts.enumerated()), id: \.element.id) { i, p in if i > 0 { Rectangle().fill(Ink.line).frame(height: 1) }; partRow(p, index: i, count: rec.parts.count) } }.background(Ink.row, in: .rect(cornerRadius: 20)) }
                     }
+                case .hand: EmptyView()  // LectureSides shows it
                 }
-            }
-            PadPlayer().padding(.horizontal, -28).padding(.vertical, -10)
+        } head: {
+            GlassHead(title: rec.title.isEmpty ? "Untitled recording" : rec.title, line: [klass?.name ?? "No class", Day.format(rec.date, "EEEEMMMMd"), lectureLength(rec.duration_sec)].filter { !$0.isEmpty }.joined(separator: ", "))
+            if let error { Label(error, systemImage: "exclamationmark.triangle").font(.subheadline).foregroundStyle(Ink.late) }
         }
         .padding(.horizontal, 28).padding(.top, 4).padding(.bottom, 14)
         .toolbar { glassTools(rec) }

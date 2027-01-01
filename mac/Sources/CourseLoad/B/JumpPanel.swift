@@ -52,7 +52,7 @@ struct JumpPanel: View {
         let pages = HandStore.shared.all, drawn = pages.filter { p in p.kind != "file" && (p.name.localizedCaseInsensitiveContains(q) || p.text.localizedCaseInsensitiveContains(q)) }.sorted { $0.date > $1.date }
         let inside = (found?.drawings ?? []).filter { d in !drawn.contains { $0.id == d.id } && pages.contains { $0.id == d.id } }
         let handwritten = drawn.map { p in Item(id: "hand:" + p.id, title: p.name, detail: "Handwritten, " + (p.class_id == nil ? "General" : name(p.class_id)), end: Day.format(p.date, "MMMd"), symbol: "pencil.and.scribble") { nav.note = p.id; nav.go(.notes) } }
-            + inside.map { d in Item(id: "hand:" + d.id, title: d.title, detail: "Handwritten, " + (d.snippet ?? ""), end: d.date.map { Day.format($0, "MMMd") } ?? "", symbol: "pencil.and.scribble") { nav.note = d.id; nav.go(.notes) } }
+            + inside.map { d in Item(id: "hand:" + d.id, title: pages.first { $0.id == d.id }?.name ?? d.title, detail: "Handwritten, " + (d.snippet ?? ""), end: d.date.map { Day.format($0, "MMMd") } ?? "", symbol: "pencil.and.scribble") { nav.note = d.id; nav.go(.notes) } }
         return [("Go to", go), ("Topics", Array(topics.prefix(4))), ("Said in lectures", Array(said.prefix(6))), ("Your notes", Array(written.prefix(handwritten.isEmpty ? 6 : 4)) + handwritten.prefix(4)), ("Assignments", Array(work))].filter { !$0.1.isEmpty }
     }
 

@@ -105,7 +105,7 @@ struct ClassPage: View {
                     OtherNotesCard(klass: klass)
                 }
                 .padding(.top, Space.section - Space.card)
-                .task(id: klass.id) { await NoteStore.shared.refresh() }
+                .task(id: klass.id) { async let h: Void = HandStore.shared.refresh(); await NoteStore.shared.refresh(); await h }
 
                 ClassTopicsSection(klass: klass)
                     .id("topics")
@@ -244,6 +244,7 @@ struct LectureScheduleCard: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var router: Router
     @ObservedObject private var notes = NoteStore.shared
+    @ObservedObject private var hand = HandStore.shared
     @State private var recordings: [ClassRecording]?
     @State private var editingTerm: TermEditorTarget?
 
@@ -251,11 +252,11 @@ struct LectureScheduleCard: View {
 
     var body: some View {
         let today = Day.today
-        let rows = recordings.map { Lectures.schedule(klass, term, $0, today: today, notes: notes.inClass(klass.id)) }
+        let rows = recordings.map { Lectures.schedule(klass, term, $0, today: today, notes: notes.inClass(klass.id), drawn: hand.drawn(klass.id)) }
         let scheduled = (rows ?? []).filter { $0.number != nil }
         let past = scheduled.filter { $0.date <= today }
         let recorded = past.filter { $0.state == .recorded }.count
-        let noted = scheduled.filter { written($0.note) }.count
+        let noted = scheduled.filter { written($0.note) || $0.drawn }.count
         let noDates = term?.start_date == nil || term?.end_date == nil
         let nowIndex = rows?.firstIndex { $0.date >= today }
         ScrollViewReader { proxy in
@@ -335,7 +336,10 @@ struct LectureScheduleCard: View {
                         noteLabel(n.preview.isEmpty ? "Notes" : n.preview, Theme.accent, Theme.ink.opacity(0.65))
                     }
                     .accessibilityLabel("Notes: \(n.preview)")
-                } else if !notes.unsupported, notes.loaded, row.date <= Day.today || next {
+                }
+                if row.drawn, let p = hand.lecture(klass.id, row.date) {
+                    Button { router.push(NativeRoute.hand(p.id)) } label: { noteLabel(p.text.split(separator: "\n").first.map(String.init) ?? "Handwriting", Theme.accent, Theme.ink.opacity(0.65), "pencil.and.scribble") }.accessibilityLabel("Handwriting")
+                } else if !written(row.note), !notes.unsupported, notes.loaded, row.date <= Day.today || next {
                     Button { write(row.date) } label: { noteLabel("Add notes", Theme.ink.opacity(0.45), Theme.ink.opacity(0.5)).fontWeight(.semibold) }
                 }
             }
@@ -346,9 +350,9 @@ struct LectureScheduleCard: View {
         .id(row.id)
     }
 
-    private func noteLabel(_ text: String, _ icon: Color, _ color: Color) -> some View {
+    private func noteLabel(_ text: String, _ icon: Color, _ color: Color, _ symbol: String = "square.and.pencil") -> some View {
         HStack(spacing: 6) {
-            Image(systemName: "square.and.pencil").font(.system(size: 13, weight: .semibold)).foregroundStyle(icon)
+            Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(icon)
             Text(text).font(.subheadline).foregroundStyle(color).lineLimit(1)
             Spacer(minLength: 0)
         }

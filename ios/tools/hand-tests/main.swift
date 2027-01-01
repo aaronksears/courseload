@@ -186,6 +186,27 @@ func ink(_ s: String) -> Data { Data(s.utf8) }
     try await a.store.move(lost, classId: bio, term: ""); eq(a.store.pages[lost]?.class_id, bio)
     try await a.store.rename(lost, "Renamed"); eq(try await link.api("GET", "/drawings/\(lost)")["title"] as? String, "Renamed")
 
+    // A lecture has one handwritten page, beside its typed note.
+    eq(a.store.lecture(bio, "2027-01-08")?.id, nil)
+    let class2 = a.store.make(kind: "lecture", classId: bio, term: "Winter 2027", date: "2027-01-08", number: 2)!
+    eq(a.store.page(class2)?.name, "Lecture 2"); eq(a.store.lecture(bio, "2027-01-08")?.id, nil, "nothing's written yet"); eq(a.store.drawn(bio), [])
+    a.store.write(class2, ink("sn1")); eq(a.store.lecture(bio, "2027-01-08")?.id, class2); eq(a.store.drawn(bio), ["2027-01-08"])
+    await a.store.flush(); await b.store.refresh()
+    eq(b.store.lecture(bio, "2027-01-08")?.id, class2); eq(b.store.page(class2)?.name, "Lecture 2"); eq(b.store.lecture(bio, "2027-01-11")?.id, nil)
+    // Two iPads with no signal each start one: both are kept, and the lecture has the first.
+    let one = a.store.make(kind: "lecture", classId: bio, term: "Winter 2027", date: "2027-01-11", number: 3)!, two = b.store.make(kind: "lecture", classId: bio, term: "Winter 2027", date: "2027-01-11", number: 3)!
+    a.store.write(one, ink("first")); b.store.write(two, ink("second")); await a.store.flush(); await b.store.flush(); await b.store.refresh()
+    eq(b.store.lecture(bio, "2027-01-11")?.id, one); eq(b.store.page(two)?.kind, "page"); eq(try await there(one), "first"); eq(try await there(two), "second")
+    b.store.write(two, ink("second, more")); await b.store.flush(); eq(try await there(two), "second, more")
+    // Wiped clean, it no longer counts as notes, but it's still the page that opens.
+    a.store.write(one, ink("-")); await a.store.flush(); eq(a.store.drawn(bio), ["2027-01-08"]); eq(a.store.lecture(bio, "2027-01-11")?.id, one)
+    await b.store.refresh(); await a.store.refresh()
+
+    // Moved to the other side of a lecture mid-stroke: it opens with the last stroke, which was still being packed up.
+    a.store.hold(class2)
+    Task { try? await Task.sleep(nanoseconds: 300_000_000); a.store.write(class2, ink("sn1 and sn2")); a.store.letGo(class2) }
+    eq(try await a.shown(class2), "sn1 and sn2", "opened while saving"); await a.store.flush()
+
     // The server went back to an old backup that doesn't have these pages: they're sent again.
     await a.store.refresh()
     let mine = Set(a.store.pages.keys)

@@ -153,6 +153,9 @@ struct MissedLecture: View {
     @ObservedObject private var notes = NoteStore.shared
     @ObservedObject private var recorder = AppModel.shared.recorder
     @StateObject private var shelf = FileShelf()
+    @ObservedObject private var hand = HandStore.shared
+    /// Which notes show. Starts on the handwriting if that's all there is.
+    @State private var byHand: Bool?
     /// Starts on the lecture's files if it has any.
     @State private var reading: Bool?
     var classId: String, date: String
@@ -193,8 +196,13 @@ struct MissedLecture: View {
                     .frame(maxWidth: 460, alignment: .leading).padding(.horizontal, 24)
                   }
                 }
-                half { Text("Your notes").font(.system(size: 16, weight: .bold)).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader) } _: {
-                    if let n = notes.lecture(classId, date) { NotePane(id: n.id, bare: true) } else {
+                let typed = notes.lecture(classId, date), page = hand.lecture(classId, date).flatMap { $0.blank ? nil : $0 }, drawn = page != nil && (byHand ?? (typed?.written != true))
+                half {
+                    if page == nil { Text("Your notes").font(.system(size: 16, weight: .bold)).foregroundStyle(Ink.ink).accessibilityAddTraits(.isHeader) } else {
+                        GlassMenu(label: drawn ? "Handwriting" : "Your notes", size: 16, weight: .bold, items: [.init(id: "t", title: "Your notes", symbol: "note.text", on: !drawn), .init(id: "h", title: "Handwriting", symbol: "pencil.and.scribble", on: drawn)]) { byHand = $0 == "h" }.help("Choose what's on this side").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, -10).padding(.vertical, -7)
+                    }
+                } _: {
+                    if drawn { HandSide(classId: classId, date: date) } else if let n = notes.lecture(classId, date) { NotePane(id: n.id, bare: true) } else {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("No notes yet.").foregroundStyle(Ink.quiet)
                             Button("Start Notes") { Task { do { _ = try await notes.openLecture(classId, date) } catch { store.say(error.localizedDescription, error: true) } } }.controlSize(.large)
@@ -206,7 +214,7 @@ struct MissedLecture: View {
         .padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24)
         .modifier(TakesFiles(classId: classId, date: date))
         .onAppear { nav.heading = title }
-        .task { await notes.refresh() }.task(id: classId + date) { await shelf.load(classId, date) }
+        .task { async let h: Void = hand.refresh(); await notes.refresh(); await h }.task(id: classId + date) { await shelf.load(classId, date) }
         .onReceive(NotificationCenter.default.publisher(for: .materialsChanged)) { if $0.object as? String == classId { Task { await shelf.load(classId, date) } } }
         .onChange(of: nav.fileBeside, initial: true) { if let f = $1 { nav.fileBeside = nil; reading = true; Task { await shelf.load(classId, date); shelf.show(f) } } }
         // Once it has a recording, this is that recording's page.

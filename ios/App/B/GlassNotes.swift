@@ -17,11 +17,14 @@ struct GlassNotes: View {
     @Environment(\.openNote) private var openNote
     private var term: String { picked ?? notes.currentTerm }
     var body: some View {
-        let q = text.trimmingCharacters(in: .whitespaces), here = notes.all.filter { $0.term == term && (q.isEmpty || $0.name.localizedCaseInsensitiveContains(q) || notes.text($0.id).localizedCaseInsensitiveContains(q) || $0.preview.localizedCaseInsensitiveContains(q)) }
-        let drawn = !Device.isPad ? [] : hand.all.filter { p in p.kind != "file" && (store.klass(p.class_id)?.term ?? p.term) == term && (q.isEmpty || p.name.localizedCaseInsensitiveContains(q) || p.text.localizedCaseInsensitiveContains(q)) }
+        let q = text.trimmingCharacters(in: .whitespaces), everyHand = hand.all.filter { p in p.kind != "file" && (store.klass(p.class_id)?.term ?? p.term) == term }, found = everyHand.filter { p in q.isEmpty || p.name.localizedCaseInsensitiveContains(q) || p.text.localizedCaseInsensitiveContains(q) }
+        let typed = notes.all.filter { $0.term == term }, drawnOn = Set(found.filter { $0.kind == "lecture" && !$0.blank }.map { ($0.class_id ?? "") + $0.date })
+        let here = typed.filter { n in q.isEmpty || n.kind == "lecture" && drawnOn.contains((n.class_id ?? "") + n.date) || n.name.localizedCaseInsensitiveContains(q) || notes.text(n.id).localizedCaseInsensitiveContains(q) || n.preview.localizedCaseInsensitiveContains(q) }
+        let drawn = HandStore.loose(found, beside: typed)
         let terms = Array(Set(notes.folders.filter { $0.kind == "term" }.map(\.term) + [term])).sorted { (termSortKey($0), $0) > (termSortKey($1), $1) }
         let classes = Array(Set(here.compactMap(\.class_id) + drawn.compactMap(\.class_id))).sorted { (store.klass($0)?.name ?? "") < (store.klass($1)?.name ?? "") }, general = here.filter { $0.class_id == nil }
-        let written = notes.all.filter { $0.term == term && $0.written }.count + (Device.isPad ? hand.all.filter { p in p.kind != "file" && !p.blank && (store.klass(p.class_id)?.term ?? p.term) == term }.count : 0)
+        let allDrawn = Set(everyHand.filter { $0.kind == "lecture" && !$0.blank }.map { ($0.class_id ?? "") + $0.date })
+        let written = typed.filter { n in n.written || n.kind == "lecture" && allDrawn.contains((n.class_id ?? "") + n.date) }.count + HandStore.loose(everyHand, beside: typed).filter { !$0.blank }.count
         GlassPage {
             GlassHead(title: "Notes", line: !notes.loaded ? "Loading..." : "\(written) \(written == 1 ? "note" : "notes")" + (term.isEmpty ? "" : " in \(term)"))
             HStack(spacing: 10) {
@@ -32,7 +35,7 @@ struct GlassNotes: View {
                         .glassEffect(.regular.interactive(), in: .circle).accessibilityLabel("Semester")
                 }
                 Menu {
-                    if Device.isPad, hand.loaded, !hand.unsupported {
+                    if hand.canWrite {
                         Menu("Typed", systemImage: "keyboard") { places { make($0) } }
                         Menu("Handwritten", systemImage: "pencil.and.scribble") { places { draw($0) } }
                     } else { places { make($0) } }
@@ -53,7 +56,7 @@ struct GlassNotes: View {
 
     private func load() async {
         async let n: Void = notes.refresh()
-        if Device.isPad { await hand.refresh(); await hand.refreshNames() }
+        await hand.refresh(); await hand.refreshNames()
         await n
     }
     /// Where a new note can go.
@@ -69,7 +72,7 @@ struct GlassNotes: View {
     }
 
     private func part(_ name: String, _ key: String, _ list: [NoteItem], _ drawn: [HandPage], find: Bool) -> some View {
-        let g = NoteGroups(list, today: Day.today, showAll: blank.contains(key) || find), rows = (g.own.map(Line.note) + drawn.map(Line.hand)).sorted { $0.when > $1.when } + g.lectures.reversed().map(Line.note), written = list.filter(\.written).count + drawn.filter { !$0.blank }.count, off = Set(shut.split(separator: "|").map(String.init))
+        let g = NoteGroups(list, today: Day.today, showAll: blank.contains(key) || find, drawn: hand.drawn(key)), rows = (g.own.map(Line.note) + drawn.map(Line.hand)).sorted { $0.when > $1.when } + g.lectures.reversed().map(Line.note), written = list.filter { n in n.written || n.kind == "lecture" && hand.drawn(key).contains(n.date) }.count + drawn.filter { !$0.blank }.count, off = Set(shut.split(separator: "|").map(String.init))
         let open = Binding(get: { find || !off.contains(key) }, set: { on in var s = off; if on { s.remove(key) } else { s.insert(key) }; shut = s.sorted().joined(separator: "|") })
         return GlassPart(name, open: open) { Text("\(written)").foregroundStyle(Ink.quiet).accessibilityLabel("\(written) written") } content: {
             VStack(spacing: 0) {
@@ -77,7 +80,7 @@ struct GlassNotes: View {
                 ForEach(rows) { n in
                     if n.id != rows.first?.id { Rectangle().fill(Ink.line).frame(height: 1).padding(.leading, 66) }
                     switch n {
-                    case .note(let n): GlassNoteRow(note: n, klass: store.klass(n.class_id), next: n.date == g.next && !n.written)
+                    case .note(let n): GlassNoteRow(note: n, klass: store.klass(n.class_id), next: n.date == g.next && !n.written, find: text.trimmingCharacters(in: .whitespaces))
                     case .hand(let p): HandRow(page: p, find: text.trimmingCharacters(in: .whitespaces))
                     }
                 }
@@ -100,7 +103,7 @@ struct GlassNotes: View {
         if openNote != nil { PadNav.shared.hand = id } else { router.push(NativeRoute.hand(id)) }
     }
     @ViewBuilder private var bin: some View {
-        Button { if deleted != nil { deleted = nil } else { Task { do { binned = Device.isPad && !hand.unsupported ? try await hand.recentlyDeleted() : []; deleted = try await notes.recentlyDeleted() } catch { store.say(error.localizedDescription, error: true) } } } } label: {
+        Button { if deleted != nil { deleted = nil } else { Task { do { binned = !hand.unsupported ? try await hand.recentlyDeleted() : []; deleted = try await notes.recentlyDeleted() } catch { store.say(error.localizedDescription, error: true) } } } } label: {
             Label(deleted == nil ? "Recently deleted" : "Hide recently deleted", systemImage: "trash").font(.subheadline.weight(.semibold)).frame(minHeight: 32)
         }.buttonStyle(.glass).foregroundStyle(Ink.ink)
         if let deleted {
@@ -129,22 +132,28 @@ struct GlassNotes: View {
 
 struct GlassNoteRow: View {
     var note: NoteItem, klass: ClassInfo?, next = false
+    /// What's being looked for in the list.
+    var find = ""
+    @ObservedObject private var hand = HandStore.shared
     @EnvironmentObject private var router: Router
     @Environment(\.openNote) private var openNote
     @ObservedObject private var pad = PadNav.shared
     var body: some View {
-        let lecture = note.kind == "lecture"
-        Button { if let openNote { openNote(note.id, false) } else { router.push(NativeRoute.note(note.id)) } } label: {
+        let lecture = note.kind == "lecture", drawn = lecture ? note.class_id.flatMap { hand.lecture($0, note.date) }.flatMap { $0.blank ? nil : $0 } : nil, written = note.written || drawn != nil
+        let said = drawn?.text.split(separator: "\n").map(String.init) ?? [], hit = find.isEmpty ? nil : said.first { $0.localizedCaseInsensitiveContains(find) }
+        let line = hit ?? (next && drawn == nil ? (note.date == Day.today ? "Today" : "Next class") : !note.preview.isEmpty ? note.preview : drawn != nil ? said.first ?? "Handwritten" : "Blank")
+        let on = openNote != nil && (pad.note == note.id || lecture && pad.hand.flatMap { hand.page($0) }.map { $0.kind == "lecture" && $0.class_id == note.class_id && $0.date == note.date } == true)
+        Button { if openNote != nil { pad.open(note, find: find) } else if let drawn, !note.written || hit != nil { pad.words = find; router.push(NativeRoute.hand(drawn.id)) } else { router.push(NativeRoute.note(note.id)) } } label: {
             HStack(spacing: 14) {
-                Image(systemName: lecture ? "calendar" : "doc.text").font(.system(size: 17, weight: .medium)).foregroundStyle(note.written ? Ink.accent : Ink.quiet).frame(width: 38, height: 38).background(note.written ? Ink.accent.opacity(0.13) : Ink.line, in: .rect(cornerRadius: 11))
+                Image(systemName: lecture ? "calendar" : "doc.text").font(.system(size: 17, weight: .medium)).foregroundStyle(written ? Ink.accent : Ink.quiet).frame(width: 38, height: 38).background(written ? Ink.accent.opacity(0.13) : Ink.line, in: .rect(cornerRadius: 11))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(note.name).fontWeight(.semibold).foregroundStyle(note.written ? Ink.ink : Ink.quiet).lineLimit(1)
-                    Text(next ? (note.date == Day.today ? "Today" : "Next class") : note.preview.isEmpty ? "Blank" : note.preview).font(.subheadline).foregroundStyle(Ink.quiet).lineLimit(1)
+                    Text(note.name).fontWeight(.semibold).foregroundStyle(written ? Ink.ink : Ink.quiet).lineLimit(1)
+                    HStack(spacing: 5) { if drawn != nil { Image(systemName: "pencil.and.scribble").accessibilityLabel("Handwritten") }; Text(line).lineLimit(1) }.font(.subheadline).foregroundStyle(Ink.quiet)
                 }
                 Spacer(minLength: 6)
                 Text(Day.format(note.date, "MMMd")).font(.subheadline.monospacedDigit()).foregroundStyle(Ink.quiet).lineLimit(1).fixedSize()
             }.padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 62).contentShape(.rect)
-                .background { if openNote != nil, pad.note == note.id { RoundedRectangle(cornerRadius: 14).fill(Ink.accent.opacity(0.14)).padding(4) } }
+                .background { if on { RoundedRectangle(cornerRadius: 14).fill(Ink.accent.opacity(0.14)).padding(4) } }
         }.buttonStyle(.plain).hoverEffect(.highlight).accessibilityElement(children: .combine)
     }
 }
