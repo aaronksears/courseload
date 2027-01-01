@@ -68,23 +68,22 @@ struct GlassSearch: View {
         let known = Set((titled + inside).map(\.id))
         var written: [Hit] = []
         for n in titled + Array(inside) {
-            let detail = [named[n.class_id ?? ""]?.name ?? "General", n.preview].filter { !$0.isEmpty }.joined(separator: ", ")
-            written.append(Hit(id: "note:" + n.id, symbol: "note.text", title: n.name, detail: detail, end: Day.format(n.date, "MMMd")) { close { router.push(NativeRoute.note(n.id)) } })
+            let hit = Jump.excerpt(q, notes.text(n.id)), detail = [named[n.class_id ?? ""]?.name ?? "General", hit ?? n.preview].filter { !$0.isEmpty }.joined(separator: ", ")
+            written.append(Hit(id: "note:" + n.id, symbol: "note.text", title: n.name, detail: detail, end: Day.format(n.date, "MMMd"), marked: hit != nil) { close { router.push(NativeRoute.note(n.id)) } })
         }
         for n in (found?.notes ?? []).filter({ !known.contains($0.id) }).prefix(6) {
             let title: String = notes.notes[n.id]?.name ?? n.title, end: String = n.date.map { Day.format($0, "MMMd") } ?? ""
-            written.append(Hit(id: "note:" + n.id, symbol: "note.text", title: title, detail: n.snippet ?? "", end: end, marked: true) { close { router.push(NativeRoute.note(n.id)) } })
+            written.append(Hit(id: "note:" + n.id, symbol: "note.text", title: title, detail: n.snippet.map { Jump.excerpt(q, $0) ?? $0 } ?? "", end: end, marked: true) { close { router.push(NativeRoute.note(n.id)) } })
         }
         do {
             let pages = HandStore.shared.all.filter { $0.kind != "file" }.sorted { $0.date > $1.date }
             let here = pages.filter { p in p.name.localizedCaseInsensitiveContains(q) || p.text.localizedCaseInsensitiveContains(q) }.prefix(6), known = Set(here.map(\.id))
             func open(_ id: String) { close { PadNav.shared.words = q; if PadNav.shared.on { PadNav.shared.go(.notes); PadNav.shared.hand = id } else { router.push(NativeRoute.hand(id)) } } }
             for p in here {
-                let line = p.text.split(separator: "\n").first { $0.localizedCaseInsensitiveContains(q) }.map(String.init) ?? ""
-                written.append(Hit(id: "hand:" + p.id, symbol: "pencil.and.scribble", title: p.name, detail: ["Handwritten", named[p.class_id ?? ""]?.name ?? "General", line].filter { !$0.isEmpty }.joined(separator: ", "), end: Day.format(p.date, "MMMd")) { open(p.id) })
+                written.append(Hit(id: "hand:" + p.id, symbol: "pencil.and.scribble", title: p.name, detail: Jump.excerpt(q, p.text) ?? "Handwritten, " + (named[p.class_id ?? ""]?.name ?? "General"), end: Day.format(p.date, "MMMd"), marked: true) { open(p.id) })
             }
             for d in (found?.drawings ?? []).filter({ d in !known.contains(d.id) && pages.contains { $0.id == d.id } }).prefix(6) {
-                written.append(Hit(id: "hand:" + d.id, symbol: "pencil.and.scribble", title: pages.first { $0.id == d.id }?.name ?? d.title, detail: ["Handwritten", d.snippet ?? ""].filter { !$0.isEmpty }.joined(separator: ", "), end: d.date.map { Day.format($0, "MMMd") } ?? "") { open(d.id) })
+                written.append(Hit(id: "hand:" + d.id, symbol: "pencil.and.scribble", title: pages.first { $0.id == d.id }?.name ?? d.title, detail: Jump.excerpt(q, pages.first { $0.id == d.id }?.text ?? "") ?? "Handwritten, " + (named[d.class_id ?? ""]?.name ?? "General"), end: d.date.map { Day.format($0, "MMMd") } ?? "", marked: true) { open(d.id) })
             }
         }
         let all: [(name: String, hits: [Hit])] = [("Classes", classes), ("Assignments", Array(work)), ("Topics", Array(topics)), ("Notes", written), ("Said in lectures", Array(said))]

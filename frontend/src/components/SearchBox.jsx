@@ -169,7 +169,7 @@ export default function SearchBox({ touch = false }) {
                     {item.drawn ? <Signature size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.n.class_id]?.color }} aria-label="Handwritten" /> : <NotebookPen size={15} className="mt-0.5 flex-shrink-0" style={{ color: classesById[item.n.class_id]?.color }} />}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-ink">{item.n.title}</span>
-                      <span className="block truncate text-xs text-quiet">{[classesById[item.n.class_id]?.name || "General", item.n.snippet].filter(Boolean).join(" · ")}</span>
+                      <span className="line-clamp-2 text-xs text-quiet">{[classesById[item.n.class_id]?.name || "General", item.n.snippet].filter(Boolean).join(" · ")}</span>
                     </span>
                   </>
                 ))

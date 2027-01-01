@@ -476,16 +476,17 @@ struct SearchSheet: View {
                                 Button { close { Router.shared.push(NativeRoute.hand(p.id)) } } label: {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(p.name).foregroundStyle(Theme.ink).lineLimit(1)
-                                        Text(["Handwritten", store.klass(p.class_id)?.name ?? "General"].joined(separator: " · ")).font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                                        Jump.marked("Handwritten · " + (Jump.excerpt(q, p.text) ?? store.klass(p.class_id)?.name ?? "General")).font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
                                     }
                                 }
                             }
                             ForEach(Array(notes)) { n in
+                                let hit = Jump.excerpt(q, NoteStore.shared.text(n.id)), line = [store.klass(n.class_id)?.name ?? "General", hit ?? n.preview].filter { !$0.isEmpty }.joined(separator: " · ")
                                 Button { close { Router.shared.push(NativeRoute.note(n.id)) } } label: {
                                     VStack(alignment: .leading, spacing: 2) {
                                         Text(n.name).foregroundStyle(Theme.ink).lineLimit(1)
-                                        Text([store.klass(n.class_id)?.name ?? "General", n.preview].filter { !$0.isEmpty }.joined(separator: " · "))
-                                            .font(.caption).foregroundStyle(Theme.muted).lineLimit(1)
+                                        (hit == nil ? Text(line) : Jump.marked(line))
+                                            .font(.caption).foregroundStyle(Theme.muted).lineLimit(2)
                                     }
                                 }
                             }

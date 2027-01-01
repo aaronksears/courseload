@@ -31,6 +31,28 @@ enum Jump {
         return hits.prefix(limit).map(\.item)
     }
 
+    /// The part of a text around what was looked for, with [brackets] on the words found. Nil if it isn't in there.
+    static func excerpt(_ query: String, _ text: String) -> String? {
+        func line(_ s: String) -> String { s.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        let clean = text.replacingOccurrences(of: "</?[A-Za-z][^>]*>|\\*\\*|==|(?m)^#{1,6} ", with: "", options: .regularExpression)
+        let t = line(clean).replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")"), q = line(query)
+        func all(_ w: String) -> [Range<String.Index>] {
+            var out: [Range<String.Index>] = [], from = t.startIndex
+            while !w.isEmpty, let r = t.range(of: w, options: [.caseInsensitive, .diacriticInsensitive], range: from..<t.endIndex) { out.append(r); from = r.upperBound }
+            return out
+        }
+        var hits = all(q)
+        if hits.isEmpty { hits = q.split(separator: " ").flatMap { all(String($0)) }.sorted { $0.lowerBound < $1.lowerBound } }
+        guard let first = hits.first else { return nil }
+        // Starts a few words before the first one, so it's on screen however narrow the row is.
+        var at = t.index(first.lowerBound, offsetBy: -24, limitedBy: t.startIndex) ?? t.startIndex
+        if at > t.startIndex, let gap = t[at..<first.lowerBound].firstIndex(of: " ") { at = t.index(after: gap) }
+        let end = t.index(at, offsetBy: 160, limitedBy: t.endIndex) ?? t.endIndex
+        var out = at > t.startIndex ? "…" : ""
+        for r in hits where r.lowerBound >= at && r.upperBound <= end { out += t[at..<r.lowerBound] + "[" + t[r] + "]"; at = r.upperBound }
+        return out + t[at..<max(at, end)]
+    }
+
     private static func fold(_ s: String) -> String { words(s).joined(separator: " ") }
     private static func words(_ s: String) -> [String] {
         s.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).split { !$0.isLetter && !$0.isNumber }.map(String.init)
