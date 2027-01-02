@@ -60,7 +60,7 @@ private class Hit(val id: String, val icon: String, val title: String, val detai
         val mine = d.assignments.filter { fits(it.title, d.klass(it.classId)?.name) }.sortedWith(compareBy({ it.isDone }, { it.dueDate })).take(12)
         add("Assignments" to (mine + found?.assignments.orEmpty().mapNotNull { d.assignment(it.id) }.filter { it !in mine }).take(20).map { a -> Hit(a.id, a.kind.icon, a.title, d.klass(a.classId)?.name ?: "", if (a.isDone) "Done" else Day.pretty(a.dueDate)) { n.over = Over.Work(a.id) } })
         add("Notes" to found?.notes.orEmpty().take(8).map { Hit(it.id, "sticky_note_2", it.title.ifEmpty { "Note" }, it.snippet ?: d.klass(it.classId)?.name ?: "", it.date?.let { t -> Day.format(t, Day.SHORT) } ?: "") { n.classic("/notes/${it.id}", "Note") } })
-        add("Said in lectures" to found?.lectures.orEmpty().take(8).mapIndexed { i, l -> Hit("$i", "graphic_eq", l.title.ifEmpty { "Lecture" }, l.snippet, clock(l.start)) { n.classic("/recordings/${l.recordingId}?t=${l.start.toInt()}", "Lecture") } })
+        add("Said in lectures" to found?.lectures.orEmpty().take(8).mapIndexed { i, l -> Hit("$i", "graphic_eq", l.title.ifEmpty { "Lecture" }, l.snippet, clock(l.start)) { n.push(Page.Lecture(l.recordingId, l.start)) } })
     }.filter { it.second.isNotEmpty() }
     Scroller({ Back { n.pop() } }) {
         Entry(q, "Search everything", Modifier.focusRequester(focus), size = 17, keyboard = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false)) { q = it }

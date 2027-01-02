@@ -56,6 +56,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.webkit:webkit:1.18.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
+    implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-session:1.11.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517") // Android has its own; plain Java tests need this one
 }

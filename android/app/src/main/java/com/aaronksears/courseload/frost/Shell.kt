@@ -14,6 +14,10 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -77,7 +81,7 @@ val LocalDateTime.minutes get() = hour * 60 + minute
 
 @Composable private fun Frame(n: Nav, moving: Boolean) {
     val looks = Planner.looks; val h = hue; val page = n.page; val now = minute(); val d = data; val host = LocalHost.current; val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val inks = remember(h, now.hour, page, d.classes) { Inks.make(h.dark, TimeOfDay.at(now.hour), h.palette, (page as? Page.Work)?.let { d.klass(d.assignment(it.id)?.classId)?.color }) }
+    val inks = remember(h, now.hour, page, n.tone, d.classes) { Inks.make(h.dark, TimeOfDay.at(now.hour), h.palette, if (page is Page.Work) d.klass(d.assignment(page.id)?.classId)?.color else if (page is Page.Lecture || page == Page.Home && n.place == Place.LECTURES) d.klass(n.tone)?.color else null) }
     BackHandler { when {
         n.recording -> n.recording = false
         page is Page.Classic && n.webBack(host.web) -> {}
@@ -87,20 +91,21 @@ val LocalDateTime.minutes get() = hour * 60 + minute
     LaunchedEffect(Unit) { store.finished.collect { a -> if (a == null) return@collect; store.finished.value = null; val all = store.data.value; Finish.of(a, all.work)?.let { f -> party = Party(f, f.classes.map { dark.tint(all.klass(it)?.color) }, touched.touched?.takeIf { System.currentTimeMillis() - touched.time < 1500 }) } } }
     Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
         Background(inks, looks.backdrop, looks.tune(h.dark), moving && !n.recording)
-        val meeting = if (d.loaded) Schedule.classMeeting(now, d.classes.map { it.info }) else null; val rec by Recorder.state.collectAsState(); val strip = rec.active || meeting != null
+        val meeting = if (d.loaded) Schedule.classMeeting(now, d.classes.map { it.info }) else null; val rec by Recorder.state.collectAsState(); val heard = LecturePlayer.rec?.takeIf { r -> !rec.active && page is Page.Lecture && r.parts.any { it.playable } }; val strip = rec.active || heard != null || meeting != null
+        LaunchedEffect(rec.active) { if (rec.active) LecturePlayer.pause() }
         val edge = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 10.dp; val foot = edge + 62.dp + if (strip) 62.dp else 0.dp
         val keep = rememberSaveableStateHolder(); val side = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
         CompositionLocalProvider(LocalFoot provides if (typing) 0.dp else foot) {
-            AnimatedContent(Triple(n.place, n.stack.size, page), Modifier.fillMaxSize().windowInsetsPadding(side), contentKey = { Triple(it.first, it.second, (it.third as? Page.Work)?.id) }, transitionSpec = {
+            AnimatedContent(Triple(n.place, n.stack.size, page), Modifier.fillMaxSize().windowInsetsPadding(side), contentKey = { Triple(it.first, it.second, (it.third as? Page.Work)?.id ?: (it.third as? Page.Lecture)?.id) }, transitionSpec = {
                 val deeper = targetState.second - initialState.second; val same = targetState.first == initialState.first
                 if (same && deeper != 0) (fadeIn(tween(200)) + slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it / 7 * deeper.coerceIn(-1, 1) }) togetherWith (fadeOut(tween(110)) + slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { -it / 9 * deeper.coerceIn(-1, 1) })
                 else fadeIn(tween(170)) togetherWith fadeOut(tween(100))
-            }) { (place, depth, p) -> keep.SaveableStateProvider("$place$depth${(p as? Page.Work)?.id ?: ""}") { when (p) {
-                Page.Home -> if (place == Place.WEEK) Week() else Today(); Page.All -> All(); Page.Search -> Search(); is Page.Work -> WorkPage(p.id); is Page.Classic -> Classic(p, p === page)
+            }) { (place, depth, p) -> keep.SaveableStateProvider("$place$depth${(p as? Page.Work)?.id ?: (p as? Page.Lecture)?.id ?: ""}") { when (p) {
+                Page.Home -> when (place) { Place.WEEK -> Week(); Place.LECTURES -> Lectures(); else -> Today() }; is Page.Lecture -> LecturePage(p); Page.All -> All(); Page.Search -> Search(); is Page.Work -> WorkPage(p.id); is Page.Classic -> Classic(p, p === page)
             } } }
         }
         AnimatedVisibility(!typing, Modifier.align(Alignment.BottomCenter), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut(tween(80))) {
-            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().windowInsetsPadding(side).padding(horizontal = 14.dp).padding(bottom = edge), Arrangement.spacedBy(8.dp)) { if (strip) Strip(rec, meeting); Tabs(n) }
+            Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().windowInsetsPadding(side).padding(horizontal = 14.dp).padding(bottom = edge), Arrangement.spacedBy(8.dp)) { if (heard != null) PlayerStrip(heard) else if (strip) Strip(rec, meeting); Tabs(n) }
         }
         Cheer(party, foot + 18.dp) { party = null }
         AnimatedVisibility(n.recording, enter = slideInVertically(tween(300, easing = FastOutSlowInEasing)) { it } + fadeIn(), exit = slideOutVertically(tween(240)) { it } + fadeOut()) { RecordPage { n.recording = false } }
@@ -148,17 +153,24 @@ val LocalDateTime.minutes get() = hour * 60 + minute
 @Composable fun Pulse(on: Boolean) { val a = if (on && !LocalStill.current) rememberInfiniteTransition().animateFloat(1f, .35f, infiniteRepeatable(tween(900), RepeatMode.Reverse)).value else 1f; Box(Modifier.size(12.dp).graphicsLayer { alpha = a }.background(if (on) hue.late else hue.quiet, CircleShape)) }
 
 /** A page that scrolls, with its buttons floating at the top. */
-@Composable fun Scroller(top: @Composable () -> Unit, refresh: (suspend () -> Unit)? = null, scroll: ScrollState = rememberScrollState(), gap: Dp = 24.dp, over: @Composable BoxScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+@Composable fun Scroller(top: @Composable () -> Unit, refresh: (suspend () -> Unit)? = null, scroll: ScrollState = rememberScrollState(), gap: Dp = 24.dp, over: @Composable BoxScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) =
+    Stage(top, refresh, { scroll.value }, { scroll.animateScrollTo(0) }, over) { edge, room ->
+        Column(edge.verticalScroll(scroll).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) { Column(Modifier.widthIn(max = 700.dp).fillMaxWidth().padding(room), Arrangement.spacedBy(gap), content = content) }
+    }
+/** The same for long lists, which only draw what's on screen. */
+@Composable fun LongScroller(top: @Composable () -> Unit, refresh: (suspend () -> Unit)? = null, list: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) =
+    Stage(top, refresh, { if (list.firstVisibleItemIndex > 0) 9999 else list.firstVisibleItemScrollOffset }, { list.animateScrollToItem(0) }) { edge, room -> Box(edge, Alignment.TopCenter) { LazyColumn(Modifier.widthIn(max = 700.dp).fillMaxSize().imePadding(), list, room, content = content) } }
+
+@Composable private fun Stage(top: @Composable () -> Unit, refresh: (suspend () -> Unit)?, far: () -> Int, home: suspend () -> Unit, over: @Composable BoxScope.() -> Unit = {}, inside: @Composable (Modifier, PaddingValues) -> Unit) {
     val n = nav; val head = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(); var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope(); val pull = rememberPullToRefreshState(); var seen by rememberSaveable { mutableIntStateOf(n.top) }
-    LaunchedEffect(n.top) { if (n.top != seen) { seen = n.top; scroll.animateScrollTo(0) } }
+    LaunchedEffect(n.top) { if (n.top != seen) { seen = n.top; home() } }
     val foot = LocalFoot.current
     val body = @Composable {
-        Column(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
-            drawContent(); val a = head.toPx(); val b = a + 60.dp.toPx(); val t = (scroll.value / 40.dp.toPx()).coerceIn(0f, 1f) // what scrolls under the buttons fades out
+        inside(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
+            drawContent(); val a = head.toPx(); val b = a + 60.dp.toPx(); val t = (far() / 40.dp.toPx()).coerceIn(0f, 1f) // what scrolls under the buttons fades out
             if (t > 0) drawRect(Brush.verticalGradient(0f to Color.Black.copy(1 - t), a / b to Color.Black.copy(1 - .94f * t), .75f to Color.Black.copy(1 - .6f * t), 1f to Color.Black, endY = b), size = Size(size.width, b), blendMode = BlendMode.DstIn)
             val f = foot.toPx(); if (f > 0) drawRect(Brush.verticalGradient(0f to Color.Black, .8f to Color.Black.copy(.08f), 1f to Color.Transparent, startY = size.height - f - 6.dp.toPx(), endY = size.height), Offset(0f, size.height - f - 6.dp.toPx()), blendMode = BlendMode.DstIn) // and under the tabs
-        }.verticalScroll(scroll).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(Modifier.widthIn(max = 700.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = head + 64.dp, bottom = foot + 24.dp), Arrangement.spacedBy(gap), content = content) }
+        }, PaddingValues(start = 16.dp, end = 16.dp, top = head + 64.dp, bottom = foot + 24.dp))
     }
     Box(Modifier.fillMaxSize()) {
         if (refresh == null) body() else PullToRefreshBox(busy, { busy = true; scope.launch { try { refresh() } finally { busy = false } } }, Modifier.fillMaxSize(), pull, indicator = { PullToRefreshDefaults.Indicator(pull, busy, Modifier.align(Alignment.TopCenter).padding(top = head + 50.dp), containerColor = hue.solid, color = hue.accent) }) { body() }

@@ -15,6 +15,8 @@ sealed interface Page {
     data object All : Page
     data object Search : Page
     data class Work(val id: String) : Page
+    /** One lecture, opened `at` a moment in it. */
+    data class Lecture(val id: String, val at: Double? = null) : Page
     /** A page this style doesn't have yet. It's the website's, and says so. */
     class Classic(val path: String, val title: String) : Page { /** Where its links have taken you. */ var at = path }
 }
@@ -28,13 +30,15 @@ sealed interface Over {
 /** Where you are: a tab, the pages opened on top of it, and a sheet over those. */
 @Stable class Nav {
     var place by mutableStateOf(Place.TODAY); private set
-    private val stacks = Place.entries.associateWith { mutableStateListOf(when (it) { Place.LECTURES -> Page.Classic("/recordings", "Lectures"); Place.NOTES -> Page.Classic("/notes", "Notes"); else -> Page.Home }) }
+    private val stacks = Place.entries.associateWith { mutableStateListOf(when (it) { Place.NOTES -> Page.Classic("/notes", "Notes"); else -> Page.Home }) }
     val stack get() = stacks.getValue(place)
     val page get() = stack.last()
     var over by mutableStateOf<Over?>(null)
     var recording by mutableStateOf(false); var hint by mutableStateOf<RecordHint?>(null)
     /** Week's day, and whether it shows as hours. */
     var day by mutableStateOf(Day.today); var hours by mutableStateOf(false)
+    /** The class whose color a page takes on, for pages that find out after they open. */
+    var tone by mutableStateOf<String?>(null)
     /** Goes up to send a page back to its top. */
     var top by mutableIntStateOf(0)
 
@@ -47,7 +51,10 @@ sealed interface Over {
 
     // The website's own page inside a Classic one: where it was sent, where it is, and how far its history had got.
     private var waiting: String? = null; private var webAt: String? = null; private var base = 0
+    private var seen = java.lang.ref.WeakReference<WebHost>(null)
     fun show(web: WebHost, p: Page.Classic) {
+        // A new one, after light and dark changed, is still on its first page.
+        if (seen.get() !== web) { seen = java.lang.ref.WeakReference(web); webAt = null; base = 0 }
         if (!Planner.stale && !web.failed && webAt == p.at) { waiting = null; return }
         waiting = bare(p.at)
         // It loaded before something changed here, so it starts over.
@@ -59,7 +66,7 @@ sealed interface Over {
     fun arrived(path: String, web: WebHost) {
         webAt = path; val p = page as? Page.Classic ?: return
         if (waiting != null) { if (path == waiting) { waiting = null; base = web.depth }; return }
-        if (path == "/" || path == "/week" || path == "/day") open(path) else p.at = path
+        if (path == "/" || path == "/week" || path == "/day" || path.startsWith("/recordings/") && !p.path.startsWith("/recordings/")) open(path) else p.at = path
     }
     fun webBack(web: WebHost): Boolean = (!web.failed && waiting == null && web.depth > base && web.view.canGoBack()).also { if (it) web.view.goBack() }
     private fun bare(s: String) = s.substringBefore('?').substringBefore('#')
@@ -71,6 +78,7 @@ sealed interface Over {
             path == "/" -> { place = Place.TODAY; if (stack.size > 1) stack.removeRange(1, stack.size) }
             path == "/week" -> week(Day.today); path == "/day" -> week(Day.today, true)
             path.startsWith("/assignments/") -> push(Page.Work(path.removePrefix("/assignments/").substringBefore('?')))
+            path.startsWith("/recordings/") -> push(Page.Lecture(bare(path).removePrefix("/recordings/"), Regex("[?&]t=(\\d+)").find(path)?.groupValues?.get(1)?.toDouble()))
             path == "/recordings" -> place = Place.LECTURES; path == "/notes" -> place = Place.NOTES
             else -> classic(path, named(path))
         }

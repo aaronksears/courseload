@@ -154,8 +154,8 @@ fun marked(text: String, accent: Color): AnnotatedString = buildAnnotatedString 
     removing?.let { f -> Ask("Remove ${f.filename}?", close = { removing = null }) { Push("Remove", kind = Push_.BAD, modifier = Modifier.fillMaxWidth()) { removing = null; scope.launch { if (store.deleteFile(f)) files = files.filter { it.id != f.id } } }; Push("Cancel", modifier = Modifier.fillMaxWidth()) { removing = null } } }
 }
 @Composable fun Spin() = Box(Modifier.size(44.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), hue.accent, 2.5.dp) }
-private fun size(n: Long) = if (n < 1024) "$n B" else if (n < 1024 * 1024) "${n / 1024} KB" else "%.1f MB".format(n / 1048576.0)
-private fun read(c: android.content.Context, u: Uri): Upload {
+internal fun size(n: Long) = if (n < 1024) "$n B" else if (n < 1024 * 1024) "${n / 1024} KB" else "%.1f MB".format(n / 1048576.0)
+internal fun read(c: android.content.Context, u: Uri): Upload {
     val type = c.contentResolver.getType(u) ?: "application/octet-stream"; var name = c.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: ("File." + (MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "bin"))
     // HEIC doesn't open everywhere, so it goes as a JPEG.
     if (type in listOf("image/heic", "image/heif")) { val b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(c.contentResolver, u)) { d, _, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }; val out = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 85, out); name = name.substringBeforeLast('.') + ".jpg"; return Upload(name, "image/jpeg", out.toByteArray()) }

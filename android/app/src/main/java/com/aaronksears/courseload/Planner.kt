@@ -23,7 +23,7 @@ import java.io.IOException
 object Planner {
     /** Classic until you switch. */
     val frost = MutableStateFlow(Prefs.flag("style.frost", false))
-    fun use(on: Boolean) { Prefs.put("style.frost", on); frost.value = on }
+    fun use(on: Boolean) { if (!on) LecturePlayer.close(); Prefs.put("style.frost", on); frost.value = on }
 
     val looks by lazy { LookStore(object : Keep { override fun get(key: String) = Prefs.text(key); override fun put(key: String, value: String?) = Prefs.put(key, value) }) }
     val store by lazy { Store(Line, Box, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)).also { made = true } }
@@ -33,12 +33,14 @@ object Planner {
     /** Where you are in the new style. It outlives the activity, so turning on dark mode doesn't send you home. */
     var nav by mutableStateOf(Nav()); private set
     /** Someone signed in or out. */
-    fun accountChanged() { nav = Nav(); if (made) store.accountChanged() else if (Session.account == null) Box.clear() }
+    fun accountChanged() { nav = Nav(); LecturePlayer.close(); if (made) store.accountChanged() else if (Session.account == null) Box.clear() }
 
     private object Line : Wire {
         private suspend fun <T> api(work: (Api) -> T): T = withContext(Dispatchers.IO) { work(Api.current() ?: throw IOException("Signed out")) }
         override suspend fun send(method: String, path: String, body: String?) = api { it.send(method, path, body?.let(::JSONObject)).also { if (method != "GET") stale = true } }
         override suspend fun upload(path: String, files: List<Upload>) = api { it.upload(path, files).also { stale = true } }
+        override suspend fun upload(path: String, files: List<Upload>, fields: Map<String, String>) = api { it.upload(path, files, fields).also { stale = true } }
+        override suspend fun bytes(method: String, path: String, type: String, body: ByteArray) = api { it.bytes(method, path, type, body).also { stale = true } }
         override suspend fun download(path: String, to: File) { val r = api { it.download(path, to) }; if (!r.ok) throw HttpError(r.status, r.detail) }
     }
     /** The offline copy, in the app's private storage and left out of phone backups. */
@@ -47,7 +49,13 @@ object Planner {
         override val account get() = Session.account
         override fun read() = runCatching { file.readText() }.getOrNull()
         @Synchronized override fun write(text: String) { val t = File(file.path + ".new"); t.writeText(text); t.renameTo(file) }
-        override fun clear() { file.delete() }
+        override fun clear() { file.delete(); File(App.instance.filesDir, "pages").deleteRecursively() }
+        private fun page(who: String, path: String): File { val h = { s: String -> java.security.MessageDigest.getInstance("SHA-256").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }.take(32) }; return File(App.instance.filesDir, "pages/${h(who)}/${h(path)}") }
+        override fun kept(who: String, path: String) = runCatching { page(who, path).readText() }.getOrNull()
+        override fun keep(who: String, path: String, text: String) { if (who == account) runCatching {
+            val f = page(who, path); f.parentFile!!.mkdirs(); val t = File(f.path + ".new"); t.writeText(text); t.renameTo(f)
+            val all = f.parentFile!!.listFiles().orEmpty(); if (all.size > 400) all.sortedBy { it.lastModified() }.take(100).forEach { it.delete() } // the oldest make room
+        } }
         override var filter: String get() = Prefs.text("semester") ?: "current"; set(v) = Prefs.put("semester", v)
     }
 }

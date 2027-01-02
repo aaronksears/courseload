@@ -21,6 +21,10 @@ interface Wire {
     suspend fun send(method: String, path: String, body: String? = null): Reply
     suspend fun upload(path: String, files: List<Upload>): Reply
     suspend fun download(path: String, to: File)
+    /** Files for a class, with the other fields its form has. */
+    suspend fun upload(path: String, files: List<Upload>, fields: Map<String, String>): Reply = upload(path, files)
+    /** Plain bytes: a piece of a recording, or a photo. */
+    suspend fun bytes(method: String, path: String, type: String, body: ByteArray): Reply = throw UnsupportedOperationException()
 }
 
 /** Where the offline copy is kept on this device. */
@@ -31,6 +35,9 @@ interface Shelf {
     fun write(text: String)
     fun clear()
     var filter: String
+    /** The last answer to one page's request, for when there's no signal. `clear` empties these too. */
+    fun kept(who: String, path: String): String? = null
+    fun keep(who: String, path: String, text: String) {}
 }
 
 /** A short message, with a button like "Undo" if there's something to do about it. */
@@ -65,7 +72,7 @@ class Notice(val text: String, val error: Boolean = false, val label: String? = 
  * at once, goes to the server, and is put back with a message if the server refuses it. The same rules as ios/Core/Store.swift.
  * Everything here runs on `scope`'s one thread.
  */
-class Store(private val wire: Wire, private val shelf: Shelf, val scope: CoroutineScope, @PublishedApi internal val disk: CoroutineDispatcher = Dispatchers.IO) {
+class Store(private val wire: Wire, @PublishedApi internal val shelf: Shelf, val scope: CoroutineScope, @PublishedApi internal val disk: CoroutineDispatcher = Dispatchers.IO) {
     private val now = MutableStateFlow(Data(filter = shelf.filter))
     val data: StateFlow<Data> = now.asStateFlow()
     val notice = MutableStateFlow<Notice?>(null)
@@ -276,7 +283,20 @@ class Store(private val wire: Wire, private val shelf: Shelf, val scope: Corouti
     suspend inline fun <reified T> get(path: String): T = send("GET", path)
     suspend inline fun <reified T> send(method: String, path: String, body: JsonElement? = null): T { val text = answer(method, path, body); return withContext(disk) { json.decodeFromString<T>(text) } }
     @PublishedApi internal suspend fun answer(method: String, path: String, body: JsonElement?): String = check(guarded { wire.send(method, path, body?.toString()) }).text
-    private suspend fun ok(method: String, path: String) { answer(method, path, null) }
+    /** What this answered last time, kept on the device. Null if it never has. */
+    suspend inline fun <reified T> recall(path: String): T? { val who = shelf.account ?: return null; return withContext(disk) { shelf.kept(who, path)?.let { runCatching { json.decodeFromString<T>(it) }.getOrNull() } } }
+    /** Asks the server, and keeps the answer for `recall`. */
+    suspend inline fun <reified T> fresh(path: String): T { val who = shelf.account; val text = answer("GET", path, null); return withContext(disk) { json.decodeFromString<T>(text).also { if (who != null) shelf.keep(who, path, text) } } }
+    /** Sends files or plain bytes, and reads the answer. */
+    suspend inline fun <reified T> reply(crossinline work: suspend Wire.() -> Reply): T { val text = sent { work() }; return withContext(disk) { json.decodeFromString<T>(text) } }
+    suspend fun sent(work: suspend Wire.() -> Reply): String = check(guarded { wire.work() }).text
+    /** Runs something that can fail. If it does, a message says why and this is null. */
+    suspend fun <T : Any> ask(work: suspend Store.() -> T): T? = attempt { work() }
+    /** The same words a failed change shows. */
+    fun why(e: Throwable) = words(e)
+    suspend fun ok(method: String, path: String, body: JsonElement? = null) { answer(method, path, body) }
+    /** Saves something from the server to a file here. */
+    suspend fun fetch(path: String, to: File) = wire.download(path, to)
     private suspend fun guarded(work: suspend () -> Reply): Reply { val t = turn; val r = work(); if (t != turn) throw CancellationException("Another account signed in"); return r }
     private fun check(r: Reply): Reply {
         if (r.ok) return r

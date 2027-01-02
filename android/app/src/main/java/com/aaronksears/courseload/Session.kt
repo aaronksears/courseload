@@ -116,8 +116,9 @@ class Api(private val server: String, val token: String?) : Http {
     }
 
     /** Attaches files, the way a web form does. */
-    fun upload(path: String, files: List<Upload>): Reply {
+    fun upload(path: String, files: List<Upload>, fields: Map<String, String> = emptyMap()): Reply {
         val edge = "CourseLoad-${UUID.randomUUID()}"; val out = ByteArrayOutputStream()
+        for ((k, v) in fields) out.write("--$edge\r\nContent-Disposition: form-data; name=\"$k\"\r\n\r\n$v\r\n".toByteArray())
         for (f in files) {
             val name = f.name.replace(Regex("[\"\r\n]"), "'")
             out.write("--$edge\r\nContent-Disposition: form-data; name=\"files\"; filename=\"$name\"\r\nContent-Type: ${f.type}\r\n\r\n".toByteArray()); out.write(f.bytes); out.write("\r\n".toByteArray())
@@ -125,6 +126,7 @@ class Api(private val server: String, val token: String?) : Http {
         out.write("--$edge--\r\n".toByteArray())
         return call("POST", path, out.toByteArray(), "multipart/form-data; boundary=$edge")
     }
+    fun bytes(method: String, path: String, type: String, body: ByteArray): Reply = call(method, path, body, type)
     fun download(path: String, to: File): Reply = call("GET", path, null, "", to)
 
     companion object {

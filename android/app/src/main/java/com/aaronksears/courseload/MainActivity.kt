@@ -101,6 +101,8 @@ class MainActivity : ComponentActivity() {
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(back))
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
     } }
+    /** The website's page that's showing in the new style. */
+    private val classicPath get() = if (frosted) (Planner.nav.page as? com.aaronksears.courseload.frost.Page.Classic)?.at else null
     private val frosted get() = Planner.frost.value && Session.state.value != null
 
     override fun onNewIntent(intent: Intent) {
@@ -143,7 +145,7 @@ class MainActivity : ComponentActivity() {
 
     private fun retry() {
         val s = Session.state.value ?: return
-        if (web.failed) web.open(s.server, s.token)
+        if (web.failed) web.open(s.server, s.token, classicPath ?: "/")
     }
 
     override fun onDestroy() {
@@ -159,7 +161,7 @@ class MainActivity : ComponentActivity() {
         if (s == null) web.clear() else {
             requesting = false
             if (frosted && firstPath != "/") { Planner.nav.open(firstPath); firstPath = "/" }
-            web.open(s.server, s.token, firstPath)
+            web.open(s.server, s.token, classicPath ?: firstPath)
             firstPath = "/"
         }
         opened = s
