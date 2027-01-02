@@ -125,6 +125,8 @@ func order(_ l: [Todo]) -> String { l.map(\.id).joined() }
 check("a to-do goes in front of the one it's dropped on, and takes its day", order(Todo.moving("d", before: "b", in: jobs)) == "adbc" && Todo.moving("d", before: "b", in: jobs)[1].date == "2027-01-14")
 check("dropped on one with no day, it loses its own", Todo.moving("c", before: "a", in: jobs)[0].date == nil)
 check("dropped at the end it keeps its day", order(Todo.moving("b", before: nil, in: jobs)) == "acdb" && Todo.moving("b", before: nil, in: jobs)[3].date == "2027-01-14")
+check("dropped on a day, it goes last there", order(Todo.on("2027-01-14", Todo.moving("a", before: nil, day: "2027-01-14", in: jobs))) == "bca")
+check("dropped between two on a day, it goes between them", order(Todo.on("2027-01-14", Todo.moving("a", before: "c", day: "2027-01-14", in: jobs))) == "bac")
 check("dropped on itself, or gone, nothing changes", Todo.moving("a", before: "a", in: jobs) == jobs && Todo.moving("x", before: "a", in: jobs) == jobs)
 check("the order dragged into holds within a day", order(Todo.open(Todo.moving("c", before: "b", in: jobs))) == "cbad")
 // Lectures with handwriting.

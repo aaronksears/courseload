@@ -4,17 +4,22 @@ import SwiftUI
 /// redraws while the pointer moves.
 @MainActor @Observable
 final class WeekBoard {
-    var held: String?
+    var held: String?           // an assignment's id, or a to-do's drag id
     var over: String?           // the day under the pointer; nil is Unplanned
     var at = CGPoint.zero
     var size = CGSize.zero
     var tight = false
     var landing = false
+    var before: String?         // the to-do a held one goes in front of; nil is last
+    @ObservationIgnored var home: (day: String, before: String?)?   // where a held to-do came from
+    @ObservationIgnored var renaming: String?
     @ObservationIgnored var grab = CGSize.zero
     @ObservationIgnored var rows: [String: CGRect] = [:]
     @ObservationIgnored var columns: [String: CGRect] = [:]
     @ObservationIgnored var ports: [String: CGRect] = [:]
     static let unplanned = "unplanned"
+    /// Rows are kept by day too: after a move, the copy fading out on the old day mustn't take the new one's place with it.
+    static func spot(_ id: String, _ day: String?) -> String { "\(day ?? unplanned)|\(id)" }
 }
 
 struct WeekPage: View {
@@ -30,6 +35,7 @@ struct WeekPage: View {
     var body: some View {
         let today = Day.today, shared = calendars.who != "me"
         let plan = WeekPlan(store.visibleAssignments, start: nav.week, today: today, held: board.held.map { ($0, board.over) }, sunday: sunday)
+        let todos = heldTodo.map { Todo.moving($0.id, before: board.before, day: board.over, in: store.todos) } ?? store.todos // one in the air already counts where it's over
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .title, spacing: 10) {
                 PageHead(title: WeekPage.span(nav.week, sunday: sunday), line: shared ? ScheduleMath.whose(calendars, "week") : line(plan))
@@ -46,7 +52,7 @@ struct WeekPage: View {
                 VStack(spacing: 8) {
                     HStack(alignment: .top, spacing: tight ? 6 : 8) {
                         ForEach(plan.days, id: \.self) { d in
-                            WeekColumn(day: d, items: plan.byDay[d]!, todos: Todo.on(d, store.todos), events: calendars.events[d] ?? [], tight: tight)
+                            WeekColumn(day: d, items: plan.byDay[d]!, todos: Todo.on(d, todos), events: calendars.events[d] ?? [], tight: tight)
                         }
                         if !tight { WeekColumn(day: nil, items: plan.unplanned) }
                     }
@@ -85,16 +91,36 @@ struct WeekPage: View {
 
     // MARK: dragging
 
+    private var heldTodo: Todo? { board.held.flatMap { id in id.hasPrefix("todo:") ? store.todos.first { $0.dragId == id } : nil } }
+    /// The to-do under a height on a day, which a held one goes in front of. Finished ones stay below the rest.
+    private func next(_ t: Todo, on day: String, below y: CGFloat) -> String? {
+        Todo.on(day, store.todos).first { o in o.id != t.id && o.isDone == t.isDone && board.rows[WeekBoard.spot(o.dragId, day)].map { $0.midY > y } ?? false }?.id
+    }
+
+    private func row(at p: CGPoint, _ plan: WeekPlan) -> (String, String?, CGRect)? {
+        func hit(_ ids: [String], _ day: String?) -> (String, String?, CGRect)? {
+            for id in ids { if let f = board.rows[WeekBoard.spot(id, day)], f.contains(p) { return (id, day, f) } }
+            return nil
+        }
+        for d in plan.days { if let r = hit(plan.byDay[d]!.map(\.id) + Todo.on(d, store.todos).map(\.dragId), d) { return r } }
+        return hit(plan.unplanned.map(\.id), nil)
+    }
+
     private func drag(_ g: DragGesture.Value, _ plan: WeekPlan) {
         guard calendars.who == "me" else { return }
         if board.held == nil {
-            guard !board.landing, let (id, f) = board.rows.first(where: { $0.value.contains(g.startLocation) }) else { return }
-            let day = plan.days.first { d in plan.byDay[d]!.contains { $0.id == id } }
+            guard !board.landing, let (id, day, f) = row(at: g.startLocation, plan), id != board.renaming else { return }
+            let todo = store.todos.first { $0.dragId == id }
             // A card scrolled out of sight can't be picked up through the one covering it.
-            guard day != nil || plan.unplanned.contains(where: { $0.id == id }), board.ports[day ?? WeekBoard.unplanned]?.contains(g.startLocation) ?? true else { return }
+            guard board.ports[day ?? WeekBoard.unplanned]?.contains(g.startLocation) ?? true else { return }
             nav.open = nil
             board.grab = CGSize(width: g.startLocation.x - f.minX, height: g.startLocation.y - f.minY)
             board.size = f.size; board.at = f.origin; board.tight = tight && day != nil; board.over = day
+            board.home = nil; board.before = nil
+            if let todo, let day {
+                let l = Todo.on(day, store.todos).filter { $0.isDone == todo.isDone }, i = l.firstIndex { $0.id == todo.id }
+                board.before = i.flatMap { l.indices.contains($0 + 1) ? l[$0 + 1].id : nil }; board.home = (day, board.before)
+            }
             withAnimation(.snappy(duration: 0.18)) { board.held = id }
         }
         guard board.held != nil, !board.landing else { return }
@@ -103,18 +129,30 @@ struct WeekPage: View {
         let valid = board.columns.filter { $0.key == WeekBoard.unplanned || plan.byDay[$0.key] != nil }
         let key = valid.min { gap($0.value) < gap($1.value) }?.key
         let day = key == WeekBoard.unplanned ? nil : key
+        if let t = heldTodo {
+            // Unplanned only holds assignments, so over it a to-do goes back where it was.
+            guard let home = board.home else { return }
+            let to = day ?? home.day, before = day == nil ? home.before : next(t, on: to, below: board.at.y + board.size.height / 2)
+            if to != board.over || before != board.before { withAnimation(.snappy(duration: 0.24)) { board.over = to; board.before = before } }
+            return
+        }
         if day != board.over { withAnimation(.snappy(duration: 0.24)) { board.over = day } }
     }
 
     private func land() {
-        guard let id = board.held, !board.landing, let a = store.assignment(id) else { board.held = nil; return }
+        guard let id = board.held, !board.landing else { return }
+        let todo = heldTodo, a = store.assignment(id)
+        guard todo != nil || a != nil else { board.held = nil; return }
         let day = board.over
         withAnimation(.snappy(duration: 0.24)) {
             board.landing = true
             board.tight = tight && day != nil
-            if let f = board.rows[id] { board.at = f.origin; board.size = f.size }
+            if let f = board.rows[WeekBoard.spot(id, day)] { board.at = f.origin; board.size = f.size }
         } completion: { board.landing = false }
-        move(a, to: day)
+        if let todo {
+            let before = board.before
+            if let home = board.home, home != (day ?? home.day, before) { Task { await store.moveTodo(todo.id, before: before, day: day) } }
+        } else if let a { move(a, to: day) }
         // The saved copy changes at once, so the card is already home when it stops counting as held.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) { withAnimation(.snappy(duration: 0.24)) { board.held = nil } }
     }
@@ -199,7 +237,7 @@ private struct WeekColumn: View {
                         .padding(.horizontal, 8).help(e.place.isEmpty ? e.title : "\(e.title), \(e.place)")
                     }
                     ForEach(items) { WorkRow(a: $0, day: day, tight: tight) }
-                    ForEach(todos) { TodoLine(todo: $0) }
+                    ForEach(todos) { WeekTodo(todo: $0, day: day) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -263,13 +301,27 @@ private struct WorkRow: View {
             .opacity(held ? 0 : 1)
             .background { if held { RoundedRectangle(cornerRadius: 11).fill(Ink.accent.opacity(0.13)) } }
             .contentShape(.rect).onHover { hover = $0 && board.held == nil }
-            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.rows[a.id] = $0 }
-            .onDisappear { board.rows[a.id] = nil }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.rows[WeekBoard.spot(a.id, day)] = $0 }
+            .onDisappear { board.rows[WeekBoard.spot(a.id, day)] = nil }
             .onTapGesture { nav.look(a.id) }
             .modifier(WorkPopover(a: a, key: a.id, edge: day.map { Day.between(nav.week, $0) > 3 } ?? true ? .leading : .trailing))
             .contextMenu { WorkMenu(a: a, nav: nav, key: a.id) }
             .accessibilityElement(children: .contain)
             .accessibilityAction(named: "Open") { nav.look(a.id) }
+    }
+}
+
+/// A to-do you can drag like the cards.
+private struct WeekTodo: View {
+    @Environment(WeekBoard.self) private var board
+    var todo: Todo, day: String?
+    var body: some View {
+        let id = todo.dragId, spot = WeekBoard.spot(id, day), held = board.held == id
+        TodoLine(todo: todo, lifts: true) { on in if on { board.renaming = id } else if board.renaming == id { board.renaming = nil } }
+            .opacity(held ? 0 : 1)
+            .background { if held { RoundedRectangle(cornerRadius: 11).fill(Ink.accent.opacity(0.13)) } }
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("week")) } action: { board.rows[spot] = $0 }
+            .onDisappear { board.rows[spot] = nil; if board.renaming == id { board.renaming = nil } }
     }
 }
 
@@ -300,7 +352,15 @@ private struct LiftedCard: View {
     var body: some View {
         if let id = board.held, let a = Store.shared.assignment(id) {
             WorkCard(a: a, klass: Store.shared.klass(a.class_id), tight: board.tight, showDue: board.over == nil)
-                .background(Color(0xFFFFFF, 0x262938), in: .rect(cornerRadius: 11)) // solid, so what's under it can't show through
+                .modifier(Lifted(board: board))
+        } else if let id = board.held, let t = Store.shared.todos.first(where: { $0.dragId == id }) {
+            TodoLine(todo: t, lifts: true).modifier(Lifted(board: board))
+        }
+    }
+    private struct Lifted: ViewModifier {
+        var board: WeekBoard
+        func body(content: Content) -> some View {
+            content.background(Color(0xFFFFFF, 0x262938), in: .rect(cornerRadius: 11)) // solid, so what's under it can't show through
                 .frame(width: board.size.width)
                 .shadow(color: .black.opacity(board.landing ? 0 : 0.22), radius: 16, y: 9)
                 .scaleEffect(board.landing ? 1 : 1.04)

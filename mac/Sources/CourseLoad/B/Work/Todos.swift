@@ -6,6 +6,9 @@ struct TodoLine: View {
     var todo: Todo
     /// Has room for its day at the end of the line.
     var showDay = false
+    /// The week lifts and moves its lines itself. Told when the words are being changed, so they can be selected.
+    var lifts = false
+    var renaming: (Bool) -> Void = { _ in }
     @State private var hover = false
     @State private var over = false
     @State private var dating = false
@@ -42,7 +45,7 @@ struct TodoLine: View {
         .overlay(alignment: .top) { if over { Capsule().fill(Ink.accent).frame(height: 3).offset(y: -3) } }
         .contentShape(.rect).onHover { hover = $0 }
         .popover(isPresented: $dating, arrowEdge: .trailing) { MonthGrid(chosen: todo.date ?? "") { dating = false; day($0) }.buttonStyle(ClearGlass()) }
-        .modifier(Drags(id: todo.dragId, title: todo.title, on: !editing))
+        .modifier(Drags(id: todo.dragId, title: todo.title, on: !editing && !lifts)).onChange(of: editing) { renaming($1) }
         .dropDestination(for: String.self) { s, _ in Self.dropped(s, before: todo.id) } isTargeted: { over = $0 }
         .contextMenu {
             Button("Rename", action: rename)
@@ -66,13 +69,10 @@ struct TodoLine: View {
     private func day(_ d: String?) { Task { await store.updateTodo(todo.id, ["date": d]) } }
 
     /// A to-do dropped on another goes in front of it. Anything else dropped here isn't ours.
-    static func dropped(_ s: [String], before other: String?, day: String?? = .none) -> Bool {
+    static func dropped(_ s: [String], before other: String?, day: String? = nil) -> Bool {
         guard let id = s.first?.split(separator: ":", maxSplits: 1), id.count == 2, id[0] == "todo", Store.shared.todos.contains(where: { $0.id == id[1] }) else { return false }
         let me = String(id[1])
-        Task {
-            if let day { await Store.shared.updateTodo(me, ["date": day]) }
-            await Store.shared.moveTodo(me, before: other)
-        }
+        Task { await Store.shared.moveTodo(me, before: other, day: day) }
         return true
     }
     private struct Drags: ViewModifier {
@@ -110,7 +110,7 @@ struct TodoPanel: View {
                 }
                 .padding(.horizontal, 6).padding(.vertical, 5).contentShape(.rect)
                 .overlay(alignment: .top) { if over { Capsule().fill(Ink.accent).frame(height: 3).offset(y: -2) } }
-                .dropDestination(for: String.self) { s, _ in TodoLine.dropped(s, before: nil, day: day.map { .some($0) } ?? .none) } isTargeted: { over = $0 }
+                .dropDestination(for: String.self) { s, _ in TodoLine.dropped(s, before: nil, day: day) } isTargeted: { over = $0 }
                 if !done.isEmpty {
                     FoldHead(key: Self.finished, all: [Self.finished], count: done.count, shut: shut) { Text("Finished").font(.callout.weight(.semibold)).foregroundStyle(Ink.quiet) }.padding(.horizontal, 6).padding(.top, 14).padding(.bottom, 5)
                     if !shut { ForEach(done.prefix(30)) { TodoLine(todo: $0, showDay: true) } }

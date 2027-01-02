@@ -725,17 +725,23 @@ final class Store: ObservableObject {
         }
     }
 
-    /// Puts one to-do in front of another (or last), on every device.
-    func moveTodo(_ id: String, before other: String?) async {
-        let was = todos, new = Todo.moving(id, before: other, in: was)
+    /// Puts one to-do in front of another (or last), on every device, and on a day if you give one.
+    func moveTodo(_ id: String, before other: String?, day: String? = nil) async {
+        var was = todos
+        let new = Todo.moving(id, before: other, day: day, in: was)
         guard new != was, let old = was.first(where: { $0.id == id }), let now = new.first(where: { $0.id == id }) else { return }
         todos = new
         do {
-            _ = try await send("PUT", "/todos/order", ["ids": new.map(\.id)], as: [Todo].self)
-            if now.date != old.date { _ = try await send("PUT", "/todos/\(id)", ["date": now.date ?? NSNull()], as: Todo.self) }
+            // The day first: it's saved even if the order can't be.
+            if now.date != old.date {
+                _ = try await send("PUT", "/todos/\(id)", ["date": now.date ?? NSNull()], as: Todo.self)
+                if let i = was.firstIndex(where: { $0.id == id }) { was[i].date = now.date }
+            }
+            if new.map(\.id) != was.map(\.id) { _ = try await send("PUT", "/todos/order", ["ids": new.map(\.id)], as: [Todo].self) }
             saveCache()
         } catch {
             todos = was
+            saveCache()
             // A server from before ordering takes "order" for a to-do it doesn't have.
             if case APIError.http(404, _) = error { say("Update the server to change the order of to-dos.", error: true) } else { say(error.localizedDescription, error: true) }
         }
