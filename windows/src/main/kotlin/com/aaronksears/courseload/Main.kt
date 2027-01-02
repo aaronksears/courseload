@@ -23,6 +23,7 @@ import java.awt.Window
 import java.io.File
 import java.io.RandomAccessFile
 import javax.swing.JOptionPane
+import javax.swing.UIManager
 import kotlinx.coroutines.delay
 
 @Suppress("FunctionName") private interface Dwm : Library { fun DwmSetWindowAttribute(window: Pointer, what: Int, value: IntByReference, size: Int): Int }
@@ -36,15 +37,17 @@ fun main() {
     // One copy at a time: a second one brings the first to the front.
     val flag = File(Pc.home, "front"); val lock = RandomAccessFile(File(Pc.home, "lock"), "rw").channel.tryLock(); if (lock == null) { flag.writeText(""); return }; flag.delete()
     val log = File(Pc.home, "log.txt"); val before = Thread.getDefaultUncaughtExceptionHandler(); Thread.setDefaultUncaughtExceptionHandler { t, e -> runCatching { if (log.length() > 500_000) log.delete(); log.appendText("${java.time.LocalDateTime.now()} ${t.name}\n${e.stackTraceToString()}\n") }; before?.uncaughtException(t, e) }
+    runCatching { UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName()) } // for the one question Windows asks
     device = Desk; Uploader.start()
     val n = Nav(true); val icon = File(Pc.parts, "icon.png").takeIf { it.exists() }?.let { BitmapPainter(org.jetbrains.skia.Image.makeFromEncoded(it.readBytes()).toComposeImageBitmap()) }
     application(exitProcessOnExit = true) {
         val state = rememberWindowState(size = DpSize((Prefs.text("window.w")?.toIntOrNull() ?: 1280).dp, (Prefs.text("window.h")?.toIntOrNull() ?: 820).dp), position = WindowPosition(Alignment.Center), placement = if (Prefs.flag("window.max", false)) WindowPlacement.Maximized else WindowPlacement.Floating)
         fun leave() { Prefs.put("window.max", state.placement == WindowPlacement.Maximized); if (state.placement == WindowPlacement.Floating) { Prefs.put("window.w", "${state.size.width.value.toInt()}"); Prefs.put("window.h", "${state.size.height.value.toInt()}") }; Player.close(); kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(3_000) { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Recorder.stop(); Planner.notes.settled() } } }; exitApplication() }
         Updates.quit = { leave() }
-        Window({ if (!Recorder.state.value.active || JOptionPane.showConfirmDialog(null, "Stop recording and close? What you've recorded is saved.", "CourseLoad", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) leave() }, state, title = "CourseLoad", icon = icon, onPreviewKeyEvent = { anywhere(it, n) }, onKeyEvent = { here(it, n) }) {
+        Window({ if (!Recorder.state.value.active || JOptionPane.showConfirmDialog(Desk.frame, "Stop recording and close? What you've recorded is saved.", "CourseLoad", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) leave() }, state, title = "CourseLoad", icon = icon, onPreviewKeyEvent = { anywhere(it, n) }, onKeyEvent = { here(it, n) }) {
             var front by remember { mutableStateOf(true) }; var resting by remember { mutableStateOf(Pc.saving) }; var still by remember { mutableStateOf(Pc.still) }; var text by remember { mutableStateOf(bigger()) }
             DisposableEffect(Unit) { window.minimumSize = Dimension(900, 560); Desk.frame = window; val l = object : java.awt.event.WindowAdapter() { override fun windowActivated(e: java.awt.event.WindowEvent?) { front = true }; override fun windowDeactivated(e: java.awt.event.WindowEvent?) { front = e?.oppositeWindow != null } }; window.addWindowListener(l); onDispose { window.removeWindowListener(l) } }
+            LaunchedEffect(state.isMinimized) { Desk.hidden.value = state.isMinimized }
             LaunchedEffect(front) { Desk.front.value = front; resting = Pc.saving; still = Pc.still; text = bigger() }
             LaunchedEffect(Unit) { while (true) { delay(700); if (flag.exists()) { flag.delete(); state.isMinimized = false; window.toFront(); window.requestFocus() } } }
             val one = LocalDensity.current; CompositionLocalProvider(LocalDensity provides Density(one.density, text)) { Root(n, isSystemInDarkTheme(), front, resting, still) { c, dark -> paint(window, c, dark) } }

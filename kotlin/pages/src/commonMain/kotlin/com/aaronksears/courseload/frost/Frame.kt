@@ -55,7 +55,7 @@ val LocalDateTime.minutes get() = hour * 60 + minute
         } } }
 }
 
-@Composable fun Pulse(on: Boolean) { val a = if (on && !LocalStill.current) rememberInfiniteTransition().animateFloat(1f, .35f, infiniteRepeatable(tween(900), RepeatMode.Reverse)).value else 1f; Box(Modifier.size(12.dp).graphicsLayer { alpha = a }.background(if (on) hue.late else hue.quiet, CircleShape)) }
+@Composable fun Pulse(on: Boolean, moving: Boolean = true) { val a = if (on && moving && !LocalStill.current) rememberInfiniteTransition().animateFloat(1f, .35f, infiniteRepeatable(tween(900), RepeatMode.Reverse)).value else 1f; Box(Modifier.size(12.dp).graphicsLayer { alpha = a }.background(if (on) hue.late else hue.quiet, CircleShape)) }
 
 /** How wide a page's column gets. */
 private val wide: Dp @Composable @ReadOnlyComposable get() = if (desk) 900.dp else 700.dp

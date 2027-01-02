@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.aaronksears.courseload.core.Block
 import com.aaronksears.courseload.core.MathText
 import com.aaronksears.courseload.core.NoteMarks
 import com.aaronksears.courseload.core.NoteText
@@ -47,14 +48,17 @@ fun NoteText.Highlight.fill(dark: Boolean) = swatch.copy(if (dark) .32f else .8f
 @Composable fun Formula(source: String, size: Dp, modifier: Modifier = Modifier, widest: Dp = 300.dp) { val pen = LocalFaces.current.math; val d = LocalDensity.current; val ink = hue.ink; val m = remember(source, size, d) { with(d) { MathText.draw(source, size.toPx(), pen, widest.toPx()) } } ?: return
     Canvas(modifier.size(with(d) { (m.w * m.scale).toDp() + 3.dp }, with(d) { ((m.up + m.down) * m.scale).toDp() + 3.dp }).semantics { contentDescription = source }) { drawIntoCanvas { pen.draw(it, m, 1.5.dp.toPx(), m.up * m.scale + 1.5.dp.toPx(), ink.toArgb()) } } }
 
+/** What a link that plays or opens something in the app does. Without one, every link opens in the browser. */
+internal val LocalTap = staticCompositionLocalOf<((String) -> Boolean)?> { null }
 /** Words with their bold, italics, highlights, links and formulas. */
 @Composable fun NoteWords(s: String, modifier: Modifier = Modifier, size: Double = 16.0, weight: Int = 400, color: Color = hue.ink, strike: Boolean = false, title: Boolean = false) {
-    val h = hue; val f = LocalFaces.current; val density = LocalDensity.current; val inline = remember(s, h, density, size) { mutableMapOf<String, InlineTextContent>() }; val px = with(density) { size.sp.toPx() }
-    val text = remember(s, h, density, size) { buildAnnotatedString { var n = 0
+    val h = hue; val f = LocalFaces.current; val tap = LocalTap.current; val density = LocalDensity.current; val inline = remember(s, h, density, size) { mutableMapOf<String, InlineTextContent>() }; val px = with(density) { size.sp.toPx() }
+    val text = remember(s, h, density, size, tap) { buildAnnotatedString { var n = 0
         fun styled(line: String) { for ((t, inside) in NoteText.runs(line)) { var x = SpanStyle(); var to: String? = null
             for (i in inside) when (i.kind) { Kind.BOLD -> x = x.copy(fontWeight = FontWeight.Bold); Kind.ITALIC -> x = x.copy(fontStyle = FontStyle.Italic); Kind.STRIKE -> x = x.copy(textDecoration = TextDecoration.LineThrough); Kind.HIGHLIGHT -> x = x.copy(background = (i.color ?: NoteText.Highlight.YELLOW).fill(h.dark))
                 Kind.CODE, Kind.MATH -> x = x.copy(fontFamily = FontFamily.Monospace, background = h.ink.copy(.08f)); Kind.WIKI -> x = x.copy(color = h.onChosen); Kind.EMBED -> x = x.copy(color = h.quiet); Kind.LINK, Kind.URL, Kind.IMAGE -> to = i.href; else -> {} }
-            val link = to; if (link != null) withLink(LinkAnnotation.Url(link, TextLinkStyles(x.copy(color = h.onChosen, textDecoration = TextDecoration.Underline)))) { append(t) } else withStyle(x) { append(t) } } }
+            val link = to; if (link != null && tap != null && Block.inApp(link)) withLink(LinkAnnotation.Clickable(link, TextLinkStyles(x.copy(color = h.onChosen, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"))) { tap(link) }) { append(t) }
+                else if (link != null) withLink(LinkAnnotation.Url(link, TextLinkStyles(x.copy(color = h.onChosen, textDecoration = TextDecoration.Underline)))) { append(t) } else withStyle(x) { append(t) } } }
         s.split("\n").forEachIndexed { i, line -> if (i > 0) append("\n"); var at = 0
             for (x in NoteText.spans(line)) if (x.kind == Kind.MATH) { val w = NoteMarks.whole(x, line); if (w.start < at) continue; val source = line.substring(x.a, x.b); val d = MathText.draw(source, px * 1.1f, f.math, with(density) { 300.dp.toPx() }) ?: continue
                 styled(line.substring(at, w.start)); val id = "f${n++}"; val pad = with(density) { 1.5.dp.toPx() }; val up = d.up * d.scale + pad; val down = d.down * d.scale + pad
@@ -73,7 +77,7 @@ fun NoteText.Highlight.fill(dark: Boolean) = swatch.copy(if (dark) .32f else .8f
         for (b in all) { if (left <= 0) { out += NoteText.Block.Para("…"); break }; if (b is NoteText.Block.Listed) { val fit = b.items.takeWhile { left > 0 && run { left -= it.text.length + 20; true } }; out += NoteText.Block.Listed(fit); continue }; left -= (b as? NoteText.Block.Para)?.text?.length ?: 80; out += b }; out } }
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) { blocks.forEachIndexed { i, b -> Piece(b, i == 0, tick) } }
 }
-@Composable private fun Piece(b: NoteText.Block, first: Boolean, tick: ((Int) -> Unit)?) { val h = hue
+@Composable internal fun Piece(b: NoteText.Block, first: Boolean, tick: ((Int) -> Unit)?) { val h = hue
     when (b) {
         is NoteText.Block.Heading -> NoteWords(b.text, Modifier.padding(top = if (first) 0.dp else 8.dp).semantics { heading() }, if (b.level == 1) 24.0 else if (b.level == 2) 20.0 else 17.0, 700, title = true)
         is NoteText.Block.Para -> NoteWords(b.text); NoteText.Block.Rule -> Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(1.dp).background(h.line))

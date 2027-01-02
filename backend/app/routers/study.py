@@ -446,14 +446,15 @@ def view_share(token: str, db: Session = Depends(get_db)):
     db.commit()
     klass = db.get(models.ClassModel, guide.class_id)
     exam = db.get(models.Assignment, guide.exam_id) if guide.exam_id else None
+    def said(d): return f"{d:%b} {d.day}, {d.year}"
     meta = []
     if exam:
-        meta.append(f"{'Quiz' if exam.type == 'quiz' else 'Exam'} {study_guides.anchor(exam).strftime('%b %-d, %Y')}")
+        meta.append(f"{'Quiz' if exam.type == 'quiz' else 'Exam'} {said(study_guides.anchor(exam))}")
     if guide.built_at or guide.updated_at:
-        meta.append(f"Updated {(guide.updated_at or guide.built_at).strftime('%b %-d, %Y')}")
+        meta.append(f"Updated {said(guide.updated_at or guide.built_at)}")
     title = f"{(exam.title if exam else guide.title) or 'Exam'} study guide"
     eyebrow = klass.name if klass else "Study guide"
-    names = {lid: f"{v['title']} ({datetime.date.fromisoformat(v['date']).strftime('%b %-d')})"
+    names = {lid: f"{v['title']} ({said(datetime.date.fromisoformat(v['date'])).split(',')[0]})"
              for lid, v in study_guides.lecture_links(guide, db).items()}
     return HTMLResponse(share_page.page(title, eyebrow, " · ".join(meta), guide.content_md, names),
                         headers=_PUBLIC_HEADERS)

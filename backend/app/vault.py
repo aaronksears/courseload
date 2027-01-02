@@ -88,7 +88,7 @@ class Vault:
                 fm.append("tags: [" + ", ".join(_tag(g.topic.name) for g in tags) + "]")
             fm.append("---")
             my_note = next((m for m in mine if m["date"] == r.date), None)
-            body = [f"# {r.title or 'Untitled'}", "", f"Class: [[{folder}/{cname}|{cname}]] · {r.date.strftime('%A, %B %-d, %Y')}", ""]
+            body = [f"# {r.title or 'Untitled'}", "", f"Class: [[{folder}/{cname}|{cname}]] · {r.date:%A, %B} {r.date.day}, {r.date.year}", ""]
             if my_note:
                 body += [f"My notes: [[{my_note['link']}|{my_note['title']}]]", ""]
             if tags:
@@ -223,7 +223,7 @@ def add_handwriting(db: Session, user: models.User, v: Vault, folders: list[dict
         klass = db.get(models.ClassModel, d.class_id) if d.class_id else None
         cname = safe(klass.name) if klass else ""
         index = f"{f['path']}/{ROOT}/{cname}"
-        about = d.date.strftime("%A, %B %-d, %Y")
+        about = f"{d.date:%A, %B} {d.date.day}, {d.date.year}"
         if klass:
             about = (f"[[{index}|{cname}]]" if f"{index}.md" in v.files else cname) + " · " + about
         body = ["---"] + ([f"class: {_yaml(klass.name)}"] if klass else []) + [f"date: {d.date.isoformat()}", "type: handwriting", "---", "",
