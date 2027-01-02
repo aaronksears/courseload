@@ -24,14 +24,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.zIndex
 import com.aaronksears.courseload.Prefs
-import com.aaronksears.courseload.Session
 import com.aaronksears.courseload.core.*
 import com.aaronksears.courseload.look.*
-import kotlinx.coroutines.launch
 
 @Composable fun flag(key: String, default: Boolean): MutableState<Boolean> = remember(key) { val s = mutableStateOf(Prefs.flag(key, default)); object : MutableState<Boolean> by s { override var value: Boolean get() = s.value; set(v) { s.value = v; Prefs.put(key, v) } } }
 private const val MIDDLE = 1000
@@ -134,7 +131,7 @@ private val HOUR = 62.dp
                         else if (x.start == s.start && x.minutes == s.minutes) held = null
                         else { store.act { updateBlock(s.id, patch("start" to BlockTime.hhmm(x.start), "minutes" to x.minutes)) }; held = null } }) {
                     when (s.kind) { DayPlan.Kind.BLOCK -> d.blocks[s.id]?.let { sheet = Aim(s.start, s.minutes, it.assignmentId, it) }; DayPlan.Kind.EVENT -> {}
-                        DayPlan.Kind.MEETING -> { val id = s.id.drop(6); val r = Session.data.value.recordings.firstOrNull { it.classId == id && it.date == day }; n.classic(if (r != null) "/recordings/${r.id}" else "/lectures/$id/$day", "Lecture") } }
+                        DayPlan.Kind.MEETING -> { n.lecture(s.id.drop(6), day) } }
                 }
             } }
             if (now != null && now in from..to) Row(Modifier.zIndex(1.5f).offset((-5).dp, dp * (now - from) - 4.dp).fillMaxWidth().clearAndSetSemantics {}, verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(9.dp).background(h.late, CircleShape)); Box(Modifier.weight(1f).height(2.dp).background(h.late)) }

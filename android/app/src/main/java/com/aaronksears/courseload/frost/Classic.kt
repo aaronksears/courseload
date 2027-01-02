@@ -59,7 +59,7 @@ private class Hit(val id: String, val icon: String, val title: String, val detai
         add("Classes" to d.classes.filter { fits(it.name, it.classNumber, it.nicknames) }.take(5).map { k -> Hit(k.id, "", k.name, k.classNumber ?: "", klass = k) { n.classic("/classes/${k.id}", k.name) } })
         val mine = d.assignments.filter { fits(it.title, d.klass(it.classId)?.name) }.sortedWith(compareBy({ it.isDone }, { it.dueDate })).take(12)
         add("Assignments" to (mine + found?.assignments.orEmpty().mapNotNull { d.assignment(it.id) }.filter { it !in mine }).take(20).map { a -> Hit(a.id, a.kind.icon, a.title, d.klass(a.classId)?.name ?: "", if (a.isDone) "Done" else Day.pretty(a.dueDate)) { n.over = Over.Work(a.id) } })
-        add("Notes" to found?.notes.orEmpty().take(8).map { Hit(it.id, "sticky_note_2", it.title.ifEmpty { "Note" }, it.snippet ?: d.klass(it.classId)?.name ?: "", it.date?.let { t -> Day.format(t, Day.SHORT) } ?: "") { n.classic("/notes/${it.id}", "Note") } })
+        add("Notes" to found?.notes.orEmpty().take(8).map { Hit(it.id, "sticky_note_2", it.title.ifEmpty { "Note" }, it.snippet ?: d.klass(it.classId)?.name ?: "", it.date?.let { t -> Day.format(t, Day.SHORT) } ?: "") { n.push(Page.Note(it.id)) } })
         add("Said in lectures" to found?.lectures.orEmpty().take(8).mapIndexed { i, l -> Hit("$i", "graphic_eq", l.title.ifEmpty { "Lecture" }, l.snippet, clock(l.start)) { n.push(Page.Lecture(l.recordingId, l.start)) } })
     }.filter { it.second.isNotEmpty() }
     Scroller({ Back { n.pop() } }) {

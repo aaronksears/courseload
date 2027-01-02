@@ -3,6 +3,7 @@ package com.aaronksears.courseload
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.aaronksears.courseload.core.NoteStore
 import com.aaronksears.courseload.core.Shelf
 import com.aaronksears.courseload.core.Store
 import com.aaronksears.courseload.core.Upload
@@ -28,12 +29,14 @@ object Planner {
     val looks by lazy { LookStore(object : Keep { override fun get(key: String) = Prefs.text(key); override fun put(key: String, value: String?) = Prefs.put(key, value) }) }
     val store by lazy { Store(Line, Box, CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)).also { made = true } }
     private var made = false
+    /** Notes, and what's typed in them before the server has it. That's kept apart from the offline copy, so clearing one never loses the other. */
+    val notes by lazy { NoteStore(Line, File(App.instance.filesDir, "notes"), "android", CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) }
     /** Something changed here since the website's pages loaded. */
     @Volatile var stale = false
     /** Where you are in the new style. It outlives the activity, so turning on dark mode doesn't send you home. */
     var nav by mutableStateOf(Nav()); private set
     /** Someone signed in or out. */
-    fun accountChanged() { nav = Nav(); LecturePlayer.close(); if (made) store.accountChanged() else if (Session.account == null) Box.clear() }
+    fun accountChanged() { nav = Nav(); LecturePlayer.close(); if (notes.now.value.user.isNotEmpty()) notes.signedOut(); if (made) store.accountChanged() else if (Session.account == null) Box.clear() }
 
     private object Line : Wire {
         private suspend fun <T> api(work: (Api) -> T): T = withContext(Dispatchers.IO) { work(Api.current() ?: throw IOException("Signed out")) }

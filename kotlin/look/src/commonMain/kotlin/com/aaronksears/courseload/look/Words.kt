@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 
 /** The app's letters and its icons, outlined and filled. Each platform loads them from kotlin/look/fonts. */
-@Immutable class Faces(val text: FontFamily, val line: FontFamily, val fill: FontFamily)
+@Immutable class Faces(val text: FontFamily, val line: FontFamily, val fill: FontFamily, val math: MathPen)
 val LocalFaces = staticCompositionLocalOf<Faces> { error("No fonts") }
 
 fun words(face: FontFamily, size: Double, weight: Int, color: Color, tight: Double = -0.011, tall: Double = 1.28, digits: Boolean = false) = TextStyle(
@@ -43,4 +43,4 @@ fun words(face: FontFamily, size: Double, weight: Int, color: Color, tight: Doub
     val said = if (label == null) Modifier.clearAndSetSemantics { } else Modifier.clearAndSetSemantics { contentDescription = label }
     Box(modifier.size(size).then(said), Alignment.Center) { BasicText(glyph(name), Modifier.wrapContentSize(unbounded = true), style = TextStyle(color, sp, if (fill) FontWeight.W700 else FontWeight.W500, fontFamily = if (fill) f.fill else f.line), softWrap = false, overflow = TextOverflow.Visible) }
 }
-private fun glyph(name: String): String = (symbols[name] ?: symbols.getValue("star")).let { if (it < 0x10000) it.toChar().toString() else String(Character.toChars(it)) }
+fun glyph(name: String): String = (symbols[name] ?: symbols.getValue("star")).let { if (it < 0x10000) it.toChar().toString() else String(Character.toChars(it)) }

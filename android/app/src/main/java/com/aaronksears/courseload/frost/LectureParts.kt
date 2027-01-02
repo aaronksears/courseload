@@ -44,7 +44,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
 
 /** Gets a file from the server and opens it in another app, or offers it to one. */
 suspend fun pass(c: android.content.Context, from: String, name: String, type: String, send: Boolean) {
@@ -112,10 +111,12 @@ private val stress = listOf("Mentioned in passing", "Covered briefly", "Taught p
         Box { BarIcon("more_horiz", "More for ${g.name}", h.quiet) { menu = true }; Choices(menu, { menu = false }) { Choice("Remove From This Lecture", "close", bad = true) { menu = false; remove() } } } }
 }
 
-/** Your note for that day. */
-@Composable fun LectureNotes(r: Recording) { val n = nav; var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope()
-    if (r.classId == null || r.kind == "other") Empty("To add notes, choose a class in Edit Details.") else Sheet(pad = 16.dp) { Push("Open note", "edit_note", modifier = Modifier.fillMaxWidth(), enabled = !busy) { busy = true; scope.launch { store.ask { send<Found1>("POST", "/notes/lecture", element(mapOf("class_id" to r.classId, "date" to r.date))) }?.let { n.classic("/notes/${it.id}", "Note") }; busy = false } } } }
-@Serializable private data class Found1(val id: String)
+/** Your note for that day, and its handwriting. */
+@Composable fun LectureNotes(r: Recording) { val n = nav; val s by Planner.notes.now.collectAsState(); var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope(); val k = r.classId; LaunchedEffect(r.id) { Planner.notes.refresh(false) }
+    if (k == null || r.kind == "other") return Empty("To add notes, choose a class in Edit Details."); val note = s.lecture(k, r.date); val text = note?.let { s.text(it.id) }.orEmpty(); val hand = s.hand(k, r.date)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Sheet(pad = 18.dp, gap = 16.dp) { if (note != null && text.isNotBlank()) NoteView(text, limit = 700) { Planner.notes.type(note.id, NoteText.toggleTask(text, it)) }
+        Push(if (text.isBlank()) "Write notes" else "Open note", "edit_note", modifier = Modifier.fillMaxWidth(), enabled = !busy) { busy = true; scope.launch { try { n.push(Page.Note(Planner.notes.openLecture(k, r.date))) } catch (e: CancellationException) { throw e } catch (e: Exception) { store.say(e.message.orEmpty(), true) } finally { busy = false } } } }
+        if (hand != null) Box(Modifier.press("Open the handwriting", scale = .98f) { n.push(Page.Hand(hand.id)) }.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp)).background(Color.White)) { HandPeek(hand) } } }
 
 @Composable fun AudioRow(p: AudioPart, i: Int, count: Int, retry: () -> Unit, delete: () -> Unit) { val h = hue; var menu by remember { mutableStateOf(false) }; val again = p.audioDeletedAt == null && (p.status == "failed" || p.status == "transcribed")
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) { Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { T(if (count > 1) "Part ${i + 1}" else "Audio", 16, 600); T(listOf(lectureLength(p.durationSec), ClassRecording.label(p.status, p.progress), if (p.audioDeletedAt != null) "audio deleted" else "").filter { it.isNotEmpty() }.joinToString(", "), 14, color = h.quiet); if (p.status == "failed" && !p.error.isNullOrEmpty()) T(p.error!!, 14, color = h.late) }

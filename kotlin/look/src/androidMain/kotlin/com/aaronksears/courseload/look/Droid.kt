@@ -14,12 +14,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.*
+import com.aaronksears.courseload.core.MathText
 
 /** From the app's assets, which are kotlin/look/fonts. */
 fun faces(assets: AssetManager) = Faces(
     FontFamily(listOf(400, 500, 600, 700, 800).map { Font("InterVariable.ttf", assets, FontWeight(it), FontStyle.Normal, FontVariation.Settings(FontVariation.weight(it))) }),
-    FontFamily(Font("sym0.ttf", assets, FontWeight.W500)), FontFamily(Font("sym1.ttf", assets, FontWeight.W700)))
+    FontFamily(Font("sym0.ttf", assets, FontWeight.W500)), FontFamily(Font("sym1.ttf", assets, FontWeight.W700)),
+    DroidPen(android.graphics.Typeface.createFromAsset(assets, "math0.otf"), android.graphics.Typeface.createFromAsset(assets, "math1.ttf")))
 
 internal actual fun Modifier.systemGestureExclusion2(): Modifier = systemGestureExclusion()
 
@@ -30,4 +33,24 @@ internal actual fun softened(path: Path, frame: Rect, scale: Float, sigma: Float
     val p = android.graphics.Path(path.asAndroidPath()).apply { transform(m) }
     Canvas(b).drawPath(p, Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG).apply { color = -1; maskFilter = BlurMaskFilter(((sigma - .5f) / .57735f).coerceAtLeast(1f), BlurMaskFilter.Blur.NORMAL) })
     return b.asImageBitmap()
+}
+
+/** Measures and draws formulas with Android's own text. */
+class DroidPen(private val plain: android.graphics.Typeface, private val bold: android.graphics.Typeface) : MathPen {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.LINEAR_TEXT_FLAG or Paint.SUBPIXEL_TEXT_FLAG); private val known = HashMap<Pair<String, Boolean>, FloatArray>(); private val frame = android.graphics.Rect(); private val path = android.graphics.Path()
+    private fun set(size: Float, heavy: Boolean) { paint.style = Paint.Style.FILL; paint.typeface = if (heavy) bold else plain; paint.textSize = size }
+    @Synchronized override fun measure(text: String, size: Float, bold: Boolean): MathText.Ink {
+        val m = known.getOrPut(text to bold) { if (known.size > 2000) known.clear(); set(200f, bold); paint.getTextBounds(text, 0, text.length, frame); floatArrayOf(maxOf(paint.measureText(text), frame.right.toFloat()) / 200, -frame.top / 200f, frame.bottom / 200f) }
+        return MathText.Ink(m[0] * size, m[1] * size, m[2] * size)
+    }
+    override fun draw(canvas: androidx.compose.ui.graphics.Canvas, d: MathText.Drawing, x: Float, y: Float, color: Int) = draw(canvas.nativeCanvas, d, x, y, color)
+    @Synchronized fun draw(c: Canvas, d: MathText.Drawing, x: Float, y: Float, color: Int) {
+        c.save(); c.translate(x, y); c.scale(d.scale, d.scale); paint.color = color
+        for (o in d.ops) when (o) {
+            is MathText.Op.Glyphs -> { set(o.size, o.bold); if (o.sx == 1f && o.sy == 1f) c.drawText(o.text, o.x, -o.y, paint) else { c.save(); c.translate(o.x, -o.y); c.scale(o.sx, o.sy); c.drawText(o.text, 0f, 0f, paint); c.restore() } }
+            is MathText.Op.Bar -> { paint.style = Paint.Style.FILL; c.drawRect(o.x, -o.y - o.h / 2, o.x + o.w, -o.y + o.h / 2, paint) }
+            is MathText.Op.Path -> { path.reset(); o.points.forEachIndexed { i, (a, b) -> if (i == 0) path.moveTo(a, -b) else path.lineTo(a, -b) }; paint.style = Paint.Style.STROKE; paint.strokeWidth = o.thick; c.drawPath(path, paint) }
+        }
+        c.restore()
+    }
 }

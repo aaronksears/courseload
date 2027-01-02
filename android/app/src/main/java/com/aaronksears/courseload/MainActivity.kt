@@ -138,6 +138,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() { super.onStop(); if (frosted) Planner.store.act { Planner.notes.flush() } }
+
     /** Back online: load the page again instead of waiting for "Try again". */
     private val online = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) { runOnUiThread { retry() } }

@@ -2,6 +2,7 @@ package com.aaronksears.courseload.frost
 
 import androidx.compose.runtime.*
 import com.aaronksears.courseload.Planner
+import com.aaronksears.courseload.Session
 import com.aaronksears.courseload.WebHost
 import com.aaronksears.courseload.core.Assignment
 import com.aaronksears.courseload.core.Day
@@ -15,6 +16,10 @@ sealed interface Page {
     data object All : Page
     data object Search : Page
     data class Work(val id: String) : Page
+    /** One note. `fresh` was just made here, and asks for its name. `beside`: opened from your copy of it. */
+    data class Note(val id: String, val fresh: Boolean = false, val beside: Boolean = false) : Page
+    /** A handwritten page. */
+    data class Hand(val id: String) : Page
     /** One lecture, opened `at` a moment in it. */
     data class Lecture(val id: String, val at: Double? = null) : Page
     /** A page this style doesn't have yet. It's the website's, and says so. */
@@ -30,7 +35,7 @@ sealed interface Over {
 /** Where you are: a tab, the pages opened on top of it, and a sheet over those. */
 @Stable class Nav {
     var place by mutableStateOf(Place.TODAY); private set
-    private val stacks = Place.entries.associateWith { mutableStateListOf(when (it) { Place.NOTES -> Page.Classic("/notes", "Notes"); else -> Page.Home }) }
+    private val stacks = Place.entries.associateWith { mutableStateListOf<Page>(Page.Home) }
     val stack get() = stacks.getValue(place)
     val page get() = stack.last()
     var over by mutableStateOf<Over?>(null)
@@ -39,14 +44,18 @@ sealed interface Over {
     var day by mutableStateOf(Day.today); var hours by mutableStateOf(false)
     /** The class whose color a page takes on, for pages that find out after they open. */
     var tone by mutableStateOf<String?>(null)
+    /** A note is being written in, so the tabs give it their room. */
+    var writing by mutableStateOf(false)
     /** Goes up to send a page back to its top. */
     var top by mutableIntStateOf(0)
 
     fun pick(p: Place) { if (p != place) place = p else if (stack.size > 1) stack.removeRange(1, stack.size) else top++ }
     fun push(p: Page) { over = null; if (stack.last() != p) stack += p }
     fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun week(d: String, asHours: Boolean = false) { over = null; day = d; hours = asHours; place = Place.WEEK; if (stack.size > 1) if (stack.size > 1) stack.removeRange(1, stack.size) }
+    fun week(d: String, asHours: Boolean = false) { over = null; day = d; hours = asHours; place = Place.WEEK; if (stack.size > 1) stack.removeRange(1, stack.size) }
     fun classic(path: String, title: String) = push(Page.Classic(path, title))
+    /** A class's lecture on a day: its recording, or the page for a day without one. */
+    fun lecture(klass: String, date: String) { val r = Session.data.value.recordings.firstOrNull { it.classId == klass && it.date == date }; if (r != null) push(Page.Lecture(r.id)) else classic("/lectures/$klass/$date", "Lecture") }
     fun record(h: RecordHint? = null) { hint = h; recording = true }
 
     // The website's own page inside a Classic one: where it was sent, where it is, and how far its history had got.
@@ -66,7 +75,7 @@ sealed interface Over {
     fun arrived(path: String, web: WebHost) {
         webAt = path; val p = page as? Page.Classic ?: return
         if (waiting != null) { if (path == waiting) { waiting = null; base = web.depth }; return }
-        if (path == "/" || path == "/week" || path == "/day" || path.startsWith("/recordings/") && !p.path.startsWith("/recordings/")) open(path) else p.at = path
+        if (path == "/" || path == "/week" || path == "/day" || path.startsWith("/recordings/") && !p.path.startsWith("/recordings/") || path.startsWith("/notes")) open(path) else p.at = path
     }
     fun webBack(web: WebHost): Boolean = (!web.failed && waiting == null && web.depth > base && web.view.canGoBack()).also { if (it) web.view.goBack() }
     private fun bare(s: String) = s.substringBefore('?').substringBefore('#')
@@ -79,6 +88,7 @@ sealed interface Over {
             path == "/week" -> week(Day.today); path == "/day" -> week(Day.today, true)
             path.startsWith("/assignments/") -> push(Page.Work(path.removePrefix("/assignments/").substringBefore('?')))
             path.startsWith("/recordings/") -> push(Page.Lecture(bare(path).removePrefix("/recordings/"), Regex("[?&]t=(\\d+)").find(path)?.groupValues?.get(1)?.toDouble()))
+            path.startsWith("/notes/") -> push(Page.Note(bare(path).removePrefix("/notes/")))
             path == "/recordings" -> place = Place.LECTURES; path == "/notes" -> place = Place.NOTES
             else -> classic(path, named(path))
         }

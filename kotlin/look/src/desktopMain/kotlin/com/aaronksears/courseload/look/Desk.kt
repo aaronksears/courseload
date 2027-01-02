@@ -10,11 +10,13 @@ import androidx.compose.ui.graphics.asSkiaPath
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.platform.Font
+import androidx.compose.ui.graphics.nativeCanvas
+import com.aaronksears.courseload.core.MathText
 import java.io.File
 
 fun faces(folder: File) = Faces(
     FontFamily(listOf(400, 500, 600, 700, 800).map { Font(File(folder, "InterVariable.ttf"), FontWeight(it), FontStyle.Normal, FontVariation.Settings(FontVariation.weight(it))) }),
-    FontFamily(Font(File(folder, "sym0.ttf"), FontWeight.W500)), FontFamily(Font(File(folder, "sym1.ttf"), FontWeight.W700)))
+    FontFamily(Font(File(folder, "sym0.ttf"), FontWeight.W500)), FontFamily(Font(File(folder, "sym1.ttf"), FontWeight.W700)), DeskPen(File(folder, "math0.otf"), File(folder, "math1.ttf")))
 
 internal actual fun Modifier.systemGestureExclusion2(): Modifier = this
 
@@ -23,4 +25,19 @@ internal actual fun softened(path: Path, frame: Rect, scale: Float, sigma: Float
     s.canvas.scale(scale, scale); s.canvas.translate(-frame.left, -frame.top)
     s.canvas.drawPath(path.asSkiaPath(), org.jetbrains.skia.Paint().apply { color = -1; isAntiAlias = true; isDither = true; maskFilter = org.jetbrains.skia.MaskFilter.makeBlur(org.jetbrains.skia.FilterBlurMode.NORMAL, sigma / scale) })
     return s.makeImageSnapshot().toComposeImageBitmap()
+}
+
+class DeskPen(plain: File, bold: File) : MathPen {
+    private val faces = listOf(plain, bold).map { org.jetbrains.skia.FontMgr.default.makeFromFile(it.path)!! }
+    private fun font(size: Float, heavy: Boolean) = org.jetbrains.skia.Font(faces[if (heavy) 1 else 0], size).apply { isSubpixel = true; isLinearMetrics = true }
+    override fun measure(text: String, size: Float, bold: Boolean): MathText.Ink { val f = font(size, bold); val b = f.measureText(text); return MathText.Ink(maxOf(f.measureTextWidth(text), b.right), -b.top, b.bottom) }
+    override fun draw(canvas: androidx.compose.ui.graphics.Canvas, d: MathText.Drawing, x: Float, y: Float, color: Int) {
+        val c = canvas.nativeCanvas; val fill = org.jetbrains.skia.Paint().apply { this.color = color; isAntiAlias = true }; c.save(); c.translate(x, y); c.scale(d.scale, d.scale)
+        for (o in d.ops) when (o) {
+            is MathText.Op.Glyphs -> { c.save(); c.translate(o.x, -o.y); c.scale(o.sx, o.sy); c.drawString(o.text, 0f, 0f, font(o.size, o.bold), fill); c.restore() }
+            is MathText.Op.Bar -> c.drawRect(org.jetbrains.skia.Rect.makeXYWH(o.x, -o.y - o.h / 2, o.w, o.h), fill)
+            is MathText.Op.Path -> { val line = org.jetbrains.skia.Paint().apply { this.color = color; isAntiAlias = true; mode = org.jetbrains.skia.PaintMode.STROKE; strokeWidth = o.thick }; for ((a, b) in o.points.zipWithNext()) c.drawLine(a.first, -a.second, b.first, -b.second, line) }
+        }
+        c.restore()
+    }
 }
