@@ -23,11 +23,17 @@ import com.aaronksears.courseload.core.*
 import kotlinx.coroutines.launch
 import kotlin.math.*
 
-@Composable fun Head(title: String, line: String, modifier: Modifier = Modifier, size: Number = 32) = Column(modifier, Arrangement.spacedBy(4.dp)) { T(title, size, 700, lines = 1, title = true, fit = true); T(line, 16, color = hue.quiet) }
+@Composable fun Head(title: String, line: String, modifier: Modifier = Modifier, size: Number = 32) = Column(modifier, Arrangement.spacedBy(4.dp)) { T(title, size, 700, lines = 1, title = true, fit = true); T(line, 16, color = hue.aside) }
+
+/** Something to sit on, so words read over the strong backgrounds. */
+@Composable fun Modifier.panel(on: Boolean = hue.strong) = if (on) clip(RoundedCornerShape(26.dp)).background(hue.sheet).padding(8.dp) else this
 
 /** A heading and what's under it. With `open`, the heading folds it away. */
-@Composable fun Part(title: String, modifier: Modifier = Modifier, open: Boolean? = null, fold: () -> Unit = {}, end: @Composable () -> Unit = {}, content: @Composable () -> Unit) = Column(modifier.fillMaxWidth()) {
-    Row(Modifier.padding(horizontal = 4.dp).heightIn(min = if (open != null) 44.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+@Composable fun Part(title: String, modifier: Modifier = Modifier, open: Boolean? = null, fold: () -> Unit = {}, end: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+    // Over the strong backgrounds the heading moves inside a panel, where it always reads. Snow needs a whole panel to land on too, or it would cover the heading.
+    val panel = hue.strong || LocalStage.current != null
+    Perch(title, modifier.fillMaxWidth()) { Column(if (panel) Modifier.fillMaxWidth().panel(true) else Modifier.fillMaxWidth()) {
+    Row(Modifier.padding(horizontal = if (panel) 6.dp else 4.dp).padding(top = if (panel) 4.dp else 0.dp).heightIn(min = if (open != null) 44.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
         if (open == null) T(title, 19, 700, title = true, modifier = Modifier.weight(1f)) else {
             val turn by animateFloatAsState(if (open) 90f else 0f, spring(.85f, 500f))
             Row(Modifier.weight(1f).clickable(remember { MutableInteractionSource() }, null, role = Role.Button, onClick = fold).heightIn(min = 44.dp).semantics(true) { heading(); stateDescription = if (open) "Open" else "Closed" }, Arrangement.spacedBy(3.dp), Alignment.CenterVertically) { T(title, 19, 700); Symbol("chevron_right", 23.dp, hue.quiet, modifier = Modifier.rotate(turn)) }
@@ -35,6 +41,7 @@ import kotlin.math.*
         end()
     }
     AnimatedVisibility(open ?: true, enter = expandVertically(spring(.9f, 500f)) + fadeIn(), exit = shrinkVertically(spring(1f, 600f)) + fadeOut()) { Column(Modifier.padding(top = if (open == null) 9.dp else 4.dp)) { content() } }
+} }
 }
 /** Small words at the end of a heading that do something. */
 @Composable fun Link(text: String, onClick: () -> Unit) = Box(Modifier.press(onClick = onClick).heightIn(min = 44.dp).padding(horizontal = 4.dp), Alignment.Center) { T(text, 14, 500, hue.accent) }

@@ -72,6 +72,9 @@ bash android/build-apk.sh --publish
 It asks for your server's address and your CourseLoad sign-in. Phones that already
 have the app offer the update the next time it's opened.
 
+**Samsung:** Auto Blocker stops every update. Turn it off in **Settings > Security and
+privacy > Auto Blocker**, update, then turn it back on.
+
 ### Back up the signing key
 
 The first build makes a signing key in `android-signing`, **next to** this repository

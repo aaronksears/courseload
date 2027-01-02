@@ -35,9 +35,9 @@ import kotlinx.coroutines.withContext
     Scroller({ TopBar() }, { store.load(); store.loadDays(today, today); withContext(Dispatchers.IO) { runCatching { Updates.check() } } }) {
         Head(Day.format(today, Day.FULL), line(d, mine, late, plan, now))
         Update()
-        if (d.classes.isEmpty()) { if (d.loaded) Sheet(pad = 18.dp, gap = 12.dp) { T("No classes yet", 20, 700); Push("Set Up a Semester", kind = Push_.MAIN) { n.classic("/setup", "Semester") } } }
+        if (d.classes.isEmpty()) { if (d.loaded) Perch("start") { Sheet(pad = 18.dp, gap = 12.dp) { T("No classes yet", 20, 700); Push("Set Up a Semester", kind = Push_.MAIN) { n.classic("/setup", "Semester") } } } }
         else {
-            Sheet(pad = 16.dp, gap = 9.dp) { SemesterBar(pickTerm(d.terms, d.filter, today), today) { n.classic("/settings#semesters", "Settings") } }
+            Perch("semester") { Sheet(pad = 16.dp, gap = 9.dp) { SemesterBar(pickTerm(d.terms, d.filter, today), today) { n.classic("/settings#semesters", "Settings") } } }
             Part("To do") { if (mine.isEmpty()) Empty("Nothing planned for today.") else Rows(mine, id = { it.id }) { WorkRow(it) } }
             if (late.isNotEmpty()) Part("Overdue") { Rows(late, id = { it.id }) { WorkRow(it) } }
             if (d.visibleClasses.isNotEmpty()) Part("Classes") { Sideways(4.dp) { for (k in d.visibleClasses) Column(Modifier.press { n.push(Page.Class(k.id)) }.width(76.dp).semantics(true) { contentDescription = k.name }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Tile(k); Capped { T(k.code, 12, 500, lines = 2, align = TextAlign.Center) } } } }

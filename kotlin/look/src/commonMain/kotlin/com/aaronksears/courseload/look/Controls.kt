@@ -89,7 +89,7 @@ fun Modifier.minimumInteractive() = layout { m, c -> val p = m.measure(c); val h
 @Composable fun <K> Segmented(options: List<Pair<K, String>>, chosen: K, modifier: Modifier = Modifier, height: Dp = 40.dp, size: Double = 14.5, pick: (K) -> Unit) {
     val at = options.indexOfFirst { it.first == chosen }.coerceAtLeast(0); val now by rememberUpdatedState(chosen); val act by rememberUpdatedState(pick); val h = hue
     val x by animateFloatAsState(at.toFloat(), if (LocalStill.current) snap() else spring(.82f, 520f)); val haptic = LocalHapticFeedback.current
-    BoxWithConstraints(modifier.heightIn(min = height).background(h.track, CircleShape).padding(3.dp).selectableGroup().pointerInput(options) {
+    BoxWithConstraints(modifier.heightIn(min = height).then(if (h.strong) Modifier.background(h.sheet, CircleShape) else Modifier).background(h.track, CircleShape).padding(3.dp).selectableGroup().pointerInput(options) {
         awaitEachGesture {
             val d = awaitFirstDown(false); var last = -1
             horizontalDrag(d.id) { p -> val i = (p.position.x / this.size.width * options.size).toInt().coerceIn(0, options.lastIndex); if (i != last) { last = i; if (options[i].first != now) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); act(options[i].first) } }; p.consume() }

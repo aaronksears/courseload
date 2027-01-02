@@ -124,7 +124,8 @@ Turned on in **Settings > This app**. Classic stays the default. Screens are in
 | Week as a list or timeline: drag to a day or an hour, move and stretch blocks | Native |
 | Assignment pop-up and page, move, to-dos, quick add, full form | Native |
 | Record | Native |
-| Colors and background: Soft Shapes, Still, Blank; the built-in palettes | Native |
+| Colors and background: every background, your own photo or video, palettes you make | Native. The drawn ones need Android 13; older phones get Soft Shapes, Still, Blank and Your Own |
+| Effects on the home page | Native |
 | Saved days readable offline | Native |
 | Celebrations | Native |
 | Lectures: list, player that keeps going with the screen off, transcript and fixes, summary, topics, photos, files, adding audio | Native |
@@ -133,7 +134,10 @@ Turned on in **Settings > This app**. Classic stays the default. Screens are in
 | Class pages: Overview, Work, Lectures, syllabus, import, archive | Native |
 | A class's Topics and Study, and adding class files | Not there yet; the phone website never had them either |
 | Study guides, editing a class, semester setup, Settings | Classic for now |
-| Moving and seasonal backgrounds, falling effects, your own picture, making palettes, the recorder's dark screen | Not built |
+| The recorder's dark screen | Not built |
+
+`FilmSource.kt` is `ios/Glass/film.metal` in Android's shader language: change both together. `Effect.kt` follows
+`Effect.swift`, and `EffectTest.kt` runs the cases in `mac/tools/effect-tests`.
 
 ## Handwritten pages
 

@@ -8,8 +8,12 @@ import kotlin.math.*
 /** The color of buttons and links, and the five shapes behind everything. Light, dark and each time of day are worked out from these. */
 @Serializable data class GlassPalette(val id: String, val name: String, val accent: String, val shapes: List<String>) {
     /** For light and for dark. */
-    val accents: Pair<Int, Int> get() = if (id == "ink") 0x4353C4 to 0x9FACFF else Shade.accent(accent)
+    val accents: Pair<Int, Int> get() = when { id == "ink" -> 0x4353C4 to 0x9FACFF; id == "winter" || Backdrop.of(id)?.sky == null -> Shade.accent(accent); else -> Shade.accent(accent).first to 0xFBE3C6 } // the seasonal ones are warm white in the dark, like their lights
     companion object {
+        /** The palette each seasonal background comes with. It's offered only while that background is on. */
+        fun matching(b: Backdrop): GlassPalette? { val lights = (b.sky ?: return null).light.lights
+            val accent = when (b) { Backdrop.WINTER -> "#3D62A8"; Backdrop.MIDNIGHT -> "#8A6412"; Backdrop.ROSE -> "#B62A58"; Backdrop.CLOVER -> "#1F7A45"; Backdrop.BLOSSOM -> "#7A4FA8"; Backdrop.MOONLIGHT -> "#B4500F"; Backdrop.HARVEST -> "#A3481A"; else -> "#B3263A" }
+            return GlassPalette(b.id, b.label, accent, lights.map(Shade::hex).ifEmpty { listOf("#A9C6F7", "#C9D8F2", "#CFC8E8", "#BFD0EE", "#B3C3DC") }) }
         private fun p(id: String, accent: String, vararg s: String) = GlassPalette(id, id.replaceFirstChar { it.uppercase() }, accent, s.toList())
         /** Drawn from its own hand-picked colors (Inks.pick); these are for its picture. */
         val ink = GlassPalette("ink", "Soft ink", "#4353C4", listOf("#A9C6F7", "#F9B9AE", "#FBDD80", "#A0DCC0", "#C9B2F2"))
@@ -22,6 +26,15 @@ import kotlin.math.*
         )
     }
 }
+
+/** The palettes made for the film backgrounds, light and then dark: paper, halo, line, deep, ember, hot, core, far. */
+private val film = mapOf(
+    "sunset" to (listOf(0xF6EBE6, 0xFBD5D6, 0x4A4DB8, 0x35302F, 0x8A4632, 0xF7842C, 0xF890C0, 0xF08BE0) to listOf(0x0D0C10, 0x241425, 0x3A3FAE, 0x0B0A0D, 0x6E2F22, 0xF47A22, 0xEE6F96, 0xA878E0)),
+    "dusk" to (listOf(0xF1EDF6, 0xE6D3EE, 0x2F3F9E, 0x241D33, 0x6B2C5C, 0xF26F6A, 0xFBA36B, 0xA58BE6) to listOf(0x0B0A12, 0x1A1430, 0x2B3C96, 0x09080E, 0x4E1E4E, 0xEE6A62, 0xF99A55, 0x8F86E8)),
+    "lagoon" to (listOf(0xEEF2EE, 0xD2ECE6, 0x1F4FA8, 0x15242E, 0x14606A, 0x1FAE9E, 0x8FE0B8, 0x8CC4F2) to listOf(0x080D10, 0x0C2226, 0x20509E, 0x070B0D, 0x0F4A52, 0x1C9F92, 0x74CFA8, 0x6AA6E0)),
+    "orchard" to (listOf(0xF5EFE2, 0xF6DDC4, 0x8A2F6A, 0x33232C, 0x8C3A2C, 0xEE5A3C, 0xF9B23C, 0xF6D98A) to listOf(0x0F0B0A, 0x2A1418, 0x7C2A62, 0x0C0909, 0x682A20, 0xE4502F, 0xF0A432, 0xD98A5A)),
+    "smoke" to (listOf(0xF1F0EE, 0xDFE0E6, 0x5A6688, 0x2B2C31, 0x54525A, 0x8E8B94, 0xC2BCC6, 0xD9D6E0) to listOf(0x0C0C0E, 0x1A1B20, 0x46506C, 0x0A0A0B, 0x38373D, 0x77747D, 0xA59FAB, 0x8D90A4)),
+)
 
 /** Changing a color without changing how it feels. */
 object Shade {
@@ -78,14 +91,25 @@ object Shade {
     fun accent(hex: String): Pair<Int, Int> { val c = number(hex); return until(c, 0, listOf(0xFFFFFF, 0xF4F5F9), 5.4) to until(c, 0xFFFFFF, listOf(0x1F2130, 0x262938), 7.0) }
     fun pill(accent: Int, dark: Boolean) = (if (dark) listOf(0x3A3F58, 0x262938) else listOf(0xF3F5FC, 0xFFFFFF)).map { mix(it, accent, if (dark) .20 else .11) }
     fun chosen(accent: Int, dark: Boolean) = until(accent, if (dark) 0xFFFFFF else 0, pill(accent, dark), 4.6)
+    /** The film backgrounds' eight colors. Five palettes have hand-picked ones; the rest get theirs from their own shapes, much stronger, with a deep version of the button color for the line. A class lends its color to the two brightest. */
+    fun film(p: GlassPalette, dark: Boolean, classColor: String? = null): List<Int> {
+        fun strong(c: Int, l: Double): Int { val (_, s, h) = evenly(c); return even(l, min(.18, s * 2.4), h) }
+        val out = (film[p.id]?.let { if (dark) it.second else it.first } ?: run {
+            val s = (p.shapes + List(5) { "#C6CADB" }).take(5).map(::number); val (_, c, h) = evenly(number(p.accent)); val line = even(if (dark) .44 else .47, min(.17, c * 1.2), h); val hot = strong(s[1], if (dark) .69 else .73)
+            val paper = if (dark) mix(0x0B0B0F, line, .04) else mix(0xF6F5F6, s[0], .10); val deep = if (dark) 0x09090D else mix(0x26262C, line, .10)
+            listOf(paper, if (dark) mix(paper, line, .18) else mix(paper, s[1], .55), line, deep, mix(deep, hot, if (dark) .38 else .45), hot, strong(s[4], if (dark) .73 else .80), strong(s[0], if (dark) .68 else .78))
+        }).toMutableList()
+        if (classColor != null) { val c = strong(number(classColor), if (dark) .70 else .78); out[6] = c; out[7] = mix(out[7], c, .6) }
+        return out
+    }
     /** A class's color for rings, dots and bars. In the dark, deep colors are lightened until they show on a row. */
     fun tint(hex: String?, dark: Boolean): Int { val c = number(hex); return if (dark) until(c, 0xFFFFFF, listOf(0x262938), 3.1) else c }
 }
 
 enum class TimeOfDay { MORNING, AFTERNOON, EVENING, NIGHT; companion object { fun at(hour: Int) = when (hour) { in 5..11 -> MORNING; in 12..16 -> AFTERNOON; in 17..20 -> EVENING; else -> NIGHT } } }
 
-/** The background's paper and its five shapes. */
-data class Inks(val paper: Int, val shapes: List<Int>, val dark: Boolean) {
+/** The background's paper and its five shapes, and the eight stronger colors of the film backgrounds. */
+data class Inks(val paper: Int, val shapes: List<Int>, val dark: Boolean, val film: List<Int>) {
     /** One shape's color with the Color slider applied, still readable. */
     fun shown(i: Int, t: Tune): Int {
         val c = shapes[i]; val up = (t.color - 0.5) * 2
@@ -100,7 +124,7 @@ data class Inks(val paper: Int, val shapes: List<Int>, val dark: Boolean) {
             val all = shapes.toMutableList()
             // A class tints two of the five shapes. All five at once made opening one feel like another app.
             if (classColor != null) { val (a, b) = family(classColor, dark); all[1] = a; all[4] = b }
-            return Inks(paper, all.map { readable(it, dark) }, dark)
+            return Inks(paper, all.map { readable(it, dark) }, dark, Shade.film(palette, dark, classColor))
         }
         /** Moves a shape toward white, or black in dark mode, just until the quietest text reads on it at 4.5 to 1. */
         private fun readable(c: Int, dark: Boolean) = Shade.until(c, if (dark) 0 else 0xFFFFFF, listOf(if (dark) 0xB6BAD0 else 0x4A4E66), 4.55)
@@ -137,7 +161,26 @@ data class Inks(val paper: Int, val shapes: List<Int>, val dark: Boolean) {
     }
 }
 
-/** What moves behind everything. */
-enum class Backdrop(val id: String, val label: String) { INK("ink", "Soft Shapes"), PLAIN("plain", "Still"), BLANK("blank", "Blank"); val moves get() = this == INK }
+/** What moves behind everything. Most take their colors from the palette, so any of them goes with any palette. */
+enum class Backdrop(val label: String) {
+    INK("Soft Shapes"), EDGE("Edge"), BEND("Bend"), COVE("Cove"), RISE("Rise"), SWELL("Swell"), DUNES("Dunes"), DRIFT("Drift"), FLARE("Flare"), VEIL("Veil"), GLOW("Glow"), PRISM("Prism"), MAP("Map"),
+    WINTER("Winter"), STRINGS("String Lights"), VILLAGE("Village Lights"), MIDNIGHT("Midnight"), ROSE("Rose"), CLOVER("Clover"), BLOSSOM("Blossom"), SUMMER("Summer Night"), MOONLIGHT("Moonlight"), HARVEST("Harvest"), PLAIN("Still"), BLANK("Blank"), OWN("Your Own");
+    /** What the iPhone and Mac call it. */
+    val id = name.lowercase()
+    /** Film gradients: strong color, real black and grain. */
+    val film get() = this in EDGE..VEIL
+    /** The seasonal ones, with colors of their own. */
+    val sky get() = skies[this]
+    /** Worked out pixel by pixel, which older phones can't do. */
+    val drawn get() = this in EDGE..HARVEST
+    val moves get() = this != PLAIN && this != BLANK && this != OWN
+    val christmas get() = this == STRINGS || this == VILLAGE
+    /** Strong enough that titles and controls need a calmer patch behind them. */
+    val strong get() = film || sky != null || this == OWN
+    companion object { fun of(id: String?) = entries.firstOrNull { it.id == id } }
+}
 /** The sliders, from 0 to 1. Light and dark each keep their own. */
-@Serializable data class Tune(val opacity: Double = 1.0, val color: Double = 0.5, val softness: Double = 0.45, val speed: Double = 0.4)
+@Serializable data class Tune(val opacity: Double = 1.0, val color: Double = 0.5, val softness: Double = 0.45, val grain: Double = 0.5, val speed: Double = 0.4) {
+    /** Your own picture starts sharp, and a little pale so words read over it. */
+    companion object { val own = Tune(opacity = .8, softness = .0); fun start(b: Backdrop) = if (b == Backdrop.OWN) own else Tune() }
+}

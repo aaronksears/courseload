@@ -43,10 +43,10 @@ import kotlinx.serialization.Serializable
     }
 }
 
-@Serializable private data class Said(val recordingId: String, val title: String = "", val classId: String? = null, val date: String = "", val start: Double = 0.0, val snippet: String = "")
-@Serializable private data class Written(val id: String, val title: String = "", val classId: String? = null, val date: String? = null, val snippet: String? = null)
-@Serializable private data class Only(val id: String)
-@Serializable private data class Found(val assignments: List<Only> = emptyList(), val lectures: List<Said> = emptyList(), val notes: List<Written>? = null)
+@Serializable internal data class Said(val recordingId: String, val title: String = "", val classId: String? = null, val date: String = "", val start: Double = 0.0, val snippet: String = "")
+@Serializable internal data class Written(val id: String, val title: String = "", val classId: String? = null, val date: String? = null, val snippet: String? = null)
+@Serializable internal data class Only(val id: String)
+@Serializable internal data class Found(val assignments: List<Only> = emptyList(), val lectures: List<Said> = emptyList(), val notes: List<Written>? = null)
 private class Hit(val id: String, val icon: String, val title: String, val detail: String, val end: String = "", val klass: Klass? = null, val run: () -> Unit)
 
 /** Finds classes, assignments, notes, and words said in lectures. */

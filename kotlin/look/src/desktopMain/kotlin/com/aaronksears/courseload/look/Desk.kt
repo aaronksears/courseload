@@ -2,6 +2,7 @@
 
 package com.aaronksears.courseload.look
 
+import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
@@ -40,4 +41,17 @@ class DeskPen(plain: File, bold: File) : MathPen {
         }
         c.restore()
     }
+}
+
+actual val canPaint get() = true
+internal actual class Program actual constructor(source: String) {
+    private val effect = org.jetbrains.skia.RuntimeEffect.makeForShader(source)
+    actual fun brush(u: FloatArray): androidx.compose.ui.graphics.Brush {
+        val b = java.nio.ByteBuffer.allocate(u.size * 4).order(java.nio.ByteOrder.nativeOrder()); u.forEach(b::putFloat)
+        return androidx.compose.ui.graphics.ShaderBrush(effect.makeShader(org.jetbrains.skia.Data.makeFromBytes(b.array()), null, null).asComposeShader())
+    }
+}
+internal actual fun pixels(w: Int, h: Int, argb: IntArray): ImageBitmap {
+    val b = java.nio.ByteBuffer.allocate(w * h * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN); argb.forEach(b::putInt)
+    return org.jetbrains.skia.Image.makeRaster(org.jetbrains.skia.ImageInfo(w, h, org.jetbrains.skia.ColorType.BGRA_8888, org.jetbrains.skia.ColorAlphaType.PREMUL), b.array(), w * 4).toComposeImageBitmap()
 }

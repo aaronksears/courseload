@@ -55,7 +55,6 @@ class Host(val web: WebHost, val batteryOk: () -> Boolean, val askBattery: () ->
 val LocalHost = staticCompositionLocalOf<Host> { error("No host") }
 /** The room the tabs take at the bottom. */
 val LocalFoot = compositionLocalOf { 0.dp }
-@Serializable private data class Made(val palettes: List<GlassPalette> = emptyList())
 
 /** The time now, again at every minute. */
 @Composable fun minute(every: Long = 60_000): LocalDateTime { val t by produceState(LocalDateTime.now()) { while (true) { delay(every - System.currentTimeMillis() % every); value = LocalDateTime.now() } }; return t }
@@ -72,11 +71,11 @@ val LocalDateTime.minutes get() = hour * 60 + minute
 @Composable fun Frost(host: Host) {
     val c = LocalContext.current; val looks = Planner.looks; val n = Planner.nav; val d by store.data.collectAsState(); val session by Session.state.collectAsState(); val awake = resumed()
     val dark = when (looks.mode) { Mode.AUTO -> isSystemInDarkTheme(); Mode.LIGHT -> false; Mode.DARK -> true }
-    val hues = remember(dark, looks.palette) { Hues(dark, looks.palette) }; val faces = remember { faces(c.assets) }; val touched = remember { Touched() }
+    val hues = remember(dark, looks.palette, looks.backdrop) { Hues(dark, looks.palette, looks.backdrop) }; val faces = remember { faces(c.assets) }; val touched = remember { Touched() }
     val still = remember(awake) { Settings.Global.getFloat(c.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }; val resting = saving() || still || !awake
     SideEffect { host.bars(!dark, hues.page.toArgb()) }
     LaunchedEffect(session?.token, awake) { if (awake && session != null) { store.load(); runCatching { store.get<Made>("/preferences/glass-palettes") }.onSuccess { looks.made(it.palettes) } } }
-    CompositionLocalProvider(LocalHues provides hues, LocalFaces provides faces, LocalStill provides still, LocalData provides d, LocalNav provides n, LocalHost provides host, LocalParty provides touched) { Dress { Frame(n, !resting) } }
+    CompositionLocalProvider(LocalHues provides hues, LocalFaces provides faces, LocalStill provides still, LocalData provides d, LocalNav provides n, LocalHost provides host, LocalParty provides touched, LocalOwn provides { m, on -> OwnPicture(m, on) }) { Dress { Frame(n, !resting) } }
 }
 
 @Composable private fun Frame(n: Nav, moving: Boolean) {
@@ -89,6 +88,7 @@ val LocalDateTime.minutes get() = hour * 60 + minute
     } }
     var party by remember { mutableStateOf<Party?>(null) }; val touched = LocalParty.current; val dark by rememberUpdatedState(h)
     LaunchedEffect(Unit) { store.finished.collect { a -> if (a == null) return@collect; store.finished.value = null; val all = store.data.value; Finish.of(a, all.work)?.let { f -> party = Party(f, f.classes.map { dark.tint(all.klass(it)?.color) }, touched.touched?.takeIf { System.currentTimeMillis() - touched.time < 1500 }) } } }
+    val stage = remember { EffectStage() }
     Box(Modifier.fillMaxSize().semantics { isTraversalGroup = true }) {
         Background(inks, looks.backdrop, looks.tune(h.dark), moving && !n.recording)
         val meeting = if (d.loaded) Schedule.classMeeting(now, d.classes.map { it.info }) else null; val rec by Recorder.state.collectAsState(); val heard = LecturePlayer.rec?.takeIf { r -> !rec.active && page is Page.Lecture && r.parts.any { it.playable } }; val strip = rec.active || !n.writing && (heard != null || meeting != null)
@@ -101,7 +101,7 @@ val LocalDateTime.minutes get() = hour * 60 + minute
                 if (same && deeper != 0) (fadeIn(tween(200)) + slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it / 7 * deeper.coerceIn(-1, 1) }) togetherWith (fadeOut(tween(110)) + slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { -it / 9 * deeper.coerceIn(-1, 1) })
                 else fadeIn(tween(170)) togetherWith fadeOut(tween(100))
             }) { (place, depth, p) -> keep.SaveableStateProvider("$place$depth${(p as? Page.Work)?.id ?: (p as? Page.Lecture)?.id ?: (p as? Page.Note)?.id ?: (p as? Page.Hand)?.id ?: (p as? Page.Class)?.id ?: (p as? Page.Missed)?.run { klass + date } ?: ""}") { when (p) {
-                Page.Home -> when (place) { Place.WEEK -> Week(); Place.LECTURES -> Lectures(); Place.NOTES -> Notes(); else -> Today() }; is Page.Note -> NotePage(p); is Page.Hand -> HandPageView(p.id); is Page.Class -> ClassPage(p.id); is Page.Missed -> MissedPage(p); is Page.Lecture -> LecturePage(p); Page.All -> All(); Page.Search -> Search(); is Page.Work -> WorkPage(p.id); is Page.Classic -> Classic(p, p === page)
+                Page.Home -> when (place) { Place.WEEK -> Week(); Place.LECTURES -> Lectures(); Place.NOTES -> Notes(); else -> Effects(looks.effect, looks.backdrop, moving && !n.recording, stage) { Today() } }; is Page.Note -> NotePage(p); is Page.Hand -> HandPageView(p.id); is Page.Class -> ClassPage(p.id); is Page.Missed -> MissedPage(p); is Page.Lecture -> LecturePage(p); Page.All -> All(); Page.Search -> Search(); is Page.Work -> WorkPage(p.id); is Page.Classic -> Classic(p, p === page)
             } } }
         }
         AnimatedVisibility(!typing, Modifier.align(Alignment.BottomCenter), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut(tween(80))) {

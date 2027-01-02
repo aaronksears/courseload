@@ -54,3 +54,12 @@ class DroidPen(private val plain: android.graphics.Typeface, private val bold: a
         c.restore()
     }
 }
+
+actual val canPaint get() = android.os.Build.VERSION.SDK_INT >= 33
+@androidx.annotation.RequiresApi(33) internal actual class Program actual constructor(source: String) {
+    private val shader = android.graphics.RuntimeShader(source)
+    actual fun brush(u: FloatArray): androidx.compose.ui.graphics.Brush { shader.setFloatUniform("u", u); return androidx.compose.ui.graphics.ShaderBrush(shader) }
+}
+internal actual fun pixels(w: Int, h: Int, argb: IntArray): ImageBitmap {
+    val b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888); val x = java.nio.IntBuffer.wrap(IntArray(argb.size) { val c = argb[it]; c and 0xFF00FF00.toInt() or (c shr 16 and 255) or (c and 255 shl 16) }); b.copyPixelsFromBuffer(x); return b.asImageBitmap()
+}

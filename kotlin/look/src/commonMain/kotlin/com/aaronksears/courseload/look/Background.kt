@@ -3,6 +3,8 @@ package com.aaronksears.courseload.look
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -55,17 +57,36 @@ private object Drift { var elapsed by mutableDoubleStateOf(40.0); val start = Li
 
 /** The moving background. It rests when `awake` is false: animations off, battery saver, or the app out of sight. */
 @Composable fun Background(inks: Inks, scene: Backdrop, tune: Tune, awake: Boolean, modifier: Modifier = Modifier) {
-    LaunchedEffect(awake, scene, tune.speed) { if (awake && scene.moves && tune.speed > 0) while (true) { delay(100); Drift.elapsed += .1 * tune.speed / .4 } }
+    LaunchedEffect(awake, scene, tune.speed) { if (awake && scene.moves && tune.speed > 0) while (true) { delay(100); Drift.elapsed += .1 * tune.speed / .4 * if (scene.film) 1.7 else 1.0 } } // the film ones have less to them, so they drift a little faster
     val ring = remember { Animatable(1f) }; var drop by remember { mutableStateOf<Drop?>(null) }
     if (awake) LaunchedEffect(Unit) { drops.collect { drop = it; ring.snapTo(0f); ring.animateTo(1f, tween(1900, easing = CubicBezierEasing(.16f, .8f, .3f, 1f))) } }
-    Crossfade(Triple(inks, scene, if (scene == Backdrop.BLANK) Tune() else tune.copy(speed = 0.0)).let { if (it.second == Backdrop.BLANK) Triple(inks.copy(shapes = emptyList()), it.second, it.third) else it }, modifier.fillMaxSize().clipToBounds(), if (LocalStill.current) snap() else tween(700)) { (ink, back, t) -> Shapes(ink, back, t, back.moves) }
+    val h = hue
+    Crossfade(inks to scene, modifier.fillMaxSize().clipToBounds(), if (LocalStill.current) snap() else tween(700)) { (ink, back) -> Scene(ink, back, tune, back.moves, awake) }
+    // Titles and tabs sit right on the background, so the strong ones are calmer there. The seasonal ones are calm already, and their lights are at the top.
+    if (scene.strong) { val k = if (scene.sky == null) 1f else .3f
+        Canvas(Modifier.fillMaxSize()) { val a = 300.dp(this); drawRect(Brush.verticalGradient(listOf(h.calm.copy(.72f * k), h.calm.copy(.5f * k), h.calm.copy(0f)), endY = a), size = Size(size.width, a)); val z = 260.dp(this)
+            drawRect(Brush.verticalGradient(0f to h.calm.copy(0f), .5f to h.calm.copy(.62f), 1f to h.calm.copy(.8f), startY = size.height - z, endY = size.height), Offset(0f, size.height - z), Size(size.width, z)) } }
     Canvas(Modifier.fillMaxSize()) { drop?.takeIf { ring.value < 1f }?.let { d -> val r = 450.dp(this) * (.08f + 1.07f * ring.value); val a = if (ring.value < .15f) ring.value / .15f else (1 - ring.value) / .85f
         drawCircle(Brush.radialGradient(0f to d.color.copy(.15f * a), .55f to d.color.copy(.6f * a), 1f to d.color.copy(0f), center = d.at, radius = max(1f, r)), r, d.at) } }
 }
 private fun Int.dp(d: DrawScope) = this * d.density
 
-/** One still or drifting picture of it, also used for the small ones you choose from. */
-@Composable fun Shapes(inks: Inks, scene: Backdrop, tune: Tune, moving: Boolean, modifier: Modifier = Modifier) {
+/** Your own photo or video, filling the space it's given. `playing` is false for the small ones. */
+val LocalOwn = staticCompositionLocalOf<@Composable (Modifier, playing: Boolean) -> Unit> { { _, _ -> } }
+
+/** One still or drifting picture of a background, also used for the small ones you choose from: `zoom` fits more of it in those. */
+@Composable fun Scene(inks: Inks, scene: Backdrop, tune: Tune, moving: Boolean, awake: Boolean = false, modifier: Modifier = Modifier, small: Boolean = false) = when {
+    // A layer of its own, so it's only worked out again when it has moved, however often what's over it changes.
+    scene.drawn -> Canvas(modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; clip = true }) { paint(scene, inks, tune, if (moving) Drift.elapsed else 40.0, if (small && scene.sky != null) max(1f, 560 * density / size.minDimension) else 1f) }
+    scene == Backdrop.OWN -> Box(modifier.fillMaxSize().background(rgb(inks.paper)).clipToBounds()) { LocalOwn.current(Modifier.fillMaxSize().graphicsLayer {
+        alpha = tune.opacity.toFloat(); val sigma = tune.softness.pow(2) * size.maxDimension * .05; if (sigma > .6) { val r = ((sigma - .5) / .57735).toFloat(); renderEffect = BlurEffect(r, r, TileMode.Clamp) }
+        if (abs(tune.color - .5) > .01) colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation((if (tune.color < .5) tune.color * 2 else 1 + (tune.color - .5) * 1.4).toFloat()) })
+    }, awake && !small) }
+    scene == Backdrop.BLANK -> Box(modifier.fillMaxSize().background(rgb(inks.paper)))
+    else -> Shapes(inks, scene, tune, moving, modifier)
+}
+
+@Composable private fun Shapes(inks: Inks, scene: Backdrop, tune: Tune, moving: Boolean, modifier: Modifier = Modifier) {
     val all = pieces[scene].orEmpty(); val soft = remember(scene, (tune.softness * 20).roundToInt()) { all.mapIndexed { i, p -> soft(scene, i, p, tune.softness) } }
     val colors = remember(inks, tune.color, scene) { all.map { ColorFilter.tint(rgb(inks.shown(it.color, tune))) } }; val paper = rgb(inks.paper)
     Canvas(modifier.fillMaxSize().clipToBounds()) {
