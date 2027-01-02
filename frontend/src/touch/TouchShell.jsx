@@ -8,7 +8,7 @@ import SearchBox from "../components/SearchBox";
 import { openQuickAdd } from "../components/QuickAdd";
 import { useData } from "../context/DataContext";
 import { useAuth } from "../context/AuthContext";
-import { inAndroidApp } from "../lib/androidApp";
+import { inAndroidApp, useAndroidState } from "../lib/androidApp";
 
 const tabs = [
   { to: "/", label: "Home", icon: Home, end: true },
@@ -133,9 +133,10 @@ function TabBar() {
 // that stays in thumb reach. Pages leave room for the tab bar at the bottom.
 export default function TouchShell({ children }) {
   const { pathname } = useLocation();
+  const { state } = useAndroidState();
   return (
     <div className="min-h-[100dvh]">
-      <TopBar />
+      {!state?.frost && <TopBar />} {/* the app's new style has its own */}
       <main key={pathname} className={inAndroidApp() ? "pb-8" : "pb-[calc(6rem+env(safe-area-inset-bottom))]"}>
         {children}
       </main>

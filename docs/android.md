@@ -6,6 +6,15 @@ screen off and works with no signal. It needs Android 10 or newer.
 The app shows your server's website, with its own tab bar (Home, Week, +, Day,
 **Record**). The Record tab, uploads, the morning digest and updates are native.
 
+## Styles
+
+**Settings > This app** switches between **Classic** (the default) and **New**. New is laid
+out like Liquid Glass on iPhone, with Frost surfaces in place of glass: tabs for Today, Week,
+Add, Lectures and Notes, and recording from the microphone at the top or the strip above the
+tabs. Pages that aren't native yet open in Classic, marked **Classic**.
+[design-b.md](design-b.md#android) lists them. Switching doesn't interrupt a recording.
+To go back, use the semester menu > **Colors and Background > Style**.
+
 ## Put it on a phone
 
 1. On the phone, open your CourseLoad address in Chrome and sign in.
@@ -18,7 +27,7 @@ The app shows your server's website, with its own tab bar (Home, Week, +, Day,
      it back on.
 4. Go back to the website and tap **Open it**. The server address is filled in. Sign
    in with your usual username and password.
-5. In the **Record** tab, tap **Allow long recordings**, so Android doesn't stop a
+5. On the **Record** page, tap **Allow long recordings**, so Android doesn't stop a
    lecture to save battery.
    - **Samsung:** also add CourseLoad under **Settings > Battery > Background usage
      limits > Never auto sleeping apps**.
@@ -84,6 +93,10 @@ uninstall the app first, which deletes recordings that haven't uploaded.
 
 ## How it's put together
 
+Shared with the coming Windows app: `kotlin/core` (data, saving, quick add, uploads; no
+screens; `Adts.kt`, `Journal.kt`, `Upload.kt` and `Schedule.kt` are here) and `kotlin/look`
+(colors, controls, backgrounds, icons, celebrations).
+
 | Part | File in `android/app/src/main/java/com/aaronksears/courseload/` |
 |---|---|
 | Screens, tab bar, messages from the website | `MainActivity.kt`, `ui/` |
@@ -91,6 +104,8 @@ uninstall the app first, which deletes recordings that haven't uploaded.
 | Recording | `Recorder.kt`, `RecorderService.kt`, `Adts.kt` |
 | Saved recordings and uploads | `Journal.kt`, `Upload.kt`, `Uploader.kt` |
 | Class now and lecture numbers | `Schedule.kt` |
+| The New style's pages | `frost/`, started and saved by `Planner.kt` |
 | Digest, updates, sign-in | `Digest.kt`, `Updates.kt`, `Session.kt` |
 
-`./gradlew :app:testDebugUnitTest` in `android/` runs its tests.
+`./gradlew :app:testDebugUnitTest :core:test :look:desktopTest` in `android/` runs the tests.
+`build-apk.sh` runs them too.

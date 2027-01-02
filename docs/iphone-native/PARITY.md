@@ -17,7 +17,8 @@ row only says "Web window", B has its own native version. [design-b.md](../desig
 
 The Android app shows the website's phone layout, so a change to the web app reaches
 it without a new build. "Web page" means exactly that. Its Record tab, tab bar, digest
-and updates are native (see [android.md](../android.md)).
+and updates are native (see [android.md](../android.md)). Its **New** style has native pages for daily
+planning, listed in [design-b.md](../design-b.md#android); the column below describes Classic.
 
 | Feature | Web | iPhone | Mac app | Android |
 |---|---|---|---|---|
@@ -73,11 +74,13 @@ and updates are native (see [android.md](../android.md)).
    (`InAppLinks` in `ios/App/Native/Shell.swift`).
 4. A new server route the iPhone uses needs a test in `backend/tests`.
 5. The class guess, lecture numbers and upload steps also exist in Kotlin
-   (`Schedule.kt` and `Upload.kt` in `android/`). Change them together with
+   (`Schedule.kt` and `Upload.kt` in `kotlin/core`). Change them together with
    `ios/Shared/Schedule.swift`, `ios/App/PartUpload.swift` and `frontend/src/lib/lectures.js`.
    After changing the upload steps, run `ios/tools/upload-tests/run.sh`.
    The Mac app has its own copy in `mac/Sources/CourseLoad/PartUpload.swift`, tested by
    `mac/tools/upload-tests/run.sh`.
-6. Saving notes exists three times: `frontend/src/lib/notes.js`, `ios/Core/NoteStore.swift`
+6. Saving assignments, quick add and planning rules exist in Kotlin too (`kotlin/core`, used by
+   Android's New style). Change them with `ios/Core` and run `:core:test`.
+7. Saving notes exists three times: `frontend/src/lib/notes.js`, `ios/Core/NoteStore.swift`
    and `mac/Sources/CourseLoad/VaultEngine.swift`. After a change, run `npm test`,
    `ios/tools/note-tests/run.sh` and `mac/tools/vault-tests/run.sh`.

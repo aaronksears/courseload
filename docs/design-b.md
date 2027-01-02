@@ -2,7 +2,8 @@
 
 In the app, design A is called **Classic** and design B is called **Liquid Glass**.
 
-It's on the Mac, iPhone and iPad, never the website or Android. The first table is the Mac: every
+It's on the Mac, iPhone and iPad, never the website. Android has its layout without the glass, called **New**
+([below](#android)). The first table is the Mac: every
 feature of design A, and where it is in design B. iPhone and iPad follow. [PARITY.md](iphone-native/PARITY.md) covers the other apps.
 
 | Area | Feature | Design B |
@@ -109,6 +110,25 @@ Pages read `\.pad` from the environment to use two columns.
 | Keyboard | Command-1 to 6 for pages, N add, K search, P play, Shift-Command-R record. Command-comma belongs to iPadOS; adding it again crashes the app |
 | Handwritten pages | In Notes, class pages and lectures, see below |
 | Not built | More than one window |
+
+## Android
+
+Turned on in **Settings > This app**. Classic stays the default. Screens are in
+`android/app/.../frost`, on `kotlin/core` and `kotlin/look`. The layout follows `ios/App/B`; the surfaces are
+**Frost**: softly tinted, slightly see-through, with a light edge and a shadow, and no live blur.
+
+| Page | State |
+|---|---|
+| Tab bar, record strip, semester menu, messages with Undo | Native |
+| Today, Assignments, month, workload | Native |
+| Week as a list or timeline: drag to a day or an hour, move and stretch blocks | Native |
+| Assignment pop-up and page, move, to-dos, quick add, full form | Native |
+| Record | Native |
+| Colors and background: Soft Shapes, Still, Blank; the built-in palettes | Native |
+| Saved days readable offline | Native |
+| Celebrations | Native |
+| Lectures, notes, class pages, study tools, semester setup, Settings | Classic for now |
+| Moving and seasonal backgrounds, falling effects, your own picture, making palettes, the recorder's dark screen | Not built |
 
 ## Handwritten pages
 

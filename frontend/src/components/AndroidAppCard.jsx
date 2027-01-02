@@ -29,6 +29,15 @@ export default function AndroidAppCard() {
         <p className="text-sm text-quiet">Build {state.build}. Recordings are saved on this phone first, then uploaded.</p>
       </div>
 
+      {state.frost !== undefined && ( // an app from before the new style doesn't say
+        <div role="radiogroup" aria-label="Style" className="flex w-full max-w-xs rounded-full border border-line bg-wash/70 p-1 text-sm font-semibold">
+          {[["Classic", false], ["New", true]].map(([label, frost]) => (
+            <button key={label} type="button" role="radio" aria-checked={state.frost === frost} onClick={() => state.frost !== frost && set({ frost })}
+              className={`h-10 flex-1 rounded-full transition ${state.frost === frost ? "bg-ink text-paper" : "text-quiet"}`}>{label}</button>
+          ))}
+        </div>
+      )}
+
       <div className="space-y-3">
         <label className="flex items-center gap-2 text-sm font-semibold text-ink">
           <input type="checkbox" checked={state.allowMobileData} onChange={(e) => set({ allowMobileData: e.target.checked })} />

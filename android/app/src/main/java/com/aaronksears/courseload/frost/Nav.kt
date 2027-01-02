@@ -1,0 +1,83 @@
+package com.aaronksears.courseload.frost
+
+import androidx.compose.runtime.*
+import com.aaronksears.courseload.Planner
+import com.aaronksears.courseload.WebHost
+import com.aaronksears.courseload.core.Assignment
+import com.aaronksears.courseload.core.Day
+import com.aaronksears.courseload.core.QuickAdd
+import com.aaronksears.courseload.ui.RecordHint
+
+enum class Place(val label: String, val icon: String) { TODAY("Today", "sunny"), WEEK("Week", "calendar_month"), LECTURES("Lectures", "graphic_eq"), NOTES("Notes", "sticky_note_2") }
+
+sealed interface Page {
+    data object Home : Page
+    data object All : Page
+    data object Search : Page
+    data class Work(val id: String) : Page
+    /** A page this style doesn't have yet. It's the website's, and says so. */
+    class Classic(val path: String, val title: String) : Page { /** Where its links have taken you. */ var at = path }
+}
+sealed interface Over {
+    data object Add : Over
+    data object Looks : Over
+    data class Work(val id: String) : Over
+    data class Form(val edit: Assignment? = null, val start: QuickAdd? = null) : Over
+}
+
+/** Where you are: a tab, the pages opened on top of it, and a sheet over those. */
+@Stable class Nav {
+    var place by mutableStateOf(Place.TODAY); private set
+    private val stacks = Place.entries.associateWith { mutableStateListOf(when (it) { Place.LECTURES -> Page.Classic("/recordings", "Lectures"); Place.NOTES -> Page.Classic("/notes", "Notes"); else -> Page.Home }) }
+    val stack get() = stacks.getValue(place)
+    val page get() = stack.last()
+    var over by mutableStateOf<Over?>(null)
+    var recording by mutableStateOf(false); var hint by mutableStateOf<RecordHint?>(null)
+    /** Week's day, and whether it shows as hours. */
+    var day by mutableStateOf(Day.today); var hours by mutableStateOf(false)
+    /** Goes up to send a page back to its top. */
+    var top by mutableIntStateOf(0)
+
+    fun pick(p: Place) { if (p != place) place = p else if (stack.size > 1) stack.removeRange(1, stack.size) else top++ }
+    fun push(p: Page) { over = null; if (stack.last() != p) stack += p }
+    fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun week(d: String, asHours: Boolean = false) { over = null; day = d; hours = asHours; place = Place.WEEK; if (stack.size > 1) if (stack.size > 1) stack.removeRange(1, stack.size) }
+    fun classic(path: String, title: String) = push(Page.Classic(path, title))
+    fun record(h: RecordHint? = null) { hint = h; recording = true }
+
+    // The website's own page inside a Classic one: where it was sent, where it is, and how far its history had got.
+    private var waiting: String? = null; private var webAt: String? = null; private var base = 0
+    fun show(web: WebHost, p: Page.Classic) {
+        if (!Planner.stale && !web.failed && webAt == p.at) { waiting = null; return }
+        waiting = bare(p.at)
+        // It loaded before something changed here, so it starts over.
+        if (Planner.stale || webAt == null) { Planner.stale = false; web.reopen(p.at) } else web.go(p.at)
+    }
+    fun settled() { waiting = null }
+    fun cleared() { base = 0 }
+    /** The website says which page it's on. The ones this style has open here instead. */
+    fun arrived(path: String, web: WebHost) {
+        webAt = path; val p = page as? Page.Classic ?: return
+        if (waiting != null) { if (path == waiting) { waiting = null; base = web.depth }; return }
+        if (path == "/" || path == "/week" || path == "/day") open(path) else p.at = path
+    }
+    fun webBack(web: WebHost): Boolean = (!web.failed && waiting == null && web.depth > base && web.view.canGoBack()).also { if (it) web.view.goBack() }
+    private fun bare(s: String) = s.substringBefore('?').substringBefore('#')
+
+    /** The website's address for a page, from a link or a notification. */
+    fun open(path: String) {
+        recording = false; over = null
+        when {
+            path == "/" -> { place = Place.TODAY; if (stack.size > 1) stack.removeRange(1, stack.size) }
+            path == "/week" -> week(Day.today); path == "/day" -> week(Day.today, true)
+            path.startsWith("/assignments/") -> push(Page.Work(path.removePrefix("/assignments/").substringBefore('?')))
+            path == "/recordings" -> place = Place.LECTURES; path == "/notes" -> place = Place.NOTES
+            else -> classic(path, named(path))
+        }
+    }
+    companion object {
+        fun named(path: String) = when { path.startsWith("/classes") -> "Class"; path.startsWith("/settings") -> "Settings"; path.startsWith("/setup") -> "Semester"; path.startsWith("/recordings") || path.startsWith("/lectures") -> "Lecture"; path.startsWith("/notes") -> "Note"; path.startsWith("/exams") -> "Study guide"; path.startsWith("/assignments") -> "Assignment"; else -> "CourseLoad" }
+    }
+}
+val LocalNav = staticCompositionLocalOf<Nav> { error("No nav") }
+val nav: Nav @Composable @ReadOnlyComposable get() = LocalNav.current

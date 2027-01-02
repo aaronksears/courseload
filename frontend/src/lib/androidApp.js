@@ -72,7 +72,7 @@ export function openRecorder(navigate, { classId, recordingId, title } = {}) {
   navigate(`/record${q.size ? `?${q}` : ""}`);
 }
 
-// The app's own settings: { version, build, digest, allowMobileData, uploadDuringClass, batteryOk, uploads, update }.
+// The app's own settings: { version, build, frost (the new style is on), digest, allowMobileData, uploadDuringClass, batteryOk, uploads, update }.
 export function useAndroidState() {
   const [state, setState] = useState(null);
   const refresh = useCallback(() => (inAndroidApp() ? androidRequest("state").then(setState).catch(() => {}) : Promise.resolve()), []);

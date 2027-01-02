@@ -79,6 +79,12 @@ class WebHost(private val activity: MainActivity, private val onMessage: (type: 
         else Session.state.value?.let { open(it.server, it.token, path) }
     }
 
+    /** Loads it from scratch, with the newest data. */
+    fun reopen(path: String) { Session.state.value?.let { open(it.server, it.token, path) } }
+    /** How many pages back there are. */
+    val depth get() = view.copyBackForwardList().currentIndex
+    var onCleared: () -> Unit = {}
+
     fun send(event: String, extra: JSONObject = JSONObject()) { page?.postMessage(extra.put("event", event).toString()) }
 
     fun clear() {
@@ -117,7 +123,7 @@ class WebHost(private val activity: MainActivity, private val onMessage: (type: 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) { page = null }
 
         override fun onPageFinished(view: WebView, url: String?) {
-            if (starting && url != null && ours(Uri.parse(url))) { starting = false; view.clearHistory() }
+            if (starting && url != null && ours(Uri.parse(url))) { starting = false; view.clearHistory(); onCleared() }
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

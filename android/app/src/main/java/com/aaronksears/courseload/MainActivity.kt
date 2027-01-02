@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import com.aaronksears.courseload.frost.Frost
+import com.aaronksears.courseload.frost.Host
 import com.aaronksears.courseload.ui.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -72,18 +74,22 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         webColors = Palette.parse(Prefs.text("colors"))
         web = WebHost(this, ::fromPage)
+        web.onCleared = { Planner.nav.cleared() }
         if (savedInstanceState == null) route(intent)
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(online)
+        if (Recorder.state.value.active) Planner.nav.recording = true
         recording = recording || Recorder.state.value.active || savedInstanceState?.getBoolean("recording") == true
 
         setContent {
             val session by Session.state.collectAsState()
             val palette = webColors.takeIf { session != null } ?: if (isSystemInDarkTheme()) Palette.forest else Palette.sage
+            val frost by Planner.frost.collectAsState()
+            LaunchedEffect(session) { sessionChanged(session) }
+            if (session != null && frost) return@setContent Frost(host)
             SideEffect {
                 window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.rgb(palette.paper.red, palette.paper.green, palette.paper.blue)))
                 WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.dark; isAppearanceLightNavigationBars = !palette.dark }
             }
-            LaunchedEffect(session) { sessionChanged(session) }
             CourseLoadTheme(palette) {
                 if (session == null && !requesting) SignIn(suggested) { address -> requesting = true; web.open(address, null, "/register") }
                 else Shell(signedIn = session != null)
@@ -91,10 +97,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val host by lazy { Host(web, { batteryOk }, ::askBattery, { moveTaskToBack(true) }, { recording = false; webTab = Tab.HOME; Planner.use(false); web.send("state", JSONObject().put("state", state())); web.reopen("/") }) { light, back ->
+        window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(back))
+        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = light; isAppearanceLightNavigationBars = light }
+    } }
+    private val frosted get() = Planner.frost.value && Session.state.value != null
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
         route(intent)
+        if (frosted) { if (intent.hasExtra(PATH)) Planner.nav.open(firstPath); firstPath = "/"; return }
         if (opened != null && firstPath != "/") { web.go(firstPath); firstPath = "/" }
     }
 
@@ -142,8 +155,10 @@ class MainActivity : ComponentActivity() {
 
     private fun sessionChanged(s: Session.State?) {
         if (s == opened) return
+        if (opened != null || s == null) Planner.accountChanged()
         if (s == null) web.clear() else {
             requesting = false
+            if (frosted && firstPath != "/") { Planner.nav.open(firstPath); firstPath = "/" }
             web.open(s.server, s.token, firstPath)
             firstPath = "/"
         }
@@ -153,6 +168,7 @@ class MainActivity : ComponentActivity() {
     private fun showRecord(h: RecordHint?) {
         hint = h
         recording = true
+        if (frosted) Planner.nav.record(h)
         lifecycleScope.launch(Dispatchers.IO) { runCatching { Session.refresh() } }
     }
 
@@ -163,15 +179,16 @@ class MainActivity : ComponentActivity() {
             try { reply(work(), null) } catch (e: Exception) { reply(null, if (e is IOException) "Can't reach your server right now." else e.message ?: "That didn't work.") }
         }
         when (type) {
-            "page" -> Tab.entries.firstOrNull { it.path != null && it.path == str("path") }?.let { webTab = it } ?: run { if (str("path") == "/settings") webTab = null }
+            "page" -> if (frosted) Planner.nav.arrived(str("path") ?: "/", web) else Tab.entries.firstOrNull { it.path != null && it.path == str("path") }?.let { webTab = it } ?: run { if (str("path") == "/settings") webTab = null }
             "colors" -> { val c = m.optJSONObject("colors")?.toString(); Palette.parse(c)?.let { webColors = it; Prefs.put("colors", c); web.view.setBackgroundColor(android.graphics.Color.rgb(it.paper.red, it.paper.green, it.paper.blue)) } }
-            "record" -> if (Recorder.state.value.active) recording = true else showRecord(RecordHint(str("classId"), str("recordingId"), str("title")))
+            "record" -> if (Recorder.state.value.active) { recording = true; Planner.nav.recording = true } else showRecord(RecordHint(str("classId"), str("recordingId"), str("title")))
             "print" -> web.print()
             "signedOut" -> Session.signOut()
             "needSignIn" -> if (Session.state.value == null) { requesting = false; web.clear() } else rescueSignIn()
             "state" -> reply(state(), null)
             "settings.set" -> {
                 for (k in listOf("allowMobileData", "uploadDuringClass")) if (m.has(k)) { Prefs.put(k, m.getBoolean(k)); if (Uploader.state.value.waiting > 0) Uploader.schedule() }
+                if (m.has("frost")) { recording = false; Planner.nav.recording = false; Planner.use(m.getBoolean("frost")); webTab = null; web.send("state", JSONObject().put("state", state())) }
                 if (!m.has("digest")) return reply(state(), null)
                 if (!m.getBoolean("digest")) { Prefs.put("digest", false); Digest.schedule(); return reply(state(), null) }
                 allowNotifications { ok ->
@@ -191,7 +208,7 @@ class MainActivity : ComponentActivity() {
 
     private fun state() = JSONObject()
         .put("build", BuildConfig.VERSION_CODE).put("version", BuildConfig.VERSION_NAME)
-        .put("digest", Digest.on).put("batteryOk", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
+        .put("frost", Planner.frost.value).put("digest", Digest.on).put("batteryOk", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
         .put("allowMobileData", Prefs.flag("allowMobileData", true)).put("uploadDuringClass", Prefs.flag("uploadDuringClass", true))
         .put("update", Updates.available.value?.let { JSONObject().put("build", it.build).put("notes", it.notes) })
 

@@ -47,7 +47,7 @@ Success means the student opens it and knows what to do, and never loses a lectu
 | Website, touch layout | React, in `frontend/src/touch`; also an installable web app |
 | Mac app | Two styles. Classic (A): the website in a native window. Liquid Glass (B): native pages for everything (see `docs/design-b.md`). Both have the recorder, menu bar and hotkeys |
 | iPhone and iPad app | Fully native SwiftUI, with widgets and a Live Activity. The same two styles; Liquid Glass on iPad is laid out like the Mac |
-| Android app | The touch website, plus native sign-in, tab bar, recorder and notifications |
+| Android app | Two styles. Classic: the touch website, plus native sign-in, tab bar, recorder and notifications. New: native pages laid out like the iPhone's Liquid Glass, for daily planning so far; the rest open in Classic |
 
 - `docs/iphone-native/PARITY.md` lists which app has which feature. A shared feature changes in every app it belongs in.
 - Desktop and touch are separate layouts, so a new page needs a route in both. The iPhone app must be ported by hand.
@@ -69,7 +69,7 @@ Success means the student opens it and knows what to do, and never loses a lectu
 
 - The name is CourseLoad. The Docker service is still called `homework-tracker` on purpose.
 - Logo: `docs/images/logo.svg`, with app icons in `frontend/public/`.
-- Two looks, one product. The website, Android and Classic keep a warm "boho" identity. Liquid Glass is a separate design for Mac, iPhone and iPad, and neither is changed to match the other. Both share the name, logo, terms, class colors and plain wording.
+- Two looks, one product. The website and Classic keep a warm "boho" identity. Liquid Glass is a separate design for Mac, iPhone and iPad; Android's New style has its layout and colors on Frost surfaces instead of glass. Neither is changed to match the other. Both share the name, logo, terms, class colors and plain wording.
 - Neither look should seem AI-generated.
 - Plain words. No emojis.
 - Almost no helper text: titles carry it. Don't explain what a page shows, how it works or how to use it. Keep one short sentence only for a problem and its fix, what a delete or replace loses, a cost, or who can see something.

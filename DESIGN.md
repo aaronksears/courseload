@@ -144,7 +144,7 @@ components:
 
 # Design System: CourseLoad Design B
 
-**Scope.** This file covers Design B only: the second look of the native Apple apps, called "Liquid Glass" in Settings. The website, the Android app and Design A keep their own look. Nothing here is a reason to change them, and their palettes are not used here.
+**Scope.** This file covers Design B only: the second look of the native Apple apps, called "Liquid Glass" in Settings. Android's New style uses its layout, palettes and measurements with Frost surfaces instead of glass. The website and Design A (Classic, on Android too) keep their own look. Nothing here is a reason to change them, and their palettes are not used here.
 
 **Where it stands.** The Mac app is built, in `mac/Sources/CourseLoad/B/`. The iPhone and iPad apps are built, in `ios/App/B/`. Sizes and layouts below were measured on the Mac. Anything marked "Mac" is not a size to copy to a touch screen.
 
@@ -449,7 +449,7 @@ Anything sent to Claude first shows the models to choose from, each with its est
 ### Don't:
 
 - **Don't** explain how a page works, why it's built that way, or which gestures to use.
-- **Don't** change the website, Android or Design A to match this file.
+- **Don't** change the website or Design A to match this file.
 - **Don't** use flat buttons. A quiet fill is only for a control already on glass.
 - **Don't** use Apple's stock date and time fields. Use the glass pills.
 - **Don't** use oversaturated color or fixed accent colors.

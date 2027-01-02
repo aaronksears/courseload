@@ -47,15 +47,15 @@ if [[ ! -f "$KEYS/courseload.jks" || ! -f "$KEYS/signing.properties" ]]; then
 fi
 
 # The build number is how many commits have changed the app, so it only goes up.
-COURSELOAD_BUILD="${COURSELOAD_BUILD:-$(git -C "$REPO" rev-list --count HEAD -- android 2>/dev/null || echo 1)}"
+COURSELOAD_BUILD="${COURSELOAD_BUILD:-$(git -C "$REPO" rev-list --count HEAD -- android kotlin 2>/dev/null || echo 1)}"
 [[ "$COURSELOAD_BUILD" -ge 1 ]] || COURSELOAD_BUILD=1
 export COURSELOAD_BUILD
-if [[ -n "$(git -C "$REPO" status --porcelain -- android 2>/dev/null)" ]]; then
-  echo "Note: android/ has changes that aren't committed, so this build shares its number with the last commit."
+if [[ -n "$(git -C "$REPO" status --porcelain -- android kotlin 2>/dev/null)" ]]; then
+  echo "Note: android/ or kotlin/ has changes that aren't committed, so this build shares its number with the last commit."
 fi
 
 echo "Building CourseLoad for Android (build $COURSELOAD_BUILD)…"
-(cd "$HERE" && ./gradlew --console=plain -q :app:testDebugUnitTest :app:assembleRelease)
+(cd "$HERE" && ./gradlew --console=plain -q :core:test :look:desktopTest :app:testDebugUnitTest :app:assembleRelease)
 mkdir -p "$HERE/build"
 APK="$HERE/build/CourseLoad.apk"
 cp "$HERE/app/build/outputs/apk/release/app-release.apk" "$APK"
