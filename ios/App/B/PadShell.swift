@@ -156,7 +156,7 @@ struct PadShell: View {
                         }
                     }
                 }
-            }.padding(.horizontal, 12).padding(.bottom, 8).padding(.top, -6)
+            }.padding(.horizontal, 12).padding(.bottom, 8).padding(.top, 8)
         }
         .scrollIndicators(.hidden).dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .safeAreaBar(edge: .bottom, spacing: 0) { foot }.scrollEdgeEffectStyle(.soft, for: .bottom).ignoresSafeArea(.keyboard)
