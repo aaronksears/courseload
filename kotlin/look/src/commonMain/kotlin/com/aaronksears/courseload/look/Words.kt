@@ -2,6 +2,7 @@ package com.aaronksears.courseload.look
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.*
@@ -35,10 +36,11 @@ fun words(face: FontFamily, size: Double, weight: Int, color: Color, tight: Doub
     BasicText(s, if (title) modifier.semantics { heading() } else modifier, words(LocalFaces.current.text, size.toDouble(), weight, color, tight, tall, digits).copy(textDecoration = if (strike) TextDecoration.LineThrough else null, textAlign = align, hyphens = if (lines > 1) Hyphens.Auto else Hyphens.None, lineBreak = LineBreak.Paragraph),
         maxLines = lines, overflow = TextOverflow.Ellipsis, autoSize = if (fit) TextAutoSize.StepBased((size.toDouble() * .62).sp, size.toDouble().sp, .5.sp) else null)
 
-/** An icon by its name in Symbols.kt. Its size doesn't follow the text size, so it always fits where it's put. */
+/** An icon by its name in Symbols.kt. Its size doesn't follow the text size, so it always fits where it's put.
+ * The font's line is taller than the icon but even around it, so it's centered whole and not squeezed into the box. */
 @Composable fun Symbol(name: String, size: Dp = 24.dp, color: Color = hue.ink, fill: Boolean = false, label: String? = null, modifier: Modifier = Modifier) {
     val f = LocalFaces.current; val sp = with(LocalDensity.current) { size.toSp() }
     val said = if (label == null) Modifier.clearAndSetSemantics { } else Modifier.clearAndSetSemantics { contentDescription = label }
-    Box(modifier.size(size).then(said), Alignment.Center) { BasicText(glyph(name), style = TextStyle(color, sp, if (fill) FontWeight.W700 else FontWeight.W500, fontFamily = if (fill) f.fill else f.line, lineHeight = sp), softWrap = false, overflow = TextOverflow.Visible) }
+    Box(modifier.size(size).then(said), Alignment.Center) { BasicText(glyph(name), Modifier.wrapContentSize(unbounded = true), style = TextStyle(color, sp, if (fill) FontWeight.W700 else FontWeight.W500, fontFamily = if (fill) f.fill else f.line), softWrap = false, overflow = TextOverflow.Visible) }
 }
 private fun glyph(name: String): String = (symbols[name] ?: symbols.getValue("star")).let { if (it < 0x10000) it.toChar().toString() else String(Character.toChars(it)) }

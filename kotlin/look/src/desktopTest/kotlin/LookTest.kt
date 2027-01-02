@@ -1,3 +1,9 @@
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toComposeImageBitmap
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.unit.dp
 import com.aaronksears.courseload.core.ClassIcon
 import com.aaronksears.courseload.look.*
 import kotlin.test.Test
@@ -5,6 +11,17 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class LookTest {
+    /** The plus once sat a tenth of its size too low. */
+    @Test fun iconsSitInTheMiddle() {
+        val f = faces(java.io.File("fonts"))
+        for (name in listOf("add", "close", "pause")) for (fill in listOf(false, true)) {
+            val scene = ImageComposeScene(100, 100) { CompositionLocalProvider(LocalFaces provides f) { Symbol(name, 100.dp, Color.Black, fill) } }
+            val px = try { scene.render().toComposeImageBitmap().toPixelMap() } finally { scene.close() }
+            val rows = (0 until 100).filter { y -> (0 until 100).any { x -> px[x, y].alpha > .5f } }; val cols = (0 until 100).filter { x -> (0 until 100).any { y -> px[x, y].alpha > .5f } }
+            assertEquals(49.5, (rows.first() + rows.last()) / 2.0, 1.5, "$name up and down, filled $fill"); assertEquals(49.5, (cols.first() + cols.last()) / 2.0, 1.5, "$name sideways, filled $fill")
+        }
+    }
+
     @Test fun everyClassIconIsInTheFont() = ClassIcon.all.forEach { assertTrue(hasSymbol(it.symbol), it.symbol) }
 
     /** The same answers as ios/Glass/Look.swift. */
