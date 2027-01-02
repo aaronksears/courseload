@@ -120,6 +120,8 @@ sealed interface Block {
     companion object {
         private val heading = Regex("^(#{1,6})\\s+(.*)$"); private val dot = Regex("^[-*+]\\s+(.*)$"); private val number = Regex("^\\d+[.)]\\s+(.*)$"); private val time = Regex("\\[(\\d{1,2}(?::\\d{2}){1,2})](?!\\()")
         const val SEEK = "https://seek.courseload.invalid/"
+        /** A link that plays or opens something in the app, not a web page. */
+        fun inApp(link: String) = link.startsWith(SEEK) || link.startsWith(StudyGuide.LECTURE)
         /** Turns "[12:34]" and "[1:02:03]" into links that play from there. */
         fun seekLinks(md: String) = time.replace(md) { m -> "[${m.groupValues[1]}]($SEEK${m.groupValues[1].split(':').fold(0) { a, b -> a * 60 + b.toInt() }})" }
 

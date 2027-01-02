@@ -29,6 +29,7 @@ class LecturesTest {
     @Test fun markdown() {
         assertEquals(listOf(Block.Text("Intro\nmore"), Block.Heading(2, "Key"), Block.Items(false, listOf(0 to "a", 1 to "b", 0 to "c")), Block.Items(true, listOf(0 to "x")), Block.Code("- not a list\n\n x"), Block.Rule, Block.Text("end")),
             Block.parse("Intro\nmore\n\n## Key\n- a\n  - b\n- c\n1. x\n```\n- not a list\n\n x\n```\n---\nend"))
+        assertTrue(Block.inApp("${Block.SEEK}3723")); assertTrue(Block.inApp("${StudyGuide.LECTURE}L1/754")); assertFalse(Block.inApp("https://example.com"))
         assertEquals("See [1:02:03](${Block.SEEK}3723) and [04:10](${Block.SEEK}250), not [1:00](http://a)", Block.seekLinks("See [1:02:03] and [04:10], not [1:00](http://a)"))
     }
     @Test fun readsTheServer() { val r = json.decodeFromString<Recording>("""{"id":"a","class_id":null,"date":"2027-01-01","duration_sec":4.5,"marks":[1],"parts":[{"id":"p","duration_sec":4.5,"status":"recording","audio_deleted_at":null}],"photos":[{"id":"x","at_sec":2,"deleted":true}],"new":1}"""); assertFalse(r.parts[0].playable); assertTrue(r.livePhotos.isEmpty()); assertEquals(4.5, r.total, 0.0) }
