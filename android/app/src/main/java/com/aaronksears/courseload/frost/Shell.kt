@@ -75,6 +75,7 @@ val LocalHost = staticCompositionLocalOf<Host> { error("No host") }
                 else fadeIn(tween(170)) togetherWith fadeOut(tween(100))
             }) { (place, depth, p) -> keep.SaveableStateProvider("$place$depth${p.key}") { when (p) {
                 Page.Home -> when (place) { Place.WEEK -> Week(); Place.LECTURES -> Lectures(); Place.NOTES -> Notes(); else -> Effects(looks.effect, looks.backdrop, moving && !n.recording, stage) { Today() } }; is Page.Note -> NotePage(p); is Page.Hand -> HandPageView(p.id); is Page.Class -> ClassPage(p.id, p.part, p.topic); is Page.Guide -> GuidePage(p.exam); is Page.Settings -> SettingsPage(p.part); is Page.Setup -> SetupPage(); is Page.Missed -> MissedPage(p); is Page.Lecture -> LecturePage(p); Page.All -> All(); Page.Search -> Search(); is Page.Work -> WorkPage(p.id); is Page.Classic -> Classic(p, p === page)
+                Page.Week, Page.Day, Page.Lectures, Page.Notes -> {} // tabs here, pages on a PC
             } } }
         }
         AnimatedVisibility(!typing, Modifier.align(Alignment.BottomCenter), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut(tween(80))) {

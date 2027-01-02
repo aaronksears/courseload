@@ -75,7 +75,7 @@ import kotlinx.coroutines.withContext
     val n = nav; val h = hue; val scope = rememberCoroutineScope(); val path = "/recordings/${r.id}/topics"; var t by remember { mutableStateOf<LectureTopics?>(null) }; var s by remember { mutableStateOf<ClaudeSettings?>(null) }; var busy by remember { mutableStateOf(false) }; var failed by remember { mutableStateOf(false) }
     LaunchedEffect(r.id) { t = store.recall(path); runCatching { store.fresh<LectureTopics>(path) }.onSuccess { t = it }.onFailure { failed = t == null }; runCatching { store.get<ClaudeSettings>("/claude/settings") }.onSuccess { s = it } }
     LaunchedEffect(t?.status == "queued") { while (t?.status == "queued") { delay(30_000); runCatching { store.send<LectureTopics>("POST", "$path/check") }.onSuccess { t = it } } }
-    Up(close) { hide -> SheetBar("Topics", { Round("close", "Close") { hide {} } })
+    val inline = LocalInline.current; Up(close) { hide -> SheetBar("Topics", { if (!inline) Round("close", "Close") { hide {} } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding(), Arrangement.spacedBy(14.dp)) {
             val x = t; if (x == null) { if (failed) Empty("Can't reach your server right now.") else Box(Modifier.fillMaxWidth(), Alignment.Center) { Spin() }; return@Column }
             val price = x.estimate?.let { s?.price(s?.model, s?.mode, it.inputTokens, it.outputTokens) }.orEmpty()
@@ -107,9 +107,11 @@ private val stress = listOf("Mentioned in passing", "Covered briefly", "Taught p
         if (again || count > 1) Box { BarIcon("more_horiz", "More for part ${i + 1}", h.quiet) { menu = true }; Choices(menu, { menu = false }) { if (again) Choice(if (p.status == "failed") "Try Again" else "Transcribe Again", "refresh") { menu = false; retry() }; if (count > 1) Choice("Delete", "delete", bad = true) { menu = false; delete() } } } } }
 
 val Material.icon get() = when (kind) { "slides" -> "slideshow"; "reading" -> "menu_book"; "old_exam" -> "quiz"; "notes" -> "sticky_note_2"; "syllabus" -> "assignment"; else -> "description" }
+/** Shows a file in the page, where there's room for it. False if it has to open in another app. */
+val LocalShow = compositionLocalOf<((Material) -> Boolean)?> { null }
 /** Slides, handouts and anything else kept with one lecture. */
 @Composable fun LectureFiles(r: Recording) {
-    val k = r.classId ?: return; val h = hue; val scope = rememberCoroutineScope(); val path = "/classes/$k/materials?lecture_date=${r.date}"; var files by remember { mutableStateOf<List<Material>?>(null) }; var busy by remember { mutableStateOf<String?>(null) }; var naming by remember { mutableStateOf<Material?>(null) }; var removing by remember { mutableStateOf<Material?>(null) }; var failed by remember { mutableStateOf(false) }
+    val show = LocalShow.current; val k = r.classId ?: return; val h = hue; val scope = rememberCoroutineScope(); val path = "/classes/$k/materials?lecture_date=${r.date}"; var files by remember { mutableStateOf<List<Material>?>(null) }; var busy by remember { mutableStateOf<String?>(null) }; var naming by remember { mutableStateOf<Material?>(null) }; var removing by remember { mutableStateOf<Material?>(null) }; var failed by remember { mutableStateOf(false) }
     suspend fun load() { runCatching { store.fresh<List<Material>>(path) }.onSuccess { files = it; failed = false }.onFailure { failed = files == null } }
     LaunchedEffect(path) { files = store.recall(path); load() }
     fun change(f: Material, vararg v: Pair<String, Any?>) { store.act { ask { ok("PATCH", "/materials/${f.id}", element(mapOf(*v))) }; load() } }
@@ -119,7 +121,7 @@ val Material.icon get() = when (kind) { "slides" -> "slideshow"; "reading" -> "m
         busy = null; load(); if (done == l.size) store.say(if (done == 1) "File added." else "$done files added.") } } }
     Part("Files", end = { if (busy == "add") Spin() else Link("Add") { pick() } }) { val l = files
         if (l.isNullOrEmpty()) Empty(if (failed) "Couldn't load this lecture's files." else if (l == null) "Loading…" else "No files.") else Rows(l, 62.dp, id = { it.id }) { f -> var menu by remember { mutableStateOf(0) }
-            Row(verticalAlignment = Alignment.CenterVertically) { Row(Modifier.weight(1f).clickable(f.hasFile && busy == null) { busy = f.id; scope.launch { try { pass("/materials/${f.id}/file", f.filename?.ifEmpty { null } ?: f.title, f.contentType.orEmpty(), false) } finally { busy = null } } }.heightIn(min = 60.dp).padding(start = 14.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Row(Modifier.weight(1f).clickable(f.hasFile && busy == null) { if (show?.invoke(f) == true) return@clickable; busy = f.id; scope.launch { try { pass("/materials/${f.id}/file", f.filename?.ifEmpty { null } ?: f.title, f.contentType.orEmpty(), false) } finally { busy = null } } }.heightIn(min = 60.dp).padding(start = 14.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                 Box(Modifier.size(34.dp).background(h.accent.copy(.13f), RoundedCornerShape(9.dp)), Alignment.Center) { if (busy == f.id) Spin() else Symbol(f.icon, 20.dp, h.accent) }; Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { T(f.title, 16, 600, lines = 2); T(f.kindLabel, 14, color = h.quiet) } }
                 Box { BarIcon("more_horiz", "Options for ${f.title}", h.quiet) { menu = 1 }; Choices(menu > 0, { menu = 0 }) { if (menu == 2) for ((id, s) in Material.kinds) Choice(s, on = f.kind == id) { menu = 0; change(f, "kind" to id) } else { Choice("Rename", "edit") { menu = 0; naming = f }; Choice("Kind", "sell", more = true) { menu = 2 }; Choice("Take Off This Lecture", "do_not_disturb_on") { menu = 0; change(f, "lecture_date" to null) }; MenuLine(); Choice("Delete", "delete", bad = true) { menu = 0; removing = f } } } } } } }
     naming?.let { f -> Naming("Rename file", f.title, "Name", { naming = null }) { change(f, "title" to it) } }

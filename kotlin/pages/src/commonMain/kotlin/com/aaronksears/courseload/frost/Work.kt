@@ -40,8 +40,8 @@ val Kind.icon get() = when (this) { Kind.HOMEWORK -> "edit_note"; Kind.READING -
 /** An assignment over what you were doing. */
 @Composable fun WorkSheet(id: String, close: () -> Unit) {
     val a = data.assignment(id); val n = nav; var removing by remember { mutableStateOf(false) }; LaunchedEffect(a == null) { if (a == null) close() }; if (a == null) return
-    Up(close) { hide ->
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp), Arrangement.SpaceBetween) { Round("close", "Close") { hide {} }; Bar { BarIcon("open_in_full", "Full page") { hide { n.push(Page.Work(id)) } }; BarIcon("edit", "Edit") { hide { n.over = Over.Form(a) } }; More { removing = true } } }
+    val beside = desk && !LocalInline.current; Up(close) { hide ->
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp), Arrangement.SpaceBetween) { Round("close", "Close") { hide {} }; Bar { if (beside) BarIcon("right_panel_open", "Open beside the page") { hide { n.side = id } }; BarIcon("open_in_full", "Full page") { hide { n.push(Page.Work(id)) } }; BarIcon("edit", "Edit") { hide { n.over = Over.Form(a) } }; More { removing = true } } }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 30.dp).navigationBarsPadding().imePadding(), Arrangement.spacedBy(20.dp)) { Work(a, false) { then -> hide(then) } }
     }
     if (removing) Remove(a, { removing = false }) { close() }

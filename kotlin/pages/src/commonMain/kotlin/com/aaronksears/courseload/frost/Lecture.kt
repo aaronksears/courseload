@@ -107,15 +107,15 @@ import kotlinx.coroutines.withContext
     fix?.let { l -> FixSheet(r.id, l, { fix = null }, ::set) }
     photo?.let { id -> PhotoSheet(r, id, { photo = null; again++ }) }
 }
-private fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "transcribing" }?.let { "Transcribing on the Mac. " + (it.progress?.let { x -> "$x%" } ?: "") } ?: when (r.status) { "empty" -> "No audio yet."; "recording" -> "The audio is still uploading."; "waiting" -> "Waiting for the Mac, plugged in or above 40% battery."; "failed" -> "Transcription failed. Try again in Files."; else -> "No speech was found in this recording." }
+fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "transcribing" }?.let { "Transcribing on the Mac. " + (it.progress?.let { x -> "$x%" } ?: "") } ?: when (r.status) { "empty" -> "No audio yet."; "recording" -> "The audio is still uploading."; "waiting" -> "Waiting for the Mac, plugged in or above 40% battery."; "failed" -> "Transcription failed. Try again in Files."; else -> "No speech was found in this recording." }
 
 /** One line of the transcript. They stack into one sheet. */
-@Composable private fun Said(r: Recording, l: Recording.Flat, first: Boolean, last: Boolean, on: Boolean, fixing: Boolean, name: () -> Unit, tap: () -> Unit, fix: () -> Unit, mark: () -> Unit) {
+@Composable fun Said(r: Recording, l: Recording.Flat, first: Boolean, last: Boolean, on: Boolean, fixing: Boolean, name: () -> Unit, tap: () -> Unit, fix: () -> Unit, mark: () -> Unit) {
     val h = hue; var menu by remember { mutableStateOf(false) }; val clip = LocalClipboard.current; val scope = rememberCoroutineScope(); val haptic = LocalHapticFeedback.current; val e = 20.dp
     Column(Modifier.fillMaxWidth().background(h.row, RoundedCornerShape(if (first) e else 0.dp, if (first) e else 0.dp, if (last) e else 0.dp, if (last) e else 0.dp)).padding(start = 8.dp, end = 8.dp, top = if (first) 8.dp else 0.dp, bottom = if (last) 12.dp else 0.dp)) {
         if (l.resumes) Row(Modifier.padding(horizontal = 8.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Box(Modifier.weight(1f).height(1.dp).background(h.line)); T("Recording resumed", 13, 500, h.quiet); Box(Modifier.weight(1f).height(1.dp).background(h.line)) }
         if (l.opens) Box(Modifier.press("Rename", l.speaker != null, scale = .98f, onClick = name).heightIn(min = 44.dp).padding(horizontal = 8.dp), Alignment.CenterStart) { T(r.speaker(l.speaker), 15, 700, h.onChosen, lines = 1) }
-        Box { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) h.accent.copy(.15f) else Color.Transparent).combinedClickable(onClickLabel = if (fixing) "Correct this line" else "Play from here", onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }, onClick = tap).padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(10.dp)) {
+        Box { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) h.accent.copy(.15f) else Color.Transparent).aside { menu = true }.combinedClickable(onClickLabel = if (fixing) "Correct this line" else "Play from here", onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }, onClick = tap).padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(10.dp)) {
             Column(Modifier.widthIn(min = 42.dp), horizontalAlignment = Alignment.End) { T(clock(l.start), 13, color = h.quiet, digits = true, lines = 1, tall = 1.7); if (r.isMarked(l)) Symbol("star", 15.dp, h.accent, true, "Marked") }
             T(l.text, 16, tall = 1.42, modifier = Modifier.weight(1f)); if (fixing) Symbol("edit", 17.dp, h.accent) }
             Choices(menu, { menu = false }) { Choice("Play From Here", "play_arrow") { menu = false; sound.seek(l.start) }; Choice("Fix Typos", "edit") { menu = false; fix() }; Choice("Copy", "content_copy") { menu = false; device.copy(l.text) }; Choice("Mark As Important", "star") { menu = false; mark() } } }
@@ -130,7 +130,7 @@ private fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "
 }
 
 /** Corrects one line, then offers the same correction for the rest of the lecture. */
-@Composable private fun FixSheet(id: String, l: Recording.Flat, close: () -> Unit, set: (Recording) -> Unit) {
+@Composable fun FixSheet(id: String, l: Recording.Flat, close: () -> Unit, set: (Recording) -> Unit) {
     var t by remember { mutableStateOf(l.text) }; var busy by remember { mutableStateOf(false) }; var more by remember { mutableStateOf<FixAgain?>(null) }; val scope = rememberCoroutineScope(); val clean = t.trim().split(Regex("\\s+")).joinToString(" "); val f = remember { FocusRequester() }
     Up(close, tall = true) { hide ->
         fun save(v: String) { if (v == l.text) return hide {}; busy = true; scope.launch { val a = store.ask { send<LineFixed>("PATCH", "/recordings/$id/lines/${l.lineId}", element(mapOf("was" to l.text, "text" to v))) }; busy = false; if (a != null) { set(a.recording); if (a.again != null) more = a.again else hide {} } } }
@@ -154,7 +154,7 @@ private fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "
         Choices(open, { open = false }) { for ((k, s) in options) Choice(s, on = k == on, dot = dot(k)) { open = false; set(k) } } } } }
 @Composable private fun ClassLine(id: String, set: (String) -> Unit) { val d = data; val h = hue; PickLine("Class", d.klass(id)?.name ?: "No class", d.classes.filter { it.archived != true || it.id == id }.map { it.id to it.name } + ("" to "No class"), id, { k -> d.klass(k)?.let { h.tint(it.color) } }, set) }
 
-@Composable private fun DetailsSheet(r: Recording, close: () -> Unit, save: (Array<Pair<String, Any?>>) -> Unit) {
+@Composable fun DetailsSheet(r: Recording, close: () -> Unit, save: (Array<Pair<String, Any?>>) -> Unit) {
     var title by remember { mutableStateOf(r.title) }; var k by remember { mutableStateOf(r.classId.orEmpty()) }; var date by remember { mutableStateOf(r.date) }; var kind by remember { mutableStateOf(r.kind) }
     Up(close, tall = true) { hide -> SheetBar("Edit details", { Link("Cancel") { hide {} } }) { Push("Save", kind = Push_.MAIN, small = true) { hide { save(arrayOf("title" to title.trim(), "class_id" to k.ifEmpty { null }, "date" to date, "kind" to kind)) } } }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding().imePadding(), Arrangement.spacedBy(16.dp)) {

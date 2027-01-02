@@ -25,7 +25,7 @@ fun Http.ok(method: String, path: String, json: JSONObject? = null): Reply = sen
 }
 
 /** Sends one part: the same steps and piece sizes as ios/App/Uploader.swift. */
-class PartUpload(private val store: JournalStore, private val http: Http) {
+class PartUpload(private val store: JournalStore, private val http: Http, /** "android" or "windows". */ private val source: String = "android") {
     /** Returns the recording's id once everything has arrived, or null if there's more to do. */
     fun run(id: String): String? {
         var j = store.get(id) ?: return null
@@ -48,7 +48,7 @@ class PartUpload(private val store: JournalStore, private val http: Http) {
         // 2. This part of it.
         val pid = j.partId ?: run {
             val r = http.send("POST", "/recordings/$rid/parts", JSONObject()
-                .put("source", "android").put("original_name", "recording.aac").put("content_type", "audio/aac")
+                .put("source", source).put("original_name", "recording.aac").put("content_type", "audio/aac")
                 .put("started_at", Instant.ofEpochMilli(j.startedAt).truncatedTo(ChronoUnit.SECONDS).toString()))
             if (r.status == 404) { store.orphan(id); return null }
             if (!r.ok) throw HttpError(r.status, r.detail.ifEmpty { "Server error ${r.status}" })

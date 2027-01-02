@@ -1,5 +1,10 @@
 package com.aaronksears.courseload.look
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -47,11 +52,22 @@ private val shadow = rgb(0x141833)
 /** On for buttons at the top of a sheet: a finger that slides a little while pressing still presses, instead of dragging the sheet. */
 val LocalFirm = staticCompositionLocalOf { false }
 
+/** On a PC: how many pixels one of these pages' points takes, which is a little less than on a phone. 0 on a phone. */
+val LocalDesk = staticCompositionLocalOf { 0f }
+val desk: Boolean @Composable @ReadOnlyComposable get() = LocalDesk.current > 0
+/** The pages made for a finger, drawn at a PC's size. Windows that open over the page start at full size, so they ask again. */
+@Composable fun Snug(content: @Composable () -> Unit) { val k = LocalDesk.current; if (k > 0) CompositionLocalProvider(LocalDensity provides androidx.compose.ui.unit.Density(k, LocalDensity.current.fontScale), content = content) else content() }
+/** How many text fields have the cursor. Keys belong to them first. */
+object Typing { var count = 0; val now get() = count > 0 }
+/** Lights up under the pointer. */
+@Composable fun Modifier.glow(source: MutableInteractionSource, shape: Shape = CircleShape): Modifier { if (!desk) return this; val on by source.collectIsHoveredAsState(); val a by animateFloatAsState(if (on) 1f else 0f); val ink = hue.ink
+    return hoverable(source).drawWithContent { drawContent(); if (a > 0) drawOutline(shape.createOutline(size, layoutDirection, this), ink.copy(.06f * a)) } }
+
 /** Pressing it gives a little. */
 @Composable fun Modifier.press(label: String? = null, enabled: Boolean = true, role: Role = Role.Button, scale: Float = .95f, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }; val down by source.collectIsPressedAsState()
     val s by animateFloatAsState(if (down) scale else 1f, spring(if (down) 1f else .5f, 900f))
-    return graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else .45f }.clickable(source, null, enabled, role = role, onClickLabel = label, onClick = onClick).then(if (enabled && LocalFirm.current) Modifier.firm(source, onClick) else Modifier)
+    return graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else .45f }.then(if (enabled) Modifier.glow(source) else Modifier).clickable(source, null, enabled, role = role, onClickLabel = label, onClick = onClick).then(if (enabled && LocalFirm.current) Modifier.firm(source, onClick) else Modifier)
 }
 @Composable private fun Modifier.firm(source: MutableInteractionSource, tap: () -> Unit): Modifier { val go by rememberUpdatedState(tap); return pointerInput(source) { awaitEachGesture {
     val first = awaitFirstDown(); first.consume(); val held = PressInteraction.Press(first.position); source.tryEmit(held); var done = false
@@ -132,7 +148,8 @@ internal expect fun Modifier.systemGestureExclusion2(): Modifier
 /** A place to type. */
 @Composable fun Entry(value: String, hint: String, modifier: Modifier = Modifier, size: Number = 16, weight: Int = 400, single: Boolean = true, bare: Boolean = false, end: Boolean = false, lines: Int = 1, keyboard: KeyboardOptions = KeyboardOptions.Default, actions: KeyboardActions = KeyboardActions.Default, set: (String) -> Unit) {
     var on by remember { mutableStateOf(false) }; val h = hue; val shape = RoundedCornerShape(16.dp); val style = words(LocalFaces.current.text, size.toDouble(), weight, h.ink).let { if (end) it.copy(textAlign = androidx.compose.ui.text.style.TextAlign.End) else it }
-    BasicTextField(value, set, modifier.onFocusChanged { on = it.isFocused }.semantics { if (value.isEmpty()) contentDescription = hint }, textStyle = style, cursorBrush = SolidColor(h.accent), singleLine = single, minLines = lines, keyboardOptions = keyboard, keyboardActions = actions, decorationBox = { field ->
+    DisposableEffect(Unit) { onDispose { if (on) Typing.count-- } }
+    BasicTextField(value, set, modifier.onFocusChanged { if (on != it.isFocused) Typing.count += if (it.isFocused) 1 else -1; on = it.isFocused }.semantics { if (value.isEmpty()) contentDescription = hint }, textStyle = style, cursorBrush = SolidColor(h.accent), singleLine = single, minLines = lines, keyboardOptions = keyboard, keyboardActions = actions, decorationBox = { field ->
         Box(Modifier.fillMaxWidth().then(if (bare) Modifier else Modifier.heightIn(min = 52.dp).background(h.solid.copy(if (h.dark) .7f else .9f), shape).border(if (on) 2.dp else 1.dp, if (on) h.accent else h.line, shape).padding(horizontal = 15.dp, vertical = 14.dp)), if (end) Alignment.CenterEnd else if (single) Alignment.CenterStart else Alignment.TopStart) {
             if (value.isEmpty()) BasicTextHint(hint, size, weight); field() } })
 }

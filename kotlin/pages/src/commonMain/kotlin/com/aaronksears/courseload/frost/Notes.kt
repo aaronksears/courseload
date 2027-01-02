@@ -41,7 +41,7 @@ import kotlinx.coroutines.withContext
 
 private val notes get() = device.notes
 /** Runs something that says what went wrong in its message. */
-private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { say(e.message ?: "That didn't work. Try again.", true) } } }
+fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { say(e.message ?: "That didn't work. Try again.", true) } } }
 
 /** Every note, one semester at a time and one class at a time. A class folds away with a tap on its name. */
 @Composable fun Notes() {
@@ -117,11 +117,11 @@ private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e
         "delete" -> Ask("Delete this note?", "It's deleted in Obsidian too. You can get it back for 30 days.", { over = "" }) { Push("Delete", kind = Push_.BAD, modifier = Modifier.fillMaxWidth()) { over = ""; tools.done(); tell { notes.delete(id); if (n.page == p) n.pop() } }; Push("Cancel", modifier = Modifier.fillMaxWidth()) { over = "" } }
     }
 }
-@Composable private fun Status(s: Saving) { val h = hue; @Composable fun bad(icon: String, t: String) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Symbol(icon, 16.dp, h.late); T(t, 13, 500, h.late, lines = 2) }
+@Composable fun Status(s: Saving) { val h = hue; @Composable fun bad(icon: String, t: String) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Symbol(icon, 16.dp, h.late); T(t, 13, 500, h.late, lines = 2) }
     when (s) { Saving.Saved -> T("Saved", 13, color = h.quiet, lines = 1); Saving.Sending -> T("Saving", 13, color = h.quiet, lines = 1); Saving.Waiting -> bad("cloud_off", "Kept on this ${device.name}"); is Saving.Refused -> bad("warning", s.why) } }
 
 /** The formatting buttons, just above the keyboard. While the cursor is in a formula, how it will look sits over them. */
-@Composable private fun NoteBar(t: NoteTools, modifier: Modifier) { val h = hue; var colors by remember { mutableStateOf(false) }
+@Composable fun NoteBar(t: NoteTools, modifier: Modifier) { val h = hue; var colors by remember { mutableStateOf(false) }
     @Composable fun RowScope.tool(name: String, icon: String, on: Boolean = false, go: () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight().press(onClick = go).semantics { contentDescription = name; selected = on }, Alignment.Center) { Box(Modifier.fillMaxWidth().height(36.dp).background(if (on) h.accent.copy(.17f) else Color.Transparent, CircleShape), Alignment.Center) { Symbol(icon, 22.dp, if (on) h.accent else h.ink) } }
     Capped(1.15f) { Column(modifier.padding(horizontal = 8.dp, vertical = 8.dp).fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
         t.formula?.let { f -> Box(Modifier.raised(RoundedCornerShape(18.dp), 8.dp).padding(horizontal = 16.dp, vertical = 9.dp)) { if (f.isBlank()) T("x^2   \\frac{a}{b}   \\sqrt{x}", 14, color = h.quiet) else Formula(f, 22.dp) } }

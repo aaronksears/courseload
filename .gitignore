@@ -52,3 +52,6 @@ kotlin/**/.kotlin/
 *.jks
 *.keystore
 signing.properties
+
+# Windows app
+windows/build/

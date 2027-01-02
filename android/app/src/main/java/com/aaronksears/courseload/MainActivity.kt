@@ -226,7 +226,7 @@ class MainActivity : ComponentActivity() {
     private fun rescueSignIn() {
         val s = Session.state.value ?: return
         lifecycleScope.launch(Dispatchers.IO) {
-            val status = runCatching { Api(s.server, s.token).send("GET", "/auth/me").status }.getOrDefault(0)
+            val status = runCatching { (Api.current() ?: return@launch).send("GET", "/auth/me").status }.getOrDefault(0)
             runOnUiThread {
                 val recent = System.currentTimeMillis() - lastRescue < 10_000
                 lastRescue = System.currentTimeMillis()

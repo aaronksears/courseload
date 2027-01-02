@@ -1,0 +1,15 @@
+# What GitHub photographs on Windows after each build (Pictures.kt reads it).
+login http://127.0.0.1:8765 demo demo-pass-1
+set b.mode=LIGHT
+shot today
+page week
+shot week
+page day
+shot day
+page all
+shot assignments
+page notes
+wait 1500
+shot notes
+page settings appearance
+shot settings

@@ -6,8 +6,9 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "CourseLoad"
-include(":app", ":core", ":look", ":pages")
-// Shared with the Windows app.
+include(":app", ":core", ":look", ":pages", ":windows")
+project(":windows").projectDir = file("../windows")
+// Shared by both apps.
 project(":core").projectDir = file("../kotlin/core")
 project(":look").projectDir = file("../kotlin/look")
 project(":pages").projectDir = file("../kotlin/pages")

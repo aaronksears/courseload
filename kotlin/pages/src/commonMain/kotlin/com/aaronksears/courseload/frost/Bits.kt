@@ -2,6 +2,11 @@
 
 package com.aaronksears.courseload.frost
 
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.composed
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -50,33 +55,58 @@ val large: Boolean @Composable @ReadOnlyComposable get() = LocalDensity.current.
 
 /** A sheet that comes up from the bottom. Half the screen first unless it's `tall`. */
 @Composable fun Up(close: () -> Unit, tall: Boolean = false, scrim: Boolean = true, content: @Composable ColumnScope.(hide: (() -> Unit) -> Unit) -> Unit) {
+    if (desk && LocalInline.current) return CompositionLocalProvider(LocalInline provides false) { Column(Modifier.padding(top = 12.dp)) { content { then -> close(); then() } } }
+    if (desk) return Card(close, content)
     val s = rememberModalBottomSheetState(skipPartiallyExpanded = tall); val scope = rememberCoroutineScope()
     val hide: (() -> Unit) -> Unit = { then -> scope.launch { try { s.hide() } finally { close(); then() } }; Unit }
     ModalBottomSheet(close, sheetState = s, sheetMaxWidth = 640.dp, shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), containerColor = hue.page, contentColor = hue.ink, scrimColor = if (scrim) Color.Black.copy(if (hue.dark) .5f else .28f) else Color.Transparent,
         contentWindowInsets = { BottomSheetDefaults.modalWindowInsets.only(WindowInsetsSides.Top) },
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(38.dp, 5.dp).background(hue.ink.copy(.2f), CircleShape)) }) { Box { Column { content(hide) }; Toast(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp)) } }
 }
+/** Where a PC's sheet opens from: the spot you clicked, or the middle of the window. In the window's pixels. */
+class Anchor(val at: androidx.compose.ui.geometry.Offset?, val wide: Dp = 470.dp, /** Under the spot, ending at it: for the buttons at the top right. */ val below: Boolean = false)
+/** On a PC, a sheet can be part of the page instead of a window over it. */
+val LocalInline = compositionLocalOf { false }
+val LocalAnchor = compositionLocalOf { Anchor(null) }
+/** What Esc closes on a PC, the newest first. */
+object Escape { private val all = ArrayList<() -> Unit>(); fun go(): Boolean { val f = all.lastOrNull() ?: return false; f(); return true }
+    @Composable fun Closes(close: () -> Unit) { val now by rememberUpdatedState(close); DisposableEffect(Unit) { val f = { now() }; all += f; onDispose { all -= f } } } }
+@Composable private fun Card(close: () -> Unit, content: @Composable ColumnScope.(hide: (() -> Unit) -> Unit) -> Unit) { val a = LocalAnchor.current; val shape = RoundedCornerShape(26.dp); val h = hue
+    Escape.Closes(close); val hide: (() -> Unit) -> Unit = { then -> close(); then() }
+    val card = @Composable { most: Dp -> Snug { CompositionLocalProvider(LocalAnchor provides Anchor(null)) { Box(Modifier.width(a.wide).heightIn(max = most).dropShadow(shape, androidx.compose.ui.graphics.shadow.Shadow(34.dp, Color.Black, offset = DpOffset(0.dp, 12.dp), alpha = if (h.dark) .5f else .22f)).clip(shape).background(h.page).border(1.dp, h.line, shape)) { Column(Modifier.padding(top = 16.dp)) { content(hide) }; Toast(Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp)) } } } }
+    val tall = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() }
+    if (a.at == null) androidx.compose.ui.window.Dialog(close, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) { card(tall * .9f) }
+    else androidx.compose.ui.window.Popup(remember(a) { Beside(a.at, a.below) }, close, androidx.compose.ui.window.PopupProperties(focusable = true)) { Box(Modifier.padding(14.dp)) { card(minOf(tall * .86f, 720.dp)) } }
+}
+/** To the right of the pointer if there's room, otherwise to its left, and always inside the window. */
+private class Beside(val at: androidx.compose.ui.geometry.Offset, val below: Boolean) : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset { val w = popupContentSize.width; val x = at.x.toInt(); val right = x + 10; if (below) return IntOffset((x - w).coerceIn(0, maxOf(0, windowSize.width - w)), at.y.toInt().coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height)))
+        return IntOffset((if (right + w <= windowSize.width) right else x - 10 - w).coerceIn(0, maxOf(0, windowSize.width - w)), (at.y.toInt() - popupContentSize.height / 4).coerceIn(0, maxOf(0, windowSize.height - popupContentSize.height))) }
+}
+/** A right click, which does what holding does on a phone. */
+fun Modifier.aside(go: (() -> Unit)?): Modifier = if (go == null) this else composed { val act by rememberUpdatedState(go); pointerInput(Unit) { awaitPointerEventScope { while (true) { val e = awaitPointerEvent(); if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Press && e.buttons.isSecondaryPressed) { e.changes.forEach { it.consume() }; act() } } } } }
+
 /** A sheet's own top line: close or cancel, its name, and what it's for. */
 @Composable fun SheetBar(title: String, left: @Composable () -> Unit, right: @Composable () -> Unit = {}) = Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp).heightIn(min = 46.dp)) { CompositionLocalProvider(LocalFirm provides true) {
     Box(Modifier.align(Alignment.CenterStart)) { left() }; T(title, 17, 600, lines = 1, align = TextAlign.Center, title = true, fit = true, modifier = Modifier.align(Alignment.Center).padding(horizontal = 84.dp)); Box(Modifier.align(Alignment.CenterEnd)) { right() } } }
 
 /** A menu that opens where you touched. */
-@Composable fun Choices(open: Boolean, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DropdownMenu(open, close, shape = RoundedCornerShape(20.dp), containerColor = hue.solid, shadowElevation = 10.dp, border = BorderStroke(1.dp, hue.line), content = content)
+@Composable fun Choices(open: Boolean, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DropdownMenu(open, close, shape = RoundedCornerShape(20.dp), containerColor = hue.solid, shadowElevation = 10.dp, border = BorderStroke(1.dp, hue.line)) { Escape.Closes(close); Snug { Column { content() } } }
 @Composable fun Choice(text: String, icon: String? = null, on: Boolean = false, bad: Boolean = false, dot: Color? = null, more: Boolean = false, pick: () -> Unit) =
-    DropdownMenuItem({ T(text, 16, if (on) 600 else 400, if (bad) hue.late else hue.ink) }, pick, Modifier.widthIn(min = 210.dp).heightIn(min = 48.dp).semantics { if (on) selected = true },
+    DropdownMenuItem({ T(text, if (desk) 15 else 16, if (on) 600 else 400, if (bad) hue.late else hue.ink) }, pick, Modifier.widthIn(min = 210.dp).heightIn(min = if (desk) 38.dp else 48.dp).semantics { if (on) selected = true },
         leadingIcon = if (dot != null) ({ Box(Modifier.size(12.dp).background(dot, CircleShape)) }) else if (icon != null) ({ Symbol(icon, 22.dp, if (bad) hue.late else hue.accent) }) else null, trailingIcon = if (on) ({ Symbol("check", 20.dp, hue.accent) }) else if (more) ({ Symbol("chevron_right", 20.dp, hue.quiet) }) else null)
 @Composable fun MenuLine() = Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(1.dp).background(hue.line))
 
-@Composable fun Ask(title: String, text: String? = null, close: () -> Unit, buttons: @Composable ColumnScope.() -> Unit) = BasicAlertDialog(close) {
-    Column(Modifier.widthIn(max = 380.dp).background(hue.page, RoundedCornerShape(30.dp)).verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(10.dp)) { T(title, 20, 700, title = true); if (text != null) T(text, 15, color = hue.quiet); Spacer(Modifier.height(4.dp)); buttons() } }
+@Composable fun Ask(title: String, text: String? = null, close: () -> Unit, buttons: @Composable ColumnScope.() -> Unit) = BasicAlertDialog(close) { Escape.Closes(close); Snug {
+    Column(Modifier.widthIn(max = 380.dp).background(hue.page, RoundedCornerShape(30.dp)).verticalScroll(rememberScrollState()).padding(22.dp), Arrangement.spacedBy(10.dp)) { T(title, 20, 700, title = true); if (text != null) T(text, 15, color = hue.quiet); Spacer(Modifier.height(4.dp)); buttons() } } }
 
 @Composable fun PickDate(day: String?, close: () -> Unit, pick: (String) -> Unit) {
     val s = rememberDatePickerState((Day.date(day ?: Day.today) ?: java.time.LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
-    DatePickerDialog(close, { Push("Done", kind = Push_.MAIN, modifier = Modifier.padding(end = 8.dp, bottom = 8.dp), small = true) { s.selectedDateMillis?.let { pick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }; close() } }, dismissButton = { Link("Cancel", close) }, shape = RoundedCornerShape(30.dp), colors = DatePickerDefaults.colors(containerColor = hue.page)) { DatePicker(s, showModeToggle = true, title = null, colors = DatePickerDefaults.colors(containerColor = hue.page)) }
+    Escape.Closes(close); DatePickerDialog(close, { Push("Done", kind = Push_.MAIN, modifier = Modifier.padding(end = 8.dp, bottom = 8.dp), small = true) { s.selectedDateMillis?.let { pick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }; close() } }, dismissButton = { Link("Cancel", close) }, shape = RoundedCornerShape(30.dp), colors = DatePickerDefaults.colors(containerColor = hue.page)) { DatePicker(s, showModeToggle = true, title = null, colors = DatePickerDefaults.colors(containerColor = hue.page)) }
 }
 @Composable fun PickTime(time: String?, close: () -> Unit, pick: (String) -> Unit) {
     val m = BlockTime.minutes(time) ?: (23 * 60 + 59); val s = rememberTimePickerState(m / 60 % 24, m % 60, device.clock24); var typed by remember { mutableStateOf(false) }
-    BasicAlertDialog(close) { Column(Modifier.background(hue.page, RoundedCornerShape(30.dp)).verticalScroll(rememberScrollState()).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    BasicAlertDialog(close) { Escape.Closes(close); Column(Modifier.background(hue.page, RoundedCornerShape(30.dp)).verticalScroll(rememberScrollState()).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (typed) TimeInput(s) else TimePicker(s)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Link(if (typed) "Clock" else "Type it") { typed = !typed }; Spacer(Modifier.weight(1f)); Link("Cancel", close); Spacer(Modifier.width(12.dp)); Push("Done", kind = Push_.MAIN, small = true) { pick(BlockTime.hhmm(s.hour * 60 + s.minute)); close() } } } }
 }
@@ -103,7 +133,7 @@ val large: Boolean @Composable @ReadOnlyComposable get() = LocalDensity.current.
     Row(Modifier.fillMaxWidth().padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).carried(a.id, a.title, color), verticalAlignment = Alignment.CenterVertically) {
             WorkRing(a, color)
-            Row(Modifier.weight(1f).combinedClickable(onLongClickLabel = "More", onLongClick = if (carrying) null else ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })) { n.over = Over.Work(a.id) }.heightIn(min = 62.dp).padding(vertical = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Row(Modifier.weight(1f).aside { menu = true }.combinedClickable(onLongClickLabel = "More", onLongClick = if (carrying) null else ({ haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true })) { n.over = Over.Work(a.id) }.heightIn(min = 62.dp).padding(vertical = 9.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { T(a.title, 16, 600, if (a.isDone) h.quiet else h.ink, lines = 2, strike = a.isDone); T(under, 14, color = if (end != null && late) h.late else h.quiet, lines = 1)
                     if (large && end == null) T(listOfNotNull(right, more).joinToString(", "), 14, color = if (late) h.late else h.quiet) }
                 if (!large && end == null) Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) { T(right, 14, color = if (late) h.late else h.quiet, lines = 1, digits = true); if (more != null) T(more, 14, color = h.quiet, lines = 1, digits = true) }
@@ -119,7 +149,7 @@ val large: Boolean @Composable @ReadOnlyComposable get() = LocalDensity.current.
 class Touched { var touched: androidx.compose.ui.geometry.Offset? = null; var time = 0L }
 val LocalParty = staticCompositionLocalOf { Touched() }
 
-@Composable private fun WorkMenu(a: Assignment, close: () -> Unit) { val n = nav; var days by remember { mutableStateOf(false) }
+@Composable fun WorkMenu(a: Assignment, close: () -> Unit) { val n = nav; var days by remember { mutableStateOf(false) }
     Choices(true, close) {
         if (days) { for (i in 0..6) { val d = Day.add(i, Day.today); Choice(if (i < 2) Day.pretty(d) else Day.format(d, "EEEE, MMM d"), on = a.plannedDate == d) { close(); WeekPlan.move(a, d)?.let { store.act { update(a.id, it) } } } }
             if (a.scheduledDate != null) { MenuLine(); Choice("The Day It's Due") { close(); WeekPlan.move(a, null)?.let { store.act { update(a.id, it) } } } }

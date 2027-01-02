@@ -187,6 +187,7 @@ internal val symbols = mapOf(
     "stop" to 0xe047,
     "strikethrough_s" to 0xe257,
     "sunny" to 0xe81a,
+    "swap_horiz" to 0xe8d4,
     "swap_vert" to 0xe8d5,
     "text_fields" to 0xe262,
     "theater_comedy" to 0xea66,

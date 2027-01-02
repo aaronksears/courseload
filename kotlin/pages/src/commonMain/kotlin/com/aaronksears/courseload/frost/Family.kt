@@ -41,7 +41,7 @@ var people by mutableStateOf(emptyList<FamilyPerson>()); private set
 private var peopleOf = ""
 private var chosen by mutableStateOf("me")
 suspend fun loadPeople() { val who = device.account.orEmpty(); if (who != peopleOf) { peopleOf = who; people = emptyList(); chosen = "me" }; runCatching { store.get<List<FamilyPerson>>("/schedule/people") }.onSuccess { people = it } }
-private val sharing get() = people.filter { !it.me && (it.classes || it.week || it.day) }
+val sharing get() = people.filter { !it.me && (it.classes || it.week || it.day) }
 /** Whose schedule to show. Yours, unless someone sharing is picked. */
 val whose: List<String> get() = if (chosen == "all" && sharing.isNotEmpty()) people.filter { it.me }.map { it.id } + sharing.map { it.id } else if (sharing.any { it.id == chosen }) listOf(chosen) else listOf("me")
 val mineOnly get() = whose == listOf("me")

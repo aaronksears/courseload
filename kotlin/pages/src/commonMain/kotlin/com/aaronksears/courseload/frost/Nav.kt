@@ -10,6 +10,11 @@ enum class Place(val label: String, val icon: String) { TODAY("Today", "sunny"),
 
 sealed interface Page {
     data object Home : Page
+    /** Pages of their own on a PC, where a phone has tabs. */
+    data object Week : Page
+    data object Day : Page
+    data object Lectures : Page
+    data object Notes : Page
     data object All : Page
     data object Search : Page
     data class Work(val id: String) : Page
@@ -42,12 +47,22 @@ sealed interface Over {
 }
 
 /** Where you are: a tab, the pages opened on top of it, and a sheet over those. */
-@Stable class Nav {
-    var place by mutableStateOf(Place.TODAY); private set
+@Stable class Nav(/** A PC: one page at a time, with where you've been before and after it. */ val desk: Boolean = false) {
+    private var tab by mutableStateOf(Place.TODAY)
+    val place get() = if (!desk) tab else when (page) { Page.Week, Page.Day -> Place.WEEK; Page.Lectures -> Place.LECTURES; Page.Notes -> Place.NOTES; else -> Place.TODAY }
+    private fun home(p: Place) = when (p) { Place.TODAY -> Page.Home; Place.WEEK -> Page.Week; Place.LECTURES -> Page.Lectures; Place.NOTES -> Page.Notes }
+    val past = mutableStateListOf<Page>(); val future = mutableStateListOf<Page>()
+    /** An assignment open beside the page. */
+    var side by mutableStateOf<String?>(null)
+    /** Which way the week or day last moved. */
+    var turn by mutableIntStateOf(0)
+    private fun show(p: Page) { stack[0] = p; turn = 0; if (p is Page.Lecture || p is Page.Note || p is Page.Guide || p is Page.Settings || p is Page.Setup || p == Page.Notes || p == Page.Lectures) side = null }
+    fun forward() { if (future.isNotEmpty()) { past += stack[0]; show(future.removeAt(future.lastIndex)) } }
     private val stacks = Place.entries.associateWith { mutableStateListOf<Page>(Page.Home) }
-    val stack get() = stacks.getValue(place)
+    val stack get() = stacks.getValue(if (desk) Place.TODAY else tab)
     val page get() = stack.last()
-    var over by mutableStateOf<Over?>(null)
+    private var sheet by mutableStateOf<Over?>(null)
+    var over: Over? get() = sheet; set(v) { if (v is Over.Work && side != null) side = v.id else sheet = v }
     var recording by mutableStateOf(false); var hint by mutableStateOf<RecordHint?>(null)
     /** Week's day, and whether it shows as hours. */
     var day by mutableStateOf(Day.today); var hours by mutableStateOf(false)
@@ -58,23 +73,23 @@ sealed interface Over {
     /** Goes up to send a page back to its top. */
     var top by mutableIntStateOf(0)
 
-    fun pick(p: Place) { if (p != place) place = p else if (stack.size > 1) stack.removeRange(1, stack.size) else top++ }
-    fun push(p: Page) { over = null; if (stack.last() != p) stack += p }
-    fun pop() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun week(d: String, asHours: Boolean = false) { over = null; day = d; hours = asHours; place = Place.WEEK; if (stack.size > 1) stack.removeRange(1, stack.size) }
+    fun pick(p: Place) { if (desk) push(home(p)) else if (p != tab) tab = p else if (stack.size > 1) stack.removeRange(1, stack.size) else top++ }
+    fun push(p: Page) { over = null; if (stack.last() == p) return; if (desk) { past += stack[0]; future.clear(); show(p) } else stack += p }
+    fun pop() { if (desk) { if (past.isNotEmpty()) { future += stack[0]; show(past.removeAt(past.lastIndex)) } } else if (stack.size > 1) stack.removeAt(stack.lastIndex) }
+    fun week(d: String, asHours: Boolean = false) { over = null; day = d; hours = asHours; if (desk) return push(if (asHours) Page.Day else Page.Week); tab = Place.WEEK; if (stack.size > 1) stack.removeRange(1, stack.size) }
     fun settings(part: String = "") = push(Page.Settings(part))
     fun classic(path: String, title: String) = push(Page.Classic(path, title))
     /** A class's lecture on a day: its recording, or the page for a day without one. */
     fun lecture(klass: String, date: String) { val r = device.today(klass, date); if (r != null) push(Page.Lecture(r)) else push(Page.Missed(klass, date)) }
     /** Puts another page where this one is. */
-    fun swap(p: Page) { if (stack.size > 1) stack[stack.lastIndex] = p else push(p) }
+    fun swap(p: Page) { if (desk) show(p) else if (stack.size > 1) stack[stack.lastIndex] = p else push(p) }
     fun record(h: RecordHint? = null) { hint = h; recording = true }
 
     /** The website's address for a page, from a link or a notification. */
     fun open(path: String) {
         recording = false; over = null
         when {
-            path == "/" -> { place = Place.TODAY; if (stack.size > 1) stack.removeRange(1, stack.size) }
+            path == "/" -> if (desk) push(Page.Home) else { tab = Place.TODAY; if (stack.size > 1) stack.removeRange(1, stack.size) }
             path == "/week" -> week(Day.today); path == "/day" -> week(Day.today, true)
             path.startsWith("/assignments/") -> push(Page.Work(path.removePrefix("/assignments/").substringBefore('?')))
             path.startsWith("/recordings/") -> push(Page.Lecture(Companion.bare(path).removePrefix("/recordings/"), Regex("[?&]t=(\\d+)").find(path)?.groupValues?.get(1)?.toDouble()))
@@ -84,7 +99,7 @@ sealed interface Over {
             path.startsWith("/classes/") -> push(Page.Class(Companion.bare(path).removePrefix("/classes/")))
             path.startsWith("/exams/") -> push(Page.Guide(path.split("/")[2]))
             path.startsWith("/settings") -> settings(path.substringAfter('#', "")); path.startsWith("/setup") -> push(Page.Setup())
-            path == "/recordings" -> place = Place.LECTURES; path == "/notes" -> place = Place.NOTES
+            path == "/recordings" -> if (place != Place.LECTURES) pick(Place.LECTURES); path == "/notes" -> if (place != Place.NOTES) pick(Place.NOTES)
             else -> classic(path, named(path))
         }
     }
