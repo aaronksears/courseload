@@ -74,7 +74,7 @@ function AndroidInstall({ apk }) {
         Everything here, plus a recorder that keeps going with the screen off and works with no signal.
       </p>
       <div className="mb-5 flex flex-wrap gap-2">
-        <a className="btn-primary" href="/android/CourseLoad.apk"><Download size={16} /> Download the Android app</a>
+        <a className="btn-primary" href={`/android/CourseLoad.apk?build=${apk.build}`}><Download size={16} /> Download the Android app</a>
         <a className="btn-ghost" href={setup}><Smartphone size={16} /> Open it</a>
       </div>
       <ol className="space-y-2.5">

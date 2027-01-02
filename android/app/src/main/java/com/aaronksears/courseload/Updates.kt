@@ -62,7 +62,8 @@ object Updates {
         val server = Session.state.value?.server ?: return
         val apk = File(context.cacheDir, "update.apk")
         try {
-            val c = URL("$server/android/CourseLoad.apk").openConnection() as HttpURLConnection
+            // The build number keeps anything in between, like Cloudflare, from handing over an older copy.
+            val c = URL("$server/android/CourseLoad.apk?build=${b.build}").openConnection() as HttpURLConnection
             c.connectTimeout = 15_000
             c.readTimeout = 60_000
             check(c.responseCode == 200) { "The update couldn't be downloaded." }

@@ -75,6 +75,9 @@ have the app offer the update the next time it's opened.
 **Samsung:** Auto Blocker stops every update. Turn it off in **Settings > Security and
 privacy > Auto Blocker**, update, then turn it back on.
 
+**The phone installs an older build than the server has:** Cloudflare kept the old file.
+Open `https://your-server/android/CourseLoad.apk?build=12`, with the newest number.
+
 ### Back up the signing key
 
 The first build makes a signing key in `android-signing`, **next to** this repository

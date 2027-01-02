@@ -54,7 +54,7 @@ def test_upload_then_download(client, other_client, monkeypatch):
     latest = other_client.get("/api/android/latest").json()
     assert latest["build"] == 7 and latest["notes"] == "Recorder"
     assert latest["sha256"] == hashlib.sha256(body).hexdigest()
-    assert latest["apk_url"].endswith("/android/CourseLoad.apk")
+    assert latest["apk_url"].endswith("/android/CourseLoad.apk?build=7")
 
     from fastapi.testclient import TestClient
     from app.main import app
@@ -63,6 +63,9 @@ def test_upload_then_download(client, other_client, monkeypatch):
     got = anon.get("/android/CourseLoad.apk")
     assert got.status_code == 200 and got.content == body
     assert got.headers["content-type"] == "application/vnd.android.package-archive"
+    # Cloudflare would otherwise keep an old build and hand it out for hours.
+    assert got.headers["cache-control"] == "no-store"
+    assert "CourseLoad-7.apk" in got.headers["content-disposition"]
 
     # An older build can't replace a newer one; the same or a newer one can.
     assert _upload(client, 6, body).status_code == 400

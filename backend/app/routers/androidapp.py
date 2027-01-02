@@ -98,11 +98,14 @@ def latest(request: Request, user: models.User = Depends(auth.get_current_user))
     meta = _meta()
     if not meta:
         return {"build": None}
-    return {**meta, "apk_url": f"{_base(request)}/android/CourseLoad.apk"}
+    return {**meta, "apk_url": f"{_base(request)}/android/CourseLoad.apk?build={meta['build']}"}
 
 
 @public.get("/CourseLoad.apk")
 def download_apk():
-    if not _meta():
+    meta = _meta()
+    if not meta:
         raise HTTPException(status_code=404, detail="No Android build has been uploaded yet.")
-    return FileResponse(APK_PATH, media_type="application/vnd.android.package-archive", filename="CourseLoad.apk")
+    # Cloudflare keeps .apk files for hours unless told not to, and would hand out the old build.
+    return FileResponse(APK_PATH, media_type="application/vnd.android.package-archive", filename=f"CourseLoad-{meta['build']}.apk",
+                        headers={"Cache-Control": "no-store"})
