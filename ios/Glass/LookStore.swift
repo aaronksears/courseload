@@ -52,7 +52,7 @@ final class LookStore: ObservableObject {
     func pick(_ p: GlassPalette) { d.set(p.id, forKey: key(Look.shared.backdrop)); withAnimation(.smooth(duration: 0.4)) { Look.shared.use(p) } }
     // nil follows the device. Only design B takes this; design A has its own setting.
     #if os(macOS)
-    func set(_ m: Mode) { mode = m; d.set(m.rawValue, forKey: "b.mode"); DesignSwitch.dress() }
+    func set(_ m: Mode) { mode = m; d.set(m.rawValue, forKey: "b.mode"); DesignSwitch.dress(); DockIcon.match() }
     var appearance: NSAppearance? { mode == .auto ? nil : NSAppearance(named: mode == .dark ? .darkAqua : .aqua) }
     #else
     func set(_ m: Mode) { mode = m; d.set(m.rawValue, forKey: "b.mode") }

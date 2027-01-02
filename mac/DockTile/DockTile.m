@@ -1,4 +1,4 @@
-// Keeps the Dock icon matched to the style while CourseLoad is closed. The Dock loads this by itself when CourseLoad
+// Keeps the Dock icon matched to the style, and to light and dark, while CourseLoad is closed. The Dock loads this by itself when CourseLoad
 // is kept in it. While the app is open it sets its own icon (B/DockIcon.swift): keep the two rules the same.
 #import <Cocoa/Cocoa.h>
 
@@ -30,7 +30,8 @@ static NSString *setting(NSString *key, CFStringRef app) {
     if ([setting(@"design", (__bridge CFStringRef)kApp) isEqual:@"b"]) {
         NSString *icons = setting(@"AppleIconAppearanceTheme", kCFPreferencesAnyApplication);
         BOOL night = [setting(@"AppleInterfaceStyle", kCFPreferencesAnyApplication) isEqual:@"Dark"];
-        BOOL dark = [icons hasSuffix:@"Dark"] || ([icons hasSuffix:@"Automatic"] && night);
+        NSString *mode = setting(@"b.mode", (__bridge CFStringRef)kApp); // the app's own choice comes first
+        BOOL dark = [mode isEqual:@"dark"] || (![mode isEqual:@"light"] && (night || [icons hasSuffix:@"Dark"]));
         // This sits in CourseLoad.app/Contents/PlugIns, and the pictures in Contents/Resources.
         NSURL *contents = [NSBundle bundleForClass:self.class].bundleURL.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
         image = [[NSImage alloc] initWithContentsOfURL:[contents URLByAppendingPathComponent:dark ? @"Resources/GlassIcon-Dark.png" : @"Resources/GlassIcon.png"]];

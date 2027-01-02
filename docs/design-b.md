@@ -51,10 +51,10 @@ feature of design A, and where it is in design B. iPhone and iPad follow. [PARIT
 ## App icon
 
 Classic keeps the original icon and Liquid Glass has its own: the same three books in glass. It follows the style, not the
-palette, and has a dark version. The icon is `ios/App/GlassIcon.icon`, for Icon Composer. After changing it, run
+palette, and has a dark version. On the Mac that goes with the app's Light or dark choice, or the Mac's dark mode on Match Mac. The icon is `ios/App/GlassIcon.icon`, for Icon Composer. After changing it, run
 `bash mac/Resources/icon.sh` (needs Xcode) for the Mac's pictures.
 
-- **iPhone and iPad:** `Style.matchIcon`, whenever the app opens or the style changes. iOS shows its own message each time the icon changes.
+- **iPhone and iPad:** `Style.matchIcon`, whenever the app opens or the style changes. iOS shows its own message each time the icon changes. Light or dark is up to the Home Screen (Edit > Customize); on Default, every icon stays light in dark mode.
 - **Mac, open:** `B/DockIcon.swift` sets the Dock icon.
 - **Mac, closed:** the Dock runs `mac/DockTile`, a plug-in inside the app, if CourseLoad is kept in the Dock.
 - Finder and notifications on the Mac keep the original. Changing the installed app's icon would break its signature.
