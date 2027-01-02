@@ -41,8 +41,9 @@ struct LookTab: View {
             }
         }
         Panel(title: "Background") {
+            SetSwitch("Holiday backgrounds", on: Binding(get: { looks.holidays }, set: { v in withAnimation(.snappy(duration: 0.25)) { looks.set(holidays: v) } }))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
-                ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in if b == .own, Look.shared.own == nil || loading { ownCard } else { BackdropCard(scene: b, on: Look.shared.backdrop == b) { looks.pick(b) } } }
+                ForEach(looks.scenes) { b in if b == .own, Look.shared.own == nil || loading { ownCard } else { BackdropCard(scene: b, on: Look.shared.backdrop == b) { looks.pick(b) } } }
             }
             if Look.shared.backdrop == .own { HStack(spacing: 10) { Button("Replace...") { chooseOwn() }; Button("Remove", role: .destructive) { OwnMedia.shared.remove() }; Spacer() }.disabled(loading).padding(.top, 5) }
             if let trouble { Say(trouble, bad: true) }

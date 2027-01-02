@@ -14,11 +14,16 @@ final class LookStore: ObservableObject {
     }
     @Published private(set) var mine: [GlassPalette]
     @Published private(set) var mode: Mode
+    /// Whether the seasonal backgrounds are listed. The one in use always is.
+    @Published private(set) var holidays = true
+    func set(holidays on: Bool) { holidays = on; d.set(on, forKey: "b.holidays") }
+    var scenes: [Backdrop] { Backdrop.allCases.filter { ($0.drawn == nil || Film.shared != nil) && (holidays || $0.sky == nil || $0 == Look.shared.backdrop) } }
     private let d = UserDefaults.standard
 
     private init() {
         mine = (d.data(forKey: "b.palettes")).flatMap { try? JSONDecoder().decode([GlassPalette].self, from: $0) } ?? []
         mode = Mode(rawValue: d.string(forKey: "b.mode") ?? "") ?? .auto
+        holidays = d.object(forKey: "b.holidays") as? Bool ?? true
         let b = Backdrop(rawValue: d.string(forKey: "b.backdrop") ?? "") ?? .ink
         Look.shared.own = OwnMedia.saved()
         Look.shared.backdrop = b.drawn != nil && Film.shared == nil || b == .own && Look.shared.own == nil ? .ink : b

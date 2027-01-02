@@ -33,7 +33,7 @@ struct LookOptions: View {
         let dark = scheme == .dark, look = Look.shared, bare = [.blank, .own].contains(look.backdrop) || look.backdrop.sky != nil
                 VStack(alignment: .leading, spacing: 22) {
                     Picker("Light or dark", selection: Binding(get: { looks.mode }, set: { looks.set($0) })) { ForEach(LookStore.Mode.allCases, id: \.self) { Text($0 == .auto ? "Automatic" : $0.name).tag($0) } }.pickerStyle(.segmented).padding(.horizontal, 20)
-                    part("Background") { ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in if b == .own, look.own == nil || loading { ownCard } else { card(b.name, on: look.backdrop == b, look: .init(scene: b, inks: .make(dark: dark, time: .afternoon, palette: looks.palette(for: b)), tune: look.tune(dark: dark, b))) { looks.pick(b) } } } }
+                    part("Background", holidays: true) { ForEach(looks.scenes) { b in if b == .own, look.own == nil || loading { ownCard } else { card(b.name, on: look.backdrop == b, look: .init(scene: b, inks: .make(dark: dark, time: .afternoon, palette: looks.palette(for: b)), tune: look.tune(dark: dark, b))) { looks.pick(b) } } } }
                     if look.backdrop == .own {
                         HStack(spacing: 10) { Button("Replace", systemImage: "photo") { choosing = true }.buttonStyle(.glass).foregroundStyle(Ink.accent); Button("Remove", systemImage: "trash") { OwnMedia.shared.remove() }.buttonStyle(.glass).foregroundStyle(Ink.late) }.font(.subheadline.weight(.semibold)).disabled(loading).padding(.horizontal, 20)
                     }
@@ -94,8 +94,17 @@ struct LookOptions: View {
         Button("Make a Copy", systemImage: "plus.square.on.square") { editing = GlassPalette(id: "", name: p.name + " copy", accent: p.accent, shapes: p.shapes) }
         if looks.mine.contains(p) { Button("Delete", systemImage: "trash", role: .destructive) { deleting = p } }
     }
-    private func part<C: View>(_ t: String, _ tall: CGFloat = 132, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) { Text(t).font(.headline).foregroundStyle(Ink.ink).padding(.horizontal, 20); ScrollView(.horizontal) { LazyHStack(spacing: 10) { c() }.padding(.horizontal, 20) }.scrollIndicators(.hidden).frame(height: tall) }
+    private func part<C: View>(_ t: String, _ tall: CGFloat = 132, holidays: Bool = false, @ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Text(t).font(.headline).foregroundStyle(Ink.ink); Spacer()
+                if holidays {
+                    Text("Holidays").font(.subheadline).foregroundStyle(Ink.quiet).accessibilityHidden(true)
+                    Toggle("Holiday backgrounds", isOn: Binding(get: { looks.holidays }, set: { v in withAnimation(.snappy(duration: 0.25)) { looks.set(holidays: v) } })).labelsHidden()
+                }
+            }.padding(.horizontal, 20)
+            ScrollView(.horizontal) { LazyHStack(spacing: 10) { c() }.padding(.horizontal, 20) }.scrollIndicators(.hidden).frame(height: tall)
+        }
     }
     private func card(_ name: String, on: Bool, look: Film.Look, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {
