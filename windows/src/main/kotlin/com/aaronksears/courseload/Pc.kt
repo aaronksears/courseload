@@ -28,8 +28,8 @@ import org.json.JSONObject
 object Pc {
     val windows = System.getProperty("os.name").startsWith("Windows")
     val build = System.getProperty("courseload.build")?.toIntOrNull() ?: 1
-    /** Kept until you sign out. Only your own Windows account can read this folder. */
-    val home: File = (System.getProperty("courseload.home") ?: System.getenv("COURSELOAD_HOME"))?.let(::File) ?: if (windows) File(System.getenv("LOCALAPPDATA") ?: (System.getProperty("user.home") + "\\AppData\\Local"), "CourseLoad") else File(System.getProperty("user.home"), "Library/Application Support/CourseLoad for Windows")
+    /** Kept until you sign out, and never in the app's own folder (CourseLoad, beside this one), which installing and uninstalling can empty. Only your own Windows account can read this folder. */
+    val home: File = (System.getProperty("courseload.home") ?: System.getenv("COURSELOAD_HOME"))?.let(::File) ?: if (windows) File(System.getenv("LOCALAPPDATA") ?: (System.getProperty("user.home") + "\\AppData\\Local"), "CourseLoad Data") else File(System.getProperty("user.home"), "Library/Application Support/CourseLoad for Windows")
     val files = File(home, "data").apply { mkdirs() }
     /** Can be thrown away. */
     val cache = File(home, "cache").apply { mkdirs() }

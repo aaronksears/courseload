@@ -52,10 +52,25 @@ jobs:
           $i = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
           $i.Save("$pwd\out\shots\installed.png")
-          $log = "$env:LOCALAPPDATA\CourseLoad\log.txt"
+          $log = "$env:LOCALAPPDATA\CourseLoad Data\log.txt"
           if (Test-Path $log) { Get-Content $log; throw "The app reported a problem" }
           if (-not (Get-Process CourseLoad -ErrorAction SilentlyContinue)) { throw "The app closed by itself" }
           Stop-Process -Name CourseLoad
+          if (-not (Test-Path "$env:LOCALAPPDATA\CourseLoad Data\data")) { throw "The app's data isn't in its own folder" }
+      - name: Update it, and check that recordings stay
+        shell: pwsh
+        run: |
+          $kept = "$env:LOCALAPPDATA\CourseLoad Data\data\recordings\kept.txt"
+          New-Item -Force $kept -Value "a recording that hasn't uploaded" | Out-Null
+          $env:COURSELOAD_BUILD = [int]$env:COURSELOAD_BUILD + 1
+          Push-Location android; ./gradlew.bat --console=plain -q :windows:packageMsi; if ($LASTEXITCODE) { throw "The second installer didn't build" }; Pop-Location
+          $msi = Get-ChildItem windows\build\compose\binaries\main\msi\*.msi | Sort-Object LastWriteTime | Select-Object -Last 1
+          $p = Start-Process msiexec.exe -ArgumentList '/i', ('"' + $msi.FullName + '"'), '/passive', '/norestart', '/l*v', "$pwd\out\shots\update.log" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "The update ended with $($p.ExitCode)" }
+          $cfg = Get-ChildItem $env:LOCALAPPDATA\CourseLoad -Filter CourseLoad.cfg -Recurse | Select-Object -First 1
+          if (-not (Select-String -Path $cfg.FullName -SimpleMatch "courseload.build=$env:COURSELOAD_BUILD" -Quiet)) { throw "The old build is still there" }
+          if (-not (Test-Path $kept)) { throw "The update deleted a recording" }
+          echo "Updated to $env:COURSELOAD_BUILD, and the recording is still there"
       - name: Take pictures of it with demo data
         run: |
           python -m pip install -q -r backend/requirements.txt

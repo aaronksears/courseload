@@ -50,7 +50,7 @@ NVDA does, after turning on Java Access Bridge. **Not tried with CourseLoad yet.
 ## Build and publish (server owner)
 
 GitHub builds the installer after every change (`.github/workflows/windows.yml`). On a real
-Windows computer, it runs the tests, installs the app, opens it and photographs it. The
+Windows computer, it runs the tests, installs the app, opens it, updates it and photographs it. The
 pictures are under **Actions** on the repository's page.
 
 To put the newest one on your server:
@@ -82,7 +82,8 @@ It's a module of the Gradle project in `android/`.
 | Sound, through Windows' Media Foundation; playing | `Media.kt`, `Player.kt` |
 | Files, updates | `Desk.kt` |
 
-Settings, recordings and `log.txt` are in `%LOCALAPPDATA%\CourseLoad`.
+Settings, recordings and `log.txt` are in `%LOCALAPPDATA%\CourseLoad Data`. The app itself is in `CourseLoad` beside it, which
+installing and uninstalling can empty, so nothing of yours may go there.
 
 `./gradlew :windows:test` in `android/` runs the tests, on a Mac too, where `afconvert` stands in
 for Windows' sound tools.
