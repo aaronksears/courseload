@@ -9,6 +9,7 @@ import com.aaronksears.courseload.core.Store
 import com.aaronksears.courseload.core.Upload
 import com.aaronksears.courseload.core.Wire
 import com.aaronksears.courseload.frost.Nav
+import com.aaronksears.courseload.frost.Web
 import com.aaronksears.courseload.look.Keep
 import com.aaronksears.courseload.look.LookStore
 import kotlinx.coroutines.CoroutineScope
@@ -35,8 +36,10 @@ object Planner {
     @Volatile var stale = false
     /** Where you are in the new style. It outlives the activity, so turning on dark mode doesn't send you home. */
     var nav by mutableStateOf(Nav()); private set
+    /** The website's page inside it. */
+    var web = Web(nav); private set
     /** Someone signed in or out. */
-    fun accountChanged() { nav = Nav(); LecturePlayer.close(); if (notes.now.value.user.isNotEmpty()) notes.signedOut(); if (made) store.accountChanged() else if (Session.account == null) Box.clear() }
+    fun accountChanged() { nav = Nav(); web = Web(nav); LecturePlayer.close(); if (notes.now.value.user.isNotEmpty()) notes.signedOut(); if (made) store.accountChanged() else if (Session.account == null) Box.clear() }
 
     private object Line : Wire {
         private suspend fun <T> api(work: (Api) -> T): T = withContext(Dispatchers.IO) { work(Api.current() ?: throw IOException("Signed out")) }

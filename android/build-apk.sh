@@ -55,7 +55,7 @@ if [[ -n "$(git -C "$REPO" status --porcelain -- android kotlin 2>/dev/null)" ]]
 fi
 
 echo "Building CourseLoad for Android (build $COURSELOAD_BUILD)…"
-(cd "$HERE" && ./gradlew --console=plain -q :core:test :look:desktopTest :app:testDebugUnitTest :app:assembleRelease)
+(cd "$HERE" && ./gradlew --console=plain -q :core:test :look:desktopTest :pages:desktopTest :app:testDebugUnitTest :app:assembleRelease)
 mkdir -p "$HERE/build"
 APK="$HERE/build/CourseLoad.apk"
 cp "$HERE/app/build/outputs/apk/release/app-release.apk" "$APK"

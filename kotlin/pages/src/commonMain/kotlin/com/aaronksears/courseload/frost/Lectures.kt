@@ -36,7 +36,7 @@ import kotlinx.coroutines.delay
 
 /** Every recording, newest first, a week at a time. */
 @Composable fun Lectures() {
-    val n = nav; val d = data; val h = hue; val up by Uploader.state.collectAsState(); val awake = resumed()
+    val n = nav; val d = data; val h = hue; val up by device.uploads.collectAsState(); val awake = resumed()
     var rows by remember { mutableStateOf<List<ClassRecording>?>(null) }; var failed by remember { mutableStateOf(false) }; var only by rememberSaveable { mutableStateOf("") }; var q by rememberSaveable { mutableStateOf("") }; var menu by remember { mutableStateOf(false) }; var adding by remember { mutableStateOf(false) }
     suspend fun load() { try { rows = store.fresh("/recordings"); failed = false } catch (e: CancellationException) { throw e } catch (e: Exception) { failed = true; if (rows == null) rows = emptyList() } }
     LaunchedEffect(only) { n.tone = only.ifEmpty { null } }
@@ -50,7 +50,7 @@ import kotlinx.coroutines.delay
             Row(Modifier.weight(1f).heightIn(min = 46.dp).background(h.row, CircleShape).padding(horizontal = 15.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Symbol("search", 21.dp, h.quiet); Entry(q, "Find by title", Modifier.weight(1f), bare = true, keyboard = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false)) { q = it }; if (q.isNotEmpty()) X("Clear", 30.dp) { q = "" } }
             Box { Round("filter_list", "Show one class", fill = only.isNotEmpty(), color = if (only.isEmpty()) h.accent else h.onChosen) { menu = true }; Choices(menu, { menu = false }) { Choice("All Classes", on = only.isEmpty()) { menu = false; only = "" }; for (k in d.visibleClasses) Choice(k.name, on = only == k.id, dot = h.tint(k.color)) { menu = false; only = k.id } } }
             Round("upload_file", "Add an audio file") { adding = true } } }
-        if (up.waiting > 0) item("up") { Sheet(Modifier.padding(bottom = 20.dp), pad = 14.dp) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Symbol("cloud_upload", 24.dp, h.accent); Column(Modifier.weight(1f)) { T("${up.waiting} to upload", 16, 600); T(up.text.ifEmpty { "Waiting for your server" }, 14, color = h.quiet, lines = 2) }; Push("Try Again", small = true) { Uploader.kick() } } } }
+        if (up.waiting > 0) item("up") { Sheet(Modifier.padding(bottom = 20.dp), pad = 14.dp) { Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Symbol("cloud_upload", 24.dp, h.accent); Column(Modifier.weight(1f)) { T("${up.waiting} to upload", 16, 600); T(up.text.ifEmpty { "Waiting for your server" }, 14, color = h.quiet, lines = 2) }; Push("Try Again", small = true) { device.upload() } } } }
         if (rows == null) item("wait") { Box(Modifier.fillMaxWidth().padding(top = 30.dp), Alignment.Center) { Spin() } }
         else if (list.isEmpty()) item("none") { Empty(if (find.isNotEmpty() || only.isNotEmpty()) "Nothing matches." else if (failed) "Couldn't load your lectures. Pull down to try again." else "No lectures yet.") }
         for ((w, l) in weeks) item(w) { Part(Day.weekName(w), Modifier.padding(bottom = 22.dp)) { Rows(l, 70.dp, id = { it.id }) { LectureRow(it) } } }
@@ -69,7 +69,7 @@ import kotlinx.coroutines.delay
 
 /** The lecture's player, where the record strip sits. */
 @Composable fun PlayerStrip(r: Recording) = Capped(1.1f) {
-    val p = LecturePlayer; val h = hue; var menu by remember { mutableStateOf(false) }; fun speed(x: Float) = (if (x % 1 == 0f) "${x.toInt()}" else "$x") + "x"
+    val p = sound; val h = hue; var menu by remember { mutableStateOf(false) }; fun speed(x: Float) = (if (x % 1 == 0f) "${x.toInt()}" else "$x") + "x"
     @Composable fun jump(by: Double, name: String) = Box(Modifier.press { p.skip(by) }.size(38.dp, 46.dp).semantics { contentDescription = name }, Alignment.Center) { Symbol("replay", 27.dp, h.ink, modifier = if (by > 0) Modifier.graphicsLayer { scaleX = -1f } else Modifier); T("15", 8, 700, modifier = Modifier.padding(top = 3.dp), tall = 1.0) }
     Row(Modifier.fillMaxWidth().height(54.dp).raised(CircleShape, 9.dp).clickable(remember { MutableInteractionSource() }, null) {}.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.press { p.toggle() }.size(44.dp, 50.dp).semantics { contentDescription = if (p.playing) "Pause" else "Play" }, Alignment.Center) { Symbol(if (p.playing) "pause" else "play_arrow", 30.dp, h.accent, true) }
@@ -83,7 +83,7 @@ fun klassName(r: Recording) = store.data.value.klass(r.classId)?.name
 
 /** Where you are in the lecture, with its marks, photos and part breaks above the line. */
 @Composable private fun Scrubber(r: Recording, modifier: Modifier) {
-    val p = LecturePlayer; val h = hue; var held by remember { mutableStateOf<Float?>(null) }; val total = r.total.coerceAtLeast(.1); val at = held ?: (p.time / total).toFloat().coerceIn(0f, 1f); val now by rememberUpdatedState(total)
+    val p = sound; val h = hue; var held by remember { mutableStateOf<Float?>(null) }; val total = r.total.coerceAtLeast(.1); val at = held ?: (p.time / total).toFloat().coerceIn(0f, 1f); val now by rememberUpdatedState(total)
     Canvas(modifier.height(46.dp).semantics { contentDescription = "Position"; stateDescription = "${clock(p.time)} of ${clock(total)}"; progressBarRangeInfo = ProgressBarRangeInfo(at, 0f..1f); setProgress { p.seek(it * total, p.playing); true } }.pointerInput(Unit) {
         val e = 7.dp.toPx(); fun to(x: Float) = ((x - e) / (size.width - 2 * e)).coerceIn(0f, 1f)
         awaitEachGesture { val d = awaitFirstDown(); d.consume(); held = to(d.position.x); var ok = false; try { ok = horizontalDrag(d.id) { held = to(it.position.x); it.consume() } } finally { if (ok) held?.let { p.seek(it * now, p.playing) }; held = null } }

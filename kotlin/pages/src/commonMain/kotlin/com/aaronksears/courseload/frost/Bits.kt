@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
-import com.aaronksears.courseload.Planner
 import com.aaronksears.courseload.core.*
 import com.aaronksears.courseload.look.*
 import com.aaronksears.courseload.look.Kind as Push_
@@ -34,7 +33,7 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlinx.coroutines.launch
 
-val store get() = Planner.store
+val store get() = device.store
 val LocalData = staticCompositionLocalOf { Data() }
 val data: Data @Composable @ReadOnlyComposable get() = LocalData.current
 
@@ -76,7 +75,7 @@ val large: Boolean @Composable @ReadOnlyComposable get() = LocalDensity.current.
     DatePickerDialog(close, { Push("Done", kind = Push_.MAIN, modifier = Modifier.padding(end = 8.dp, bottom = 8.dp), small = true) { s.selectedDateMillis?.let { pick(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()) }; close() } }, dismissButton = { Link("Cancel", close) }, shape = RoundedCornerShape(30.dp), colors = DatePickerDefaults.colors(containerColor = hue.page)) { DatePicker(s, showModeToggle = true, title = null, colors = DatePickerDefaults.colors(containerColor = hue.page)) }
 }
 @Composable fun PickTime(time: String?, close: () -> Unit, pick: (String) -> Unit) {
-    val m = BlockTime.minutes(time) ?: (23 * 60 + 59); val s = rememberTimePickerState(m / 60 % 24, m % 60, android.text.format.DateFormat.is24HourFormat(androidx.compose.ui.platform.LocalContext.current)); var typed by remember { mutableStateOf(false) }
+    val m = BlockTime.minutes(time) ?: (23 * 60 + 59); val s = rememberTimePickerState(m / 60 % 24, m % 60, device.clock24); var typed by remember { mutableStateOf(false) }
     BasicAlertDialog(close) { Column(Modifier.background(hue.page, RoundedCornerShape(30.dp)).verticalScroll(rememberScrollState()).padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (typed) TimeInput(s) else TimePicker(s)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Link(if (typed) "Clock" else "Type it") { typed = !typed }; Spacer(Modifier.weight(1f)); Link("Cancel", close); Spacer(Modifier.width(12.dp)); Push("Done", kind = Push_.MAIN, small = true) { pick(BlockTime.hhmm(s.hour * 60 + s.minute)); close() } } } }

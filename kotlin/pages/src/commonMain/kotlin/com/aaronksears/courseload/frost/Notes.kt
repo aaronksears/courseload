@@ -2,11 +2,6 @@
 
 package com.aaronksears.courseload.frost
 
-import android.content.Context
-import android.graphics.Bitmap
-import android.graphics.pdf.PdfRenderer
-import android.os.ParcelFileDescriptor
-import android.view.ViewGroup
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -22,8 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -34,7 +27,6 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
-import androidx.compose.ui.viewinterop.AndroidView
 import com.aaronksears.courseload.*
 import com.aaronksears.courseload.core.*
 import com.aaronksears.courseload.look.*
@@ -47,14 +39,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val notes get() = Planner.notes
+private val notes get() = device.notes
 /** Runs something that says what went wrong in its message. */
 private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { say(e.message ?: "That didn't work. Try again.", true) } } }
 
 /** Every note, one semester at a time and one class at a time. A class folds away with a tap on its name. */
 @Composable fun Notes() {
     val n = nav; val d = data; val h = hue; val s by notes.now.collectAsState(); val awake = resumed(); var text by rememberSaveable { mutableStateOf("") }; var picked by rememberSaveable { mutableStateOf<String?>(null) }; var menu by remember { mutableIntStateOf(0) }; var deleted by remember { mutableStateOf<List<NoteItem>?>(null) }
-    var shut by remember { mutableStateOf(Prefs.text("notes.shut").orEmpty().split("|").filter { it.isNotEmpty() }.toSet()) }; var blank by rememberSaveable { mutableStateOf(emptyList<String>()) }; val term = picked ?: s.currentTerm; val q = text.trim(); val find = q.isNotEmpty(); val today = Day.today
+    var shut by remember { mutableStateOf(device.text("notes.shut").orEmpty().split("|").filter { it.isNotEmpty() }.toSet()) }; var blank by rememberSaveable { mutableStateOf(emptyList<String>()) }; val term = picked ?: s.currentTerm; val q = text.trim(); val find = q.isNotEmpty(); val today = Day.today
     LaunchedEffect(awake) { if (awake) notes.refresh() }
     fun has(t: String?) = t?.contains(q, true) == true
     val view = remember(s, d.classes, term, q, today) {
@@ -75,7 +67,7 @@ private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e
         else if (view.keys.isEmpty()) item("none") { Empty(if (find) "Nothing matches." else "No notes yet.") }
         for (k in view.keys) { val key = k ?: "general"; val list = view.here.filter { it.classId == k }; val drawn = view.drawn.filter { it.classId == k }; val days = view.inked.filter { it.first == k }.map { it.second }.toSet(); val g = NoteGroups(list, today, key in blank || find, days); val open = find || key !in shut
             item(key) { Column(Modifier.padding(bottom = 22.dp).panel().animateContentSize()) { val count = list.count { it.written || it.isLecture && it.date in days } + drawn.count { !it.blank }
-                Row(Modifier.fillMaxWidth().press(if (open) "Fold" else "Unfold", scale = .99f) { shut = if (key in shut) shut - key else shut + key; Prefs.put("notes.shut", shut.sorted().joinToString("|")) }.heightIn(min = 44.dp).padding(horizontal = 5.dp).semantics { heading() }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { T(d.klass(k)?.name ?: if (k == null) "General" else "Class", 19, 700, title = true, lines = 1, modifier = Modifier.weight(1f, false)); Symbol(if (open) "keyboard_arrow_down" else "chevron_right", 21.dp, h.quiet) }; T("$count", 16, color = h.quiet, digits = true) }
+                Row(Modifier.fillMaxWidth().press(if (open) "Fold" else "Unfold", scale = .99f) { shut = if (key in shut) shut - key else shut + key; device.put("notes.shut", shut.sorted().joinToString("|")) }.heightIn(min = 44.dp).padding(horizontal = 5.dp).semantics { heading() }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { T(d.klass(k)?.name ?: if (k == null) "General" else "Class", 19, 700, title = true, lines = 1, modifier = Modifier.weight(1f, false)); Symbol(if (open) "keyboard_arrow_down" else "chevron_right", 21.dp, h.quiet) }; T("$count", 16, color = h.quiet, digits = true) }
                 if (open) Sheet { val rows: List<Any> = (g.own.map { (it.updatedAt ?: "9") to it } + drawn.map { (it.updatedAt ?: "9") to it }).sortedByDescending { it.first }.map { it.second } + g.lectures.reversed()
                     if (rows.isEmpty()) Box(Modifier.heightIn(min = 54.dp).padding(horizontal = 16.dp), Alignment.CenterStart) { T("Nothing written yet.", color = h.quiet) }
                     rows.forEachIndexed { i, x -> if (i > 0) Hairline(66.dp); if (x is NoteItem) { val hand = if (x.isLecture) s.hand(k, x.date) else null; val hit = if (find) hand?.said?.firstOrNull { has(it) } else null; val next = x.date == g.next && !x.written
@@ -86,7 +78,7 @@ private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e
             deleted?.let { l -> if (l.isEmpty()) Empty("Nothing deleted in the last 30 days.") else Rows(l, 16.dp, id = { it.id }) { x -> Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(start = 16.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(x.name, 16, 600, lines = 1); T(listOf(d.klass(x.classId)?.name ?: "General", x.preview).filter { it.isNotEmpty() }.joinToString(", "), 14, color = h.quiet, lines = 1) }; Push("Restore", small = true) { tell { notes.restore(x.id); deleted = deleted?.filter { it.id != x.id } } } } } } } }
     }
 }
-@Composable internal fun NoteRow(name: String, line: String, date: String, icon: String, written: Boolean, hand: Boolean = false, open: () -> Unit) { val h = hue
+@Composable fun NoteRow(name: String, line: String, date: String, icon: String, written: Boolean, hand: Boolean = false, open: () -> Unit) { val h = hue
     Row(Modifier.fillMaxWidth().clickable(onClick = open).heightIn(min = 62.dp).padding(horizontal = 14.dp, vertical = 8.dp).semantics(true) {}, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).background(if (written) h.accent.copy(.13f) else h.line, RoundedCornerShape(11.dp)), Alignment.Center) { Symbol(icon, 21.dp, if (written) h.accent else h.quiet) }
         Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) { T(name, 16, 600, if (written) h.ink else h.quiet, lines = 1); Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { if (hand) Symbol("draw", 16.dp, h.quiet, label = "Handwritten"); T(line, 14, color = h.quiet, lines = 1) } }
@@ -94,7 +86,7 @@ private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e
 
 /** One note: to read, or to write in. */
 @Composable fun NotePage(p: Page.Note) {
-    val n = nav; val d = data; val h = hue; val s by notes.now.collectAsState(); val awake = resumed(); var id by rememberSaveable { mutableStateOf(p.id) }; var other by rememberSaveable { mutableStateOf<String?>(null) }; var reading by rememberSaveable { mutableStateOf<Boolean?>(null) }; var over by rememberSaveable { mutableStateOf("") }; val tools = remember { NoteTools() }; val note = s.notes[id]; val text = s.text(id)
+    val n = nav; val d = data; val h = hue; val s by notes.now.collectAsState(); val awake = resumed(); var id by rememberSaveable { mutableStateOf(p.id) }; var other by rememberSaveable { mutableStateOf<String?>(null) }; var reading by rememberSaveable { mutableStateOf<Boolean?>(null) }; var over by rememberSaveable { mutableStateOf("") }; val tools = remember { device.tools() }; val note = s.notes[id]; val text = s.text(id)
     LaunchedEffect(awake) { while (awake) { notes.refresh(false); delay(10_000) } } // changes from Obsidian or another device show up while it's open
     LaunchedEffect(note != null) { if (note != null && reading == null) { reading = !p.fresh && text.isNotBlank(); if (p.fresh) over = "name" } }
     // After a clash, typing carries on in the copy.
@@ -118,7 +110,7 @@ private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e
     else { val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
         Column(Modifier.fillMaxSize().statusBarsPadding().imePadding().padding(horizontal = 16.dp).padding(top = 6.dp, bottom = if (typing) 8.dp else LocalFoot.current), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { top() }; head(false); banners()
-            Box(Modifier.widthIn(max = 700.dp).weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(h.solid)) { Editor(id, text, tools); NoteBar(tools, Modifier.align(Alignment.BottomCenter)) } } }
+            Box(Modifier.widthIn(max = 700.dp).weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(h.solid)) { device.Editor(id, text, tools); NoteBar(tools, Modifier.align(Alignment.BottomCenter)) } } }
     LaunchedEffect(over, reading) { if (over == "focus" && reading == false) { delay(250); tools.focus(); over = "" } }
     when (over) {
         "name" -> Naming(if (p.fresh) "Name this note" else "Rename note", if (p.fresh && note.title == "Untitled") "" else note.title, "Exam 1 ideas", { over = if (reading == false) "focus" else "" }) { tell { notes.rename(id, it) } }
@@ -126,16 +118,8 @@ private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e
     }
 }
 @Composable private fun Status(s: Saving) { val h = hue; @Composable fun bad(icon: String, t: String) = Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) { Symbol(icon, 16.dp, h.late); T(t, 13, 500, h.late, lines = 2) }
-    when (s) { Saving.Saved -> T("Saved", 13, color = h.quiet, lines = 1); Saving.Sending -> T("Saving", 13, color = h.quiet, lines = 1); Saving.Waiting -> bad("cloud_off", "Kept on this phone"); is Saving.Refused -> bad("warning", s.why) } }
+    when (s) { Saving.Saved -> T("Saved", 13, color = h.quiet, lines = 1); Saving.Sending -> T("Saving", 13, color = h.quiet, lines = 1); Saving.Waiting -> bad("cloud_off", "Kept on this ${device.name}"); is Saving.Refused -> bad("warning", s.why) } }
 
-@Composable private fun Editor(id: String, text: String, tools: NoteTools) { val h = hue; val pen = LocalFaces.current.math as DroidPen; val one = LocalDensity.current.density
-    // One editor for the whole page: after a clash the cursor and keyboard stay, and typing goes on in your copy.
-    run { AndroidView({ c -> val symbols = listOf("sym0.ttf", "sym1.ttf").map { android.graphics.Typeface.createFromAsset(c.assets, it) }
-        android.widget.ScrollView(c).apply { isFillViewport = true; isVerticalScrollBarEnabled = false; clipToPadding = false
-            addView(NoteEdit(c, tools, pen, symbols).apply { val e = (16 * one).toInt(); setPadding(e, e, e, (76 * one).toInt()); covered = (66 * one).toInt(); tools.view = this }, android.view.ViewGroup.LayoutParams(-1, -2)) } },
-        Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent { drawContent(); drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, 14.dp.toPx()), size = Size(size.width, 14.dp.toPx()), blendMode = BlendMode.DstIn) }, // lines fade out under the top edge
-        onRelease = { if (tools.view === it.getChildAt(0)) tools.view = null }) { v -> val e = v.getChildAt(0) as NoteEdit; e.changed = { Planner.notes.type(id, it) }; e.colors(h); e.show(text) } }
-}
 /** The formatting buttons, just above the keyboard. While the cursor is in a formula, how it will look sits over them. */
 @Composable private fun NoteBar(t: NoteTools, modifier: Modifier) { val h = hue; var colors by remember { mutableStateOf(false) }
     @Composable fun RowScope.tool(name: String, icon: String, on: Boolean = false, go: () -> Unit) = Box(Modifier.weight(1f).fillMaxHeight().press(onClick = go).semantics { contentDescription = name; selected = on }, Alignment.Center) { Box(Modifier.fillMaxWidth().height(36.dp).background(if (on) h.accent.copy(.17f) else Color.Transparent, CircleShape), Alignment.Center) { Symbol(icon, 22.dp, if (on) h.accent else h.ink) } }
@@ -150,22 +134,20 @@ private fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e
 // Handwriting, to read
 
 /** A page's PDF, kept on the device once it's been opened. */
-private suspend fun pdf(c: android.content.Context, p: HandPage): File { val dir = File(c.filesDir, "pages/hand").apply { mkdirs() }; val f = File(dir, "${p.id}.${p.inkRev}.pdf")
+private suspend fun pdf(p: HandPage): File { val dir = File(device.files, "pages/hand").apply { mkdirs() }; val f = File(dir, "${p.id}.${p.inkRev}.pdf")
     if (!f.exists()) { val t = File(f.path + ".new"); store.fetch("/drawings/${p.id}/pdf?rev=${p.inkRev}", t); t.renameTo(f); dir.listFiles()?.filter { it.name.startsWith(p.id + ".") && it != f }?.forEach { it.delete() } }; return f }
-private class Leaf(val image: ImageBitmap)
 /** Draws the PDF's pages `wide` pixels across. */
-private suspend fun leaves(f: File, wide: Int, most: Int = Int.MAX_VALUE, tall: Float = 8f): List<Leaf> = withContext(Dispatchers.IO) { ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY).use { fd -> PdfRenderer(fd).use { r -> (0 until minOf(r.pageCount, most)).map { i -> r.openPage(i).use { p -> val k = wide.toFloat() / p.width
-    val b = android.graphics.Bitmap.createBitmap(wide, minOf((p.height * k).toInt(), (wide * tall).toInt()).coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888); b.eraseColor(-1); p.render(b, null, android.graphics.Matrix().apply { setScale(k, k) }, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY); Leaf(b.asImageBitmap()) } } } } }
+private suspend fun leaves(f: File, wide: Int, most: Int = Int.MAX_VALUE, tall: Float = 8f): List<ImageBitmap> = withContext(Dispatchers.IO) { device.pages(f, wide, most, tall) }
 
-@Composable fun HandPeek(p: HandPage) { val c = LocalContext.current; val top by produceState<Leaf?>(null, p.id, p.inkRev) { value = try { leaves(pdf(c, p), 1000, 1, .9f).firstOrNull() } catch (e: CancellationException) { throw e } catch (e: Exception) { null } }; top?.let { Image(it.image, "Handwriting", Modifier.fillMaxSize(), Alignment.TopStart, ContentScale.FillWidth) } }
+@Composable fun HandPeek(p: HandPage) { val top by produceState<ImageBitmap?>(null, p.id, p.inkRev) { value = try { leaves(pdf(p), 1000, 1, .9f).firstOrNull() } catch (e: CancellationException) { throw e } catch (e: Exception) { null } }; top?.let { Image(it, "Handwriting", Modifier.fillMaxSize(), Alignment.TopStart, ContentScale.FillWidth) } }
 
 /** A handwritten page. Pinch to look closer. */
-@Composable fun HandPageView(id: String) { val n = nav; val c = LocalContext.current; val s by notes.now.collectAsState(); val p = s.pages.firstOrNull { it.id == id }; val awake = resumed(); var wide by remember { mutableIntStateOf(0) }; var trouble by remember { mutableStateOf<String?>(null) }; var zoom by remember { mutableFloatStateOf(1f) }; val across = rememberScrollState(); val down = rememberLazyListState(); val scope = rememberCoroutineScope()
+@Composable fun HandPageView(id: String) { val n = nav; val s by notes.now.collectAsState(); val p = s.pages.firstOrNull { it.id == id }; val awake = resumed(); var wide by remember { mutableIntStateOf(0) }; var trouble by remember { mutableStateOf<String?>(null) }; var zoom by remember { mutableFloatStateOf(1f) }; val across = rememberScrollState(); val down = rememberLazyListState(); val scope = rememberCoroutineScope()
     LaunchedEffect(awake) { while (awake) { notes.refresh(false); delay(10_000) } }; LaunchedEffect(p?.classId) { n.tone = p?.classId }; DisposableEffect(Unit) { onDispose { if (n.page !is Page.Lecture && n.page !is Page.Note && n.page != Page.Hand(id)) n.tone = null } }
-    val pages by produceState(emptyList<Leaf>(), p?.inkRev, wide) { if (p == null || wide == 0) return@produceState; try { value = leaves(pdf(c, p), (wide * 1.6f).toInt().coerceAtMost(2000)); trouble = null } catch (e: CancellationException) { throw e } catch (e: Exception) { if (value.isEmpty()) trouble = if (e is java.io.IOException) "Can't reach your server right now." else "This page couldn't be opened." } }
+    val pages by produceState(emptyList<ImageBitmap>(), p?.inkRev, wide) { if (p == null || wide == 0) return@produceState; try { value = leaves(pdf(p), (wide * 1.6f).toInt().coerceAtMost(2000)); trouble = null } catch (e: CancellationException) { throw e } catch (e: Exception) { if (value.isEmpty()) trouble = if (e is java.io.IOException) "Can't reach your server right now." else "This page couldn't be opened." } }
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(top = 6.dp), Arrangement.spacedBy(10.dp)) { Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Back { n.pop() }; Column(Modifier.weight(1f)) { T(p?.name ?: "", 19, 700, title = true, lines = 1); p?.let { T(listOf(data.klass(it.classId)?.name ?: "General", Day.format(it.date, Day.SHORT)).joinToString(", "), 14, color = hue.quiet, lines = 1) } } }
         Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = LocalFoot.current + 8.dp).clip(RoundedCornerShape(20.dp)).background(Color.White).onSizeChanged { wide = it.width }, Alignment.Center) {
             if (trouble != null) T(trouble!!, color = Color(0xFF4A4E66), align = TextAlign.Center, modifier = Modifier.padding(24.dp)) else if (pages.isEmpty()) Spin()
             else { val one = LocalDensity.current; Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitEachGesture { awaitFirstDown(false); do { val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial); if (e.changes.count { it.pressed } > 1) { val by = e.calculateZoom(); val at = e.calculateCentroid(false); val move = e.calculatePan(); val old = zoom; zoom = (old * by).coerceIn(1f, 5f); val k = zoom / old; val dx = (across.value + at.x) * k - at.x - move.x - across.value; val dy = (down.firstVisibleItemScrollOffset + at.y) * (k - 1) - move.y; scope.launch { across.scrollBy(dx) }; down.dispatchRawDelta(dy); e.changes.forEach { it.consume() } } } while (e.changes.any { it.pressed }) } }.horizontalScroll(across)) {
-                LazyColumn(Modifier.width(with(one) { (wide * zoom).toDp() }).fillMaxHeight(), down) { items(pages.size) { i -> val b = pages[i].image; Image(b, "Handwriting, page ${i + 1}", Modifier.fillMaxWidth().aspectRatio(b.width.toFloat() / b.height), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } } } } } }
+                LazyColumn(Modifier.width(with(one) { (wide * zoom).toDp() }).fillMaxHeight(), down) { items(pages.size) { i -> val b = pages[i]; Image(b, "Handwriting, page ${i + 1}", Modifier.fillMaxWidth().aspectRatio(b.width.toFloat() / b.height), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) } } } } } }
 }

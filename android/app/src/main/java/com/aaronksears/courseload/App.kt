@@ -8,6 +8,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.aaronksears.courseload.frost.device = com.aaronksears.courseload.frost.Droid
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(CH_RECORDING, "Recording", NotificationManager.IMPORTANCE_LOW)
             .apply { description = "Shown while a lecture is being recorded, with its controls"; setShowBadge(false) })

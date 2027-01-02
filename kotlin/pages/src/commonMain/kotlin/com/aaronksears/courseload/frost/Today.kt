@@ -10,18 +10,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.aaronksears.courseload.Updates
 import com.aaronksears.courseload.core.*
 import com.aaronksears.courseload.look.*
 import com.aaronksears.courseload.look.Kind as Push_
-import java.io.IOException
 import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable fun Today() {
@@ -32,18 +28,18 @@ import kotlinx.coroutines.withContext
     val soon = remember(work, today) { work.filter { !it.isDone && it.plannedDate > today && it.plannedDate <= Day.add(3, today) && it.dueDate >= today }.sortedWith(compareBy({ it.plannedDate }, { it.title })) }
     val plan = remember(d, today) { d.day(today, today) }
     LaunchedEffect(awake, today) { if (awake) store.loadDays(today, today) }
-    Scroller({ TopBar() }, { store.load(); store.loadDays(today, today); withContext(Dispatchers.IO) { runCatching { Updates.check() } } }) {
+    Scroller({ TopBar() }, { store.load(); store.loadDays(today, today); withContext(Dispatchers.IO) { runCatching { device.checkUpdates() } } }) {
         Head(Day.format(today, Day.FULL), line(d, mine, late, plan, now))
-        Update()
-        if (d.classes.isEmpty()) { if (d.loaded) Perch("start") { Sheet(pad = 18.dp, gap = 12.dp) { T("No classes yet", 20, 700); Push("Set Up a Semester", kind = Push_.MAIN) { n.classic("/setup", "Semester") } } } }
+        device.Update()
+        if (d.classes.isEmpty()) { if (d.loaded) Perch("start") { Sheet(pad = 18.dp, gap = 12.dp) { T("No classes yet", 20, 700); Push("Set Up a Semester", kind = Push_.MAIN) { n.push(Page.Setup()) } } } }
         else {
-            Perch("semester") { Sheet(pad = 16.dp, gap = 9.dp) { SemesterBar(pickTerm(d.terms, d.filter, today), today) { n.classic("/settings#semesters", "Settings") } } }
+            Perch("semester") { Sheet(pad = 16.dp, gap = 9.dp) { SemesterBar(pickTerm(d.terms, d.filter, today), today) { n.settings("semesters") } } }
             Part("To do") { if (mine.isEmpty()) Empty("Nothing planned for today.") else Rows(mine, id = { it.id }) { WorkRow(it) } }
             if (late.isNotEmpty()) Part("Overdue") { Rows(late, id = { it.id }) { WorkRow(it) } }
             if (d.visibleClasses.isNotEmpty()) Part("Classes") { Sideways(4.dp) { for (k in d.visibleClasses) Column(Modifier.press { n.push(Page.Class(k.id)) }.width(76.dp).semantics(true) { contentDescription = k.name }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Tile(k); Capped { T(k.code, 12, 500, lines = 2, align = TextAlign.Center) } } } }
             if (plan.slots.isNotEmpty() || plan.allDay.isNotEmpty()) Part("Schedule") { Slots(plan, now, today) }
             if (soon.isNotEmpty()) Part("Next three days") { Rows(soon, id = { it.id }) { WorkRow(it, dated = true) } }
-            Tests(work, today)
+            if (flag("home.showUpcomingTests", true).value) Tests(work, today)
         }
         val done = Todo.done(d.todos)
         Part("To-dos", end = { if (done.isNotEmpty()) Link(if (doneTodos) "Hide done" else "${done.size} done") { doneTodos = !doneTodos } }) { Todos(Todo.open(d.todos) + if (doneTodos) done else emptyList(), null, true) }
@@ -80,11 +76,6 @@ private fun line(d: Data, mine: List<Assignment>, late: List<Assignment>, p: Day
             if (sessions.isNotEmpty()) T("${sessions.count { it.isDone }} of ${sessions.size}", 14, color = h.quiet, digits = true, modifier = Modifier.padding(start = 8.dp).semantics { contentDescription = "${sessions.count { it.isDone }} of ${sessions.size} study sessions done" })
         }
     } }
-}
-
-@Composable private fun Update() { val b by Updates.available.collectAsState(); val problem by Updates.problem.collectAsState(); val c = LocalContext.current; val scope = rememberCoroutineScope(); var busy by remember { mutableStateOf(false) }
-    if (b == null) return
-    Sheet(pad = 14.dp) { Row(Arrangement.spacedBy(10.dp).let { Modifier }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Symbol("download", 24.dp, hue.accent); T(problem ?: "An update is ready.", 15, 500, if (problem != null) hue.late else hue.ink, Modifier.weight(1f)); Push(if (busy) "Downloading…" else "Update", small = true, enabled = !busy) { busy = true; scope.launch(Dispatchers.IO) { Updates.start(c); busy = false } } } }
 }
 
 private enum class Show(val label: String) { TODO("To Do"), DONE("Done"), MONTH("Month") }

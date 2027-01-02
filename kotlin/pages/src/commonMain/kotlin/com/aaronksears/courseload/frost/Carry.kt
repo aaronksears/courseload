@@ -24,10 +24,10 @@ import androidx.compose.ui.layout.*
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.*
 import com.aaronksears.courseload.look.*
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /** Dragging work on the Week page: the card lifts, follows your finger, and settles where it's dropped (ios/App/B/Carrying.swift). Everything is measured from the corner of the screen. */
 @Stable class Carry(private val scope: CoroutineScope, private val haptic: HapticFeedback, private val slack: Float) {

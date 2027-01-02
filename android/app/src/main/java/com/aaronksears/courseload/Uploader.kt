@@ -17,10 +17,8 @@ import java.util.concurrent.locks.ReentrantLock
  * so it finishes even if the app is closed or the phone restarts.
  */
 object Uploader {
-    data class State(val waiting: Int = 0, val bytes: Long = 0, val text: String = "")
-
     val store by lazy { JournalStore(File(App.instance.filesDir, "recordings")) }
-    val state = MutableStateFlow(State())
+    val state = MutableStateFlow(Uploads())
     /** Journal id -> server recording id, for the "Open it" button after a recording. */
     val done = MutableStateFlow<Map<String, String>>(emptyMap())
 
@@ -95,7 +93,7 @@ object Uploader {
 
     fun publish(text: String = state.value.text) {
         val left = store.all().filter { it.id != Recorder.activeId } // the one being recorded isn't waiting yet
-        state.value = State(left.size, left.sumOf { maxOf(0, store.audio(it.id).length() - it.uploadedBytes) }, if (left.isEmpty()) "" else text)
+        state.value = Uploads(left.size, left.sumOf { maxOf(0, store.audio(it.id).length() - it.uploadedBytes) }, if (left.isEmpty()) "" else text)
     }
 
     /** Hand what's left to Android's job scheduler. */

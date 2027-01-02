@@ -65,17 +65,18 @@ fun lectureLength(sec: Double): String { val m = (sec / 60).roundToInt(); return
 
 @Serializable data class ClaudeModel(val id: String, val name: String, val blurb: String? = null, val input: Double = 0.0, val output: Double = 0.0, val longInput: Double? = null, val longOutput: Double? = null)
 @Serializable data class ClaudeMode(val id: String, val name: String, val blurb: String? = null)
-@Serializable data class ClaudeSettings(val hasKey: Boolean = false, val defaultInstructions: String? = null, val model: String = "", val mode: String = "", val models: List<ClaudeModel> = emptyList(), val modes: List<ClaudeMode> = emptyList()) {
-    /** Dollars for this many tokens. Batch is half price. */
-    fun cost(model: String?, mode: String?, tokensIn: Int, tokensOut: Int): Double? {
+@Serializable data class ClaudeSettings(val hasKey: Boolean = false, val defaultInstructions: String? = null, val model: String = "", val mode: String = "", val models: List<ClaudeModel> = emptyList(), val modes: List<ClaudeMode> = emptyList(), val autoTopics: Boolean? = null, val guideEstimate: GuideEstimate? = null) {
+    @Serializable data class GuideEstimate(val inputTokens: Int, val outputTokens: Int, val charsPerToken: Double)
+    /** Dollars for this many tokens, which are totals: `count` is how many requests they are split over. Batch is half price. */
+    fun cost(model: String?, mode: String?, tokensIn: Int, tokensOut: Int, count: Int = 1): Double? {
         val m = models.firstOrNull { it.id == model } ?: return null; if (mode == null) return null
-        val long = tokensIn > 100_000 && m.longInput != null
+        val long = tokensIn / maxOf(1, count) > 100_000 && m.longInput != null
         return (tokensIn / 1e6 * (if (long) m.longInput!! else m.input) + tokensOut / 1e6 * (if (long) m.longOutput ?: m.output else m.output)) * if (mode == "standard") 1.0 else .5
     }
     /** "Sonnet 5.6, batch · about 4¢" */
-    fun price(model: String?, mode: String?, tokensIn: Int, tokensOut: Int): String {
-        val c = cost(model, mode, tokensIn, tokensOut) ?: return ""
-        return "${models.first { it.id == model }.name}, ${modes.firstOrNull { it.id == mode }?.name?.lowercase() ?: mode} · about ${money(c)}"
+    fun price(model: String?, mode: String?, tokensIn: Int, tokensOut: Int, count: Int = 1): String {
+        val c = cost(model, mode, tokensIn, tokensOut, count) ?: return ""
+        return "${models.first { it.id == model }.name}, ${modes.firstOrNull { it.id == mode }?.name?.lowercase() ?: mode} · about ${money(c)}" + if (count > 1) " for $count lectures" else ""
     }
     companion object {
         fun money(usd: Double) = when { usd == 0.0 -> "$0"; usd < .01 -> String.format(Locale.US, "%.2f¢", usd * 100).replace("0¢", "¢"); usd < 1 -> "${(usd * 100).roundToInt()}¢"; else -> String.format(Locale.US, "$%.2f", usd) }
@@ -95,7 +96,7 @@ fun lectureLength(sec: Double): String { val m = (sec / 60).roundToInt(); return
 
 // Files kept with a class or one of its lectures
 
-@Serializable data class Material(val id: String, val title: String = "", val kind: String = "other", val kindLabel: String = "", val lectureDate: String? = null, val filename: String? = null, val contentType: String? = null, val hasFile: Boolean = true) {
+@Serializable data class Material(val id: String, val title: String = "", val kind: String = "other", val kindLabel: String = "", val lectureDate: String? = null, val filename: String? = null, val contentType: String? = null, val hasFile: Boolean = true, val words: Int = 0, val chars: Int? = null, val note: String = "", val usable: Boolean = true) {
     companion object {
         val kinds = listOf("slides" to "Slides", "reading" to "Reading", "old_exam" to "Old exam", "notes" to "Notes", "syllabus" to "Syllabus", "other" to "Other")
         const val LIMIT = 50L shl 20

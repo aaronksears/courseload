@@ -2,10 +2,6 @@
 
 package com.aaronksears.courseload.frost
 
-import android.net.Uri
-import android.provider.OpenableColumns
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -38,7 +34,6 @@ import com.aaronksears.courseload.*
 import com.aaronksears.courseload.core.*
 import com.aaronksears.courseload.look.*
 import com.aaronksears.courseload.look.Kind as Push_
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -47,10 +42,10 @@ import kotlinx.coroutines.withContext
 
 /** One lecture: what was said, its summary, your notes, and its files. */
 @Composable fun LecturePage(p: Page.Lecture) {
-    val n = nav; val h = hue; val awake = resumed(); val c = LocalContext.current; val scope = rememberCoroutineScope(); val path = "/recordings/${p.id}"
+    val n = nav; val h = hue; val awake = resumed(); val scope = rememberCoroutineScope(); val path = "/recordings/${p.id}"
     var rec by remember { mutableStateOf<Recording?>(null) }; var gone by remember { mutableStateOf<String?>(null) }; var part by rememberSaveable { mutableStateOf("Transcript") }; var again by remember { mutableIntStateOf(0) }; var jumped by rememberSaveable { mutableStateOf(false) }
     var over by remember { mutableStateOf<String?>(null) }; var fixing by rememberSaveable { mutableStateOf(false) }; var fix by remember { mutableStateOf<Recording.Flat?>(null) }; var naming by remember { mutableStateOf<String?>(null) }; var photo by remember { mutableStateOf<String?>(null) }; var retry by remember { mutableStateOf<AudioPart?>(null) }; var busy by remember { mutableStateOf(false) }
-    val player = LecturePlayer; val r = rec; val list = rememberLazyListState()
+    val player = sound; val r = rec; val list = rememberLazyListState()
     fun set(x: Recording) { rec = x; n.tone = x.classId; if (n.page == p) { player.show(x, klassName(x)); if (!jumped && p.at != null) player.seek(p.at, false) }; jumped = true }
     // The strip can mark a moment too.
     LaunchedEffect(player.rec) { player.rec?.let { if (it.id == p.id && it !== rec) rec = it } }
@@ -58,7 +53,7 @@ import kotlinx.coroutines.withContext
     LaunchedEffect(p.id, awake, again) { if (!awake) return@LaunchedEffect; if (rec == null) store.recall<Recording>(path)?.let(::set); load(); while (rec?.parts?.any { it.status in ClassRecording.busy } == true) { delay(15_000); load() } }
     DisposableEffect(p.id) { onDispose { if (n.page != p) { player.close(); n.tone = null } } }
     fun patch(vararg v: Pair<String, Any?>) { store.act { ask { send<Recording>("PATCH", path, element(mapOf(*v))) }?.let(::set) } }
-    fun share(from: String, name: String, type: String) { if (busy) return; busy = true; scope.launch { try { pass(c, from, name, type, true) } finally { busy = false } } }
+    fun share(from: String, name: String, type: String) { if (busy) return; busy = true; scope.launch { try { pass(from, name, type, true) } finally { busy = false } } }
 
     // The transcript follows what's playing until you scroll it yourself.
     var follow by remember { mutableStateOf(true) }; val active = if (r != null && (player.playing || player.time > 0)) r.lineAt(player.time) else -1; val lead = 3 + (if (r?.marks.isNullOrEmpty()) 0 else 1) + if (fixing) 1 else 0
@@ -66,7 +61,7 @@ import kotlinx.coroutines.withContext
     LaunchedEffect(active, part, follow) { if (active >= 0 && player.playing && follow && part == "Transcript") list.animateScrollToItem(lead + active, -list.layoutInfo.viewportSize.height / 3) }
 
     LongScroller({ Back { n.pop() }; if (r != null) Bar {
-        if (r.hasLines || !r.summaryMd.isNullOrEmpty()) BarIcon("lightbulb", "Explain") { n.classic(path, "Explain") }
+        if (r.hasLines || !r.summaryMd.isNullOrEmpty()) BarIcon("lightbulb", "Explain") { over = "explain" }
         if (r.hasLines) BarIcon("sell", "Topics") { over = "topics" }
         Box { var open by remember { mutableStateOf(false) }; var sharing by remember { mutableStateOf(false) }; if (busy) Spin() else BarIcon("more_horiz", "More") { sharing = false; open = true }
             Choices(open, { open = false }) { fun go(f: () -> Unit) { open = false; f() }
@@ -101,6 +96,7 @@ import kotlinx.coroutines.withContext
     if (r == null) return
     when (over) {
         "topics" -> TopicsSheet(r, { over = null }) { player.seek(it) }
+        "explain" -> ExplainSheet(r) { over = null }
         "edit" -> DetailsSheet(r, { over = null }) { patch(*it) }
         "audio" -> AudioSheet(r.id, r.classId, { over = null }) { again++ }
         "delete" -> Ask("Delete this recording?", "Its audio and transcript are deleted too. This can't be undone.", { over = null }) { Push("Delete", kind = Push_.BAD, modifier = Modifier.fillMaxWidth()) { over = null; store.act { if (ask { ok("DELETE", path) } != null) { say("Deleted ${r.name}"); if (n.page == p) n.pop() } } }; Push("Cancel", modifier = Modifier.fillMaxWidth()) { over = null } }
@@ -122,7 +118,7 @@ private fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "
         Box { Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (on) h.accent.copy(.15f) else Color.Transparent).combinedClickable(onClickLabel = if (fixing) "Correct this line" else "Play from here", onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); menu = true }, onClick = tap).padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(10.dp)) {
             Column(Modifier.widthIn(min = 42.dp), horizontalAlignment = Alignment.End) { T(clock(l.start), 13, color = h.quiet, digits = true, lines = 1, tall = 1.7); if (r.isMarked(l)) Symbol("star", 15.dp, h.accent, true, "Marked") }
             T(l.text, 16, tall = 1.42, modifier = Modifier.weight(1f)); if (fixing) Symbol("edit", 17.dp, h.accent) }
-            Choices(menu, { menu = false }) { Choice("Play From Here", "play_arrow") { menu = false; LecturePlayer.seek(l.start) }; Choice("Fix Typos", "edit") { menu = false; fix() }; Choice("Copy", "content_copy") { menu = false; scope.launch { clip.setClipEntry(android.content.ClipData.newPlainText("Transcript", l.text).toClipEntry()) } }; Choice("Mark As Important", "star") { menu = false; mark() } } }
+            Choices(menu, { menu = false }) { Choice("Play From Here", "play_arrow") { menu = false; sound.seek(l.start) }; Choice("Fix Typos", "edit") { menu = false; fix() }; Choice("Copy", "content_copy") { menu = false; device.copy(l.text) }; Choice("Mark As Important", "star") { menu = false; mark() } } }
     }
 }
 
@@ -143,7 +139,7 @@ private fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding().imePadding(), Arrangement.spacedBy(14.dp)) {
             if (m == null) {
                 Entry(t, "What was said", Modifier.fillMaxWidth().focusRequester(f), single = false, lines = 3, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences)) { t = it }; LaunchedEffect(Unit) { f.requestFocus() }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Push("Listen", "play_arrow", small = true) { LecturePlayer.seek(l.start) }; if (l.original != null) Push("Put back the original", "undo", small = true, enabled = !busy) { save(l.original!!) } }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { Push("Listen", "play_arrow", small = true) { sound.seek(l.start) }; if (l.original != null) Push("Put back the original", "undo", small = true, enabled = !busy) { save(l.original!!) } }
                 if (l.original != null) T("Originally: ${l.original}", 14, color = hue.quiet)
             } else { val one = m.lines == 1
                 T("“${m.find}” is in ${m.lines} other ${if (one) "line" else "lines"}. Change ${if (one) "it" else "them"} to “${m.replace}” too?")
@@ -167,12 +163,11 @@ private fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "
 
 /** Adds an audio or video file: to this lecture, or as a new one. */
 @Composable fun AudioSheet(into: String?, klass: String?, close: () -> Unit, day: String = Day.today, done: (String) -> Unit) {
-    val c = LocalContext.current; val scope = rememberCoroutineScope(); val d = data; val h = hue; var uri by remember { mutableStateOf<Uri?>(null) }; var name by remember { mutableStateOf("") }; var bytes by remember { mutableLongStateOf(0L) }; var length by remember { mutableDoubleStateOf(0.0) }
+    val scope = rememberCoroutineScope(); val d = data; val h = hue; var uri by remember { mutableStateOf<Picked?>(null) }; var name by remember { mutableStateOf("") }; var bytes by remember { mutableLongStateOf(0L) }; var length by remember { mutableDoubleStateOf(0.0) }
     var k by remember { mutableStateOf(klass.orEmpty()) }; var date by remember { mutableStateOf(day) }; var kind by remember { mutableStateOf("lecture") }; var typed by remember { mutableStateOf<String?>(null) }; var far by remember { mutableStateOf<Float?>(null) }; var target by remember { mutableStateOf(into.orEmpty()) }; var same by remember { mutableStateOf<List<ClassRecording>>(emptyList()) }
     val started = remember { mutableStateMapOf<String, String>() } // what a try that failed had already made
     val title = typed ?: Schedule.title(d.klass(k)?.info, kind, d.terms.map { it.info }, Day.date(date) ?: java.time.LocalDate.now())
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) { uri = u; started.clear(); scope.launch(Dispatchers.IO) { runCatching { c.contentResolver.query(u, null, null, null, null)?.use { q -> if (q.moveToFirst()) { name = q.getString(q.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) ?: "recording"; bytes = q.getLong(q.getColumnIndexOrThrow(android.provider.OpenableColumns.SIZE)) } } }
-        length = runCatching { android.media.MediaMetadataRetriever().run { try { setDataSource(c, u); extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toDouble()?.div(1000) } finally { release() } } }.getOrNull() ?: 0.0 } } }
+    val pick = device.picker(Want.SOUND) { l -> l.firstOrNull()?.let { u -> uri = u; started.clear(); name = u.name; bytes = u.size; length = 0.0; scope.launch { length = withContext(Dispatchers.IO) { runCatching { u.length() }.getOrDefault(0.0) } } } }
     LaunchedEffect(k, date) { if (into == null) { target = ""; same = store.data.value.klass(k)?.let { runCatching { store.get<List<ClassRecording>>("/recordings?class_id=$k&date_from=$date&date_to=$date") }.getOrNull() }.orEmpty() } }
     Up({ if (far == null) close() }, tall = true) { hide ->
         fun send() { val u = uri ?: return; far = 0f; scope.launch {
@@ -180,14 +175,14 @@ private fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "
                 val rid = target.ifEmpty { null } ?: started["rec"] ?: send<ClassRecording>("POST", "/recordings", element(mapOf("class_id" to k.ifEmpty { null }, "title" to title.trim(), "kind" to kind, "date" to date))).id.also { started["rec"] = it }
                 // A try that broke off is started over, so a piece is never added twice.
                 started.remove("part")?.let { old -> runCatching { ok("DELETE", "/parts/$old") } }
-                val pid = send<AudioPart>("POST", "/recordings/$rid/parts", element(mapOf("source" to "upload", "original_name" to name, "content_type" to (c.contentResolver.getType(u) ?: "")))).id.also { started["part"] = it }
-                withContext(Dispatchers.IO) { c.contentResolver.openInputStream(u) ?: throw java.io.IOException() }.use { s -> var i = 0; var sent = 0L
+                val pid = send<AudioPart>("POST", "/recordings/$rid/parts", element(mapOf("source" to "upload", "original_name" to name, "content_type" to (u.type)))).id.also { started["part"] = it }
+                withContext(Dispatchers.IO) { u.open() }.use { s -> var i = 0; var sent = 0L
                     while (true) { val piece = withContext(Dispatchers.IO) { s.readNBytesSafe(4 shl 20) }; if (piece.isEmpty()) break; sent { bytes("PUT", "/parts/$pid/chunks/${i++}", "application/octet-stream", piece) }; sent += piece.size; if (bytes > 0) far = (sent.toFloat() / bytes).coerceAtMost(1f) } }
                 send<AudioPart>("POST", "/parts/$pid/finish", element(mapOf("duration_sec" to length))); started.clear(); rid }
             far = null; if (id != null) { hide { done(id) } } } }
         SheetBar(if (into != null) "Add audio" else "Add a recording", { Link("Cancel") { if (far == null) hide {} } }) { if (far == null) Push("Upload", kind = Push_.MAIN, small = true, enabled = uri != null) { send() } else T("${((far ?: 0f) * 100).toInt()}%", 16, 600, digits = true) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp).navigationBarsPadding().imePadding(), Arrangement.spacedBy(16.dp)) {
-            Sheet { Row(Modifier.fillMaxWidth().clickable(far == null) { pick.launch(arrayOf("audio/*", "video/*")) }.heightIn(min = 66.dp).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) { Symbol("graphic_eq", 26.dp, h.accent); Column(Modifier.weight(1f)) { T(if (uri == null) "Choose an audio or video file" else name, 16, 600, lines = 2); if (uri != null) T(listOf(lectureLength(length), if (bytes > 0) size(bytes) else "").filter { it.isNotEmpty() }.joinToString(", "), 14, color = h.quiet) }; Symbol("chevron_right", 20.dp, h.quiet) } }
+            Sheet { Row(Modifier.fillMaxWidth().clickable(far == null) { pick() }.heightIn(min = 66.dp).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) { Symbol("graphic_eq", 26.dp, h.accent); Column(Modifier.weight(1f)) { T(if (uri == null) "Choose an audio or video file" else name, 16, 600, lines = 2); if (uri != null) T(listOf(lectureLength(length), if (bytes > 0) size(bytes) else "").filter { it.isNotEmpty() }.joinToString(", "), 14, color = h.quiet) }; Symbol("chevron_right", 20.dp, h.quiet) } }
             far?.let { f -> Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(h.ink.copy(.12f))) { Box(Modifier.fillMaxWidth(f).fillMaxHeight().background(h.accent, CircleShape)) }; T("Keep the app open.", 14, color = h.quiet) }
             if (into == null && uri != null) { Sheet { ClassLine(k) { k = it }; Hairline(16.dp); DateLine("Date", date) { if (it != null) date = it }; if (same.isNotEmpty()) { Hairline(16.dp); val o = listOf("" to "A new recording") + same.map { it.id to "Add to ${it.name}" }; PickLine("Save to", o.firstOrNull { it.first == target }?.second ?: "A new recording", o, target) { target = it } } }
                 if (target.isEmpty()) { Segmented(ClassRecording.kinds, kind, Modifier.fillMaxWidth()) { kind = it; typed = null }; Labeled("Title") { Entry(title, "Title", Modifier.fillMaxWidth(), keyboard = KeyboardOptions(KeyboardCapitalization.Sentences)) { typed = it } } } }

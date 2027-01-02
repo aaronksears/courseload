@@ -17,7 +17,7 @@ val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; encodeDefa
     val id: String, val name: String, val meetingDays: String? = null, val startTime: String? = null, val endTime: String? = null,
     val term: String? = null, val color: String? = null, val archived: Boolean? = null, val room: String? = null, val location: String? = null,
     val classNumber: String? = null, val section: String? = null, val professor: String? = null, val credits: String? = null, val notes: String? = null,
-    val siteUrl: String? = null, val nicknames: String? = null,
+    val siteUrl: String? = null, val nicknames: String? = null, val summaryInstructions: String? = null,
     /** A name from ClassIcon's list. Empty picks one from the class's name. */
     val icon: String? = null,
     /** A color for the icon alone. Empty uses the class's color. */
@@ -72,8 +72,19 @@ val json = Json { ignoreUnknownKeys = true; coerceInputValues = true; encodeDefa
         return if (allDay || s == null || e == null) "All day" else if (s == e) BlockTime.clock(s) else BlockTime.range(s, e - s)
     }
 }
-@Serializable data class DaySchedule(val date: String, val events: List<CalEvent> = emptyList())
-@Serializable data class PersonSchedule(val days: List<DaySchedule> = emptyList())
+@Serializable data class DaySchedule(val date: String, val events: List<CalEvent> = emptyList(), val meetings: List<Meets> = emptyList(), val blocks: List<Planned> = emptyList(), val work: List<Job> = emptyList()) {
+    @Serializable data class Meets(val title: String, val color: String = "", val place: String = "", val start: String = "", val end: String = "")
+    @Serializable data class Planned(val title: String, @kotlinx.serialization.SerialName("class") val klass: String = "", val color: String = "", val start: String = "", val minutes: Int = 0)
+    @Serializable data class Job(val title: String, @kotlinx.serialization.SerialName("class") val klass: String = "", val color: String = "", val type: String = "", val due: Boolean = true, val dueDate: String = "", val dueTime: String? = null) {
+        val line get() = if (due) "$klass, due" + (Day.time(dueTime)?.let { " $it" } ?: "") else "$klass, planned, due ${Day.format(dueDate, Day.SHORT)}"
+    }
+}
+@Serializable data class PersonSchedule(val days: List<DaySchedule> = emptyList(), val person: Person = Person(), val shares: Shares = Shares(), val classes: List<Course> = emptyList()) {
+    @Serializable data class Person(val id: String = "", val name: String = "")
+    @Serializable data class Shares(val classes: Boolean = true, val week: Boolean = true, val day: Boolean = true)
+    @Serializable data class Course(val name: String, val color: String = "", val days: String = "", val start: String = "", val end: String = "", val place: String = "") { val line get() = listOf(days.split(',').filter { it.isNotEmpty() }.joinToString(" "), Shared.range(start, end), place).filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { "No meeting time" } }
+    val first get() = Shared.first(person.name)
+}
 
 enum class Kind(val label: String, val color: Int) {
     HOMEWORK("Homework", 0x6B7F3A), READING("Reading", 0x4F7088), EXAM("Exam", 0xB04A3C), QUIZ("Quiz", 0xB47F1C),

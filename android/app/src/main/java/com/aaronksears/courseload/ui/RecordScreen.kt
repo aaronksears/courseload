@@ -41,7 +41,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /** What a Record button on a web page asked for. */
-data class RecordHint(val classId: String?, val recordingId: String?, val title: String?)
 
 @Composable fun RecordScreen(hint: RecordHint?, batteryOk: Boolean, onBattery: () -> Unit, onOpen: (String) -> Unit) {
     val rec by Recorder.state.collectAsState()
@@ -195,7 +194,7 @@ data class RecordHint(val classId: String?, val recordingId: String?, val title:
     if (Build.MANUFACTURER.equals("samsung", true)) Small("On a Samsung, also add CourseLoad in Settings > Battery > Background usage limits > Never auto sleeping apps.")
 }
 
-@Composable private fun Uploads(up: Uploader.State) = Card(pad = 16.dp) {
+@Composable private fun Uploads(up: Uploads) = Card(pad = 16.dp) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(38.dp).clip(CircleShape).background(pal.accent.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { Ico(R.drawable.ic_cloud_upload, 18.dp, pal.accent) }
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {

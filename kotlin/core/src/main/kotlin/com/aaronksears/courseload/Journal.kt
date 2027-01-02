@@ -121,3 +121,8 @@ class JournalStore(val dir: File) {
         Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     }
 }
+
+/** What the recorder should start with. */
+data class RecordHint(val classId: String?, val recordingId: String?, val title: String?)
+/** What's recorded here and hasn't reached the server. */
+data class Uploads(val waiting: Int = 0, val bytes: Long = 0, val text: String = "")

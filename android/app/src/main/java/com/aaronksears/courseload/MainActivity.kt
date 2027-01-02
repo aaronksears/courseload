@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         webColors = Palette.parse(Prefs.text("colors"))
         web = WebHost(this, ::fromPage)
-        web.onCleared = { Planner.nav.cleared() }
+        web.onCleared = { Planner.web.cleared() }
         if (savedInstanceState == null) route(intent)
         getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(online)
         if (Recorder.state.value.active) Planner.nav.recording = true
@@ -189,7 +189,7 @@ class MainActivity : ComponentActivity() {
             try { reply(work(), null) } catch (e: Exception) { reply(null, if (e is IOException) "Can't reach your server right now." else e.message ?: "That didn't work.") }
         }
         when (type) {
-            "page" -> if (frosted) Planner.nav.arrived(str("path") ?: "/", web) else Tab.entries.firstOrNull { it.path != null && it.path == str("path") }?.let { webTab = it } ?: run { if (str("path") == "/settings") webTab = null }
+            "page" -> if (frosted) Planner.web.arrived(str("path") ?: "/", web) else Tab.entries.firstOrNull { it.path != null && it.path == str("path") }?.let { webTab = it } ?: run { if (str("path") == "/settings") webTab = null }
             "colors" -> { val c = m.optJSONObject("colors")?.toString(); Palette.parse(c)?.let { webColors = it; Prefs.put("colors", c); web.view.setBackgroundColor(android.graphics.Color.rgb(it.paper.red, it.paper.green, it.paper.blue)) } }
             "record" -> if (Recorder.state.value.active) { recording = true; Planner.nav.recording = true } else showRecord(RecordHint(str("classId"), str("recordingId"), str("title")))
             "print" -> web.print()

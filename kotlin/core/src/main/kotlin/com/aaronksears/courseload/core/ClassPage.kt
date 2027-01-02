@@ -24,18 +24,8 @@ class Meeting(val date: String, /** Null on a day that isn't on the schedule. */
     }
 }
 
-@Serializable data class ClassStudy(val exams: List<Exam> = emptyList(), val materials: List<Material> = emptyList()) {
-    @Serializable data class Exam(val id: String, val guide: Guide? = null)
-    @Serializable data class Guide(val id: String = "", val status: String? = null)
-    /** The newest, if there's more than one. */
-    val syllabus get() = materials.firstOrNull { it.kind == "syllabus" }
-    companion object { fun guide(status: String?) = when (status) { "queued" -> "Being written"; "failed" -> "Didn't work"; "done" -> "Ready"; else -> "No guide yet" } }
-}
-@Serializable data class ClassTopics(val topics: List<Topic> = emptyList()) {
-    @Serializable data class Topic(val id: String, val name: String, val score: Double = 0.0, val level: Int = 0) { val label get() = if (level >= 75) "Study first" else if (level >= 45) "Important" else if (level >= 20) "Good to know" else "Minor" }
-}
-@Serializable data class Imported(val created: Int = 0, val duplicatesSkipped: Int = 0, val errors: List<String> = emptyList()) {
-    val words get() = "Imported $created assignment${if (created == 1) "" else "s"}." + (if (duplicatesSkipped > 0) " $duplicatesSkipped already existed." else "") + if (errors.isEmpty()) "" else " Skipped ${errors.size}: ${errors.take(2).joinToString(" ")}"
+@Serializable data class Imported(val created: Int = 0, val duplicatesSkipped: Int = 0, val errors: List<String> = emptyList(), val classesCreated: List<String> = emptyList()) {
+    val words get() = "Imported $created assignment${if (created == 1) "" else "s"}." + (if (classesCreated.isEmpty()) "" else " New classes: ${classesCreated.joinToString(", ")}.") + (if (duplicatesSkipped > 0) " $duplicatesSkipped already existed." else "") + if (errors.isEmpty()) "" else " Skipped ${errors.size}: ${errors.take(2).joinToString(" ")}"
 }
 
 val Klass.place get() = listOfNotNull(location, room).filter { it.isNotBlank() }.joinToString(" ")

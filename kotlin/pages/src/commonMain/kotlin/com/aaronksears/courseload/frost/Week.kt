@@ -26,11 +26,10 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.zIndex
-import com.aaronksears.courseload.Prefs
 import com.aaronksears.courseload.core.*
 import com.aaronksears.courseload.look.*
 
-@Composable fun flag(key: String, default: Boolean): MutableState<Boolean> = remember(key) { val s = mutableStateOf(Prefs.flag(key, default)); object : MutableState<Boolean> by s { override var value: Boolean get() = s.value; set(v) { s.value = v; Prefs.put(key, v) } } }
+@Composable fun flag(key: String, default: Boolean): MutableState<Boolean> = remember(key) { val s = mutableStateOf(device.flag(key, default)); object : MutableState<Boolean> by s { override var value: Boolean get() = s.value; set(v) { s.value = v; device.put(key, v) } } }
 private const val MIDDLE = 1000
 
 /** The week: a row of days, and the day you pick, as a list or by the hour. Swipe the row for another week. Work can be dragged onto a day, into the list, or onto an hour. */
@@ -48,7 +47,7 @@ private const val MIDDLE = 1000
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect { p -> if (page(n.day) != p) { haptic.performHapticFeedback(HapticFeedbackType.SegmentTick); n.day = landing(days(start(p))) } } }
     LaunchedEffect(sunday) { if (!sunday && day == Day.weekStart(day) && day != today) n.day = Day.add(1, day) }
     val at = Day.weekStart(day); val week = days(at); val plan = remember(d.work, at, sunday, today) { WeekPlan(d.work, at, today, sunday || day == at) }; val mine = plan.byDay[day].orEmpty(); val by = remember(d.work) { d.work.groupBy { it.plannedDate } }
-    LaunchedEffect(at, awake) { if (awake) store.loadDays(at, Day.add(6, at)) }
+    LaunchedEffect(at, awake) { if (awake) store.loadDays(at, Day.add(6, at)) }; LaunchedEffect(awake) { if (awake) loadPeople() }
 
     val carry = remember { Carry(scope, haptic, with(density) { 10.dp.toPx() }) }; var high by remember { mutableFloatStateOf(0f) }; var wide by remember { mutableFloatStateOf(0f) }; var gone by remember { mutableStateOf(false) }; val head = with(density) { (WindowInsets.statusBars.getTop(this) + 56.dp.toPx()) }; val scroll = rememberScrollState()
     SideEffect {
@@ -69,12 +68,13 @@ private const val MIDDLE = 1000
             AnimatedVisibility(gone && carry.id != null, Modifier.align(Alignment.TopCenter), enter = fadeIn() + slideInVertically { -it }, exit = fadeOut() + slideOutVertically { -it }) {
                 Row(Modifier.statusBarsPadding().padding(horizontal = 16.dp, vertical = 6.dp).widthIn(max = 668.dp).raised(RoundedCornerShape(20.dp), 10.dp).padding(4.dp)) { for (x in week) Cell(x, true, x == day, true, Modifier.weight(1f)) } }
         }) {
-            Row(verticalAlignment = Alignment.Bottom) { Head(span(week), summary(plan, by[at].orEmpty().count { !it.isDone }.takeIf { at !in week } ?: 0), Modifier.weight(1f)); if (today !in week && at != first) Push("This week", small = true) { n.day = today } }
+            Row(verticalAlignment = Alignment.Bottom) { Head(span(week), chosenName() ?: summary(plan, by[at].orEmpty().count { !it.isDone }.takeIf { at !in week } ?: 0), Modifier.weight(1f)); if (today !in week && at != first) Push("This week", small = true) { n.day = today } }
+            WhosePicker()
             HorizontalPager(pager, Modifier.clip(RoundedCornerShape(20.dp)).background(h.sheet).onGloballyPositioned { gone = it.positionInRoot().y < head - it.size.height * .4f }.semantics { customActions = listOf(CustomAccessibilityAction("Previous week") { n.day = Day.add(-7, n.day); true }, CustomAccessibilityAction("Next week") { n.day = Day.add(7, n.day); true }) }) { p ->
                 val w = days(start(p)); val on = if (p == page(day)) day else landing(w); Row(Modifier.fillMaxWidth().padding(4.dp)) { for (x in w) Cell(x, p == pager.currentPage, x == on, false, Modifier.weight(1f)) } }
-            Row(Modifier.panel().padding(horizontal = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(if (day == today) "Today" else Day.format(day, "EEEE"), 21, 700, lines = 1, title = true); T(count(mine, day), 14, color = h.quiet, lines = 1, digits = true) }
+            Row(Modifier.panel().padding(horizontal = 4.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Column(Modifier.weight(1f)) { T(if (day == today) "Today" else Day.format(day, "EEEE"), 21, 700, lines = 1, title = true); T(if (mineOnly) count(mine, day) else Day.format(day, Day.LONG), 14, color = h.quiet, lines = 1, digits = true) }
                 Capped(1.15f) { Segmented(listOf(false to "List", true to "Timeline"), hours, Modifier.width(184.dp)) { hours = it } } }
-            if (hours) key(day) { Timeline(day, carry) } else {
+            if (!mineOnly) { if (hours) SharedHours(whose, day) else SharedDays(whose, listOf(day)) } else if (hours) key(day) { Timeline(day, carry) } else {
                 d.events[day].orEmpty().takeIf { it.isNotEmpty() }?.let { l -> Column(Modifier.fillMaxWidth().background(h.sheet, rowShape)) { for (e in l) Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(horizontal = 22.dp, vertical = 6.dp).semantics(true) {}, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { Box(Modifier.size(10.dp).background(h.tint(e.color), CircleShape)); T(e.title, 16, 500, lines = 1, modifier = Modifier.weight(1f)); T(e.time, 14, color = h.quiet, digits = true, lines = 1) } } }
                 Box(Modifier.takesWork("list")) { if (mine.isEmpty()) Empty("Nothing planned for this day.") else Rows(mine, id = { it.id }) { WorkRow(it) } }
                 val away = remember(d.work, day) { d.others(day) }

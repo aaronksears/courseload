@@ -17,7 +17,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.aaronksears.courseload.core.*
-import com.aaronksears.courseload.core.Kind
 import com.aaronksears.courseload.look.*
 import com.aaronksears.courseload.look.Kind as Push_
 import kotlinx.coroutines.launch
@@ -42,7 +41,7 @@ import kotlinx.coroutines.launch
     }
     SheetBar("Quick add", { Link("Cancel") { hide {} } }) { if (classes.isNotEmpty()) Push("Add", kind = Push_.MAIN, small = true, enabled = !busy) { add() } }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 20.dp).navigationBarsPadding().imePadding(), Arrangement.spacedBy(16.dp)) {
-        if (classes.isEmpty()) { Empty("Add a class first."); Push("Set Up a Semester", kind = Push_.MAIN, modifier = Modifier.fillMaxWidth()) { hide { n.classic("/setup", "Semester") } }; return@Column }
+        if (classes.isEmpty()) { Empty("Add a class first."); Push("Set Up a Semester", kind = Push_.MAIN, modifier = Modifier.fillMaxWidth()) { hide { n.push(Page.Setup()) } }; return@Column }
         LaunchedEffect(Unit) { focus.requestFocus() }
         Entry(text, "Bio lab report Thu 11:59", Modifier.fillMaxWidth().focusRequester(focus), size = 18, weight = 500, keyboard = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), actions = KeyboardActions { add() }) { text = it; error = null }
         Wrap {

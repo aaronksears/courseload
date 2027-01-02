@@ -32,19 +32,14 @@ import com.aaronksears.courseload.look.glyph
 import kotlin.math.max
 
 /** Lets the buttons over the keyboard reach the text. */
-@Stable class NoteTools {
+class DroidTools : NoteTools() {
     internal var view: NoteEdit? = null
-    var on by mutableStateOf(NoteText.Active(false, false, null)); internal set
-    var code by mutableStateOf(false); internal set
-    /** The formula the cursor is in, shown as it will look. Empty for one just started. */
-    var formula by mutableStateOf<String?>(null); internal set
     private fun change(f: (String, Sel) -> Typed) { view?.let { v -> val r = f(v.words, v.sel); v.become(r); v.type() } }
-    fun style(s: NoteText.Style) = change { t, x -> NoteText.toggle(t, x, s) }
-    fun line(k: NoteMarkdown.Tool) = change { t, x -> NoteMarkdown.format(t, x, k) }
-    /** Turns the selected words into code or a formula and back, or starts an empty one. */
-    fun mark(k: Kind) = change { t, x -> NoteMarks.toggle(t, x, k) }
-    fun focus() { view?.type() }
-    fun done() { view?.let { it.clearFocus(); it.keys.hideSoftInputFromWindow(it.windowToken, 0) } }
+    override fun style(s: NoteText.Style) = change { t, x -> NoteText.toggle(t, x, s) }
+    override fun line(k: NoteMarkdown.Tool) = change { t, x -> NoteMarkdown.format(t, x, k) }
+    override fun mark(k: Kind) = change { t, x -> NoteMarks.toggle(t, x, k) }
+    override fun focus() { view?.type() }
+    override fun done() { view?.let { it.clearFocus(); it.keys.hideSoftInputFromWindow(it.windowToken, 0) } }
 }
 
 /**
@@ -52,7 +47,7 @@ import kotlin.math.max
  * the marks appear only where the cursor is. The same as ios/App/B/GlassNoteEditor.swift.
  */
 @SuppressLint("ViewConstructor", "AppCompatCustomView")
-class NoteEdit(context: Context, private val tools: NoteTools, private val pen: DroidPen, private val symbols: List<Typeface>) : EditText(context) {
+class NoteEdit(context: Context, private val tools: DroidTools, private val pen: DroidPen, private val symbols: List<Typeface>) : EditText(context) {
     var changed: (String) -> Unit = {}; /** How much of the bottom the buttons cover. */ var covered = 0
     val words get() = text.toString(); val sel get() = Sel(max(0, minOf(selectionStart, selectionEnd)), max(0, maxOf(selectionStart, selectionEnd)))
     internal val keys = context.getSystemService(InputMethodManager::class.java)

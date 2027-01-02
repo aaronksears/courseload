@@ -25,13 +25,13 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.*
 
 /** Plays a lecture's parts as one long recording. It keeps going with the screen off. Main thread only. */
-object LecturePlayer {
-    val rates = listOf(1f, 1.25f, 1.5f, 2f)
-    var rec by mutableStateOf<Recording?>(null); private set
+object LecturePlayer : com.aaronksears.courseload.frost.Sound {
+    override val rates = listOf(1f, 1.25f, 1.5f, 2f)
+    override var rec by mutableStateOf<Recording?>(null); private set
     /** Seconds on the whole lecture's timeline. */
-    var time by mutableDoubleStateOf(0.0); private set
-    var playing by mutableStateOf(false); private set
-    var rate by mutableFloatStateOf(1f); private set
+    override var time by mutableDoubleStateOf(0.0); private set
+    override var playing by mutableStateOf(false); private set
+    override var rate by mutableFloatStateOf(1f); private set
     private var klass: String? = null
     /** The parts that can be played, as the player has them, or null before the first play. */
     private var order: List<Int>? = null
@@ -56,20 +56,20 @@ object LecturePlayer {
     private fun watch() { if (ticking?.isActive != true) ticking = scope.launch { while (true) { delay(200); tick() } } }
 
     /** The lecture whose page is open. The same one again only brings its news. */
-    fun show(r: Recording, className: String?) {
+    override fun show(r: Recording, className: String?) {
         val old = rec; val parts = { x: Recording -> x.parts.map { it.id to it.playable } }; klass = className; rec = r
         if (old?.id != r.id) { stop(); time = 0.0 } else if (parts(old) != parts(r)) stop()
     }
-    fun close() { stop(); rec = null; time = 0.0 }
+    override fun close() { stop(); rec = null; time = 0.0 }
     /** Ends the sound but not the page. Playing again starts from the same place. */
     private fun stop() { if (order != null) { order = null; exo.stop(); exo.clearMediaItems() }; ticking?.cancel(); playing = false; link?.let(MediaController::releaseFuture); link = null }
 
-    fun toggle() { if (playing) pause() else seek(if (rec?.let { time >= it.total - 1 } == true) 0.0 else time, true) }
-    fun pause() { if (order != null) exo.pause() }
-    fun skip(by: Double) = seek(time + by, playing)
-    fun speed(r: Float) { rate = r; if (order != null) exo.setPlaybackSpeed(r) }
+    override fun toggle() { if (playing) pause() else seek(if (rec?.let { time >= it.total - 1 } == true) 0.0 else time, true) }
+    override fun pause() { if (order != null) exo.pause() }
+    override fun skip(by: Double) = seek(time + by, playing)
+    override fun speed(r: Float) { rate = r; if (order != null) exo.setPlaybackSpeed(r) }
     /** Jumps to `t` seconds on the whole timeline. */
-    fun seek(t: Double, play: Boolean = true) {
+    override fun seek(t: Double, play: Boolean) {
         val r = rec ?: return; val (part, into) = r.spot(t) ?: return
         if (play && Recorder.state.value.active) { Planner.store.say("Stop recording before playing a lecture back.", true); return }
         time = r.offsets[part] + into; if (!play && order == null) return

@@ -1,14 +1,5 @@
 package com.aaronksears.courseload.frost
 
-import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.ImageDecoder
-import android.net.Uri
-import android.provider.OpenableColumns
-import android.webkit.MimeTypeMap
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -25,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
@@ -37,11 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import com.aaronksears.courseload.core.*
 import com.aaronksears.courseload.look.*
 import com.aaronksears.courseload.look.Kind as Push_
-import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -80,9 +68,8 @@ val Kind.icon get() = when (this) { Kind.HOMEWORK -> "edit_note"; Kind.READING -
         else Box(Modifier.padding(horizontal = 6.dp).padding(bottom = 6.dp).fillMaxWidth().height(7.dp).clip(CircleShape).background(h.ink.copy(.13f))) { Box(Modifier.fillMaxWidth(at).fillMaxHeight().background(color, CircleShape)) }
     }
     if (!page) Facts(a, k, leave)
-    if (a.isTest) Sheet { Fact("event_note", "Study plan", if (sessions.isEmpty()) "Make one" else "${sessions.count { it.isDone }} of ${sessions.size} done") { leave { n.classic("/assignments/${a.id}", "Study plan") } }; Hairline(); Fact("auto_stories", "Study guide", "") { leave { n.classic("/exams/${a.id}/guide", "Study guide") } } }
-    if (sessions.isNotEmpty() && page) Part("Study sessions") { Rows(sessions, id = { it.id }) { WorkRow(it, dated = true) } }
-    Checklist(a, color); About(a); Files(a)
+    if (a.isTest) { if (page) PlanPart(a); Sheet { if (!page) { Fact("event_note", "Study plan", if (sessions.isEmpty()) "Make one" else "${sessions.count { it.isDone }} of ${sessions.size} done") { leave { n.push(Page.Work(a.id)) } }; Hairline() }; Fact("auto_stories", "Study guide", "") { leave { n.push(Page.Guide(a.id)) } } } }
+    Checklist(a, color); About(a); Files(a); if (page) FromLectures(a)
 }
 
 @Composable private fun Fact(icon: String, label: String, value: String, color: Color = hue.ink, tap: (() -> Unit)? = null) = Row(Modifier.fillMaxWidth().then(if (tap != null) Modifier.clickable(onClick = tap) else Modifier).heightIn(min = 50.dp).padding(end = 14.dp, top = 8.dp, bottom = 8.dp).semantics(true) {}, verticalAlignment = Alignment.CenterVertically) {
@@ -90,7 +77,7 @@ val Kind.icon get() = when (this) { Kind.HOMEWORK -> "edit_note"; Kind.READING -
 private fun web(s: String?) = s?.trim()?.ifEmpty { null }?.let { if ("://" in it) it else "https://$it" }?.takeIf { it.startsWith("http") }
 
 @Composable private fun Facts(a: Assignment, k: Klass?, leave: (() -> Unit) -> Unit) {
-    val d = data; val n = nav; val uri = LocalUriHandler.current; var moving by remember { mutableStateOf(false) }; val series = a.seriesId?.let { s -> d.assignments.filter { it.seriesId == s }.sortedBy { it.dueDate } }.orEmpty(); fun open(u: String) { runCatching { uri.openUri(u) }.onFailure { store.say("Nothing on this phone opens that link.", true) } }
+    val d = data; val n = nav; val uri = LocalUriHandler.current; var moving by remember { mutableStateOf(false) }; val series = a.seriesId?.let { s -> d.assignments.filter { it.seriesId == s }.sortedBy { it.dueDate } }.orEmpty(); fun open(u: String) { runCatching { uri.openUri(u) }.onFailure { store.say("Nothing on this ${device.name} opens that link.", true) } }
     Sheet {
         Fact("event", if (a.isTest) "Closes" else "Due", listOfNotNull(Day.pretty(a.dueDate), Day.time(a.dueTime)).joinToString(", "), if (!a.isDone && a.dueDate < Day.today) hue.late else hue.ink)
         Hairline(); Fact("edit_calendar", if (a.isTest) "Taking it" else "Do it on", if (a.plannedDate == a.dueDate) "The day it's due" else Day.pretty(a.plannedDate)) { moving = true }
@@ -139,28 +126,20 @@ fun marked(text: String, accent: Color): AnnotatedString = buildAnnotatedString 
 }
 
 @Composable private fun Files(a: Assignment) {
-    val c = LocalContext.current; val scope = rememberCoroutineScope(); var files by remember(a.id) { mutableStateOf<List<AssignmentFile>>(emptyList()) }; var busy by remember { mutableStateOf(false) }; var opening by remember { mutableStateOf<String?>(null) }; var adding by remember { mutableStateOf(false) }; var removing by remember { mutableStateOf<AssignmentFile?>(null) }
+    val scope = rememberCoroutineScope(); var files by remember(a.id) { mutableStateOf<List<AssignmentFile>>(emptyList()) }; var busy by remember { mutableStateOf(false) }; var opening by remember { mutableStateOf<String?>(null) }; var adding by remember { mutableStateOf(false) }; var removing by remember { mutableStateOf<AssignmentFile?>(null) }
     LaunchedEffect(a.id) { store.files(a.id)?.let { files = it } }
-    fun send(l: List<Uri>) { if (l.isEmpty()) return; busy = true; scope.launch { try { val up = withContext(Dispatchers.IO) { l.mapNotNull { u -> runCatching { read(c, u) }.getOrNull() } }; if (up.size < l.size) store.say("A file couldn't be read.", true); if (up.isNotEmpty() && store.attach(a.id, up)) { store.files(a.id)?.let { files = it }; store.say(if (up.size == 1) "Attached ${up[0].name}" else "Attached ${up.size} files") } } finally { busy = false } } }
-    val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { send(it) }; val docs = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { send(it) }
+    fun send(l: List<Picked>) { if (l.isEmpty()) return; busy = true; scope.launch { try { val up = withContext(Dispatchers.IO) { l.mapNotNull { u -> runCatching { u.read() }.getOrNull() } }; if (up.size < l.size) store.say("A file couldn't be read.", true); if (up.isNotEmpty() && store.attach(a.id, up)) { store.files(a.id)?.let { files = it }; store.say(if (up.size == 1) "Attached ${up[0].name}" else "Attached ${up.size} files") } } finally { busy = false } } }
+    val photos = device.picker(Want.PHOTOS) { send(it) }; val docs = device.picker(Want.FILES) { send(it) }
     fun open(f: AssignmentFile) { if (opening != null) return; opening = f.id; scope.launch { try {
-        val dir = File(c.cacheDir, "files/${f.id}").apply { mkdirs() }; val to = File(dir, f.filename.replace(Regex("[/\\\\\\p{Cntrl}]"), "-").trimStart('.').ifEmpty { "file" }.takeLast(120))
-        if (store.download(f, to)) runCatching { c.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(FileProvider.getUriForFile(c, c.packageName + ".files", to), f.contentType.substringBefore(';').ifEmpty { "application/octet-stream" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }.onFailure { store.say("Nothing on this phone opens that file.", true) } } finally { opening = null } } }
-    Part("Files", end = { Box { if (busy) Spin() else Link("Add") { adding = true }; Choices(adding, { adding = false }) { Choice("Photo Library", "image") { adding = false; photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }; Choice("Choose File", "attach_file") { adding = false; docs.launch(arrayOf("*/*")) } } } }) {
+        val to = place("files/${f.id}", f.filename)
+        if (store.download(f, to)) runCatching { device.open(to, f.contentType, false) }.onFailure { store.say("Nothing on this ${device.name} opens that file.", true) } } finally { opening = null } } }
+    Part("Files", end = { Box { if (busy) Spin() else Link("Add") { adding = true }; Choices(adding, { adding = false }) { Choice("Photo Library", "image") { adding = false; photos() }; Choice("Choose File", "attach_file") { adding = false; docs() } } } }) {
         if (files.isEmpty()) Empty("No files.") else Rows(files, id = { it.id }) { f -> Row(Modifier.fillMaxWidth().clickable { open(f) }.heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.width(54.dp), Alignment.Center) { Symbol(if (f.contentType.startsWith("image/")) "image" else "description", 23.dp, hue.accent) }
             Column(Modifier.weight(1f)) { T(f.filename, 16, 600, lines = 1); T(size(f.size), 14, color = hue.quiet) }; if (opening == f.id) Spin(); BarIcon("delete", "Remove ${f.filename}", hue.quiet) { removing = f } } }
     }
     removing?.let { f -> Ask("Remove ${f.filename}?", close = { removing = null }) { Push("Remove", kind = Push_.BAD, modifier = Modifier.fillMaxWidth()) { removing = null; scope.launch { if (store.deleteFile(f)) files = files.filter { it.id != f.id } } }; Push("Cancel", modifier = Modifier.fillMaxWidth()) { removing = null } } }
 }
 @Composable fun Spin() = Box(Modifier.size(44.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), hue.accent, 2.5.dp) }
-internal fun size(n: Long) = if (n < 1024) "$n B" else if (n < 1024 * 1024) "${n / 1024} KB" else "%.1f MB".format(n / 1048576.0)
-internal fun read(c: android.content.Context, u: Uri): Upload {
-    val type = c.contentResolver.getType(u) ?: "application/octet-stream"; var name = c.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: ("File." + (MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: "bin"))
-    // HEIC doesn't open everywhere, so it goes as a JPEG.
-    if (type in listOf("image/heic", "image/heif")) { val b = ImageDecoder.decodeBitmap(ImageDecoder.createSource(c.contentResolver, u)) { d, _, _ -> d.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }; val out = ByteArrayOutputStream(); b.compress(Bitmap.CompressFormat.JPEG, 85, out); name = name.substringBeforeLast('.') + ".jpg"; return Upload(name, "image/jpeg", out.toByteArray()) }
-    return Upload(name, type, c.contentResolver.openInputStream(u)!!.use { it.readBytes() })
-}
-
 @Composable private fun Remove(a: Assignment, close: () -> Unit, gone: () -> Unit) {
     val d = data; val series = a.seriesId?.let { s -> d.assignments.filter { it.seriesId == s } }.orEmpty(); val later = series.count { it.dueDate >= a.dueDate }; val sessions = d.assignments.count { it.studyForId == a.id }
     @Composable fun Go(text: String, work: suspend Store.() -> Unit) = Push(text, kind = Push_.BAD, modifier = Modifier.fillMaxWidth()) { close(); store.act { work() }; gone() }

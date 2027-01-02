@@ -234,6 +234,14 @@ class Store(private val wire: Wire, @PublishedApi internal val shelf: Shelf, val
         return true
     }
 
+    // Study plans
+
+    suspend fun previewPlan(exam: String, body: Patch): List<PlanPreview.Session> = send<PlanPreview>("POST", "/assignments/$exam/study-plan/preview", JsonObject(body)).sessions
+    suspend fun savePlan(exam: String, body: Patch) = changed { send("POST", "/assignments/$exam/study-plan", JsonObject(body)) }
+    suspend fun respread(exam: String, sunday: Boolean) = changed { send("POST", "/assignments/$exam/study-plan/respread", JsonObject(patch("skip_weekdays" to StudyPlan.skip(sunday), "today" to Day.today))) }
+    private suspend fun changed(work: suspend () -> WorkChanged): Boolean { val c = attempt(work) ?: return false; val new = c.assignments.associateBy { it.id }
+        now.update { o -> val old = o.assignments.map { it.id }.toSet(); o.copy(assignments = o.assignments.filter { it.id !in c.deleted }.map { new[it.id] ?: it } + c.assignments.filter { it.id !in old }) }; keep(); return true }
+
     // Blocks of time
 
     suspend fun createBlock(body: Patch): WorkBlock? = attempt { send<WorkBlock>("POST", "/blocks", JsonObject(body)).also(::put) }
@@ -283,9 +291,25 @@ class Store(private val wire: Wire, @PublishedApi internal val shelf: Shelf, val
     /** The server replaces everything it knows about a class, so it gets its own answer back with just this changed. */
     suspend fun archive(id: String, on: Boolean): Boolean = attempt { val now = get<JsonObject>("/classes/$id"); send<Klass>("PUT", "/classes/$id", JsonObject(now + patch("archived" to on))) }?.let { k -> this.now.update { d -> d.copy(classes = d.classes.map { if (it.id == id) k else it }) }; keep(); true } ?: false
     suspend fun deleteClass(id: String): Boolean { if (attempt { ok("DELETE", "/classes/$id") } == null) return false; now.update { d -> d.copy(classes = d.classes.filter { it.id != id }, assignments = d.assignments.filter { it.classId != id }) }; keep(); return true }
-    suspend fun importWork(id: String, f: Upload): Imported? { val csv = f.name.substringAfterLast('.', "").lowercase() in listOf("csv", "tsv", "txt"); val edge = "CourseLoad-" + java.util.UUID.randomUUID()
+    /** Sends only what changed: the rest goes back as the server had it. */
+    suspend fun updateClass(id: String, p: Patch): Klass? = attempt { val now = get<JsonObject>("/classes/$id"); send<Klass>("PUT", "/classes/$id", JsonObject(now + p)) }?.also(::put)
+    suspend fun createClass(p: Patch): Klass? = attempt { send<Klass>("POST", "/classes", JsonObject(p)) }?.also(::put)
+    private fun put(k: Klass) { now.update { d -> d.copy(classes = if (d.classes.any { it.id == k.id }) d.classes.map { if (it.id == k.id) k else it } else d.classes + k) }; keep() }
+    suspend fun archiveTerm(term: String, on: Boolean = true): Boolean { if (attempt { ok("POST", "/classes/archive-term", JsonObject(patch("term" to term, "archived" to on))) } == null) return false
+        now.update { d -> d.copy(classes = d.classes.map { if ((it.term ?: "") == term) it.copy(archived = on) else it }) }; keep(); return true }
+
+    /** Saves a semester under its old name. Null when it worked, "" when another one already has the new name, and otherwise what went wrong. */
+    suspend fun saveTerm(name: String, p: Patch): String? = try { send<Term>("PUT", "/terms/${escaped(name)}", JsonObject(p)); load(); null }
+        catch (e: CancellationException) { throw e } catch (e: Exception) { if (e is HttpError && e.status == 409) "" else words(e) }
+    suspend fun deleteTerm(name: String): Boolean = attempt { ok("DELETE", "/terms/${escaped(name)}") }.let { if (it != null) load(); it != null }
+    suspend fun saveTemplate(id: String, p: Patch): Boolean = attempt { send<Template>("PUT", "/templates/$id", JsonObject(p)) }?.let { t -> now.update { d -> d.copy(templates = d.templates.map { if (it.id == id) t else it }) }; keep(); true } ?: false
+    suspend fun deleteTemplate(id: String): Boolean { if (attempt { ok("DELETE", "/templates/$id") } == null) return false; now.update { d -> d.copy(templates = d.templates.filter { it.id != id }) }; keep(); return true }
+    /** A calendar was added, removed or had events hidden: forget every saved day, then load this week. */
+    suspend fun calendarsChanged() { now.update { it.copy(events = emptyMap()) }; val w = Day.weekStart(Day.today); loadDays(w, Day.add(6, w)) }
+
+    suspend fun importWork(id: String?, f: Upload): Imported? { val csv = f.name.substringAfterLast('.', "").lowercase() in listOf("csv", "tsv", "txt"); val edge = "CourseLoad-" + java.util.UUID.randomUUID()
         val body = "--$edge\r\nContent-Disposition: form-data; name=\"file\"; filename=\"${f.name.replace(Regex("[\"\r\n]"), "'")}\"\r\nContent-Type: ${if (csv) "text/csv" else "text/xml"}\r\n\r\n".toByteArray() + f.bytes + "\r\n--$edge--\r\n".toByteArray()
-        return attempt { reply<Imported> { bytes("POST", "/import/class/$id/${if (csv) "csv" else "xml"}", "multipart/form-data; boundary=$edge", body) } }?.also { load() } }
+        return attempt { reply<Imported> { bytes("POST", if (id == null) "/import/csv" else "/import/class/$id/${if (csv) "csv" else "xml"}", "multipart/form-data; boundary=$edge", body) } }?.also { load() } }
 
     // Plumbing
 

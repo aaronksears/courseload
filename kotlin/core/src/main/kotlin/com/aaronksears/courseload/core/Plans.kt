@@ -167,6 +167,18 @@ object StudyPlan {
     /** The day you'll take a test: its planned day if that's no later than the day it's due. */
     fun takeDay(a: Assignment) = a.scheduledDate?.takeIf { it <= a.dueDate } ?: a.dueDate
     fun sessions(exam: Assignment, all: List<Assignment>) = all.filter { it.studyForId == exam.id }.sortedBy { it.dueDate }
+    /** An unfinished session is in the past, or no longer before the test. */
+    fun needsRespread(exam: Assignment, sessions: List<Assignment>, today: String = Day.today) = takeDay(exam).let { take -> sessions.any { !it.isDone && (it.dueDate < today || it.dueDate >= take) } }
+
+    data class Form(val take: String, val opens: String?, val start: String, val sessions: Int, val minutes: Int, val topics: String = "") {
+        fun body(sunday: Boolean, today: String = Day.today) = patch("take_date" to take, "start_date" to start, "sessions" to sessions, "minutes" to minutes, "topics" to topics.split('\n'), "window_start" to opens, "skip_weekdays" to skip(sunday), "today" to today)
+    }
+    /** Sunday is left out unless the week shows it. The server counts from Monday. */
+    fun skip(sunday: Boolean) = if (sunday) emptyList() else listOf(6)
+    /** Exams start a week out with 5 sessions; quizzes 3 days out with 2. */
+    fun defaults(exam: Assignment, today: String = Day.today): Form { val quiz = exam.kind == Kind.QUIZ; var take = takeDay(exam); val opens = exam.windowStart
+        if (take == exam.dueDate) Day.add(-1, exam.dueDate).let { if (it > today && (opens == null || it >= opens)) take = it }
+        return Form(take, opens, maxOf(Day.add(if (quiz) -3 else -7, take), today), if (quiz) 2 else 5, if (quiz) 30 else 45) }
 }
 
 // Where a semester is right now (ios/Core/TermStatus.swift)
