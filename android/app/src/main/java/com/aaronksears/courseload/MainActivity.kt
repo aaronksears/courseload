@@ -128,6 +128,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        showing = true
         batteryOk = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
         retry()
         Uploader.kick()
@@ -138,7 +139,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onStop() { super.onStop(); if (frosted) Planner.store.act { Planner.notes.flush() } }
+    override fun onResume() {
+        super.onResume()
+        if (Updates.allowing) { Updates.allowing = false; if (packageManager.canRequestPackageInstalls()) lifecycleScope.launch(Dispatchers.IO) { Updates.start(this@MainActivity) } }
+    }
+
+    override fun onStop() { super.onStop(); showing = false; if (frosted) Planner.store.act { Planner.notes.flush() } }
 
     /** Back online: load the page again instead of waiting for "Try again". */
     private val online = object : ConnectivityManager.NetworkCallback() {
@@ -284,7 +290,7 @@ class MainActivity : ComponentActivity() {
             Btn(if (busy) "Downloading…" else "Update", enabled = !busy) {
                 busy = true
                 lifecycleScope.launch(Dispatchers.IO) {
-                    try { Updates.install(this@MainActivity) } catch (e: Exception) { Updates.problem.value = if (e is IOException) "The update couldn't be downloaded." else e.message }
+                    Updates.start(this@MainActivity)
                     busy = false
                 }
             }
@@ -334,6 +340,7 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
+        @Volatile var showing = false
         const val RECORD = "com.aaronksears.courseload.RECORD"
         const val PATH = "path"
         fun record(c: Context) = Intent(c, MainActivity::class.java).setAction(RECORD).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)

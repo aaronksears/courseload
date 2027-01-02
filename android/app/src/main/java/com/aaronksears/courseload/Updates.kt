@@ -21,6 +21,22 @@ object Updates {
     val available = MutableStateFlow<Build?>(null)
     val problem = MutableStateFlow<String?>(null)
 
+    /** Sent to Android's settings to allow updates, so carry on when they come back. */
+    @Volatile var allowing = false
+
+    /** What to say when Android didn't install it. Nothing if they pressed Cancel themselves. */
+    fun reason(status: Int, message: String?, samsung: Boolean): String? = when (status) {
+        PackageInstaller.STATUS_SUCCESS -> null
+        PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "Android refused this update. It may have been built with a different signing key."
+        PackageInstaller.STATUS_FAILURE_STORAGE -> "There isn't enough space on this phone for the update."
+        PackageInstaller.STATUS_FAILURE_ABORTED, PackageInstaller.STATUS_FAILURE_BLOCKED ->
+            if (message?.contains("User rejected", true) == true) null
+            else if (samsung) "Your phone blocked the update. Turn off Auto Blocker in Settings > Security and privacy, then try again."
+            else "Your phone blocked the update. Check its security settings, then try again."
+        else -> "The update didn't install. ${message.orEmpty()}".trim()
+    }
+    val samsung get() = android.os.Build.MANUFACTURER.equals("samsung", true)
+
     /** Blocking. */
     fun check() {
         val r = Api.current()?.send("GET", "/android/latest") ?: return
@@ -30,11 +46,15 @@ object Updates {
         available.value = if (b > BuildConfig.VERSION_CODE) Build(b, o.optString("notes"), o.optLong("size"), o.optString("sha256")) else null
     }
 
+    /** Blocking. `install`, with what went wrong shown beside the button. */
+    fun start(context: Context) = try { install(context) } catch (e: Exception) { problem.value = if (e is java.io.IOException) "The update couldn't be downloaded." else e.message }
+
     /** Blocking. Downloads it, checks it arrived whole, and hands it to Android, which asks before installing. */
     fun install(context: Context) {
         val b = available.value ?: return
         check(!Recorder.state.value.active) { "Stop the recording first. Updating restarts the app." }
         if (!context.packageManager.canRequestPackageInstalls()) {
+            allowing = true
             context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             throw IllegalStateException("Allow CourseLoad to install its updates, then try again.")
         }
@@ -74,10 +94,7 @@ class InstallReceiver : BroadcastReceiver() {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION ->
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> Updates.problem.value = null
-            PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                Updates.problem.value = "Android refused this update. It may have been built with a different signing key."
-            else -> Updates.problem.value = "The update didn't install. ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: ""}".trim()
+            else -> Updates.problem.value = Updates.reason(intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1), intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Updates.samsung)
         }
     }
 }

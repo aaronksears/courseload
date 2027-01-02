@@ -84,7 +84,7 @@ private fun line(d: Data, mine: List<Assignment>, late: List<Assignment>, p: Day
 
 @Composable private fun Update() { val b by Updates.available.collectAsState(); val problem by Updates.problem.collectAsState(); val c = LocalContext.current; val scope = rememberCoroutineScope(); var busy by remember { mutableStateOf(false) }
     if (b == null) return
-    Sheet(pad = 14.dp) { Row(Arrangement.spacedBy(10.dp).let { Modifier }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Symbol("download", 24.dp, hue.accent); T(problem ?: "An update is ready.", 15, 500, if (problem != null) hue.late else hue.ink, Modifier.weight(1f)); Push(if (busy) "Downloading…" else "Update", small = true, enabled = !busy) { busy = true; scope.launch(Dispatchers.IO) { try { Updates.install(c) } catch (e: Exception) { Updates.problem.value = if (e is IOException) "The update couldn't be downloaded." else e.message }; busy = false } } } }
+    Sheet(pad = 14.dp) { Row(Arrangement.spacedBy(10.dp).let { Modifier }, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) { Symbol("download", 24.dp, hue.accent); T(problem ?: "An update is ready.", 15, 500, if (problem != null) hue.late else hue.ink, Modifier.weight(1f)); Push(if (busy) "Downloading…" else "Update", small = true, enabled = !busy) { busy = true; scope.launch(Dispatchers.IO) { Updates.start(c); busy = false } } } }
 }
 
 private enum class Show(val label: String) { TODO("To Do"), DONE("Done"), MONTH("Month") }

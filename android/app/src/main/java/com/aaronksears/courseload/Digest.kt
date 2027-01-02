@@ -79,6 +79,14 @@ object Digest {
     const val SHOW = "com.aaronksears.courseload.DIGEST"
 }
 
+/** Android closes the app to update it, and not every phone opens it again. */
+private suspend fun updated(c: Context) {
+    kotlinx.coroutines.delay(4_000)
+    if (MainActivity.showing) return
+    RecorderService.notify(c, 4, NotificationCompat.Builder(c, App.CH_DOWNLOADS).setSmallIcon(R.drawable.ic_books).setContentTitle("CourseLoad is updated").setAutoCancel(true)
+        .setContentIntent(PendingIntent.getActivity(c, 4, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)).build())
+}
+
 /** The digest's alarm. Also sets it again after a restart, an update or a clock change. */
 class DigestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -87,6 +95,7 @@ class DigestReceiver : BroadcastReceiver() {
             try {
                 if (intent.action == Digest.SHOW) withTimeoutOrNull(9_000) { kotlinx.coroutines.runInterruptible { Digest.show() } }
                 Digest.schedule()
+                if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) updated(context)
             } finally {
                 result.finish()
             }

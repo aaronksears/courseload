@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -43,11 +44,21 @@ private val shadow = rgb(0x141833)
 /** The pill that slides to whatever is chosen. */
 @Composable fun Modifier.thumb(shape: Shape = CircleShape) = dropShadow(shape, Shadow(5.dp, Color.Black, offset = DpOffset(0.dp, 2.dp), alpha = .16f)).background(hue.thumb, shape)
 
+/** On for buttons at the top of a sheet: a finger that slides a little while pressing still presses, instead of dragging the sheet. */
+val LocalFirm = staticCompositionLocalOf { false }
+
 /** Pressing it gives a little. */
 @Composable fun Modifier.press(label: String? = null, enabled: Boolean = true, role: Role = Role.Button, scale: Float = .95f, onClick: () -> Unit): Modifier {
     val source = remember { MutableInteractionSource() }; val down by source.collectIsPressedAsState()
     val s by animateFloatAsState(if (down) scale else 1f, spring(if (down) 1f else .5f, 900f))
-    return graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else .45f }.clickable(source, null, enabled, role = role, onClickLabel = label, onClick = onClick)
+    return graphicsLayer { scaleX = s; scaleY = s; alpha = if (enabled) 1f else .45f }.clickable(source, null, enabled, role = role, onClickLabel = label, onClick = onClick).then(if (enabled && LocalFirm.current) Modifier.firm(source, onClick) else Modifier)
+}
+@Composable private fun Modifier.firm(source: MutableInteractionSource, tap: () -> Unit): Modifier { val go by rememberUpdatedState(tap); return pointerInput(source) { awaitEachGesture {
+    val first = awaitFirstDown(); first.consume(); val held = PressInteraction.Press(first.position); source.tryEmit(held); var done = false
+    while (!done) { val e = awaitPointerEvent(); val c = e.changes.firstOrNull { it.id == first.id }; e.changes.forEach { it.consume() }
+        if (c == null || !c.pressed) { done = true; val near = 12.dp.toPx(); val inside = c != null && c.position.x in -near..size.width + near && c.position.y in -near..size.height + near
+            source.tryEmit(if (inside) PressInteraction.Release(held) else PressInteraction.Cancel(held)); if (inside) go() } }
+} }
 }
 @Composable fun Modifier.selected(shape: Shape = CircleShape, on: Boolean) = then(if (on) Modifier.background(hue.chosen, shape).border(1.dp, hue.accent.copy(.45f), shape) else Modifier.background(hue.ink.copy(.05f), shape))
 

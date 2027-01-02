@@ -58,8 +58,8 @@ val large: Boolean @Composable @ReadOnlyComposable get() = LocalDensity.current.
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(38.dp, 5.dp).background(hue.ink.copy(.2f), CircleShape)) }) { Box { Column { content(hide) }; Toast(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 12.dp)) } }
 }
 /** A sheet's own top line: close or cancel, its name, and what it's for. */
-@Composable fun SheetBar(title: String, left: @Composable () -> Unit, right: @Composable () -> Unit = {}) = Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp).heightIn(min = 46.dp)) {
-    Box(Modifier.align(Alignment.CenterStart)) { left() }; T(title, 17, 600, lines = 1, align = TextAlign.Center, title = true, fit = true, modifier = Modifier.align(Alignment.Center).padding(horizontal = 84.dp)); Box(Modifier.align(Alignment.CenterEnd)) { right() } }
+@Composable fun SheetBar(title: String, left: @Composable () -> Unit, right: @Composable () -> Unit = {}) = Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp).heightIn(min = 46.dp)) { CompositionLocalProvider(LocalFirm provides true) {
+    Box(Modifier.align(Alignment.CenterStart)) { left() }; T(title, 17, 600, lines = 1, align = TextAlign.Center, title = true, fit = true, modifier = Modifier.align(Alignment.Center).padding(horizontal = 84.dp)); Box(Modifier.align(Alignment.CenterEnd)) { right() } } }
 
 /** A menu that opens where you touched. */
 @Composable fun Choices(open: Boolean, close: () -> Unit, content: @Composable ColumnScope.() -> Unit) = DropdownMenu(open, close, shape = RoundedCornerShape(20.dp), containerColor = hue.solid, shadowElevation = 10.dp, border = BorderStroke(1.dp, hue.line), content = content)
