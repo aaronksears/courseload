@@ -50,4 +50,8 @@ class PcTest {
     @Test fun everyPlaceInANoteHasOneOnScreen() { val pen = faces(Pc.fonts).math; val h = Hues(false, LookStore(object : Keep { override fun get(key: String): String? = null; override fun put(key: String, value: String?) {} }).palette, Backdrop.entries.first())
         for (t in listOf("", "# Title\n\nSome **bold** and *slanted* words", "- one\n  - [ ] two\n- [x] three\n\n1. a\n2. b", "Take \$x^2\$ and\n\$\$\\frac{a}{b}\$\$\nend", "```\ncode\n```\n> [!tip] Hey\n> there", "==marked== [[Page]] `c` ~~no~~\n", "emoji 🎉 after")) for (c in listOf(null, Sel(0, 0), Sel(t.length, t.length), Sel(t.length / 2, t.length / 2), Sel(0, t.length))) { val d = dress(t, c, h, 16f, 600f, pen, Density(1f))
             for (i in 0..t.length) { val s = d.originalToTransformed(i); assertTrue(s in 0..d.text.length); if (i > 0) assertTrue(s >= d.originalToTransformed(i - 1)) }; for (i in 0..d.text.length) { val s = d.transformedToOriginal(i); assertTrue(s in 0..t.length, "$t $i"); if (i > 0) assertTrue(s >= d.transformedToOriginal(i - 1)) }; assertEquals(t.length, d.transformedToOriginal(d.text.length)) } }
+
+    @Test fun `an update Windows refused is explained once`() { val f = File.createTempFile("update", "failed"); fun said(x: String): String? { f.writeText(x); return Updates.failed(f) }
+        assertEquals("This PC doesn't allow installing the update. Ask whoever manages it.", said("1625")); assertEquals("Windows couldn't install the update (error 1603).", said("1603"))
+        for (fine in listOf("0", "3010", "1602", "")) assertEquals(null, said(fine)); assertEquals(null, Updates.failed(f)) }
 }

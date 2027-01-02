@@ -35,6 +35,8 @@ object Desk : Device {
     var frame: Frame? = null
     /** The app is in front. */
     val front = mutableStateOf(true)
+    /** The window is minimized, so nothing in it needs drawing. */
+    val hidden = mutableStateOf(false)
     override val store get() = Planner.store; override val notes get() = Planner.notes; override val looks get() = Planner.looks; override val sound get() = Player
     override val name = "PC"; override val account get() = Session.account; override val server get() = Session.state.value?.server
     override val clock24 = !java.time.LocalTime.of(13, 0).format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT)).startsWith("1:")
@@ -110,7 +112,9 @@ object Desk : Device {
 /** Newer builds of this app, from your own server. */
 object Updates {
     data class Build(val build: Int, val size: Long, val sha256: String)
-    val available = MutableStateFlow<Build?>(null); val problem = MutableStateFlow<String?>(null)
+    val available = MutableStateFlow<Build?>(null); val problem = MutableStateFlow(failed(File(Pc.cache, "update.failed")))
+    /** What to say after Windows wouldn't install the last update. The script leaves the installer's number, and it's said once. */
+    internal fun failed(f: File): String? { val n = runCatching { f.readText().trim().toInt() }.getOrNull(); f.delete(); return when (n) { null, 0, 1602, 1641, 3010 -> null; 1625 -> "This PC doesn't allow installing the update. Ask whoever manages it."; else -> "Windows couldn't install the update (error $n)." } }
     /** Blocking. */
     fun check() { val r = Session.api()?.send("GET", "/windows/latest") ?: return; if (!r.ok) { available.value = null; return } // a server from before this app
         val b = r.json.optInt("build", 0); available.value = if (b > Pc.build) Build(b, r.json.optLong("size"), r.json.optString("sha256")) else null }
@@ -123,7 +127,7 @@ object Updates {
         val app = ProcessHandle.current().info().command().orElse(null)?.takeIf { it.endsWith("CourseLoad.exe", true) }; val log = File(Pc.cache, "update.log")
         // A small script outlives the app: it waits for the app to close, installs, and opens it again.
         val script = File(Pc.cache, "update.ps1"); fun q(x: String) = "'" + x.replace("'", "''") + "'"
-        script.writeText("Wait-Process -Id ${ProcessHandle.current().pid()} -Timeout 30 -ErrorAction SilentlyContinue\r\n\$p = Start-Process msiexec.exe -ArgumentList '/i', ('\"' + ${q(f.path)} + '\"'), '/passive', '/norestart', '/l*v', ('\"' + ${q(log.path)} + '\"') -Wait -PassThru\r\n" + (if (app != null) "Start-Process ${q(app)}\r\n" else ""), Charsets.UTF_16)
+        script.writeText("Wait-Process -Id ${ProcessHandle.current().pid()} -Timeout 30 -ErrorAction SilentlyContinue\r\n\$p = Start-Process msiexec.exe -ArgumentList '/i', ('\"' + ${q(f.path)} + '\"'), '/passive', '/norestart', '/l*v', ('\"' + ${q(log.path)} + '\"') -Wait -PassThru\r\n[IO.File]::WriteAllText(${q(File(Pc.cache, "update.failed").path)}, [string]\$p.ExitCode)\r\n" + (if (app != null) "Start-Process ${q(app)}\r\n" else ""), Charsets.UTF_16)
         ProcessBuilder("powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", script.path).start(); quit() }
     var quit: () -> Unit = {}
 }
