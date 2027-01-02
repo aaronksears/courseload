@@ -69,7 +69,7 @@ def when(day: datetime.date, today: datetime.date) -> str:
         return f"{-diff} day{'s' if diff != -1 else ''} late"
     if diff < 7:
         return day.strftime("%a")
-    return day.strftime("%b %-d")
+    return f"{day:%b} {day.day}"
 
 
 def _short(titles: list[str], limit: int = 2) -> str:

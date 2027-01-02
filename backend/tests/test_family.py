@@ -262,7 +262,7 @@ def test_no_request_path_reads_a_users_key_directly():
     """A new kind of request must go through family.py, or it won't work for family members."""
     import pathlib
     root = pathlib.Path(models.__file__).parent
-    users = {str(p.relative_to(root)) for p in root.rglob("*.py") if re.search(r"\.anthropic_api_key\b", p.read_text())}
+    users = {p.relative_to(root).as_posix() for p in root.rglob("*.py") if re.search(r"\.anthropic_api_key\b", p.read_text(encoding="utf-8"))}
     assert users == {"family.py", "routers/claude.py"}
 
 
