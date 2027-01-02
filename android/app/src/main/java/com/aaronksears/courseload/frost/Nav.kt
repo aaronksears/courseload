@@ -18,6 +18,9 @@ sealed interface Page {
     data class Work(val id: String) : Page
     /** One note. `fresh` was just made here, and asks for its name. `beside`: opened from your copy of it. */
     data class Note(val id: String, val fresh: Boolean = false, val beside: Boolean = false) : Page
+    data class Class(val id: String) : Page
+    /** A lecture day without a recording. */
+    data class Missed(val klass: String, val date: String) : Page
     /** A handwritten page. */
     data class Hand(val id: String) : Page
     /** One lecture, opened `at` a moment in it. */
@@ -55,7 +58,9 @@ sealed interface Over {
     fun week(d: String, asHours: Boolean = false) { over = null; day = d; hours = asHours; place = Place.WEEK; if (stack.size > 1) stack.removeRange(1, stack.size) }
     fun classic(path: String, title: String) = push(Page.Classic(path, title))
     /** A class's lecture on a day: its recording, or the page for a day without one. */
-    fun lecture(klass: String, date: String) { val r = Session.data.value.recordings.firstOrNull { it.classId == klass && it.date == date }; if (r != null) push(Page.Lecture(r.id)) else classic("/lectures/$klass/$date", "Lecture") }
+    fun lecture(klass: String, date: String) { val r = Session.data.value.recordings.firstOrNull { it.classId == klass && it.date == date }; if (r != null) push(Page.Lecture(r.id)) else push(Page.Missed(klass, date)) }
+    /** Puts another page where this one is. */
+    fun swap(p: Page) { if (stack.size > 1) stack[stack.lastIndex] = p else push(p) }
     fun record(h: RecordHint? = null) { hint = h; recording = true }
 
     // The website's own page inside a Classic one: where it was sent, where it is, and how far its history had got.
@@ -74,7 +79,9 @@ sealed interface Over {
     /** The website says which page it's on. The ones this style has open here instead. */
     fun arrived(path: String, web: WebHost) {
         webAt = path; val p = page as? Page.Classic ?: return
-        if (waiting != null) { if (path == waiting) { waiting = null; base = web.depth }; return }
+        if (waiting != null) { if (path == waiting) { waiting = null; webAt = p.at; base = web.depth }; return }
+        // It leaves out what follows the "?", such as which part of a class is open.
+        if (path == bare(p.at)) { webAt = p.at; return }
         if (path == "/" || path == "/week" || path == "/day" || path.startsWith("/recordings/") && !p.path.startsWith("/recordings/") || path.startsWith("/notes")) open(path) else p.at = path
     }
     fun webBack(web: WebHost): Boolean = (!web.failed && waiting == null && web.depth > base && web.view.canGoBack()).also { if (it) web.view.goBack() }
@@ -89,6 +96,9 @@ sealed interface Over {
             path.startsWith("/assignments/") -> push(Page.Work(path.removePrefix("/assignments/").substringBefore('?')))
             path.startsWith("/recordings/") -> push(Page.Lecture(bare(path).removePrefix("/recordings/"), Regex("[?&]t=(\\d+)").find(path)?.groupValues?.get(1)?.toDouble()))
             path.startsWith("/notes/") -> push(Page.Note(bare(path).removePrefix("/notes/")))
+            path.startsWith("/handwriting/") -> push(Page.Hand(bare(path).removePrefix("/handwriting/")))
+            path.startsWith("/lectures/") && path.count { it == '/' } == 3 -> bare(path).split("/").let { lecture(it[2], it[3]) }
+            path.startsWith("/classes/") -> push(Page.Class(bare(path).removePrefix("/classes/")))
             path == "/recordings" -> place = Place.LECTURES; path == "/notes" -> place = Place.NOTES
             else -> classic(path, named(path))
         }

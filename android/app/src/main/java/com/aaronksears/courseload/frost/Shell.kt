@@ -81,7 +81,7 @@ val LocalDateTime.minutes get() = hour * 60 + minute
 
 @Composable private fun Frame(n: Nav, moving: Boolean) {
     val looks = Planner.looks; val h = hue; val page = n.page; val now = minute(); val d = data; val host = LocalHost.current; val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val inks = remember(h, now.hour, page, n.tone, d.classes) { Inks.make(h.dark, TimeOfDay.at(now.hour), h.palette, if (page is Page.Work) d.klass(d.assignment(page.id)?.classId)?.color else if (page is Page.Lecture || page is Page.Note || page is Page.Hand || page == Page.Home && n.place == Place.LECTURES) d.klass(n.tone)?.color else null) }
+    val inks = remember(h, now.hour, page, n.tone, d.classes) { Inks.make(h.dark, TimeOfDay.at(now.hour), h.palette, if (page is Page.Work) d.klass(d.assignment(page.id)?.classId)?.color else if (page is Page.Lecture || page is Page.Note || page is Page.Hand || page is Page.Class || page is Page.Missed || page == Page.Home && n.place == Place.LECTURES) d.klass((page as? Page.Class)?.id ?: (page as? Page.Missed)?.klass ?: n.tone)?.color else null) }
     BackHandler { when {
         n.recording -> n.recording = false
         page is Page.Classic && n.webBack(host.web) -> {}
@@ -96,12 +96,12 @@ val LocalDateTime.minutes get() = hour * 60 + minute
         val edge = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 10.dp; val foot = edge + (if (n.writing) 0.dp else 62.dp) + if (strip) 62.dp else 0.dp
         val keep = rememberSaveableStateHolder(); val side = WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)
         CompositionLocalProvider(LocalFoot provides if (typing) 0.dp else foot) {
-            AnimatedContent(Triple(n.place, n.stack.size, page), Modifier.fillMaxSize().windowInsetsPadding(side), contentKey = { Triple(it.first, it.second, (it.third as? Page.Work)?.id ?: (it.third as? Page.Lecture)?.id ?: (it.third as? Page.Note)?.id ?: (it.third as? Page.Hand)?.id) }, transitionSpec = {
+            AnimatedContent(Triple(n.place, n.stack.size, page), Modifier.fillMaxSize().windowInsetsPadding(side), contentKey = { Triple(it.first, it.second, (it.third as? Page.Work)?.id ?: (it.third as? Page.Lecture)?.id ?: (it.third as? Page.Note)?.id ?: (it.third as? Page.Hand)?.id ?: (it.third as? Page.Class)?.id ?: (it.third as? Page.Missed)?.run { klass + date }) }, transitionSpec = {
                 val deeper = targetState.second - initialState.second; val same = targetState.first == initialState.first
                 if (same && deeper != 0) (fadeIn(tween(200)) + slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it / 7 * deeper.coerceIn(-1, 1) }) togetherWith (fadeOut(tween(110)) + slideOutHorizontally(tween(280, easing = FastOutSlowInEasing)) { -it / 9 * deeper.coerceIn(-1, 1) })
                 else fadeIn(tween(170)) togetherWith fadeOut(tween(100))
-            }) { (place, depth, p) -> keep.SaveableStateProvider("$place$depth${(p as? Page.Work)?.id ?: (p as? Page.Lecture)?.id ?: (p as? Page.Note)?.id ?: (p as? Page.Hand)?.id ?: ""}") { when (p) {
-                Page.Home -> when (place) { Place.WEEK -> Week(); Place.LECTURES -> Lectures(); Place.NOTES -> Notes(); else -> Today() }; is Page.Note -> NotePage(p); is Page.Hand -> HandPageView(p.id); is Page.Lecture -> LecturePage(p); Page.All -> All(); Page.Search -> Search(); is Page.Work -> WorkPage(p.id); is Page.Classic -> Classic(p, p === page)
+            }) { (place, depth, p) -> keep.SaveableStateProvider("$place$depth${(p as? Page.Work)?.id ?: (p as? Page.Lecture)?.id ?: (p as? Page.Note)?.id ?: (p as? Page.Hand)?.id ?: (p as? Page.Class)?.id ?: (p as? Page.Missed)?.run { klass + date } ?: ""}") { when (p) {
+                Page.Home -> when (place) { Place.WEEK -> Week(); Place.LECTURES -> Lectures(); Place.NOTES -> Notes(); else -> Today() }; is Page.Note -> NotePage(p); is Page.Hand -> HandPageView(p.id); is Page.Class -> ClassPage(p.id); is Page.Missed -> MissedPage(p); is Page.Lecture -> LecturePage(p); Page.All -> All(); Page.Search -> Search(); is Page.Work -> WorkPage(p.id); is Page.Classic -> Classic(p, p === page)
             } } }
         }
         AnimatedVisibility(!typing, Modifier.align(Alignment.BottomCenter), enter = fadeIn() + slideInVertically { it / 2 }, exit = fadeOut(tween(80))) {

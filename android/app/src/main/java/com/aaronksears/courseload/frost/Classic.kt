@@ -56,7 +56,7 @@ private class Hit(val id: String, val icon: String, val title: String, val detai
     LaunchedEffect(s) { if (s.length < 2) { found = null; busy = false; return@LaunchedEffect }; busy = true; delay(250); try { found = runCatching { store.get<Found>("/search?q=${Store.escaped(s)}") }.getOrNull() } finally { busy = false } }
     val words = s.lowercase().split(' ').filter { it.isNotEmpty() }; fun fits(vararg t: String?) = words.all { w -> t.any { it?.lowercase()?.contains(w) == true } }
     val groups = if (words.isEmpty()) emptyList() else buildList {
-        add("Classes" to d.classes.filter { fits(it.name, it.classNumber, it.nicknames) }.take(5).map { k -> Hit(k.id, "", k.name, k.classNumber ?: "", klass = k) { n.classic("/classes/${k.id}", k.name) } })
+        add("Classes" to d.classes.filter { fits(it.name, it.classNumber, it.nicknames) }.take(5).map { k -> Hit(k.id, "", k.name, k.classNumber ?: "", klass = k) { n.push(Page.Class(k.id)) } })
         val mine = d.assignments.filter { fits(it.title, d.klass(it.classId)?.name) }.sortedWith(compareBy({ it.isDone }, { it.dueDate })).take(12)
         add("Assignments" to (mine + found?.assignments.orEmpty().mapNotNull { d.assignment(it.id) }.filter { it !in mine }).take(20).map { a -> Hit(a.id, a.kind.icon, a.title, d.klass(a.classId)?.name ?: "", if (a.isDone) "Done" else Day.pretty(a.dueDate)) { n.over = Over.Work(a.id) } })
         add("Notes" to found?.notes.orEmpty().take(8).map { Hit(it.id, "sticky_note_2", it.title.ifEmpty { "Note" }, it.snippet ?: d.klass(it.classId)?.name ?: "", it.date?.let { t -> Day.format(t, Day.SHORT) } ?: "") { n.push(Page.Note(it.id)) } })

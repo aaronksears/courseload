@@ -100,7 +100,6 @@ suspend fun pass(c: android.content.Context, from: String, name: String, type: S
             if (x.status == "queued") Row(verticalAlignment = Alignment.CenterVertically) { Spin(); T("Finding topics.", color = h.quiet) } else if (x.tags.isNotEmpty()) Rows(x.tags, 16.dp, id = { it.topicId }) { g -> Topic(g, { seek(it); hide {} }) { store.act { ask { send<LectureTopics>("DELETE", "$path/${g.topicId}") }?.let { t = it } } } }
             if (x.status == "failed") x.error?.ifEmpty { null }?.let { Trouble(it) }
             if (x.status != "queued") { if (s?.hasKey == false && x.tags.isEmpty()) T("Add your Anthropic API key in Settings to tag topics.", color = h.quiet) else if (s?.hasKey == true && price.isNotEmpty()) go(if (x.tags.isEmpty()) "Tag topics" else "Tag again", x.tags.isEmpty()) }
-            if (x.tags.isNotEmpty() && r.classId != null) Push("All of this class's topics", modifier = Modifier.fillMaxWidth()) { hide { n.classic("/classes/${r.classId}", klassName(r) ?: "Class") } }
         } }
 }
 private val stress = listOf("Mentioned in passing", "Covered briefly", "Taught properly", "Stressed", "Stressed hard")
@@ -111,11 +110,12 @@ private val stress = listOf("Mentioned in passing", "Covered briefly", "Taught p
         Box { BarIcon("more_horiz", "More for ${g.name}", h.quiet) { menu = true }; Choices(menu, { menu = false }) { Choice("Remove From This Lecture", "close", bad = true) { menu = false; remove() } } } }
 }
 
-/** Your note for that day, and its handwriting. */
-@Composable fun LectureNotes(r: Recording) { val n = nav; val s by Planner.notes.now.collectAsState(); var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope(); val k = r.classId; LaunchedEffect(r.id) { Planner.notes.refresh(false) }
-    if (k == null || r.kind == "other") return Empty("To add notes, choose a class in Edit Details."); val note = s.lecture(k, r.date); val text = note?.let { s.text(it.id) }.orEmpty(); val hand = s.hand(k, r.date)
+@Composable fun LectureNotes(r: Recording) = if (r.classId == null || r.kind == "other") Empty("To add notes, choose a class in Edit Details.") else DayNotes(r.classId!!, r.date)
+/** Your note for a lecture on that day, and its handwriting. */
+@Composable fun DayNotes(k: String, date: String) { val n = nav; val s by Planner.notes.now.collectAsState(); var busy by remember { mutableStateOf(false) }; val scope = rememberCoroutineScope(); LaunchedEffect(date) { Planner.notes.refresh(false) }
+    val note = s.lecture(k, date); val text = note?.let { s.text(it.id) }.orEmpty(); val hand = s.hand(k, date)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { Sheet(pad = 18.dp, gap = 16.dp) { if (note != null && text.isNotBlank()) NoteView(text, limit = 700) { Planner.notes.type(note.id, NoteText.toggleTask(text, it)) }
-        Push(if (text.isBlank()) "Write notes" else "Open note", "edit_note", modifier = Modifier.fillMaxWidth(), enabled = !busy) { busy = true; scope.launch { try { n.push(Page.Note(Planner.notes.openLecture(k, r.date))) } catch (e: CancellationException) { throw e } catch (e: Exception) { store.say(e.message.orEmpty(), true) } finally { busy = false } } } }
+        Push(if (text.isBlank()) "Write notes" else "Open note", "edit_note", modifier = Modifier.fillMaxWidth(), enabled = !busy) { busy = true; scope.launch { try { n.push(Page.Note(Planner.notes.openLecture(k, date))) } catch (e: CancellationException) { throw e } catch (e: Exception) { store.say(e.message.orEmpty(), true) } finally { busy = false } } } }
         if (hand != null) Box(Modifier.press("Open the handwriting", scale = .98f) { n.push(Page.Hand(hand.id)) }.fillMaxWidth().height(220.dp).clip(RoundedCornerShape(20.dp)).background(Color.White)) { HandPeek(hand) } } }
 
 @Composable fun AudioRow(p: AudioPart, i: Int, count: Int, retry: () -> Unit, delete: () -> Unit) { val h = hue; var menu by remember { mutableStateOf(false) }; val again = p.audioDeletedAt == null && (p.status == "failed" || p.status == "transcribed")

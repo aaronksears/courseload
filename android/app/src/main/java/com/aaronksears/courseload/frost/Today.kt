@@ -14,16 +14,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.aaronksears.courseload.Planner
 import com.aaronksears.courseload.Updates
 import com.aaronksears.courseload.core.*
 import com.aaronksears.courseload.look.*
 import com.aaronksears.courseload.look.Kind as Push_
+import java.io.IOException
+import java.time.YearMonth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.IOException
-import java.time.YearMonth
 
 @Composable fun Today() {
     val d = data; val n = nav; val t = minute(); val now = t.minutes; val today = t.toLocalDate().toString(); val work = d.work; var doneTodos by rememberSaveable { mutableStateOf(false) }; val awake = resumed()
@@ -41,7 +40,7 @@ import java.time.YearMonth
             Sheet(pad = 16.dp, gap = 9.dp) { SemesterBar(pickTerm(d.terms, d.filter, today), today) { n.classic("/settings#semesters", "Settings") } }
             Part("To do") { if (mine.isEmpty()) Empty("Nothing planned for today.") else Rows(mine, id = { it.id }) { WorkRow(it) } }
             if (late.isNotEmpty()) Part("Overdue") { Rows(late, id = { it.id }) { WorkRow(it) } }
-            if (d.visibleClasses.isNotEmpty()) Part("Classes") { Sideways(4.dp) { for (k in d.visibleClasses) Column(Modifier.press { n.classic("/classes/${k.id}", k.name) }.width(76.dp).semantics(true) { contentDescription = k.name }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Tile(k); Capped { T(k.code, 12, 500, lines = 2, align = TextAlign.Center) } } } }
+            if (d.visibleClasses.isNotEmpty()) Part("Classes") { Sideways(4.dp) { for (k in d.visibleClasses) Column(Modifier.press { n.push(Page.Class(k.id)) }.width(76.dp).semantics(true) { contentDescription = k.name }, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) { Tile(k); Capped { T(k.code, 12, 500, lines = 2, align = TextAlign.Center) } } } }
             if (plan.slots.isNotEmpty() || plan.allDay.isNotEmpty()) Part("Schedule") { Slots(plan, now, today) }
             if (soon.isNotEmpty()) Part("Next three days") { Rows(soon, id = { it.id }) { WorkRow(it, dated = true) } }
             Tests(work, today)

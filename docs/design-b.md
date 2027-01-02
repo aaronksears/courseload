@@ -127,7 +127,12 @@ Turned on in **Settings > This app**. Classic stays the default. Screens are in
 | Colors and background: Soft Shapes, Still, Blank; the built-in palettes | Native |
 | Saved days readable offline | Native |
 | Celebrations | Native |
-| Lectures, notes, class pages, study tools, semester setup, Settings | Classic for now |
+| Lectures: list, player that keeps going with the screen off, transcript and fixes, summary, topics, photos, files, adding audio | Native |
+| Notes: formatting, formulas, offline typing, both copies kept after a clash, recently deleted | Native |
+| Handwritten pages | Native, to read |
+| Class pages: Overview, Work, Lectures, syllabus, import, archive | Native |
+| A class's Topics and Study, and adding class files | Not there yet; the phone website never had them either |
+| Study guides, editing a class, semester setup, Settings | Classic for now |
 | Moving and seasonal backgrounds, falling effects, your own picture, making palettes, the recorder's dark screen | Not built |
 
 ## Handwritten pages

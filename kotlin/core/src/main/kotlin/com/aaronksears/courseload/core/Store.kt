@@ -278,6 +278,15 @@ class Store(private val wire: Wire, @PublishedApi internal val shelf: Shelf, val
     }
     private fun todos(f: (List<Todo>) -> List<Todo>) = now.update { it.copy(todos = f(it.todos)) }
 
+    // Classes
+
+    /** The server replaces everything it knows about a class, so it gets its own answer back with just this changed. */
+    suspend fun archive(id: String, on: Boolean): Boolean = attempt { val now = get<JsonObject>("/classes/$id"); send<Klass>("PUT", "/classes/$id", JsonObject(now + patch("archived" to on))) }?.let { k -> this.now.update { d -> d.copy(classes = d.classes.map { if (it.id == id) k else it }) }; keep(); true } ?: false
+    suspend fun deleteClass(id: String): Boolean { if (attempt { ok("DELETE", "/classes/$id") } == null) return false; now.update { d -> d.copy(classes = d.classes.filter { it.id != id }, assignments = d.assignments.filter { it.classId != id }) }; keep(); return true }
+    suspend fun importWork(id: String, f: Upload): Imported? { val csv = f.name.substringAfterLast('.', "").lowercase() in listOf("csv", "tsv", "txt"); val edge = "CourseLoad-" + java.util.UUID.randomUUID()
+        val body = "--$edge\r\nContent-Disposition: form-data; name=\"file\"; filename=\"${f.name.replace(Regex("[\"\r\n]"), "'")}\"\r\nContent-Type: ${if (csv) "text/csv" else "text/xml"}\r\n\r\n".toByteArray() + f.bytes + "\r\n--$edge--\r\n".toByteArray()
+        return attempt { reply<Imported> { bytes("POST", "/import/class/$id/${if (csv) "csv" else "xml"}", "multipart/form-data; boundary=$edge", body) } }?.also { load() } }
+
     // Plumbing
 
     suspend inline fun <reified T> get(path: String): T = send("GET", path)

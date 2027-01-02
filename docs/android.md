@@ -105,6 +105,8 @@ screens; `Adts.kt`, `Journal.kt`, `Upload.kt` and `Schedule.kt` are here) and `k
 | Saved recordings and uploads | `Journal.kt`, `Upload.kt`, `Uploader.kt` |
 | Class now and lecture numbers | `Schedule.kt` |
 | The New style's pages | `frost/`, started and saved by `Planner.kt` |
+| Lecture playback | `LecturePlayer.kt` |
+| Writing in a note | `frost/NoteEdit.kt`, on the rules in `kotlin/core` (`Notes.kt`, `NoteText.kt`, `MathText.kt`) |
 | Digest, updates, sign-in | `Digest.kt`, `Updates.kt`, `Session.kt` |
 
 `./gradlew :app:testDebugUnitTest :core:test :look:desktopTest` in `android/` runs the tests.

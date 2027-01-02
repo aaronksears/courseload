@@ -39,14 +39,13 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.aaronksears.courseload.core.*
-import com.aaronksears.courseload.core.Kind
 import com.aaronksears.courseload.look.*
 import com.aaronksears.courseload.look.Kind as Push_
+import java.io.ByteArrayOutputStream
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.io.File
 
 val Kind.icon get() = when (this) { Kind.HOMEWORK -> "edit_note"; Kind.READING -> "menu_book"; Kind.EXAM -> "school"; Kind.QUIZ -> "quiz"; Kind.PROJECT -> "folder"; Kind.STUDY -> "psychology"; Kind.OTHER -> "assignment" }
 
@@ -70,7 +69,7 @@ val Kind.icon get() = when (this) { Kind.HOMEWORK -> "edit_note"; Kind.READING -
 @Composable private fun Work(a: Assignment, page: Boolean, leave: (() -> Unit) -> Unit) {
     val d = data; val n = nav; val h = hue; val k = d.klass(a.classId); val color = h.tint(k?.color); val steps = a.subtasks.orEmpty(); val sessions = if (a.isTest) StudyPlan.sessions(a, d.assignments) else emptyList()
     Row(Arrangement.spacedBy(14.dp).let { Modifier }, Arrangement.spacedBy(14.dp), Alignment.CenterVertically) { if (k != null) Tile(k, 52.dp); Column(Modifier.weight(1f)) { T(a.title, if (page) 26 else 21, 700, title = true, strike = a.isDone)
-        if (k != null) Row(Modifier.clickable { leave { n.classic("/classes/${k.id}", k.name) } }.heightIn(min = 32.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { T("${k.name}, ${a.kind.label}", 15, color = h.quiet, modifier = Modifier.weight(1f, false)); Symbol("chevron_right", 18.dp, h.quiet) } } }
+        if (k != null) Row(Modifier.clickable { leave { n.push(Page.Class(k.id)) } }.heightIn(min = 32.dp), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) { T("${k.name}, ${a.kind.label}", 15, color = h.quiet, modifier = Modifier.weight(1f, false)); Symbol("chevron_right", 18.dp, h.quiet) } } }
     if (page) Facts(a, k, leave)
     var at by remember(a.effectiveProgress) { mutableFloatStateOf(a.effectiveProgress / 100f) }
     Sheet(pad = 14.dp, gap = 10.dp) {

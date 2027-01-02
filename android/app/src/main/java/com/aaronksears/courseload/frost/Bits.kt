@@ -96,11 +96,11 @@ val large: Boolean @Composable @ReadOnlyComposable get() = LocalDensity.current.
 @Composable fun Trouble(text: String) = Row(Modifier.semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) { Symbol("warning", 20.dp, hue.late, true); T(text, 15, 500, hue.late) }
 
 /** One assignment on a line. Tap it to open it, hold it for more, or on Week hold and drag it to another day. */
-@Composable fun WorkRow(a: Assignment, dated: Boolean = false, planned: Boolean = false, end: (@Composable () -> Unit)? = null) {
+@Composable fun WorkRow(a: Assignment, dated: Boolean = false, planned: Boolean = false, inClass: Boolean = false, end: (@Composable () -> Unit)? = null) {
     val n = nav; val k = data.klass(a.classId); val today = Day.today; val late = !a.isDone && a.dueDate < today; val h = hue; val color = h.tint(k?.color); var menu by remember { mutableStateOf(false) }; val haptic = LocalHapticFeedback.current; val carrying = LocalCarry.current != null
     val right = if (late || dated) Day.pretty(a.dueDate) else if (a.dueDate != a.plannedDate) "Due " + Day.inline(a.dueDate) else Day.time(a.dueTime) ?: "Any time"
     val more = if (a.isDone) null else if (a.effectiveProgress > 0) "${a.effectiveProgress}%" else if (a.work == WorkStatus.IN_PROGRESS) "Started" else null
-    val under = if (end == null) k?.name ?: "" else if (planned && a.plannedDate != a.dueDate && a.plannedDate >= today) "Planned ${Day.format(a.plannedDate, "EEE")}, due ${Day.format(a.dueDate, Day.SHORT)}" else "Due " + Day.inline(a.dueDate)
+    val under = if (end == null) (if (inClass) a.kind.label else k?.name ?: "") else if (planned && a.plannedDate != a.dueDate && a.plannedDate >= today) "Planned ${Day.format(a.plannedDate, "EEE")}, due ${Day.format(a.dueDate, Day.SHORT)}" else "Due " + Day.inline(a.dueDate)
     Row(Modifier.fillMaxWidth().padding(end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).carried(a.id, a.title, color), verticalAlignment = Alignment.CenterVertically) {
             WorkRing(a, color)

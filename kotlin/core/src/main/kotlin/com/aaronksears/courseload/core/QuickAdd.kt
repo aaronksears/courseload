@@ -12,6 +12,8 @@ data class QuickAdd(
     val type: String, val points: String, val foundType: Boolean,
 ) {
     companion object {
+        /** Nothing typed yet, for one class. */
+        fun into(classId: String) = QuickAdd("", classId, "", "23:59", "homework", "", false)
         private val weekdays = mapOf("sun" to 0, "sunday" to 0, "mon" to 1, "monday" to 1, "tue" to 2, "tues" to 2, "tuesday" to 2, "wed" to 3, "weds" to 3, "wednesday" to 3,
             "thu" to 4, "thur" to 4, "thurs" to 4, "thursday" to 4, "fri" to 5, "friday" to 5, "sat" to 6, "saturday" to 6)
         private val months = listOf("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december")

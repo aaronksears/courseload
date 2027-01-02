@@ -1,4 +1,5 @@
 # Cuts the STIX Two fonts (SIL Open Font License, from any Mac) down to what formulas use.
+# python3 kotlin/look/formulas.py "$PWD" <a venv with fonttools>
 import re,subprocess,sys,pathlib,tempfile
 T=tempfile.mkdtemp()
 root,venv=sys.argv[1:3]; src='/System/Library/Fonts/Supplemental/'; out=root+'/kotlin/look/fonts/'

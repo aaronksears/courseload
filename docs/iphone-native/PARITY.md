@@ -18,7 +18,7 @@ row only says "Web window", B has its own native version. [design-b.md](../desig
 The Android app shows the website's phone layout, so a change to the web app reaches
 it without a new build. "Web page" means exactly that. Its Record tab, tab bar, digest
 and updates are native (see [android.md](../android.md)). Its **New** style has native pages for daily
-planning, listed in [design-b.md](../design-b.md#android); the column below describes Classic.
+planning, lectures, notes and classes, listed in [design-b.md](../design-b.md#android); the column below describes Classic.
 
 | Feature | Web | iPhone | Mac app | Android |
 |---|---|---|---|---|

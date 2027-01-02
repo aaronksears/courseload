@@ -166,9 +166,9 @@ private fun nothing(r: Recording): String = r.parts.firstOrNull { it.status == "
 }
 
 /** Adds an audio or video file: to this lecture, or as a new one. */
-@Composable fun AudioSheet(into: String?, klass: String?, close: () -> Unit, done: (String) -> Unit) {
+@Composable fun AudioSheet(into: String?, klass: String?, close: () -> Unit, day: String = Day.today, done: (String) -> Unit) {
     val c = LocalContext.current; val scope = rememberCoroutineScope(); val d = data; val h = hue; var uri by remember { mutableStateOf<Uri?>(null) }; var name by remember { mutableStateOf("") }; var bytes by remember { mutableLongStateOf(0L) }; var length by remember { mutableDoubleStateOf(0.0) }
-    var k by remember { mutableStateOf(klass.orEmpty()) }; var date by remember { mutableStateOf(Day.today) }; var kind by remember { mutableStateOf("lecture") }; var typed by remember { mutableStateOf<String?>(null) }; var far by remember { mutableStateOf<Float?>(null) }; var target by remember { mutableStateOf(into.orEmpty()) }; var same by remember { mutableStateOf<List<ClassRecording>>(emptyList()) }
+    var k by remember { mutableStateOf(klass.orEmpty()) }; var date by remember { mutableStateOf(day) }; var kind by remember { mutableStateOf("lecture") }; var typed by remember { mutableStateOf<String?>(null) }; var far by remember { mutableStateOf<Float?>(null) }; var target by remember { mutableStateOf(into.orEmpty()) }; var same by remember { mutableStateOf<List<ClassRecording>>(emptyList()) }
     val started = remember { mutableStateMapOf<String, String>() } // what a try that failed had already made
     val title = typed ?: Schedule.title(d.klass(k)?.info, kind, d.terms.map { it.info }, Day.date(date) ?: java.time.LocalDate.now())
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> if (u != null) { uri = u; started.clear(); scope.launch(Dispatchers.IO) { runCatching { c.contentResolver.query(u, null, null, null, null)?.use { q -> if (q.moveToFirst()) { name = q.getString(q.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)) ?: "recording"; bytes = q.getLong(q.getColumnIndexOrThrow(android.provider.OpenableColumns.SIZE)) } } }
