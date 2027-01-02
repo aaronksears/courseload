@@ -72,7 +72,8 @@ import kotlinx.coroutines.launch
     fun save() {
         error = if (title.isBlank()) "Give the assignment a name." else if (klass == null) "Pick which class this belongs to." else if (repeat != Repeat.NONE && until == null) "Pick the date the repeats end." else null
         if (error != null || busy) return; busy = true; val t = title.trim()
-        val body = patch("title" to t, "type" to kind.raw, "due_date" to due, "due_time" to time, "points" to points.trim().ifEmpty { null }, "description" to notes.trim().ifEmpty { null }, "preferred_date" to preferred)
+        // The server wants "" for what was left empty, and only dates can be null.
+        val body = patch("title" to t, "type" to kind.raw, "due_date" to due, "due_time" to time.orEmpty(), "points" to points.trim(), "description" to notes.trim(), "preferred_date" to preferred)
         scope.launch { try {
             val said: String? = if (edit != null) { var ok = store.update(edit.id, body); if (ok && all && edit.seriesId != null) ok = store.updateSeries(edit.seriesId!!, edit.dueDate, body - listOf("due_date", "preferred_date")); if (ok) "Saved" else null }
             else if (repeat != Repeat.NONE) store.createSeries(klass!!, body + patch("repeat" to mapOf("freq" to repeat.raw, "weekdays" to if (repeat.isWeekly) own.sorted() else emptyList<Int>(), "until" to until), "template_id" to template?.id)).size.takeIf { it > 0 }?.let { "Added $it assignments" }
@@ -97,5 +98,5 @@ import kotlinx.coroutines.launch
         if (edit == null) Row { Link("Save as template") { naming = title.replace("{n}", "").trim() } }
     }
     if (picking == "time") PickTime(time, { picking = "" }) { time = it }
-    naming?.let { v -> Ask("Save as template", "Keeps everything but the dates.", { naming = null }) { Entry(v, "Name", Modifier.fillMaxWidth()) { naming = it }; Push("Save", kind = Push_.MAIN, modifier = Modifier.fillMaxWidth(), enabled = v.isNotBlank()) { naming = null; val lead = preferred?.let { Day.between(it, due) }?.takeIf { it > 0 }; store.act { saveTemplate(patch("name" to v.trim(), "title" to title.trim(), "type" to kind.raw, "description" to notes.trim(), "points" to points.trim(), "due_time" to time, "lead_days" to lead))?.let { say("Saved ${it.name}") } } }; Push("Cancel", modifier = Modifier.fillMaxWidth()) { naming = null } } }
+    naming?.let { v -> Ask("Save as template", "Keeps everything but the dates.", { naming = null }) { Entry(v, "Name", Modifier.fillMaxWidth()) { naming = it }; Push("Save", kind = Push_.MAIN, modifier = Modifier.fillMaxWidth(), enabled = v.isNotBlank()) { naming = null; val lead = preferred?.let { Day.between(it, due) }?.takeIf { it > 0 }; store.act { saveTemplate(patch("name" to v.trim(), "title" to title.trim(), "type" to kind.raw, "description" to notes.trim(), "points" to points.trim(), "due_time" to time.orEmpty(), "lead_days" to lead))?.let { say("Saved ${it.name}") } } }; Push("Cancel", modifier = Modifier.fillMaxWidth()) { naming = null } } }
 }
