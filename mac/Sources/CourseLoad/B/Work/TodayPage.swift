@@ -48,7 +48,7 @@ struct TodayPage: View {
                 }
                 .padding(.horizontal, 26).padding(.bottom, 26).padding(.top, 24)
             }
-            .scrollIndicators(.never).modifier(EdgeFade())
+            .scrollIndicators(.never).modifier(EdgeFade()).modifier(EffectPage())
             .onGeometryChange(for: Bool.self) { $0.size.width < 780 } action: { narrow = $0 }
             .focusable().focusEffectDisabled().focused($focused).onAppear { focused = true }.onChange(of: nav.shown) { focused = $1 }
             .onChange(of: nav.open != nil || nav.adding || nav.jumping) { if !$1 { focused = false; DispatchQueue.main.async { focused = true } } }
@@ -72,7 +72,7 @@ struct TodayPage: View {
     private var semester: some View {
         let term = TermPick.pick(store.terms, filter: store.semesterFilter)
         return SemesterBar(term: term) { dating = true }.buttonStyle(ClearGlass())
-            .padding(.horizontal, 18).padding(.vertical, 15).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
+            .padding(.horizontal, 18).padding(.vertical, 15).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }.modifier(Perch("semester"))
             .sheet(isPresented: $dating) { TermEditor(original: term?.name) }
     }
 

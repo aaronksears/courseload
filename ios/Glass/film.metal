@@ -172,3 +172,52 @@ fragment float4 film_develop(Spot in [[stage_in]], constant float4 *u [[buffer(0
     float y = dot(k, float3(0.3, 0.59, 0.11)), fiber = f.ns(q * 0.11) - 0.5 + 0.6 * (f.ns(q * float2(0.03, 0.21)) - 0.5);
     return float4(k + f.gs(floor(q)) * u[1].w * 0.21 * (0.45 + 2.2 * y * (1 - y)) + fiber * u[1].w * 0.045, 1);
 }
+
+// The seasonal backgrounds (Sky.swift). u[4] on: top, bottom, two glows with their places, the moon, and points to pixels with the size.
+static float ease(float u) { u = clamp(u, 0.0, 1.0); return 1 - u * u * (3 - 2 * u); }
+fragment float4 sky_paint(Spot in [[stage_in]], constant float4 *u [[buffer(0)]]) {
+    float2 p = in.at.xy, size = u[11].yz;
+    bool dark = u[1].z > 0.5;
+    float t = u[0].z;
+    float3 k = mix(u[4].xyz, u[5].xyz, p.y / size.y);
+    for (int i = 6; i < 10; i += 2) k = mix(k, u[i].xyz, u[i].w * ease(distance(p, u[i + 1].xy) / u[i + 1].z));
+    float4 m = u[10];
+    if (m.z > 0) {
+        float d = distance(p, m.xy), r = m.z;
+        k = mix(k, dark ? float3(1, 0.851, 0.627) : float3(1), (dark ? 0.333 : 0.667) * (1 - clamp((d / r - 0.6) / 3.4, 0.0, 1.0)));
+        float face = clamp(distance(p, m.xy - 0.3 * r) / (r * 1.3), 0.0, 1.0);
+        float3 moon = dark ? mix(float3(1, 0.953, 0.855), float3(0.973, 0.851, 0.659), face) : mix(float3(1), float3(0.953, 0.902, 0.949), face);
+        k = mix(k, moon, smoothstep(r * 1.02, r * 0.95, d));
+        // Mist drifting across it.
+        for (int i = 0; i < 4; i++) {
+            float w = size.x * (0.34 + 0.1 * i) / 1.4;
+            float2 q = p - float2(size.x * (0.72 + 0.09 * i) + sin(t * 0.04 + i * 2) * 60 * u[11].x, m.y + r * (0.5 + i * 0.75));
+            k = mix(k, dark ? float3(0.478, 0.345, 0.659) : float3(1), 0.30 * max(0.0, 1 - length(q / float2(w, w * 0.07))));
+        }
+    }
+    return float4(mix(u[3].xyz, k, u[2].x), 1);
+}
+
+struct Lamp { float4 at [[position]]; float2 q; float3 color; float alpha, blur; float heart, dark; };
+vertex Lamp lamp_corner(uint i [[vertex_id]], uint n [[instance_id]], constant float4 *u [[buffer(0)]], constant float4 *l [[buffer(1)]]) {
+    float4 a = l[n * 2], b = l[n * 2 + 1];
+    float2 q = float2(i & 1 ? 2 : -2, i & 2 ? 2 : -2), p = (a.xy + q * a.z) / u[11].yz * 2 - 1;
+    return { float4(p.x, -p.y, 0, 1), q, b.xyz, a.w, b.w, u[3].w, u[1].z };
+}
+// How far a point is outside a heart about as big as a circle of radius 1. y runs down.
+static float heart(float2 p) {
+    p = float2(abs(p.x), 0.56 - p.y * 0.6) ; p.x *= 0.6;
+    float2 a = p - float2(0.25, 0.75), b = p - float2(0, 1); float c = 0.5 * max(p.x + p.y, 0.0);
+    return (p.y + p.x > 1 ? length(a) - 0.35355 : sqrt(min(dot(b, b), dot(p - c, p - c))) * sign(p.x - p.y)) / 0.6;
+}
+// One light far out of focus: an even disc, a slightly brighter rim, and light spilling past it.
+fragment float4 lamp_paint(Lamp in [[stage_in]]) {
+    float u = length(in.q), soft = in.blur, v;
+    if (in.heart > 0.5) v = 0.95 * (1 - smoothstep(-soft * 0.9, soft * 0.9, heart(in.q)));
+    else {
+        float e = clamp((1 + soft - u) / (2 * soft), 0.0, 1.0);
+        v = e * e * (3 - 2 * e) * (0.68 + 0.2 * exp(-pow((u - 0.9) / 0.12, 2)) * (1 - soft)) + (soft < 0.25 ? 0.14 : 0.2) * exp(-u * u * 1.6) * max(0.0, 1 - u / 2);
+    }
+    v = clamp(v, 0.0, 1.0) * in.alpha;
+    return float4(in.color * v, in.dark > 0.5 ? 0 : v);
+}

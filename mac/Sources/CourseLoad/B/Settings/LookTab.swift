@@ -48,6 +48,9 @@ struct LookTab: View {
             if let trouble { Say(trouble, bad: true) }
             if Look.shared.backdrop != .blank { tuning }
         }
+        Panel(title: "Effect") {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) { ForEach(Effect.allCases) { e in EffectCard(effect: e, on: Look.shared.effect == e) { looks.pick(e) } } }
+        }
         .task { await looks.load() }
         .sheet(item: $editing) { PaletteEditor(start: $0) }
         .confirmationDialog("Delete \(deleting?.name ?? "this palette")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { p in
@@ -131,6 +134,24 @@ private struct BackdropCard: View {
     }
 }
 
+private struct EffectCard: View {
+    var effect: Effect, on: Bool, pick: () -> Void
+    var body: some View {
+        Button(action: pick) {
+            VStack(alignment: .leading, spacing: 0) {
+                EffectPicture(effect: effect).frame(height: 76).clipped()
+                HStack(spacing: 6) {
+                    Text(effect.name).fontWeight(.semibold).foregroundStyle(Ink.ink).lineLimit(1)
+                    Spacer(minLength: 0)
+                    if on { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Ink.accent) }
+                }.padding(.horizontal, 12).frame(height: 40)
+            }
+            .background(Ink.row).clipShape(.rect(cornerRadius: 14)).contentShape(.rect)
+        }
+        .buttonStyle(.plain).modifier(Outline(on: on, radius: 14)).accessibilityLabel(effect.name).accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
 private struct FilmPicture: View {
     private struct Pair: Hashable { var own: Own?, look: Film.Look }
     var look: Film.Look
@@ -172,7 +193,7 @@ struct PaletteCard: View {
 struct PalettePicture: View {
     var palette: GlassPalette, dark: Bool
     var body: some View {
-        let inks = Inks.make(dark: dark, time: .afternoon, palette: palette), a = palette.id == "ink" ? (light: 0x4353C4, dark: 0x9FACFF) : Shade.accent(palette.accent)
+        let inks = Inks.make(dark: dark, time: .afternoon, palette: palette), a = palette.accents
         let spots: [(x: CGFloat, y: CGFloat, r: CGFloat)] = [(0.08, 0.2, 1.1), (0.88, 0.05, 1), (0.62, 1.05, 1), (0.2, 1.1, 0.9), (0.45, 0.1, 0.8)]
         GeometryReader { g in
             ZStack {

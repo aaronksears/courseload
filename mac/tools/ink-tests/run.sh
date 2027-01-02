@@ -6,5 +6,5 @@ src="$here/../../Sources/CourseLoad"
 glass="$here/../../../ios/Glass"
 out="$(mktemp -d)"
 trap 'rm -rf "$out"' EXIT
-swiftc -o "$out/up" "$here/main.swift" "$glass/Native.swift" "$glass/Ink.swift" "$glass/Look.swift" "$glass/Backdrop.swift" "$src/B/ColorHex.swift"
+swiftc -o "$out/up" "$here/main.swift" "$glass/Native.swift" "$glass/Ink.swift" "$glass/Look.swift" "$glass/Backdrop.swift" "$glass/Sky.swift" "$glass/Effect.swift" "$src/B/ColorHex.swift"
 "$out/up"

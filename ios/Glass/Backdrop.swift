@@ -1,17 +1,21 @@
 import CoreGraphics
 
-/// What moves behind the glass. Each one takes its colors from the palette, so any of them goes with any palette.
+/// What moves behind the glass. Most take their colors from the palette, so any of them goes with any palette.
 enum Backdrop: String, CaseIterable, Identifiable {
-    case ink, edge, bend, cove, rise, swell, dunes, drift, flare, veil, glow, prism, map, plain, blank, own
+    case ink, edge, bend, cove, rise, swell, dunes, drift, flare, veil, glow, prism, map, winter, strings, village, midnight, rose, clover, blossom, summer, moonlight, harvest, plain, blank, own
     var id: String { rawValue }
-    var name: String { switch self { case .ink: "Soft Shapes"; case .plain: "Still"; case .own: "Your Own"; default: rawValue.capitalized } }
+    var name: String { switch self { case .ink: "Soft Shapes"; case .plain: "Still"; case .own: "Your Own"; case .strings: "String Lights"; case .village: "Village Lights"; case .summer: "Summer Night"; default: rawValue.capitalized } }
 
     /// The ones drawn by film.metal, by their number there. The first nine are film gradients: strong color, real black and grain.
-    var drawn: Int? { [.edge, .bend, .cove, .rise, .swell, .dunes, .drift, .flare, .veil, .glow, .prism, .map].firstIndex(of: self) }
+    var drawn: Int? { Self.numbered.firstIndex(of: self) }
+    private static let numbered: [Backdrop] = [.edge, .bend, .cove, .rise, .swell, .dunes, .drift, .flare, .veil, .glow, .prism, .map, .winter, .strings, .village, .midnight, .rose, .clover, .blossom, .summer, .moonlight, .harvest]
+    /// The seasonal ones, with colors of their own (Sky.swift).
+    var sky: Sky? { Sky.all[self] }
+    var christmas: Bool { self == .strings || self == .village }
     var film: Bool { drawn.map { $0 < 9 } ?? false }
 
     /// Strong enough that titles and controls need a calmer patch behind them.
-    var strong: Bool { film || self == .own }
+    var strong: Bool { film || sky != nil || self == .own }
 
     /// One shape, drawn for a 1440 by 900 window and scaled to fill the real one.
     struct Piece {

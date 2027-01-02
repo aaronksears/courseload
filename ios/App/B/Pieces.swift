@@ -9,9 +9,11 @@ struct GlassPage<C: View>: View {
     @ViewBuilder var content: C
     @Environment(\.pad) private var pad
     @Environment(\.bare) private var bare
+    @Environment(\.stage) private var stage
     var body: some View {
         ScrollView { VStack(alignment: .leading, spacing: 20) { content }.frame(maxWidth: pad && !bare ? 1180 : .infinity, alignment: .leading).padding(.horizontal, pad && !bare ? 28 : 16).frame(maxWidth: .infinity).padding(.top, pad || bare ? 4 : 14).padding(.bottom, 28) }
             .scrollIndicators(.hidden)
+            .background { if let stage { EffectSky(stage: stage).ignoresSafeArea() } }
             .background { GlassBack(klass: klass) }
     }
 }
@@ -27,12 +29,16 @@ struct GlassBack: View {
         }
         .overlay(alignment: .top) {
             // Titles sit right on the background, so the strong ones start calm as well.
-            if look.backdrop.strong { LinearGradient(colors: [Color(0xF6F1F0, 0x0D0C10).opacity(0.72), Color(0xF6F1F0, 0x0D0C10).opacity(0.5), Color(0xF6F1F0, 0x0D0C10).opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 300) }
+            if look.backdrop.strong {
+                // The seasonal ones are calm already, and their lights are up here.
+                let paper = Color(0xF6F1F0, Ink.dim(0x0D0C10)), k = look.backdrop.sky == nil ? 1 : 0.3
+                LinearGradient(colors: [paper.opacity(0.72 * k), paper.opacity(0.5 * k), paper.opacity(0)], startPoint: .top, endPoint: .bottom).frame(height: 300)
+            }
         }
         .overlay(alignment: .bottom) {
             // Over the strong backgrounds the last stretch calms down, so the words on the tab bar stay readable.
             if look.backdrop.strong {
-                let paper = Color(0xF6F1F0, 0x0D0C10)
+                let paper = Color(0xF6F1F0, Ink.dim(0x0D0C10))
                 LinearGradient(stops: [.init(color: paper.opacity(0), location: 0), .init(color: paper.opacity(0.62), location: 0.5), .init(color: paper.opacity(0.8), location: 1)], startPoint: .top, endPoint: .bottom).frame(height: 260)
             }
         }
@@ -78,13 +84,15 @@ struct GlassPart<C: View, E: View>: View {
     @ViewBuilder var end: E
     @ViewBuilder var content: C
     init(_ t: String, open: Binding<Bool>? = nil, @ViewBuilder end: () -> E = { EmptyView() }, @ViewBuilder content: () -> C) { title = t; self.open = open; self.end = end(); self.content = content() }
+    @Environment(\.stage) private var stage
     var body: some View {
-        let film = Look.shared.backdrop.strong
+        // Snow needs a whole panel to land on, or it would cover the heading.
+        let film = Look.shared.backdrop.strong || stage != nil && Look.shared.effect != .none
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline) { heading; Spacer(minLength: 8); end }.padding(.horizontal, film ? 6 : 4).padding(.top, film ? 4 : 0)
             if open?.wrappedValue ?? true { content }
         }
-        .padding(film ? 8 : 0).background { if film { RoundedRectangle(cornerRadius: 26).fill(Ink.sheet) } }
+        .padding(film ? 8 : 0).background { if film { RoundedRectangle(cornerRadius: 26).fill(Ink.sheet) } }.modifier(Perch(title))
     }
     @ViewBuilder private var heading: some View {
         let words = Text(title).font(.title3.weight(.bold)).foregroundStyle(Ink.ink)

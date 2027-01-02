@@ -19,7 +19,7 @@ final class Style: ObservableObject {
         var pair: PaletteStore.GlassPair?
         if on ?? glass {
             _ = LookStore.shared  // reads the chosen palette
-            let p = Look.shared.palette, a = p.id == "ink" ? (light: 0x4353C4, dark: 0x9FACFF) : Shade.accent(p.accent), bloom = p.shapes.count > 1 ? p.shapes[1] : p.accent
+            let p = Look.shared.palette, a = p.accents, bloom = p.shapes.count > 1 ? p.shapes[1] : p.accent
             pair = .init(light: Palette(id: "glass", name: "", colors: .init(paper: "#F6F6F8", surface: "#FFFFFF", ink: "#20233A", accent: Shade.hex(a.light), bloom: bloom)),
                          dark: Palette(id: "glass", name: "", colors: .init(paper: "#191B28", surface: "#262938", ink: "#ECEDF6", accent: Shade.hex(a.dark), bloom: bloom)))
         }

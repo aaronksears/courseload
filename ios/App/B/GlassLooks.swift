@@ -30,7 +30,7 @@ struct LookOptions: View {
     @State private var trouble: String?
     var body: some View {
         // These two don't show a palette's colors, so its card has to.
-        let dark = scheme == .dark, look = Look.shared, bare = [.blank, .own].contains(look.backdrop)
+        let dark = scheme == .dark, look = Look.shared, bare = [.blank, .own].contains(look.backdrop) || look.backdrop.sky != nil
                 VStack(alignment: .leading, spacing: 22) {
                     Picker("Light or dark", selection: Binding(get: { looks.mode }, set: { looks.set($0) })) { ForEach(LookStore.Mode.allCases, id: \.self) { Text($0 == .auto ? "Automatic" : $0.name).tag($0) } }.pickerStyle(.segmented).padding(.horizontal, 20)
                     part("Background") { ForEach(Backdrop.allCases.filter { $0.drawn == nil || Film.shared != nil }) { b in if b == .own, look.own == nil || loading { ownCard } else { card(b.name, on: look.backdrop == b, look: .init(scene: b, inks: .make(dark: dark, time: .afternoon, palette: looks.palette(for: b)), tune: look.tune(dark: dark, b))) { looks.pick(b) } } } }
@@ -38,6 +38,14 @@ struct LookOptions: View {
                         HStack(spacing: 10) { Button("Replace", systemImage: "photo") { choosing = true }.buttonStyle(.glass).foregroundStyle(Ink.accent); Button("Remove", systemImage: "trash") { OwnMedia.shared.remove() }.buttonStyle(.glass).foregroundStyle(Ink.late) }.font(.subheadline.weight(.semibold)).disabled(loading).padding(.horizontal, 20)
                     }
                     if let trouble { Text(trouble).font(.subheadline).foregroundStyle(Ink.late).padding(.horizontal, 20) }
+                    part("Effect", 102) { ForEach(Effect.allCases) { e in
+                        Button { looks.pick(e) } label: {
+                            VStack(spacing: 7) {
+                                EffectPicture(effect: e).frame(width: 78, height: 72).clipShape(.rect(cornerRadius: 16)).overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(look.effect == e ? Ink.accent : Ink.line, lineWidth: look.effect == e ? 3 : 1) }
+                                Text(e.name).font(.caption.weight(look.effect == e ? .bold : .medium)).foregroundStyle(Ink.ink).lineLimit(1)
+                            }.frame(width: 82).contentShape(.rect)
+                        }.buttonStyle(.plain).accessibilityLabel(e.name).accessibilityAddTraits(look.effect == e ? .isSelected : [])
+                    } }
                     part("Colors") { ForEach(looks.all) { p in card(p.name, on: look.palette.id == p.id, look: .init(scene: bare ? .plain : look.backdrop, inks: .make(dark: dark, time: .afternoon, palette: p), tune: bare ? Tune() : look.tune(dark: dark))) { looks.pick(p) }.contextMenu { menu(p) } }
                         Button { editing = GlassPalette(id: "", name: "", accent: look.palette.accent, shapes: look.palette.shapes) } label: {
                             VStack(spacing: 7) { Image(systemName: "plus").font(.title2.weight(.medium)).foregroundStyle(Ink.accent).frame(width: 78, height: 102).background(Ink.ink.opacity(0.05), in: .rect(cornerRadius: 16)); Text("New").font(.caption.weight(.medium)).foregroundStyle(Ink.ink) }.frame(width: 82).contentShape(.rect)
@@ -86,8 +94,8 @@ struct LookOptions: View {
         Button("Make a Copy", systemImage: "plus.square.on.square") { editing = GlassPalette(id: "", name: p.name + " copy", accent: p.accent, shapes: p.shapes) }
         if looks.mine.contains(p) { Button("Delete", systemImage: "trash", role: .destructive) { deleting = p } }
     }
-    private func part<C: View>(_ t: String, @ViewBuilder _ c: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) { Text(t).font(.headline).foregroundStyle(Ink.ink).padding(.horizontal, 20); ScrollView(.horizontal) { LazyHStack(spacing: 10) { c() }.padding(.horizontal, 20) }.scrollIndicators(.hidden).frame(height: 132) }
+    private func part<C: View>(_ t: String, _ tall: CGFloat = 132, @ViewBuilder _ c: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 10) { Text(t).font(.headline).foregroundStyle(Ink.ink).padding(.horizontal, 20); ScrollView(.horizontal) { LazyHStack(spacing: 10) { c() }.padding(.horizontal, 20) }.scrollIndicators(.hidden).frame(height: tall) }
     }
     private func card(_ name: String, on: Bool, look: Film.Look, _ act: @escaping () -> Void) -> some View {
         Button(action: act) {

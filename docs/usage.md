@@ -286,8 +286,10 @@ make a read token, and paste it into the app. Setup downloads about 3 GB once.
 **Liquid Glass**, which is native. Your work, sign-in and recordings are the same in both, and
 switching never stops a recording.
 
-**CourseLoad > Settings > Appearance** has its colors and background. Edge, Bend, Cove, Rise, Swell, Dunes, Drift, Flare and Veil are strong and grainy; Soft Shapes, Glow, Prism and Map are pale; Still doesn't move; Blank is a plain color. Your Own is a photo or video you pick; it stays on that device and a video plays without sound. Sliders under them set opacity (lower is paler), color, softness, grain and speed, and light and dark mode each keep their own. The strong ones also remember their own colors. In the sidebar, the arrow beside a
+**CourseLoad > Settings > Appearance** has its colors and background. Edge, Bend, Cove, Rise, Swell, Dunes, Drift, Flare and Veil are strong and grainy; Soft Shapes, Glow, Prism and Map are pale; Still doesn't move; Blank is a plain color. Winter, String Lights, Village Lights, Midnight, Rose, Clover, Blossom, Summer Night, Moonlight and Harvest are for holidays and seasons, each with colors of its own. Your Own is a photo or video you pick; it stays on that device and a video plays without sound. Sliders under them set opacity (lower is paler), color, softness, grain and speed, and light and dark mode each keep their own. The strong ones also remember their own colors. In the sidebar, the arrow beside a
 class shows its parts.
+
+**Effect**, below the backgrounds, adds snow, fireworks, hearts, clovers, petals, bats or leaves to Today, over any background. Drag along the snow to roll a ball, and stack up to three for a snowman. A click sets off a firework. Effects stop with Reduce Motion and in Low Power Mode. iPhone and iPad have the same choices under **Colors and Background**.
 
 Liquid Glass does everything Classic does, including settings, imports and
 semester setup. [design-b.md](design-b.md) lists it all. Palettes you make need a server updated on or after December 29, 2026.

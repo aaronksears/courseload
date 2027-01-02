@@ -37,6 +37,19 @@ for p in GlassPalette.builtIn + odd { for d in [false, true] { for k in [nil, "#
     let f = Shade.film(p, dark: d, classColor: k); n += 1; if f.count != 8 { weak += 1; print("film colors of", p.name, f.count) }
     for c in f { n += 1; let on = Shade.mix(c, d ? 0x16151C : 0xFFFFFF, 0.8), r = ratio(d ? 0xB6BAD0 : 0x4A4E66, on); if r < 4.5 { weak += 1; print("sheet over", p.name, d ? "dark" : "light", Shade.hex(c), r) } }
 } } }
+// The seasonal backgrounds: words right on them where the titles are, on the sheets over every light and glow, and on the rows.
+for (b, sky) in Sky.all { for d in [false, true] {
+    let h = sky.half(d), quiet = d ? Ink.firm.dark : Ink.firm.light, ink: UInt32 = d ? 0xECEDF6 : 0x20233A, all = [h.top, h.bottom] + h.lights + h.glows.map { Shade.mix(h.top, $0.color, $0.strength) } + h.glows.map { Shade.mix(h.bottom, $0.color, $0.strength) }
+    let sheet: UInt32 = d ? sky.deep : 0xFFFFFF, row: UInt32 = d ? Shade.mix(sky.deep, sky.lift, 0.24) : 0xFFFFFF, a = GlassPalette.matching(b)!.accents, accent = d ? a.dark : a.light, late: UInt32 = d ? 0xFF9C92 : 0xA62F2B
+    var pairs: [(String, UInt32, UInt32)] = [("quiet", quiet, h.top), ("quiet", quiet, h.bottom), ("title", ink, h.top), ("on accent", d ? 0x15183A : 0xFFFFFF, accent)]
+    for c in all {
+        let s = Shade.mix(c, sheet, 0.8), r = Shade.mix(s, row, 0.95)
+        pairs += [("quiet on a sheet", quiet, s), ("quiet on a row", quiet, r), ("accent on a row", accent, r), ("accent on a sheet", accent, s), ("late on a row", late, r)]
+    }
+    for (what, x, y) in pairs {
+        n += 1; if ratio(x, y) < 4.5 { weak += 1; print(what, "over", b.name, d ? "dark" : "light", Shade.hex(y), String(format: "%.2f", ratio(x, y))) }
+    }
+} }
 for d in [false, true] { print(d ? "dark" : "light", "worst:", String(format: "%.2f", worst[d]!), "to 1, with", at[d]!) }
 // A class's icon reads on its tile, whatever color the class is.
 for i in stride(from: UInt32(0), through: 0xFFFFFF, by: 65_537 / 3) { for d in [false, true] {

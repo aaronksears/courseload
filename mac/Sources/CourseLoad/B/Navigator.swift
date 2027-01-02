@@ -41,6 +41,8 @@ final class Navigator {
     var parts: [String: ClassPart] = [:]
     var topic: String?
     var recordOnto: FullRecording?
+    /// The effect on this tab's home page. Kept here so a snowman is still there when you come back.
+    @ObservationIgnored let stage = EffectStage()
     /// Undo and redo for changes made in this window, its pop-ups included.
     @ObservationIgnored let undo = UndoManager()
     var adding = false

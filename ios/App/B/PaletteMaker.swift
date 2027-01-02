@@ -77,8 +77,8 @@ struct PaletteMaker: View {
                 VStack(alignment: .leading, spacing: 20) {
                     HStack(spacing: 12) {
                         ForEach([false, true], id: \.self) { d in
-                            let a = p.id == "ink" ? (light: 0x4353C4, dark: 0x9FACFF) : Shade.accent(p.accent)
-                            LookPicture(look: .init(scene: Look.shared.backdrop, inks: .make(dark: d, time: .afternoon, palette: shown), tune: Look.shared.tune(dark: d)), size: CGSize(width: 180, height: 130)).frame(height: 130).frame(maxWidth: .infinity)
+                            let a = p.accents, b = Look.shared.backdrop
+                            LookPicture(look: .init(scene: b.sky == nil ? b : .plain, inks: .make(dark: d, time: .afternoon, palette: shown), tune: Look.shared.tune(dark: d)), size: CGSize(width: 180, height: 130)).frame(height: 130).frame(maxWidth: .infinity)
                                 .overlay(alignment: .bottomLeading) { Text(d ? "Dark" : "Light").font(.footnote.weight(.semibold)).foregroundStyle(d ? Color(0xFFFFFF, 0x15183A) : Color(0xFFFFFF, 0xFFFFFF)).padding(.horizontal, 12).frame(height: 28).background(Color(native: NativeColor(hex: d ? a.dark : a.light)), in: .capsule).padding(10) }
                                 .clipShape(.rect(cornerRadius: 20))
                         }

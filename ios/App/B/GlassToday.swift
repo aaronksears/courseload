@@ -39,10 +39,11 @@ struct GlassToday: View {
                 }
                 if !pad || store.classes.isEmpty { todos }
                 if !pad, !work.isEmpty {
-                    Button { router.push(GlassRoute.all) } label: { HStack { Text("All assignments").fontWeight(.semibold); Spacer(); Text("\(work.filter { !$0.isDone }.count) to do").foregroundStyle(Ink.quiet); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Ink.quiet) }.foregroundStyle(Ink.ink).padding(.horizontal, 16).frame(minHeight: 56).background(Ink.row, in: .rect(cornerRadius: 20)).contentShape(.rect) }.buttonStyle(.plain)
+                    Button { router.push(GlassRoute.all) } label: { HStack { Text("All assignments").fontWeight(.semibold); Spacer(); Text("\(work.filter { !$0.isDone }.count) to do").foregroundStyle(Ink.quiet); Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Ink.quiet) }.foregroundStyle(Ink.ink).padding(.horizontal, 16).frame(minHeight: 56).background(Ink.row, in: .rect(cornerRadius: 20)).contentShape(.rect) }.buttonStyle(.plain).modifier(Perch("all"))
                 }
             }
         }
+        .modifier(EffectPage())
         .navigationBarTitleDisplayMode(.inline).toolbar { GlassTop() }
         .refreshable { await store.load(); await load(); await AppUpdates.shared.check(force: true) }
         .task { await AppUpdates.shared.check() }
@@ -64,14 +65,14 @@ struct GlassToday: View {
     private var semester: some View {
         let term = TermPick.pick(store.terms, filter: store.semesterFilter)
         return SemesterBar(term: term) { dating = term.map { .term($0.name) } ?? .new }.buttonStyle(.glass)
-            .padding(16).background(Ink.row, in: .rect(cornerRadius: 20))
+            .padding(16).background(Ink.row, in: .rect(cornerRadius: 20)).modifier(Perch("semester"))
             .sheet(item: $dating) { TermEditorSheet(target: $0) }
     }
     private var start: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("No classes yet").font(.title3.weight(.bold)).foregroundStyle(Ink.ink)
             Button("Set Up a Semester") { router.sheet = .semester }.buttonStyle(.glassProminent).foregroundStyle(Ink.onAccent).controlSize(.large)
-        }.padding(18).frame(maxWidth: .infinity, alignment: .leading).background(Ink.row, in: .rect(cornerRadius: 20))
+        }.padding(18).frame(maxWidth: .infinity, alignment: .leading).background(Ink.row, in: .rect(cornerRadius: 20)).modifier(Perch("start"))
     }
     private var classes: some View {
         ScrollView(.horizontal) {

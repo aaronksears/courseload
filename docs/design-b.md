@@ -45,7 +45,7 @@ feature of design A, and where it is in design B. iPhone and iPad follow. [PARIT
 | Settings | Calendars, digest, templates, shortcuts, sharing and family, password | Done |
 | Settings | Claude: key, usual model and speed, usual and per-class instructions, usage, credit | Done |
 | Settings | Obsidian, recording storage, server health, updates | Done |
-| Settings | B's palettes, custom colors, softer color picker, light or dark, sixteen backgrounds, including blank and your own photo or video, with sliders for opacity, color, softness, grain and speed | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
+| Settings | B's palettes, custom colors, softer color picker, light or dark, twenty-six backgrounds, including ten for holidays and seasons, blank, and your own photo or video; seven effects on the home page, with sliders for opacity, color, softness, grain and speed | Done. Palettes you make are shared with your other Apple devices, apart from design A's |
 | Account | Sign in, ask for an account, change server | Done |
 
 ## App icon
@@ -136,6 +136,17 @@ fingers move the page. Nothing is kept until the first mark.
 - A page with no typed note beside it is listed by itself (`HandStore.loose`, `loosePages` on the website: keep them the same).
 - Only what version 26 can open goes on a page (`HandInk.features`).
 - Simulator tests write with a finger: launch with `-hand.finger YES` and bring the pens out first.
+
+## Effects on the home page
+
+Snow, fireworks, hearts, clovers, petals, bats and leaves, over any background. None is the usual one. They run only on Today.
+
+- `Effect.swift` (`Flurry`) keeps track of everything and moves it, with no views in it. `EffectDraw.swift` draws it, `EffectStage.swift` has the page's clock and where its cards are, `EffectInput.swift` (Mac) and `PhoneEffect.swift` take the pointer and fingers.
+- Snow comes from the sky. A card in the open gets a deep drift; one right under another gets a dusting, a little deeper at the ends, and snow never fills more than about 60% of the gap.
+- Snow moves with its card when the page scrolls. On a touch screen only a sideways drag from the snow picks it up; anything else scrolls.
+- The clock stops with Reduce Motion, in Low Power Mode, on other pages and when the window isn't in front. What's in the air fades out first.
+- Snow takes about a fifth of one processor core on a Mac while it falls, most of it SwiftUI laying out the window for each picture.
+- Checks: `bash mac/tools/effect-tests/run.sh`.
 
 ## Backgrounds on iPhone and iPad
 

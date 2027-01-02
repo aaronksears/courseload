@@ -20,6 +20,17 @@ struct GlassPalette: Codable, Hashable, Identifiable {
         GlassPalette(id: "orchard", name: "Orchard", accent: "#A13A26", shapes: ["#F9B23C", "#F58E74", "#F6D98A", "#F2B79A", "#DB9CC4"]),
         GlassPalette(id: "smoke", name: "Smoke", accent: "#4B5170", shapes: ["#C2C4CE", "#D4CFD8", "#B6BACA", "#DEDDDF", "#C9C6D2"]),
     ]
+    /// The palette each seasonal background comes with. It's offered only while that background is on.
+    static func matching(_ b: Backdrop) -> GlassPalette? {
+        guard let sky = b.sky else { return nil }
+        let accent = [.winter: "#3D62A8", .midnight: "#8A6412", .rose: "#B62A58", .clover: "#1F7A45", .blossom: "#7A4FA8", .moonlight: "#B4500F", .harvest: "#A3481A"][b] ?? "#B3263A"
+        return GlassPalette(id: b.rawValue, name: b.name, accent: accent, shapes: sky.light.lights.isEmpty ? ["#A9C6F7", "#C9D8F2", "#CFC8E8", "#BFD0EE", "#B3C3DC"] : sky.light.lights.map(Shade.hex))
+    }
+    /// The color of buttons and links, for light and for dark. The seasonal ones are warm white in the dark, like their lights.
+    var accents: (light: UInt32, dark: UInt32) {
+        if id == "ink" { return (0x4353C4, 0x9FACFF) }
+        let a = Shade.accent(accent); return Backdrop(rawValue: id)?.sky == nil || id == Backdrop.winter.rawValue ? a : (a.light, 0xFBE3C6)
+    }
     /// The palettes made for the film backgrounds, light and then dark: paper, halo, line, deep, ember, hot, core, far.
     static let film: [String: [[UInt32]]] = [
         "sunset": [[0xF6EBE6, 0xFBD5D6, 0x4A4DB8, 0x35302F, 0x8A4632, 0xF7842C, 0xF890C0, 0xF08BE0], [0x0D0C10, 0x241425, 0x3A3FAE, 0x0B0A0D, 0x6E2F22, 0xF47A22, 0xEE6F96, 0xA878E0]],
@@ -152,6 +163,8 @@ final class Look: @unchecked Sendable {
     /// The same for your own picture, which keeps separate ones.
     var ownTunes = [Tune.own, Tune.own]
     var own: Own?
+    /// What falls, flies or bursts on the home page (Effect.swift).
+    var effect = Effect.none
     func tune(dark: Bool, _ b: Backdrop? = nil) -> Tune { ((b ?? backdrop) == .own ? ownTunes : tunes)[dark ? 1 : 0] }
     func start(_ b: Backdrop) -> Tune { b == .own ? .own : Tune() }
     private(set) var accent = Color(0x4353C4, 0x9FACFF)
@@ -159,7 +172,7 @@ final class Look: @unchecked Sendable {
 
     func use(_ p: GlassPalette) {
         palette = p
-        let a = p.id == "ink" ? (light: 0x4353C4, dark: 0x9FACFF) : Shade.accent(p.accent)
+        let a = p.accents
         accent = Color(a.light, a.dark); pill = Color(native: NativeColor(hex: Shade.pill(a.dark)))
     }
 }

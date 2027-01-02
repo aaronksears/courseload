@@ -26,7 +26,7 @@ struct Panel<C: View>: View {
             Text(title).font(.system(size: 17, weight: .bold)).foregroundStyle(Ink.ink).padding(.leading, 4).padding(.bottom, 3).accessibilityAddTraits(.isHeader)
             content
         }
-        .padding(14).frame(maxWidth: .infinity, alignment: .topLeading).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }
+        .padding(14).frame(maxWidth: .infinity, alignment: .topLeading).background(Ink.sheet, in: .rect(cornerRadius: 18)).overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(Ink.line) }.modifier(Perch(title))
     }
 }
 
