@@ -11,7 +11,7 @@ The app shows your server's website, with its own tab bar (Home, Week, +, Day,
 **Settings > This app** switches between **Classic** (the default) and **New**. New is laid
 out like Liquid Glass on iPhone, with Frost surfaces in place of glass: tabs for Today, Week,
 Add, Lectures and Notes, and recording from the microphone at the top or the strip above the
-tabs. Pages that aren't native yet open in Classic, marked **Classic**.
+tabs.
 [design-b.md](design-b.md#android) lists them. Switching doesn't interrupt a recording.
 To go back, use the semester menu > **Colors and Background > Style**.
 
@@ -99,9 +99,9 @@ uninstall the app first, which deletes recordings that haven't uploaded.
 
 ## How it's put together
 
-Shared with the coming Windows app: `kotlin/core` (data, saving, quick add, uploads; no
-screens; `Adts.kt`, `Journal.kt`, `Upload.kt` and `Schedule.kt` are here) and `kotlin/look`
-(colors, controls, backgrounds, icons, celebrations).
+Shared with the [Windows app](windows.md): `kotlin/core` (data, saving, quick add, uploads; no
+screens; `Adts.kt`, `Journal.kt`, `Upload.kt` and `Schedule.kt` are here) `kotlin/look`
+(colors, controls, backgrounds, icons, celebrations) and `kotlin/pages` (pages and sheets both use).
 
 | Part | File in `android/app/src/main/java/com/aaronksears/courseload/` |
 |---|---|
@@ -110,10 +110,10 @@ screens; `Adts.kt`, `Journal.kt`, `Upload.kt` and `Schedule.kt` are here) and `k
 | Recording | `Recorder.kt`, `RecorderService.kt`, `Adts.kt` |
 | Saved recordings and uploads | `Journal.kt`, `Upload.kt`, `Uploader.kt` |
 | Class now and lecture numbers | `Schedule.kt` |
-| The New style's pages | `frost/`, started and saved by `Planner.kt` |
+| The New style's pages | `frost/` and `kotlin/pages`, started and saved by `Planner.kt` |
 | Lecture playback | `LecturePlayer.kt` |
 | Writing in a note | `frost/NoteEdit.kt`, on the rules in `kotlin/core` (`Notes.kt`, `NoteText.kt`, `MathText.kt`) |
 | Digest, updates, sign-in | `Digest.kt`, `Updates.kt`, `Session.kt` |
 
-`./gradlew :app:testDebugUnitTest :core:test :look:desktopTest` in `android/` runs the tests.
+`./gradlew :app:testDebugUnitTest :core:test :look:desktopTest :pages:desktopTest` in `android/` runs the tests.
 `build-apk.sh` runs them too.

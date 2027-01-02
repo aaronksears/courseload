@@ -13,7 +13,7 @@
 CourseLoad puts the assignments from all your classes in one place and lets you
 plan which day you'll work on each one. It runs in a small Docker container on your
 own computer or server, and each person gets their own account. Use it in a browser, or
-in the apps for Mac, iPhone, iPad and Android.
+in the apps for Mac, iPhone, iPad, Android and Windows.
 
 ## Apps
 
@@ -23,6 +23,7 @@ in the apps for Mac, iPhone, iPad and Android.
 | Mac | Native, with a lecture recorder, transcripts made on the Mac, Obsidian sync and a menu bar panel | Apple silicon; macOS 26 to build |
 | iPhone and iPad | Native, with a recorder that runs with the screen off, widgets, a Live Activity and Action button controls. The [iPhone guide](docs/iphone.md) covers installing it | iOS or iPadOS 18 |
 | Android | The touch website plus a native recorder and notifications. See the [Android guide](docs/android.md) | Android 10 |
+| Windows | Native pages for everything, and a recorder. See the [Windows guide](docs/windows.md) | Windows 10 |
 
 The Mac, iPhone and iPad apps have two styles. **Classic** looks like the website.
 **Liquid Glass** is a separate design made with Apple's own glass, with its own palettes,
@@ -62,7 +63,7 @@ moving backgrounds and page layouts, and needs macOS, iOS or iPadOS 26.
   class page lists every lecture of the term. Click one to open its page, recorded or
   not. Class times in the daily planner open their lecture too, and stop showing once
   the term ends.
-- **Record in the apps:** on a Mac, iPhone, iPad or Android phone. Mark important moments
+- **Record in the apps:** on a Mac, iPhone, iPad, Android phone or Windows PC. Mark important moments
   as you go. Audio is saved on the device first, so a room with no signal loses nothing.
 - **Upload instead:** add audio from Voice Memos or anywhere else, in several parts if needed.
 - **Transcripts on your own Mac:** Whisper large-v3-turbo writes the transcript and
@@ -178,6 +179,7 @@ Settings go in `.env`, one per line. Run the start command again after changing 
 - [Usage](docs/usage.md): syncing, importing, planning, themes and recording lectures
 - [iPhone and iPad](docs/iphone.md): installing, recording and widgets
 - [Android](docs/android.md): installing, recording and building the app
+- [Windows](docs/windows.md): the same, for a PC
 - [Deployment](docs/deployment.md): Proxmox, home network access and your own web address
 - [Maintenance](docs/maintenance.md): updates, backups, moving to a new machine and
   troubleshooting
@@ -193,6 +195,8 @@ frontend/            React app
 ios/                 The iPhone and iPad app and its widgets (Swift). Core/ and Glass/ are shared with the Mac app
 mac/                 The Mac app (Swift) and its transcription engine (Python)
 android/             The Android app (Kotlin)
+windows/             The Windows app (Kotlin)
+kotlin/              What those two share
 docs/                Guides
 scripts/             Server update scripts
 docker-compose.yml   The app and the optional Cloudflare Tunnel

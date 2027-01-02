@@ -135,7 +135,7 @@ fun tell(work: suspend () -> Unit) { store.act { try { work() } catch (e: Cancel
 
 /** A page's PDF, kept on the device once it's been opened. */
 private suspend fun pdf(p: HandPage): File { val dir = File(device.files, "pages/hand").apply { mkdirs() }; val f = File(dir, "${p.id}.${p.inkRev}.pdf")
-    if (!f.exists()) { val t = File(f.path + ".new"); store.fetch("/drawings/${p.id}/pdf?rev=${p.inkRev}", t); t.renameTo(f); dir.listFiles()?.filter { it.name.startsWith(p.id + ".") && it != f }?.forEach { it.delete() } }; return f }
+    if (!f.exists()) { val t = File(f.path + ".new"); store.fetch("/drawings/${p.id}/pdf?rev=${p.inkRev}", t); t.replace(f); dir.listFiles()?.filter { it.name.startsWith(p.id + ".") && it != f }?.forEach { it.delete() } }; return f }
 /** Draws the PDF's pages `wide` pixels across. */
 private suspend fun leaves(f: File, wide: Int, most: Int = Int.MAX_VALUE, tall: Float = 8f): List<ImageBitmap> = withContext(Dispatchers.IO) { device.pages(f, wide, most, tall) }
 

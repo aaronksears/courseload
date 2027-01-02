@@ -62,7 +62,7 @@ class NoteStore(private val wire: Wire, private val folder: File, private val cl
         read<Map<String, Draft>>(DRAFTS)?.let { d -> state.update { it.copy(drafts = d) } } }
     private inline fun <reified T> read(name: String): T? = runCatching { json.decodeFromString<T>(File(folder, name).readText()) }.getOrNull()
     private val disks = mutableListOf<Job>()
-    private fun write(name: String, text: () -> String) { disks.removeAll { it.isCompleted }; disks += scope.launch(disk) { runCatching { val f = File(folder, name); val t = File(folder, "$name.new"); java.io.FileOutputStream(t).use { it.write(text().toByteArray()); it.fd.sync() }; t.renameTo(f) } } }
+    private fun write(name: String, text: () -> String) { disks.removeAll { it.isCompleted }; disks += scope.launch(disk) { runCatching { val f = File(folder, name); val t = File(folder, "$name.new"); java.io.FileOutputStream(t).use { it.write(text().toByteArray()); it.fd.sync() }; t.replace(f) } } }
     private fun saveCache() { val x = s; val r = rev; write(CACHE) { json.encodeToString(Cache(x.user, r, x.notes.values.toList(), x.folders, x.currentTerm, x.pages)) } }
     private fun saveDrafts() { val d = s.drafts; write(DRAFTS) { json.encodeToString(d) } }
     /** Everything typed so far is on the disk. */

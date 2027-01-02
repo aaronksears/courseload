@@ -10,7 +10,7 @@ adaptive
 
 **Primary:** a busy university student, the owner, who uses CourseLoad every day across a Mac, an iPhone and an iPad. They plan at a desk, check what's next between classes, and record while sitting in a lecture.
 
-**Secondary:** family members with their own accounts on the same server, on iPhone or Android. They didn't build it and need it to make sense without explanation.
+**Secondary:** family members with their own accounts on the same server, on iPhone, Android or a Windows PC. They didn't build it and need it to make sense without explanation.
 
 **Also welcome:** other students who self-host it from the public repo. When a choice can't suit everyone, the order above decides.
 
@@ -47,12 +47,13 @@ Success means the student opens it and knows what to do, and never loses a lectu
 | Website, touch layout | React, in `frontend/src/touch`; also an installable web app |
 | Mac app | Two styles. Classic (A): the website in a native window. Liquid Glass (B): native pages for everything (see `docs/design-b.md`). Both have the recorder, menu bar and hotkeys |
 | iPhone and iPad app | Fully native SwiftUI, with widgets and a Live Activity. The same two styles; Liquid Glass on iPad is laid out like the Mac |
-| Android app | Two styles. Classic: the touch website, plus native sign-in, tab bar, recorder and notifications. New: native pages laid out like the iPhone's Liquid Glass, for daily planning, lectures, notes and classes; the rest open in Classic |
+| Android app | Two styles. Classic: the touch website, plus native sign-in, tab bar, recorder and notifications. New: native pages laid out like the iPhone's Liquid Glass, for everything |
+| Windows app | Native pages for everything, laid out like the Mac's Liquid Glass, and the recorder. No transcription, Obsidian or menu bar. The new design only. Kotlin shared with Android |
 
 - `docs/iphone-native/PARITY.md` lists which app has which feature. A shared feature changes in every app it belongs in.
 - Desktop and touch are separate layouts, so a new page needs a route in both. The iPhone app must be ported by hand.
 - People choose from 18 color palettes (light and dark; Liquid Glass has its own set), make their own, and change fonts and background. Screens must work in all of them, so general UI uses theme colors, never fixed ones.
-- Web Record works only inside the Mac app; other browsers offer an upload.
+- Web Record works only inside the Mac app (the Windows app has its own recorder); other browsers offer an upload.
 - iOS doesn't allow recording to start in the background, so the Action button opens the app first.
 - Saved pages can be read offline on the web and iPhone. Notes can be written and iPhone recordings made offline, and handwritten pages work offline on iPad. Other iPhone edits made offline are undone with a message.
 - The server is small: one container, one worker, SQLite. The iPhone app may be older or newer than the server.
@@ -69,7 +70,7 @@ Success means the student opens it and knows what to do, and never loses a lectu
 
 - The name is CourseLoad. The Docker service is still called `homework-tracker` on purpose.
 - Logo: `docs/images/logo.svg`, with app icons in `frontend/public/`.
-- Two looks, one product. The website and Classic keep a warm "boho" identity. Liquid Glass is a separate design for Mac, iPhone and iPad; Android's New style has its layout and colors on Frost surfaces instead of glass. Neither is changed to match the other. Both share the name, logo, terms, class colors and plain wording.
+- Two looks, one product. The website and Classic keep a warm "boho" identity. Liquid Glass is a separate design for Mac, iPhone and iPad; Android's New style and the Windows app have its layout and colors on Frost surfaces instead of glass. Neither is changed to match the other. Both share the name, logo, terms, class colors and plain wording.
 - Neither look should seem AI-generated.
 - Plain words. No emojis.
 - Almost no helper text: titles carry it. Don't explain what a page shows, how it works or how to use it. Keep one short sentence only for a problem and its fix, what a delete or replace loses, a cost, or who can see something.
@@ -77,7 +78,7 @@ Success means the student opens it and knows what to do, and never loses a lectu
 
 ## Evidence on Hand
 
-- Guides: `README.md`, `docs/usage.md`, `docs/deployment.md`, `docs/maintenance.md`, `docs/iphone.md`, `docs/android.md`.
+- Guides: `README.md`, `docs/usage.md`, `docs/deployment.md`, `docs/maintenance.md`, `docs/iphone.md`, `docs/android.md`, `docs/windows.md`.
 - Demo data for a local test server: `ios/tools/seed_demo.py`. Sample import: `sample_assignments.xml`.
 - There are no testimonials, user counts, benchmarks or press. Don't invent any.
 - Never use real accounts, school data or lecture content as sample material. This repo is public.

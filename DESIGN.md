@@ -144,7 +144,7 @@ components:
 
 # Design System: CourseLoad Design B
 
-**Scope.** This file covers Design B only: the second look of the native Apple apps, called "Liquid Glass" in Settings. Android's New style uses its layout, palettes and measurements with Frost surfaces instead of glass. The website and Design A (Classic, on Android too) keep their own look. Nothing here is a reason to change them, and their palettes are not used here.
+**Scope.** This file covers Design B only: the second look of the native Apple apps, called "Liquid Glass" in Settings. Android's New style and the Windows app use its layout, palettes and measurements with Frost surfaces instead of glass. The website and Design A (Classic, on Android too) keep their own look. Nothing here is a reason to change them, and their palettes are not used here.
 
 **Where it stands.** The Mac app is built, in `mac/Sources/CourseLoad/B/`. The iPhone and iPad apps are built, in `ios/App/B/`. Sizes and layouts below were measured on the Mac. Anything marked "Mac" is not a size to copy to a touch screen.
 

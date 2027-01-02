@@ -38,7 +38,7 @@ object Pc {
     val fonts: File get() = System.getProperty("courseload.fonts")?.let(::File) ?: File(parts, "fonts")
 
     /** All of it or none of it: written beside the old file, then swapped in. */
-    fun write(f: File, text: String) { f.parentFile.mkdirs(); val t = File(f.path + ".new"); t.writeText(text); Files.move(t.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE) }
+    fun write(f: File, text: String) { f.parentFile.mkdirs(); val t = File(f.path + ".new"); t.writeText(text); t.replace(f) }
 
     @Suppress("FunctionName") private interface Kernel : Library { fun SetThreadExecutionState(flags: Int): Int; fun GetSystemPowerStatus(s: Power): Boolean }
     @Suppress("FunctionName") private interface User : Library { fun SystemParametersInfoW(what: Int, n: Int, out: IntArray, flags: Int): Boolean }

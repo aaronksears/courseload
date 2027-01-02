@@ -132,12 +132,31 @@ Turned on in **Settings > This app**. Classic stays the default. Screens are in
 | Notes: formatting, formulas, offline typing, both copies kept after a clash, recently deleted | Native |
 | Handwritten pages | Native, to read |
 | Class pages: Overview, Work, Lectures, syllabus, import, archive | Native |
-| A class's Topics and Study, and adding class files | Not there yet; the phone website never had them either |
-| Study guides, editing a class, semester setup, Settings | Classic for now |
-| The recorder's dark screen | Not built |
+| A class's Topics, concept map and Study, and adding class files | Native |
+| Study plans and guides, explanations, search, family schedules | Native |
+| Adding and editing a class, semester setup, imports, all of Settings | Native |
+| The recorder's dark screen | Native |
 
 `FilmSource.kt` is `ios/Glass/film.metal` in Android's shader language: change both together. `Effect.kt` follows
 `Effect.swift`, and `EffectTest.kt` runs the cases in `mac/tools/effect-tests`.
+
+## Windows
+
+Only the new design. Screens are in `windows/`, laid out like `mac/Sources/CourseLoad/B`, on the same Frost surfaces and
+shared Kotlin as Android. [windows.md](windows.md) has installing, building and the files.
+
+| Page | State |
+|---|---|
+| Sidebar, toolbar, back and forward, search, shortcuts, right-click menus | Native |
+| Today, Week, Day, Assignments as a list or month: drag to plan, move and stretch | Native |
+| Assignment pop-up, side view and page, quick add, full form, to-dos | Native |
+| Recordings, and the two-sided lecture page: transcript, notes, summary, topics, explanations, files | Native |
+| Notes: formatting, formulas, offline typing, both copies kept after a clash | Native |
+| Class pages, study guides and plans, semester setup, imports, family, Settings | Native |
+| Backgrounds, effects, palettes, celebrations | Native |
+| Recording, updates | Native |
+| Handwritten pages | Native, to read |
+| Transcription, Obsidian, reminders, tray icon, more than one window, undo for everything | Not built |
 
 ## Handwritten pages
 

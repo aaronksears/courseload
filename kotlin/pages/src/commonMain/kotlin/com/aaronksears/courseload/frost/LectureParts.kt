@@ -134,7 +134,7 @@ private object Shots : LinkedHashMap<String, ImageBitmap>(64, .75f, true) { over
 /** A lecture photo, kept on the device once it's been seen. */
 @Composable private fun Shot(id: String, modifier: Modifier, wide: Int, fit: ContentScale, label: String) { val key = "$id@$wide"; var bad by remember(id) { mutableStateOf(false) }
     val b by produceState(Shots[key], key) { if (value != null) return@produceState; val f = File(device.cache, "photos/$id").apply { parentFile!!.mkdirs() }
-        value = try { if (!f.exists()) { val t = File(f.path + ".new"); store.fetch("/photos/$id/image", t); t.renameTo(f) }; withContext(Dispatchers.IO) { device.picture(f, wide) }.also { Shots[key] = it } } catch (e: CancellationException) { throw e } catch (e: Exception) { bad = true; null } }
+        value = try { if (!f.exists()) { val t = File(f.path + ".new"); store.fetch("/photos/$id/image", t); t.replace(f) }; withContext(Dispatchers.IO) { device.picture(f, wide) }.also { Shots[key] = it } } catch (e: CancellationException) { throw e } catch (e: Exception) { bad = true; null } }
     Box(modifier.semantics { contentDescription = label }, Alignment.Center) { val x = b; if (x != null) Image(x, null, Modifier.fillMaxSize(), contentScale = fit) else if (bad) Symbol("image", 28.dp, hue.quiet) else Spin() } }
 
 @Composable fun Photos(r: Recording, changed: () -> Unit, open: (String) -> Unit) { val scope = rememberCoroutineScope(); val h = hue; var busy by remember { mutableStateOf(false) }; val now = r.livePhotos.lastOrNull { it.atSec <= sound.time + .5 && sound.time > 0 }?.id

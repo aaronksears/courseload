@@ -1,11 +1,10 @@
 package com.aaronksears.courseload
 
+import com.aaronksears.courseload.core.replace
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.util.UUID
 
 /** A recording that's created on the server when there's a connection. */
@@ -118,7 +117,7 @@ class JournalStore(val dir: File) {
     private fun write(f: File, text: String) {
         val tmp = File(dir, "${f.name}.tmp")
         FileOutputStream(tmp).use { it.write(text.toByteArray()); it.fd.sync() }
-        Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        tmp.replace(f)
     }
 }
 
